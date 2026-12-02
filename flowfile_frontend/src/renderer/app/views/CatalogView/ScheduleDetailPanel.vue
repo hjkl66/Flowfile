@@ -105,7 +105,7 @@
         <span class="meta-value">{{ formatDate(schedule.created_at) }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">Runs on</span>
+        <span class="meta-label">{{ t("scheduleDetail.runsOn") }}</span>
         <ScheduleBackendSelect
           :model-value="schedule.backend ?? ''"
           size="small"

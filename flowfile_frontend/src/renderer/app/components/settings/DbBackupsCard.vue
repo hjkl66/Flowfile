@@ -37,7 +37,7 @@
     >
       <i class="fa-solid fa-triangle-exclamation"></i>
       <span class="backup-banner__text">
-        <strong>Restart Flowfile to finish the restore.</strong>
+        <strong>{{ t("backupsCard.restartToFinish") }}</strong>
         The snapshot from {{ pendingLabel }} is not restored yet, and Flowfile keeps using the
         current database until it restarts.
         <template v-if="isDesktop">
@@ -59,7 +59,9 @@
         >
           Restart now
         </el-button>
-        <el-button size="small" :disabled="busy" @click="cancelPending">Cancel restore</el-button>
+        <el-button size="small" :disabled="busy" @click="cancelPending">{{
+          t("backupsCard.cancelRestore")
+        }}</el-button>
       </span>
     </div>
 
@@ -79,7 +81,7 @@
       <em>Before restore</em>.
     </p>
 
-    <p v-if="loading && !status" class="backup-loading">Loading snapshots…</p>
+    <p v-if="loading && !status" class="backup-loading">{{ t("backupsCard.loading") }}</p>
 
     <table v-if="backups.length" class="backup-table">
       <thead>
@@ -106,10 +108,10 @@
               :data-testid="`db-restore-${entry.fileName}`"
               @click="restore(entry)"
             >
-              Restore
+              {{ t("backupsCard.restore") }}
             </button>
             <button v-if="isDesktop" class="link-btn" type="button" @click="reveal(entry.path)">
-              Show in folder
+              {{ t("backupsCard.showInFolder") }}
             </button>
           </td>
         </tr>
@@ -258,16 +260,16 @@ const restoreMessage = (entry: DbBackup) =>
       ),
       h(
         "li",
-        "Table data and flow files stay as they are on disk, so the catalog can list tables that have changed or are gone.",
+        t("backupsCard.tableDataUntouched"),
       ),
       h(
         "li",
-        "The current database is kept first as a “Before restore” snapshot, so you can undo this.",
+        t("backupsCard.beforeRestoreHint"),
       ),
       isDesktop
         ? h(
             "li",
-            "Flowfile restarts right away: a flow running in the designer stops, and unsaved changes to open flows are lost. Save your flows first.",
+            t("backupsCard.restartWarning"),
           )
         : null,
     ]),
@@ -338,11 +340,14 @@ const formatSize = (bytes: number): string => {
 };
 
 const describeReason = (entry: DbBackup): string => {
-  if (entry.kind === "pre_update") return "Before update";
-  if (entry.kind === "manual") return "Manual";
-  if (entry.kind === "pre_restore") return "Before restore";
-  if (entry.kind === "pre_apply") return "Before project restore";
-  return `Before migration ${entry.fromRevision ?? "?"} → ${entry.toRevision ?? "?"}`;
+  if (entry.kind === "pre_update") return t("backupsCard.reasonPreUpdate");
+  if (entry.kind === "manual") return t("backupsCard.reasonManual");
+  if (entry.kind === "pre_restore") return t("backupsCard.reasonPreRestore");
+  if (entry.kind === "pre_apply") return t("backupsCard.reasonProjectRestore");
+  return t("backupsCard.reasonMigration", {
+    from: entry.fromRevision ?? "?",
+    to: entry.toRevision ?? "?",
+  });
 };
 
 const reveal = (path: string) => {

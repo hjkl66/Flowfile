@@ -540,7 +540,7 @@
 
       <section class="reader-section" data-testid="rest-section-columns">
         <div class="columns-header">
-          <h4 class="reader-section-title">Columns</h4>
+          <h4 class="reader-section-title">{{ t("restApi.columns") }}</h4>
           <span v-if="columnCount" class="columns-count">{{ columnCount }}</span>
           <button
             v-if="hasColumnGroups"

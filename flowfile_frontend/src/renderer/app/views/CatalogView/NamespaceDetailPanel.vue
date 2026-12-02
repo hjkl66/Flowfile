@@ -32,7 +32,7 @@
 
     <template v-if="external">
       <div class="section-header">
-        <h3 class="section-title">Kept elsewhere</h3>
+        <h3 class="section-title">{{ t("nsDetail.keptElsewhere") }}</h3>
         <div class="header-actions">
           <button
             v-if="canChangeStorage(namespace)"
@@ -76,11 +76,11 @@
       </div>
       <div class="meta-grid" data-testid="external-panel">
         <div class="meta-card">
-          <span class="meta-label">Address</span>
+          <span class="meta-label">{{ t("nsDetail.address") }}</span>
           <span class="meta-value mono">{{ external.uri }}</span>
         </div>
         <div class="meta-card">
-          <span class="meta-label">Warehouse</span>
+          <span class="meta-label">{{ t("nsDetail.warehouse") }}</span>
           <span class="meta-value">{{ external.warehouse || "--" }}</span>
         </div>
         <div class="meta-card">
@@ -91,7 +91,7 @@
           </span>
         </div>
         <div class="meta-card">
-          <span class="meta-label">Brought in line</span>
+          <span class="meta-label">{{ t("nsDetail.broughtInLine") }}</span>
           <span class="meta-value">{{ syncedLine(external) }}</span>
         </div>
       </div>
@@ -117,7 +117,7 @@
     </template>
 
     <div v-if="!external" class="section-header">
-      <h3 class="section-title">Storage</h3>
+      <h3 class="section-title">{{ t("nsDetail.storage") }}</h3>
 
       <button
         v-if="!isHub && changesStorage"

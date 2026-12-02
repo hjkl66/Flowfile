@@ -211,7 +211,7 @@
               <span v-if="schedulesPending" class="skeleton-value"></span>
               <template v-else>{{ catalogStore.flowSchedules.length }}</template>
             </span>
-            <span class="summary-label">Total</span>
+            <span class="summary-label">{{ t("runHistory.total") }}</span>
           </div>
         </div>
         <div class="summary-card">
@@ -221,7 +221,7 @@
               <span v-if="schedulesPending" class="skeleton-value"></span>
               <template v-else>{{ scheduleEnabledCount }}</template>
             </span>
-            <span class="summary-label">Enabled</span>
+            <span class="summary-label">{{ t("scheduleDetail.enabled") }}</span>
           </div>
         </div>
         <div class="summary-card">
@@ -231,7 +231,7 @@
               <span v-if="schedulesPending" class="skeleton-value"></span>
               <template v-else>{{ scheduleRunningCount }}</template>
             </span>
-            <span class="summary-label">Running</span>
+            <span class="summary-label">{{ t("runHistory.running") }}</span>
           </div>
         </div>
       </div>

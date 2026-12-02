@@ -146,10 +146,12 @@
             v-if="!catalogStore.treeLoaded && catalogStore.overviewFailed"
             class="overview-error"
           >
-            <span>Couldn't load catalogs.</span>
-            <button class="btn btn-secondary btn-sm" @click="retryOverview">Retry</button>
+            <span>{{ t("catalog.loadFailed") }}</span>
+            <button class="btn btn-secondary btn-sm" @click="retryOverview">
+            {{ t("common.retry") }}
+          </button>
           </div>
-          <div v-else-if="!catalogStore.treeLoaded" class="loading-state">Loading...</div>
+          <div v-else-if="!catalogStore.treeLoaded" class="loading-state">{{ t("catalog.loading") }}</div>
 
           <div v-else-if="catalogStore.tree.length === 0" class="empty-state">
             <p>{{ t("catalog.noCatalogs") }}</p>
@@ -228,10 +230,12 @@
         <!-- A URL naming a selection waits for the overview rather than painting the tab's default panel first -->
         <div v-else-if="selectionAwaitsOverview" data-testid="detail-pending">
           <div v-if="catalogStore.overviewFailed" class="overview-error" role="alert">
-            <span>Couldn't load the catalog: {{ catalogStore.overviewError }}</span>
-            <button class="btn btn-secondary btn-sm" @click="retryOverview">Retry</button>
+            <span>{{ t("catalog.loadFailedDetail", { error: catalogStore.overviewError }) }}</span>
+            <button class="btn btn-secondary btn-sm" @click="retryOverview">
+            {{ t("common.retry") }}
+          </button>
           </div>
-          <div v-else class="loading-state">Loading...</div>
+          <div v-else class="loading-state">{{ t("catalog.loading") }}</div>
         </div>
         <!-- Run detail view: shown from the run's list row until its detail arrives -->
         <RunDetailPanel
@@ -254,8 +258,10 @@
             <h2>{{ pendingDetail.title }}</h2>
           </div>
           <div v-if="pendingDetail.error" class="overview-error" role="alert">
-            <span>Couldn't load this {{ pendingDetail.kind }}: {{ pendingDetail.error }}</span>
-            <button class="btn btn-secondary btn-sm" @click="pendingDetail.retry()">Retry</button>
+            <span>{{ t("catalog.loadFailedKind", { kind: pendingDetail.kind, error: pendingDetail.error }) }}</span>
+            <button class="btn btn-secondary btn-sm" @click="pendingDetail.retry()">
+              {{ t("common.retry") }}
+            </button>
           </div>
           <div v-else class="skeleton-list" aria-busy="true">
             <div class="skeleton-block detail-pending-meta"></div>
@@ -403,7 +409,9 @@
           <template v-if="catalogStore.favorites.length === 0 && !catalogStore.overviewLoaded">
             <div v-if="catalogStore.overviewFailed" class="overview-error" role="alert">
               <span>Couldn't load favorites: {{ catalogStore.overviewError }}</span>
-              <button class="btn btn-secondary btn-sm" @click="retryOverview">Retry</button>
+              <button class="btn btn-secondary btn-sm" @click="retryOverview">
+            {{ t("common.retry") }}
+          </button>
             </div>
             <div v-else class="skeleton-list" aria-busy="true">
               <div v-for="i in 3" :key="i" class="skeleton-block skeleton-row"></div>

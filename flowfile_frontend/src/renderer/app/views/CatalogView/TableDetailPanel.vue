@@ -394,7 +394,7 @@
         </span>
       </div>
       <div v-if="isPhysical" class="meta-card" data-testid="table-version">
-        <span class="meta-label">Version</span>
+        <span class="meta-label">{{ t("flowDetail.version") }}</span>
         <span v-if="tableHistory" class="meta-value">{{ tableHistory.current_version }}</span>
         <span v-else-if="loadingTableHistory" class="meta-value">
           <span class="skeleton-bar skeleton-inline" aria-hidden="true"></span>

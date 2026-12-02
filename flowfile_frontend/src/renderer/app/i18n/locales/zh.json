@@ -861,7 +861,8 @@
     "alertsEmpty": "该调度还没有告警。",
     "renameFailed": "重命名调度失败",
     "updateDescriptionFailed": "更新描述失败",
-    "updateFailed": "更新调度失败"
+    "updateFailed": "更新调度失败",
+    "runsOn": "运行于"
   },
   "runDetail": {
     "title": "运行 #{id}",
@@ -1396,7 +1397,9 @@
     "stagedName": "Staged",
     "stagedDesc": "多阶段规划器。每一步先审阅，再生成 diff 供你确认。在小型/本地模型上表现可靠。",
     "singleShotName": "Single-shot full",
-    "singleShotDesc": "一次性把整个工具目录交给模型。适合能很好处理复杂提示词的大模型。"
+    "singleShotDesc": "一次性把整个工具目录交给模型。适合能很好处理复杂提示词的大模型。",
+    "dataSent": "发送给 AI 的数据",
+    "buildingFlows": "构建流程"
   },
   "templates": {
     "title": "流程模板",
@@ -1699,7 +1702,10 @@
     "createFirstCatalog": "创建第一个数据目录",
     "loadDemoData": "加载示例数据",
     "noMatches": "未找到与“{query}”匹配的内容。",
-    "onlyUnavailableMatches": "勾选“显示不可用项”——仅有的匹配项对应的文件已不存在。"
+    "onlyUnavailableMatches": "勾选“显示不可用项”——仅有的匹配项对应的文件已不存在。",
+    "loadFailed": "无法加载目录。",
+    "loadFailedDetail": "无法加载目录：{error}",
+    "loadFailedKind": "无法加载该{kind}：{error}"
   },
   "telemetry": {
     "headline": "帮助改进 Flowfile？",
@@ -2825,7 +2831,15 @@
     "loadFailed": "无法读取数据库快照。",
     "reasonPreUpdate": "更新前",
     "reasonManual": "手动",
-    "reasonMigration": "迁移前 {from} → {to}"
+    "reasonMigration": "迁移前 {from} → {to}",
+    "restartToFinish": "重启 Flowfile 以完成还原。",
+    "cancelRestore": "取消还原",
+    "beforeRestoreHint": "当前数据库会先保存为「还原前」快照，因此这一步可以撤销。",
+    "restore": "还原",
+    "reasonPreRestore": "还原前",
+    "reasonProjectRestore": "项目还原前",
+    "tableDataUntouched": "表数据和流程文件保持磁盘上的原样，因此目录里可能列出已变更或已不存在的表。",
+    "restartWarning": "Flowfile 会立即重启：设计器里正在运行的流程会被中断，打开流程的未保存改动会丢失。请先保存流程。"
   },
   "kernelStats": {
     "total": "内核总数",
@@ -4099,7 +4113,8 @@
     "cursorRequiredAfterFirst": "第一页之后需要填写。",
     "sendAs": "发送方式",
     "cursorRequired": "发送令牌需要填写。",
-    "pageDelay": "每页间隔（秒）"
+    "pageDelay": "每页间隔（秒）",
+    "columns": "列"
   },
   "cloudFile": {
     "fileSettings": "文件设置",
@@ -5335,7 +5350,11 @@
     "localHint": "该目录中的表存放在 Flowfile 受管目录的本地文件系统上。",
     "loadingConnection": "正在加载连接信息…",
     "connectionUnavailable": "连接信息不可用——可能属于其他用户或已不存在。",
-    "deleteCatalog": "删除目录"
+    "deleteCatalog": "删除目录",
+    "keptElsewhere": "存放在别处",
+    "address": "地址",
+    "warehouse": "仓库",
+    "broughtInLine": "已对齐"
   },
   "vtModal": {
     "title": "创建虚拟表",

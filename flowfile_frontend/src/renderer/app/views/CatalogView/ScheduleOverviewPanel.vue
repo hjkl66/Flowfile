@@ -80,7 +80,7 @@
             <span v-if="listPending" class="skeleton-value"></span>
             <template v-else>{{ catalogStore.schedules.length }}</template>
           </span>
-          <span class="summary-label">Total</span>
+          <span class="summary-label">{{ t("runHistory.total") }}</span>
         </div>
       </div>
       <div class="summary-card">
@@ -90,7 +90,7 @@
             <span v-if="listPending" class="skeleton-value"></span>
             <template v-else>{{ enabledCount }}</template>
           </span>
-          <span class="summary-label">Enabled</span>
+          <span class="summary-label">{{ t("scheduleDetail.enabled") }}</span>
         </div>
       </div>
       <div class="summary-card">
@@ -100,14 +100,16 @@
             <span v-if="listPending" class="skeleton-value"></span>
             <template v-else>{{ runningCount }}</template>
           </span>
-          <span class="summary-label">Running</span>
+          <span class="summary-label">{{ t("runHistory.running") }}</span>
         </div>
       </div>
     </div>
 
     <div v-if="listPending && catalogStore.overviewFailed" class="overview-error" role="alert">
       <span>Couldn't load schedules: {{ catalogStore.overviewError }}</span>
-      <button class="btn btn-secondary btn-sm" @click="catalogStore.initialize(true)">Retry</button>
+      <button class="btn btn-secondary btn-sm" @click="catalogStore.initialize(true)">
+        {{ t("runDetail.retry") }}
+      </button>
     </div>
     <div
       v-else-if="listPending"

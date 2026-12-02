@@ -19,7 +19,7 @@
 
         <div class="catalog-field">
           <div class="catalog-label-row">
-            <label class="catalog-label">Catalog / Schema</label>
+            <label class="catalog-label">{{ t("createSync.catalogSchema") }}</label>
             <ExternalCatalogBadge v-if="outsideExternal" :external="outsideExternal" />
           </div>
 
@@ -246,7 +246,7 @@
 
           <el-tab-pane name="virtual" :disabled="hubTarget || outsideCatalog !== null">
             <template #label>
-              <span :title="virtualTabTitle">Virtual Table</span>
+              <span :title="virtualTabTitle">{{ t("catalogWriter.virtualTable") }}</span>
             </template>
 
             <div class="tab-content">

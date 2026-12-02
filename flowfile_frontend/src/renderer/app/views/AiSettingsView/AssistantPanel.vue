@@ -19,7 +19,7 @@
           class="fa-solid card-toggle__caret"
           :class="isOpen('card-models') ? 'fa-chevron-down' : 'fa-chevron-right'"
         ></i>
-        <h3 class="card-title">Models</h3>
+        <h3 class="card-title">{{ t("aiSettings.models") }}</h3>
       </button>
       <div v-show="isOpen('card-models')" class="card-content">
         <div v-if="!aiStore.hasConfiguredProvider" class="info-box">
@@ -215,7 +215,7 @@
           class="fa-solid card-toggle__caret"
           :class="isOpen('card-data') ? 'fa-chevron-down' : 'fa-chevron-right'"
         ></i>
-        <h3 class="card-title">Data sent to the AI</h3>
+        <h3 class="card-title">{{ t("aiSettings.dataSent") }}</h3>
       </button>
       <div v-show="isOpen('card-data')" class="card-content">
         <p class="hint-text models-intro">
@@ -261,7 +261,7 @@
           class="fa-solid card-toggle__caret"
           :class="isOpen('card-flows') ? 'fa-chevron-down' : 'fa-chevron-right'"
         ></i>
-        <h3 class="card-title">Building flows</h3>
+        <h3 class="card-title">{{ t("aiSettings.buildingFlows") }}</h3>
       </button>
       <div v-show="isOpen('card-flows')" class="card-content">
         <h4 class="block-title">Simple build</h4>
