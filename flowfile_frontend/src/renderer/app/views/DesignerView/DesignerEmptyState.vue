@@ -16,8 +16,8 @@
         <circle class="ill-handle" cx="84" cy="17" r="2.5" />
         <circle class="ill-handle ill-handle--next" cx="84" cy="59" r="2.5" />
       </svg>
-      <h3 class="empty-title">No flow open</h3>
-      <p class="empty-description">Create a new flow or open an existing one.</p>
+      <h3 class="empty-title">{{ t("designer.emptyTitle") }}</h3>
+      <p class="empty-description">{{ t("designer.emptyDesc") }}</p>
 
       <div class="empty-actions">
         <button type="button" class="empty-btn empty-btn--primary" @click="emit('new-flow')">

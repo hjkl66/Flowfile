@@ -31,7 +31,7 @@
 
       <template v-else>
         <div v-if="changes.length" class="restore-changes">
-          <p class="restore-changes__caption">This will change the following in your resources:</p>
+          <p class="restore-changes__caption">{{ t("restoreDialog.changesCaption") }}</p>
           <ChangeList :changes="changes" mode="restore" />
           <p class="restore-warning">
             <i class="fa-solid fa-triangle-exclamation"></i>

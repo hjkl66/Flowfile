@@ -2,7 +2,7 @@
   <div class="apis-panel">
     <div class="apis-subnav">
       <el-radio-group v-model="view" size="small">
-        <el-radio-button value="endpoints">Endpoints</el-radio-button>
+        <el-radio-button value="endpoints">{{ t("apis.endpoints") }}</el-radio-button>
         <el-radio-button value="consumers">Consumers</el-radio-button>
         <el-radio-button value="delta-sharing" data-testid="apis-delta-sharing">
           Delta Sharing

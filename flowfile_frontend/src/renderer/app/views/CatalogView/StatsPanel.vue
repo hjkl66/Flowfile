@@ -236,7 +236,7 @@
 
     <!-- Getting started / info section; waits for the stats so the favorites above it can't push it down -->
     <div v-if="!activeSection && stats" class="info-section">
-      <h3>Getting Started</h3>
+      <h3>{{ t("catalogOverview.gettingStarted") }}</h3>
 
       <div class="info-cards">
         <div class="info-card clickable" @click="$emit('openTab', 'catalog')">

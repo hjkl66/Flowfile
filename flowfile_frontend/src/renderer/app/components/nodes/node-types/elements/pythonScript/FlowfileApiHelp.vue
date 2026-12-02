@@ -136,7 +136,7 @@
           </section>
 
           <section class="api-section">
-            <h4>File Utilities</h4>
+            <h4>{{ t("pyApi.fileUtils") }}</h4>
             <p class="section-description">
               Convenience helpers for working with your own files. Files written here are shared by
               all of your kernels, no one else's, and persist across kernel executions.
