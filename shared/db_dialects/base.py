@@ -43,6 +43,7 @@ class DbDialect:
     sqlalchemy_driver: ClassVar[str | None] = None
     sqlglot_name: ClassVar[str] = "postgres"
     install_hint: ClassVar[str | None] = None
+    probe_query: ClassVar[str] = "SELECT 1"
 
     @property
     def uri_scheme(self) -> str:

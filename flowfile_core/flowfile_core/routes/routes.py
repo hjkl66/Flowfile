@@ -45,7 +45,6 @@ from flowfile_core.configs import logger
 from flowfile_core.configs.node_store import check_if_has_default_setting, nodes_list
 from flowfile_core.configs.settings import FLOWFILE_COMPUTE_PROTOCOL, is_electron_mode
 from flowfile_core.database.connection import get_db, get_db_context
-
 # File handling
 from flowfile_core.fileExplorer.funcs import (
     FileInfo,
@@ -85,6 +84,7 @@ from flowfile_core.flowfile.database_connection_manager.db_connections import (
     delete_database_connection,
     get_all_database_connections_interface,
     get_database_connection,
+    get_database_connection_schema,
     store_database_connection,
     update_database_connection,
 )
@@ -134,10 +134,11 @@ from flowfile_core.schemas import input_schema, output_model, schemas, transform
 from flowfile_core.schemas.analysis_schemas import graphic_walker_schemas as gs_schemas
 from flowfile_core.schemas.catalog_schema import VisualizationComputeResponse, VisualizationFieldsResponse
 from flowfile_core.schemas.history_schema import HistoryActionType, HistoryState, OperationResponse, UndoRedoResult
+from flowfile_core.secret_manager.secret_manager import decrypt_secret
 from flowfile_core.utils import excel_file_manager
 from flowfile_core.utils.fileManager import create_dir
 from flowfile_core.utils.utils import camel_case_to_snake_case
-from shared.db_dialects import KNOWN_DIALECT_NAMES, DialectInfo, dialect_catalog
+from shared.db_dialects import KNOWN_DIALECT_NAMES, DialectInfo, dialect_catalog, get_dialect_or_generic
 from shared.storage_config import storage
 
 router = APIRouter(dependencies=[Depends(get_current_active_user)])
@@ -865,6 +866,59 @@ def get_db_connections(
 ) -> list[input_schema.FullDatabaseConnectionInterface]:
     """Retrieves all stored database connections for the current user (without passwords)."""
     return get_all_database_connections_interface(db, current_user.id)
+
+
+@router.post("/db_connections/test", tags=["db_connections"])
+def test_db_connection(
+    input_connection: input_schema.FullDatabaseConnection,
+    current_user=Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    """Checks a connection's parameters without saving them (the dialog's test button).
+
+    A blank password reuses the stored secret of the existing connection of that name, so
+    editing only a host does not require retyping the password.
+    """
+    from sqlalchemy import create_engine, text
+
+    from shared.sql_utils import construct_sql_uri, get_sqlalchemy_uri
+
+    _require_known_database_type(input_connection.database_type)
+    password = input_connection.password.get_secret_value() if input_connection.password else ""
+    if not password and input_connection.connection_name:
+        saved = get_database_connection_schema(db, input_connection.connection_name, current_user.id)
+        if saved is not None:
+            # decrypt_secret wraps its result in a SecretStr; the URI builder needs the plain value.
+            decrypted = decrypt_secret(saved.password.get_secret_value())
+            password = decrypted.get_secret_value() if hasattr(decrypted, "get_secret_value") else str(decrypted)
+
+    dialect = get_dialect_or_generic(input_connection.database_type)
+    uri = construct_sql_uri(
+        database_type=input_connection.database_type,
+        host=input_connection.host,
+        port=input_connection.port,
+        database=input_connection.database,
+        username=input_connection.username,
+        password=password,
+        url=input_connection.url,
+        ssl_enabled=bool(input_connection.ssl_enabled),
+        connect_timeout=10,
+    )
+    engine = None
+    try:
+        engine = create_engine(get_sqlalchemy_uri(uri))
+        with engine.connect() as conn:
+            conn.execute(text(dialect.probe_query))
+    except Exception as e:
+        logger.warning(f"Database connection test failed for {input_connection.connection_name}: {e}")
+        # SQLAlchemy wraps the driver error as "(module.Exception) msg" plus a docs link line.
+        detail = str(e).split("\n(Background on this error at:")[0].strip()
+        detail = re.sub(r"^\([\w.]+\)\s*", "", detail)
+        raise HTTPException(422, detail) from e
+    finally:
+        if engine is not None:
+            engine.dispose()
+    return {"message": f"Connection to {dialect.display_name} succeeded"}
 
 
 @router.post("/editor/connect_node/", tags=["editor"], response_model=OperationResponse)

@@ -86,7 +86,9 @@ def get_sqlalchemy_uri(uri: str) -> str:
     Returns:
         The URI with the appropriate SQLAlchemy driver suffix applied.
     """
-    for base_scheme, sa_scheme in SQLALCHEMY_DRIVER_MAP.items():
+    for base_scheme, _sa_scheme in SQLALCHEMY_DRIVER_MAP.items():
         if uri.startswith(f"{base_scheme}://"):
-            return uri.replace(f"{base_scheme}://", f"{sa_scheme}://", 1)
+            # The dialect owns the conversion, so it can also rewrite dialect-specific
+            # parts of the URI (e.g. Oracle's service name).
+            return get_dialect_or_generic(base_scheme).sqlalchemy_uri(uri)
     return uri

@@ -28,6 +28,7 @@ from shared.db_dialects.builtin import (
 from shared.db_dialects.denodo import DenodoDialect
 from shared.db_dialects.duckdb import DuckDBDialect
 from shared.db_dialects.mssql import MSSQLDialect
+from shared.db_dialects.oracle import OracleDialect
 
 if TYPE_CHECKING:
     import polars as pl
@@ -41,6 +42,7 @@ __all__ = [
     "GenericDialect",
     "KNOWN_DIALECT_NAMES",
     "MSSQLDialect",
+    "OracleDialect",
     "UnknownDialectError",
     "dialect_catalog",
     "get_dialect",
@@ -61,6 +63,7 @@ _BUILTIN_DIALECTS: tuple[DbDialect, ...] = (
     DuckDBDialect(),
     MSSQLDialect(),
     DenodoDialect(),
+    OracleDialect(),
 )
 
 _REGISTRY: dict[str, DbDialect] = {d.name: d for d in _BUILTIN_DIALECTS}
