@@ -740,7 +740,15 @@
     "virtualHint": "这是一张虚拟表，没有数据预览。请使用 SQL 编辑器或流程查看其输出。",
     "loadPreview": "加载预览",
     "noData": "没有可预览的数据。",
-    "editHint": "就地编辑表数据（单元格、行、列）"
+    "editHint": "就地编辑表数据（单元格、行、列）",
+    "rows": "行数",
+    "columns": "列数",
+    "changeTracking": "变更跟踪",
+    "share": "分享",
+    "shareTable": "分享表",
+    "moreActions": "更多操作",
+    "producedBy": "产生自",
+    "trackChangesHint": "记录插入、更新与删除，读者可只读取发生变化的部分"
   },
   "flowDetail": {
     "rename": "重命名",

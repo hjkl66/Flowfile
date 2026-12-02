@@ -78,9 +78,9 @@
           placement="bottom-end"
           popper-class="table-actions-popper"
         >
-          <button class="action-btn-lg" data-testid="table-share" title="Share table">
+          <button class="action-btn-lg" data-testid="table-share" :title="t('tableDetail.shareTable')">
             <i class="fa-solid fa-share-nodes"></i>
-            Share
+            {{ t("tableDetail.share") }}
             <i class="fa-solid fa-angle-down caret"></i>
           </button>
           <template #dropdown>
@@ -111,8 +111,8 @@
           class="action-btn-lg icon-only"
           data-testid="table-favorite"
           :class="{ active: table.is_favorite }"
-          :title="table.is_favorite ? 'Remove from favorites' : 'Add to favorites'"
-          :aria-label="table.is_favorite ? 'Remove from favorites' : 'Add to favorites'"
+          :title="table.is_favorite ? t('catalogTree.unfavorite') : t('catalogTree.favorite')"
+          :aria-label="table.is_favorite ? t('catalogTree.unfavorite') : t('catalogTree.favorite')"
           :aria-pressed="table.is_favorite"
           @click="emit('toggleTableFavorite', table.id)"
         >
@@ -127,7 +127,7 @@
           <button
             class="action-btn-lg icon-only"
             data-testid="table-more"
-            title="More actions"
+            :title="t('tableDetail.moreActions')"
             aria-label="More actions"
           >
             <i class="fa-solid fa-ellipsis"></i>
@@ -154,7 +154,7 @@
                   v-if="maintenance?.canEnableTracking"
                   data-testid="table-track-changes"
                   :disabled="!table.file_exists || maintenance?.enablingCdc"
-                  title="Record inserts, updates and deletes so readers can read only what changed"
+                  :title="t('tableDetail.trackChangesHint')"
                   @click="maintenance?.enableTracking()"
                 >
                   <i class="fa-solid fa-clock-rotate-left menu-icon"></i> Track changes…
@@ -217,11 +217,11 @@
     <!-- Metadata Grid -->
     <div class="meta-grid">
       <div v-if="table.table_type !== 'virtual'" class="meta-card">
-        <span class="meta-label">Rows</span>
+        <span class="meta-label">{{ t("tableDetail.rows") }}</span>
         <span class="meta-value">{{ formatNumber(table.row_count) }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">Columns</span>
+        <span class="meta-label">{{ t("tableDetail.columns") }}</span>
         <span class="meta-value">{{
           table.column_count ?? table.schema_columns?.length ?? "--"
         }}</span>
@@ -270,7 +270,7 @@
         </el-popover>
       </div>
       <div v-if="table.table_type !== 'virtual'" class="meta-card" data-testid="change-tracking">
-        <span class="meta-label">Change tracking</span>
+        <span class="meta-label">{{ t("tableDetail.changeTracking") }}</span>
 
         <el-popover
           v-if="table.cdc_enabled"
@@ -316,7 +316,7 @@
         <span class="meta-value">{{ formatDate(table.created_at) }}</span>
       </div>
       <div v-if="isHub && hubProducer" class="meta-card" data-testid="hub-table-producer">
-        <span class="meta-label">Produced by</span>
+        <span class="meta-label">{{ t("tableDetail.producedBy") }}</span>
         <span class="meta-value meta-static" :title="hubProducer">
           <i class="fa-solid fa-diagram-project"></i>
           <span class="meta-link-text">{{ hubProducer }}</span>
