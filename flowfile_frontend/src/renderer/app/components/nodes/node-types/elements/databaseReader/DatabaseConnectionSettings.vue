@@ -1,7 +1,7 @@
 <template>
   <div class="connection-settings-container">
     <div class="connection-header" @click="toggleExpanded">
-      <h4 class="connection-title">In line connection settings</h4>
+      <h4 class="connection-title">{{ t("dbConn.inlineSettings") }}</h4>
       <button class="toggle-button">
         {{ isExpanded ? "▲" : "▼" }}
       </button>
@@ -10,7 +10,7 @@
     <div v-if="isExpanded" class="connection-content">
       <!-- Database Type -->
       <div class="form-group">
-        <label for="database-type">Database Type</label>
+        <label for="database-type">{{ t("dbConn.databaseType") }}</label>
         <select
           id="database-type"
           :value="modelValue.database_type"
@@ -27,26 +27,26 @@
 
       <!-- Connection Details (hidden for file-based databases) -->
       <div v-if="!isFileBasedConnection" class="form-group">
-        <label for="username">Username</label>
+        <label for="username">{{ t("dbConn.username") }}</label>
         <input
           id="username"
           :value="modelValue.username"
           type="text"
           class="form-control"
-          placeholder="Enter username"
+          :placeholder="t('dbConn.usernamePlaceholder')"
           @input="(e: Event) => updateField('username', (e.target as HTMLInputElement).value)"
         />
       </div>
 
       <div v-if="!isFileBasedConnection" class="form-group">
-        <label for="password-ref">Password Reference</label>
+        <label for="password-ref">{{ t("dbConn.passwordRef") }}</label>
         <select
           id="password-ref"
           :value="modelValue.password_ref"
           class="form-control"
           @change="(e: Event) => updateField('password_ref', (e.target as HTMLSelectElement).value)"
         >
-          <option value="">Select a password from the secrets</option>
+          <option value="">{{ t("dbConn.selectPassword") }}</option>
           <option v-for="secret in availableSecrets" :key="secret.name" :value="secret.name">
             {{ secret.name }}
           </option>
@@ -54,45 +54,45 @@
       </div>
 
       <div v-if="!isFileBasedConnection" class="form-group">
-        <label for="host">Host</label>
+        <label for="host">{{ t("dbConn.host") }}</label>
         <input
           id="host"
           :value="modelValue.host"
           type="text"
           class="form-control"
-          placeholder="Enter host"
+          :placeholder="t('dbConn.hostPlaceholder')"
           @input="(e: Event) => updateField('host', (e.target as HTMLInputElement).value)"
         />
       </div>
 
       <div v-if="!isFileBasedConnection" class="form-row">
         <div class="form-group half">
-          <label for="port">Port</label>
+          <label for="port">{{ t("dbConn.port") }}</label>
           <input
             id="port"
             :value="modelValue.port"
             type="number"
             class="form-control"
-            placeholder="Enter port"
+            :placeholder="t('dbConn.portPlaceholder')"
             @input="(e: Event) => updateField('port', Number((e.target as HTMLInputElement).value))"
           />
         </div>
 
         <div class="form-group half">
-          <label for="database">Database</label>
+          <label for="database">{{ t("dbConn.database") }}</label>
           <input
             id="database"
             :value="modelValue.database"
             type="text"
             class="form-control"
-            placeholder="Enter database name"
+            :placeholder="t('dbConn.databasePlaceholder')"
             @input="(e: Event) => updateField('database', (e.target as HTMLInputElement).value)"
           />
         </div>
       </div>
 
       <div v-if="isFileBasedConnection" class="form-group">
-        <label for="database">File Path</label>
+        <label for="database">{{ t("dbConn.filePath") }}</label>
         <input
           id="database"
           :value="modelValue.database"
@@ -108,11 +108,13 @@
 
 <script lang="ts" setup>
 import { ref, computed, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { DatabaseConnection } from "../../../baseNode/nodeInput";
 import { SecretsApi } from "../../../../../api";
 import type { Secret } from "../../../../../types";
 import { useDbDialects } from "../../../../../composables/useDbDialects";
 
+const { t } = useI18n();
 const fetchSecretsApi = SecretsApi.getAll;
 
 // Props & Emits

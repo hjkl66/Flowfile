@@ -11,7 +11,7 @@
         <span class="km-form-card__title-icon" aria-hidden="true">
           <i class="fa-solid fa-plus"></i>
         </span>
-        Create new kernel
+        {{ t("kernelCreate.title") }}
       </h3>
       <i
         class="km-form-card__chevron"
@@ -33,6 +33,7 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import KernelCreateForm from "../../components/kernel/KernelCreateForm.vue";
 import type { FlavourInfo, ImageFlavour, KernelConfig, KernelImageStatus } from "../../types";
 
@@ -42,6 +43,7 @@ defineProps<{
   onCreate: (config: KernelConfig) => Promise<void>;
 }>();
 
+const { t } = useI18n();
 const isExpanded = ref(true);
 </script>
 

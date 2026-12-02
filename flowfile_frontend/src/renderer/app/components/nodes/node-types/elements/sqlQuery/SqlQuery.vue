@@ -7,7 +7,7 @@
     >
       <div class="sql-editor-wrapper">
         <div class="sql-editor-header">
-          <h4 class="section-subtitle">SQL Query</h4>
+          <h4 class="section-subtitle">{{ t("nodeUi.sqlQuery.title") }}</h4>
           <AiGenerateCodeButton
             v-if="aiGenerateEnabled && nodeSqlQuery"
             :flow-id="Number(nodeSqlQuery.flow_id)"
@@ -17,7 +17,7 @@
           />
         </div>
         <p class="section-hint">
-          Connected inputs are available as <code>input_1</code>, <code>input_2</code>, etc.
+          {{ t("nodeUi.sqlQuery.connectedHint") }} <code>input_1</code>、<code>input_2</code>…
         </p>
         <div class="editor-container">
           <codemirror
@@ -39,6 +39,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { CodeLoader } from "vue-content-loader";
 import { ElMessage } from "element-plus";
 import { sql } from "@codemirror/lang-sql";
@@ -53,6 +54,8 @@ import type { NodeSqlQuery } from "../../../baseNode/nodeInput";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 import AiGenerateCodeButton from "../../../../../features/designer/editor/AiGenerateCodeButton.vue";
 import { AI_GENERATE_CODE_ENABLED as aiGenerateEnabled } from "../../../../../stores/ai-code-generator-store";
+
+const { t } = useI18n();
 
 const nodeStore = useNodeStore();
 const dataLoaded = ref(false);
@@ -79,7 +82,7 @@ const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSetti
   nodeRef: nodeSqlQuery,
   onBeforeSave: () => {
     if (!nodeSqlQuery.value || !nodeSqlQuery.value.sql_query_input.sql_code) {
-      if (nodeSqlQuery.value) ElMessage.warning("Enter a SQL query before saving.");
+      if (nodeSqlQuery.value) ElMessage.warning(t("nodeToasts.enterSqlQuery"));
       return false;
     }
     return true;

@@ -1,7 +1,7 @@
 <template>
   <div class="panel section-inspector">
     <div class="panel-header">
-      <h3>Section</h3>
+      <h3>{{ t("sectionInspector.title") }}</h3>
     </div>
     <div class="panel-content">
       <div v-if="section" class="inspector-form">
@@ -13,24 +13,24 @@
         </div>
 
         <div class="field-group">
-          <div class="field-group-title">Basic</div>
+          <div class="field-group-title">{{ t("sectionInspector.basic") }}</div>
           <div class="field-row">
-            <label>Title</label>
+            <label>{{ t("nodeDesigner.titleLabel") }}</label>
             <input
               :value="section.title ?? ''"
               type="text"
               class="ins-input"
-              placeholder="Group title"
+              :placeholder="t('sectionInspector.titlePlaceholder')"
               @input="updateTitle(($event.target as HTMLInputElement).value)"
             />
           </div>
           <div class="field-row">
-            <label>Python name <span class="req">*</span></label>
+            <label>{{ t("sectionInspector.pythonName") }} <span class="req">*</span></label>
             <input
               :value="section.name"
               type="text"
               class="ins-input ins-mono"
-              title="Attribute used in self.settings_schema.<name>"
+              :title="t('sectionInspector.pythonNameHint')"
               placeholder="section_name"
               @focus="captureName"
               @input="updateName(($event.target as HTMLInputElement).value)"
@@ -38,51 +38,49 @@
             />
           </div>
           <div class="field-row">
-            <label>Description</label>
+            <label>{{ t("nodeDesigner.descriptionLabel") }}</label>
             <textarea
               :value="section.description ?? ''"
               class="ins-input ins-textarea"
               rows="2"
-              placeholder="Optional helper text shown under the title"
+              :placeholder="t('sectionInspector.descriptionPlaceholder')"
               @input="updateDescription(($event.target as HTMLTextAreaElement).value)"
             ></textarea>
           </div>
         </div>
 
         <div class="field-group">
-          <div class="field-group-title">Layout</div>
+          <div class="field-group-title">{{ t("sectionInspector.layout") }}</div>
           <div class="field-row">
-            <label>Control arrangement</label>
-            <div class="layout-switch" role="group" aria-label="Section layout">
+            <label>{{ t("sectionInspector.arrangement") }}</label>
+            <div class="layout-switch" role="group" :aria-label="t('sectionInspector.arrangement')">
               <button
                 type="button"
                 class="layout-btn"
                 :class="{ active: section.layout !== 'horizontal' }"
-                title="Stack controls vertically"
+                :title="t('sectionInspector.verticalHint')"
                 @click="setLayout('vertical')"
               >
                 <i class="fa-solid fa-bars"></i>
-                Vertical
+                {{ t("sectionInspector.vertical") }}
               </button>
               <button
                 type="button"
                 class="layout-btn"
                 :class="{ active: section.layout === 'horizontal' }"
-                title="Flow controls side by side"
+                :title="t('sectionInspector.horizontalHint')"
                 @click="setLayout('horizontal')"
               >
                 <i class="fa-solid fa-table-columns"></i>
-                Horizontal
+                {{ t("sectionInspector.horizontal") }}
               </button>
             </div>
-            <span class="field-hint">
-              Horizontal flows controls side by side; wide controls wrap to their own row.
-            </span>
+            <span class="field-hint">{{ t("sectionInspector.arrangementHint") }}</span>
           </div>
         </div>
 
         <div class="field-group">
-          <div class="field-group-title">Visibility</div>
+          <div class="field-group-title">{{ t("sectionInspector.visibility") }}</div>
           <label class="vis-check">
             <input
               type="checkbox"
@@ -90,14 +88,14 @@
               :disabled="!section.visible_when && toggleOptions.length === 0"
               @change="toggleVisibility(($event.target as HTMLInputElement).checked)"
             />
-            Only show this group when a toggle is set
+            {{ t("sectionInspector.onlyWhenToggle") }}
           </label>
           <span v-if="!section.visible_when && toggleOptions.length === 0" class="field-hint">
-            Add a ToggleSwitch control to another group to gate this one.
+            {{ t("sectionInspector.addToggleHint") }}
           </span>
           <template v-if="section.visible_when">
             <div class="field-row">
-              <label>Controlling toggle</label>
+              <label>{{ t("sectionInspector.controllingToggle") }}</label>
               <select
                 class="ins-input"
                 :value="section.visible_when.field"
@@ -107,14 +105,18 @@
                   v-if="!toggleOptions.includes(section.visible_when.field)"
                   :value="section.visible_when.field"
                 >
-                  {{ section.visible_when.field || "— select a toggle —" }}
+                  {{ section.visible_when.field || t("sectionInspector.selectToggle") }}
                 </option>
                 <option v-for="opt in toggleOptions" :key="opt" :value="opt">{{ opt }}</option>
               </select>
             </div>
             <div class="field-row">
-              <label>Show this group when the toggle is</label>
-              <div class="layout-switch" role="group" aria-label="Toggle state">
+              <label>{{ t("sectionInspector.showWhenToggle") }}</label>
+              <div
+                class="layout-switch"
+                role="group"
+                :aria-label="t('sectionInspector.toggleState')"
+              >
                 <button
                   type="button"
                   class="layout-btn"
@@ -122,7 +124,7 @@
                   @click="setVisibleEquals(true)"
                 >
                   <i class="fa-solid fa-toggle-on"></i>
-                  On
+                  {{ t("common.on") }}
                 </button>
                 <button
                   type="button"
@@ -131,7 +133,7 @@
                   @click="setVisibleEquals(false)"
                 >
                   <i class="fa-solid fa-toggle-off"></i>
-                  Off
+                  {{ t("common.off") }}
                 </button>
               </div>
             </div>
@@ -142,7 +144,7 @@
       <EmptyState
         v-else
         icon="fa-solid fa-arrow-pointer"
-        description="Select a group to edit it, or a control to edit its settings."
+        :description="t('sectionInspector.emptyHint')"
       />
     </div>
   </div>
@@ -150,10 +152,12 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useNodeDesignerStore } from "@/stores/node-designer-store";
 import type { SectionLayout, SectionState } from "../designerState";
 import EmptyState from "../../../components/common/EmptyState/EmptyState.vue";
 
+const { t } = useI18n();
 const store = useNodeDesignerStore();
 
 // Captured before an edit so commitName can retarget visible_when refs to the new name.

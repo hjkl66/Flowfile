@@ -109,11 +109,7 @@ describe("groupByCategory", () => {
       makeNode({ file_name: "auto.py", node_category: "AutoML" }),
     ]);
     expect(groups.map((g) => g.key)).toEqual(["AutoML", "Zoology", UNCATEGORIZED]);
-    expect(groups[2].nodes.map((n) => n.file_name)).toEqual([
-      "blank.py",
-      "space.py",
-      "missing.py",
-    ]);
+    expect(groups[2].nodes.map((n) => n.file_name)).toEqual(["blank.py", "space.py", "missing.py"]);
   });
 
   it("returns no groups for an empty node list", () => {

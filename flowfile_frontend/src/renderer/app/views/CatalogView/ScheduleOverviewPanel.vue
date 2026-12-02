@@ -1,9 +1,9 @@
 <template>
   <div class="schedule-overview">
     <div class="schedule-header">
-      <h2>Schedules Overview</h2>
+      <h2>{{ t("schedulesOverview.title") }}</h2>
       <el-button type="primary" size="small" @click="$emit('createSchedule')">
-        <i class="fa-solid fa-plus" /> Create Schedule
+        <i class="fa-solid fa-plus" /> {{ t("schedulesOverview.createSchedule") }}
       </el-button>
     </div>
 
@@ -18,13 +18,21 @@
           :class="catalogStore.schedulerStatus?.active ? 'dot-green' : 'dot-orange'"
         ></span>
         <span class="scheduler-status-text">
-          {{ catalogStore.schedulerStatus?.active ? "Scheduler running" : "Scheduler not running" }}
+          {{
+            catalogStore.schedulerStatus?.active
+              ? t("catalogOverview.schedulerRunning")
+              : t("catalogOverview.schedulerNotRunning")
+          }}
         </span>
         <span
           v-if="catalogStore.schedulerStatus?.active && catalogStore.schedulerStatus?.heartbeat_at"
           class="scheduler-heartbeat"
         >
-          Last heartbeat: {{ formatDate(catalogStore.schedulerStatus.heartbeat_at) }}
+          {{
+            t("schedulesOverview.lastHeartbeat", {
+              time: formatDate(catalogStore.schedulerStatus.heartbeat_at),
+            })
+          }}
         </span>
       </div>
       <template v-if="isStandalone || isDockerMode">
@@ -38,10 +46,10 @@
           text
           @click="catalogStore.stopScheduler()"
         >
-          <i class="fa-solid fa-stop" /> Stop
+          <i class="fa-solid fa-stop" /> {{ t("schedulesOverview.stop") }}
         </el-button>
         <el-button v-else size="small" type="success" text @click="catalogStore.startScheduler()">
-          <i class="fa-solid fa-play" /> Start
+          <i class="fa-solid fa-play" /> {{ t("schedulesOverview.start") }}
         </el-button>
       </template>
     </div>
@@ -50,21 +58,16 @@
     <div v-if="!isDockerMode" class="scheduler-warning">
       <i class="fa-solid fa-circle-info"></i>
       <span v-if="isStandalone">
-        The scheduler is running as a standalone service. Manage it from the process where it was
-        started.
+        {{ t("schedulesOverview.standaloneNotice") }}
       </span>
       <span v-else>
-        The scheduler runs inside the Flowfile process. Schedules will only be active while Flowfile
-        is running.
+        {{ t("schedulesOverview.embeddedNotice") }}
         <el-popover placement="bottom" :width="340" trigger="hover" :show-after="200">
           <template #reference>
-            <span class="standalone-link">Run as a standalone service?</span>
+            <span class="standalone-link">{{ t("schedulesOverview.standaloneQuestion") }}</span>
           </template>
           <div class="standalone-popover">
-            <p>
-              You can run the scheduler as an independent background service so it stays active even
-              when the UI is closed:
-            </p>
+            <p>{{ t("schedulesOverview.standaloneAnswer") }}</p>
             <code class="standalone-cmd">pip install flowfile</code>
             <code class="standalone-cmd">flowfile run flowfile_scheduler</code>
           </div>
@@ -78,21 +81,21 @@
         <i class="fa-solid fa-calendar-days summary-icon"></i>
         <div class="summary-info">
           <span class="summary-value">{{ catalogStore.schedules.length }}</span>
-          <span class="summary-label">Total</span>
+          <span class="summary-label">{{ t("runHistory.total") }}</span>
         </div>
       </div>
       <div class="summary-card">
         <i class="fa-solid fa-circle-check summary-icon enabled-icon"></i>
         <div class="summary-info">
           <span class="summary-value">{{ enabledCount }}</span>
-          <span class="summary-label">Enabled</span>
+          <span class="summary-label">{{ t("scheduleDetail.enabled") }}</span>
         </div>
       </div>
       <div class="summary-card">
         <i class="fa-solid fa-spinner summary-icon running-icon"></i>
         <div class="summary-info">
           <span class="summary-value">{{ runningCount }}</span>
-          <span class="summary-label">Running</span>
+          <span class="summary-label">{{ t("runHistory.running") }}</span>
         </div>
       </div>
     </div>
@@ -101,12 +104,12 @@
     <EmptyState
       v-if="catalogStore.schedules.length === 0"
       icon="fa-solid fa-calendar-xmark"
-      title="No schedules configured"
-      description="Create a schedule to automatically run your flows on a timer or when a table updates."
+      :title="t('flowDetail.noSchedules')"
+      :description="t('schedulesOverview.emptyDescription')"
     >
       <template #actions>
         <el-button type="primary" @click="$emit('createSchedule')">
-          <i class="fa-solid fa-plus" /> Create Schedule
+          <i class="fa-solid fa-plus" /> {{ t("schedulesOverview.createSchedule") }}
         </el-button>
       </template>
     </EmptyState>
@@ -116,7 +119,7 @@
       <div class="schedule-filter-bar">
         <el-input
           v-model="scheduleSearch"
-          placeholder="Search by flow or schedule name"
+          :placeholder="t('schedulesOverview.searchPlaceholder')"
           clearable
           size="small"
           style="width: 280px"
@@ -140,6 +143,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useCatalogStore } from "../../stores/catalog-store";
 import { CatalogApi } from "../../api/catalog.api";
 import { authService } from "../../services/auth.service";
@@ -148,6 +152,7 @@ import { EmptyState } from "../../components/common";
 import ScheduleTable from "./components/ScheduleTable.vue";
 
 const catalogStore = useCatalogStore();
+const { t } = useI18n();
 const isDockerMode = computed(() => !authService.isInDesktopMode());
 
 defineEmits([

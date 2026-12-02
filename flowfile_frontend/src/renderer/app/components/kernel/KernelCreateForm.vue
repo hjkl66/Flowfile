@@ -6,19 +6,14 @@
     <div class="creating-overlay__spinner"></div>
     <p class="creating-overlay__title">{{ submitLabel }}</p>
     <p class="creating-overlay__hint">
-      {{
-        packages.length > 0
-          ? "Downloading the image if needed, then building a per-kernel Docker image with your " +
-            "extra packages (about 2 minutes). Creation continues in the background."
-          : "Provisioning kernel…"
-      }}
+      {{ packages.length > 0 ? t("kernelCreate.overlayBake") : t("kernelCreate.overlayProvision") }}
     </p>
   </div>
 
   <form class="form" @submit.prevent="handleSubmit">
     <div class="form-grid">
       <div class="form-field">
-        <label for="kernel-id" class="form-label">Kernel ID</label>
+        <label for="kernel-id" class="form-label">{{ t("kernelCreate.kernelId") }}</label>
         <input
           id="kernel-id"
           v-model="form.id"
@@ -32,7 +27,7 @@
       </div>
 
       <div class="form-field">
-        <label for="kernel-name" class="form-label">Display Name</label>
+        <label for="kernel-name" class="form-label">{{ t("kernelCreate.displayName") }}</label>
         <input
           id="kernel-name"
           v-model="form.name"
@@ -45,13 +40,11 @@
     </div>
 
     <div class="form-field">
-      <label for="kernel-flavour" class="form-label">Image flavour</label>
+      <label for="kernel-flavour" class="form-label">{{ t("kernelCreate.flavour") }}</label>
       <select id="kernel-flavour" v-model="form.image_flavour" class="form-input">
         <option v-for="flavour in KERNEL_FLAVOURS" :key="flavour.value" :value="flavour.value">
           {{ flavour.label
-          }}{{
-            needsDownload(flavour.value) ? " — not installed yet, downloaded when you create" : ""
-          }}
+          }}{{ needsDownload(flavour.value) ? t("kernelCreate.notInstalledYet") : "" }}
         </option>
       </select>
       <p class="form-help">
@@ -61,22 +54,21 @@
           <span
             v-if="activeResolvedImage"
             class="form-help-local"
-            title="Resolved via local-image fallback"
+            :title="t('kernelCreate.localBuildHint')"
           >
-            local build
+            {{ t("kernelCreate.localBuild") }}
           </span>
         </span>
       </p>
       <p v-if="needsDownload(form.image_flavour)" class="form-help">
-        The {{ activeFlavour.label }} image isn't on this machine yet. Creating the kernel downloads
-        it first (several hundred MB), then installs the packages (about 2 minutes).
+        {{ t("kernelCreate.downloadHint", { flavour: activeFlavour.label }) }}
       </p>
     </div>
 
     <div v-if="form.image_flavour === 'custom'" class="form-field">
       <label for="kernel-custom-image" class="form-label">
-        Custom image URI
-        <span class="form-label-hint">(must include a version tag)</span>
+        {{ t("kernelCreate.customImageUri") }}
+        <span class="form-label-hint">{{ t("kernelCreate.customImageHint") }}</span>
       </label>
       <input
         id="kernel-custom-image"
@@ -89,16 +81,14 @@
       />
       <p v-if="customImageError" class="form-error">{{ customImageError }}</p>
       <p v-else class="form-help">
-        Must be a Docker image that follows the Flowfile kernel runtime contract. Tags like
-        <code>:1.2.3</code> or digests <code>@sha256:…</code> are required so kernel runs are
-        reproducible.
+        <span v-html="t('kernelCreate.customImageHelp')"></span>
       </p>
     </div>
 
     <div v-if="activePackages.length > 0" class="prebaked-hint">
       <i class="fa-solid fa-check-circle" style="margin-right: 6px"></i>
       <div class="prebaked-content">
-        <span class="prebaked-label">Pre-installed in this image:</span>
+        <span class="prebaked-label">{{ t("kernelCreate.preinstalled") }}</span>
         <span class="prebaked-list">
           <span v-for="pkg in activePackages" :key="pkg.name" class="prebaked-pkg">
             <span class="prebaked-pkg__name">{{ pkg.name }}</span>
@@ -110,8 +100,8 @@
 
     <div class="form-field">
       <label for="kernel-packages" class="form-label">
-        Extra Python packages
-        <span class="form-label-hint">(optional, version pins encouraged)</span>
+        {{ t("kernelCreate.extraPackages") }}
+        <span class="form-label-hint">{{ t("kernelCreate.extraPackagesHint") }}</span>
       </label>
       <div class="chip-input">
         <el-tag
@@ -129,32 +119,22 @@
           v-model="newPackage"
           type="text"
           class="chip-input__input"
-          :placeholder="
-            packages.length === 0
-              ? `${extraPackagesPlaceholder} — press Enter to add`
-              : 'Add another…'
-          "
+          :placeholder="packageInputPlaceholder"
           @keydown.enter.prevent="handleAddPackage"
           @keydown.delete="handleBackspaceTrim"
         />
       </div>
       <p class="form-help">
-        Press Enter to add each package. Each chip is one full spec — commas inside a spec are fine,
-        so ranges like <code>name&gt;=1.0,&lt;2.0</code> work. Pin versions with
-        <code>name==1.2.3</code> for reproducibility. Specifiers are validated against the flavour's
-        constraints file — Base, ML and Notebook lock the full transitive closure; Lite only pins
-        <code>polars</code> and the artifact libraries, so transitives like <code>numpy</code> and
-        <code>pyarrow</code> can move to satisfy what you install.
+        <span v-html="t('kernelCreate.packageHelp')"></span>
       </p>
       <p class="form-help">
-        Baked into a per-kernel Docker image at creation (one-time, about 2 minutes). Subsequent
-        kernel starts reuse the image — no pip install at startup.
+        {{ t("kernelCreate.packageBakeHelp") }}
       </p>
     </div>
 
     <div class="form-grid form-grid--3col">
       <div class="form-field">
-        <label for="kernel-memory" class="form-label">Memory (GB)</label>
+        <label for="kernel-memory" class="form-label">{{ t("kernelCreate.memory") }}</label>
         <input
           id="kernel-memory"
           v-model.number="form.memory_gb"
@@ -167,7 +147,7 @@
       </div>
 
       <div class="form-field">
-        <label for="kernel-cpu" class="form-label">CPU Cores</label>
+        <label for="kernel-cpu" class="form-label">{{ t("kernelCreate.cpu") }}</label>
         <input
           id="kernel-cpu"
           v-model.number="form.cpu_cores"
@@ -183,7 +163,9 @@
         <label class="form-label">GPU</label>
         <label class="toggle-label">
           <input v-model="form.gpu" type="checkbox" class="toggle-checkbox" />
-          <span class="toggle-text">{{ form.gpu ? "Enabled" : "Disabled" }}</span>
+          <span class="toggle-text">{{
+            form.gpu ? t("common.enabled") : t("common.disabled")
+          }}</span>
         </label>
       </div>
     </div>
@@ -206,6 +188,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
 import { ElTag } from "element-plus";
+import { useI18n } from "vue-i18n";
 import {
   KERNEL_FLAVOURS,
   type FlavourInfo,
@@ -214,6 +197,8 @@ import {
   type KernelConfig,
   type KernelImageStatus,
 } from "../../types";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   flavourInfo: Map<ImageFlavour, FlavourInfo>;
@@ -289,6 +274,12 @@ const extraPackagesPlaceholder = computed(() => {
   return "opencv-python==4.10.0";
 });
 
+const packageInputPlaceholder = computed(() =>
+  packages.value.length === 0
+    ? t("kernelCreate.packagePlaceholder", { example: extraPackagesPlaceholder.value })
+    : t("kernelCreate.addAnother"),
+);
+
 const _DIGEST_RE = /@sha256:[a-fA-F0-9]{12,}$/;
 const _TAG_RE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/;
 
@@ -301,11 +292,11 @@ const customImageError = computed<string>(() => {
   const lastSegment = lastSlash >= 0 ? ref_.slice(lastSlash + 1) : ref_;
   const colonIdx = lastSegment.indexOf(":");
   if (colonIdx === -1) {
-    return "Add an explicit tag (e.g. ':1.2.3') or use an '@sha256:…' digest.";
+    return t("kernelCreate.errNoTag");
   }
   const tag = lastSegment.slice(colonIdx + 1).trim();
-  if (!tag) return "Tag is empty after the colon.";
-  if (!_TAG_RE.test(tag)) return "Invalid tag — letters, digits, '.-_' only.";
+  if (!tag) return t("kernelCreate.errEmptyTag");
+  if (!_TAG_RE.test(tag)) return t("kernelCreate.errBadTag");
   return "";
 });
 
@@ -317,7 +308,7 @@ const kernelIdError = computed<string>(() => {
   const v = form.value.id.trim();
   if (v === "") return "";
   if (!KERNEL_ID_RE.test(v)) {
-    return "Only letters, numbers, hyphens, and underscores.";
+    return t("kernelCreate.errKernelId");
   }
   return "";
 });
@@ -335,12 +326,12 @@ const isValid = computed(() => {
 const submitLabel = computed(() => {
   if (!isSubmitting.value) {
     return needsDownload(form.value.image_flavour)
-      ? "Download image and create kernel"
-      : "Create Kernel";
+      ? t("kernelCreate.submitDownload")
+      : t("kernelCreate.submitCreate");
   }
   // Building a derived image takes ~30 s; surface that so users don't think it hung.
-  if (packages.value.length > 0) return "Baking packages…";
-  return "Creating…";
+  if (packages.value.length > 0) return t("kernelCreate.bakingPackages");
+  return t("kernelCreate.creating");
 });
 
 const handleAddPackage = () => {
@@ -406,7 +397,7 @@ const handleSubmit = async () => {
     emit("success");
   } catch (error) {
     // Kept inline beside the populated form: the tracker's toast disappears before a pip log can be read.
-    submitError.value = (error as Error)?.message || "Kernel creation failed";
+    submitError.value = (error as Error)?.message || t("kernelCreate.createFailed");
   } finally {
     isSubmitting.value = false;
   }

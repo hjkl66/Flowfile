@@ -81,7 +81,9 @@ describe("createIdentifierCompletionSource (LSP side)", () => {
   });
 
   it("sends 1-based line / 0-based column and the full cell code", async () => {
-    mockComplete.mockResolvedValue({ items: [{ label: "x", type: "instance", detail: "", documentation: "" }] });
+    mockComplete.mockResolvedValue({
+      items: [{ label: "x", type: "instance", detail: "", documentation: "" }],
+    });
     await source({ flowId: -99 })(ctxFor("import polars as pl\npl.", 23));
     expect(mockComplete).toHaveBeenCalledTimes(1);
     const [kernelId, payload] = mockComplete.mock.calls[0];
@@ -93,7 +95,9 @@ describe("createIdentifierCompletionSource (LSP side)", () => {
   });
 
   it("sets from to the start of the in-progress word", async () => {
-    mockComplete.mockResolvedValue({ items: [{ label: "select", type: "function", detail: "", documentation: "" }] });
+    mockComplete.mockResolvedValue({
+      items: [{ label: "select", type: "function", detail: "", documentation: "" }],
+    });
     const result = await source()(ctxFor("df.sel", 6));
     expect(result!.from).toBe(3); // start of "sel"
   });
@@ -119,7 +123,9 @@ describe("createIdentifierCompletionSource (LSP side)", () => {
 describe("createIdentifierCompletionSource (merged prior-cell scope)", () => {
   it("dedupes a symbol known to both Jedi and a prior cell — the Jedi entry wins", async () => {
     mockComplete.mockResolvedValue({
-      items: [{ label: "catalog", type: "instance", detail: "instance catalog", documentation: "" }],
+      items: [
+        { label: "catalog", type: "instance", detail: "instance catalog", documentation: "" },
+      ],
     });
     const result = await source({}, ["catalog = 1"])(ctxFor("cat", 3));
     const catalogs = result!.options.filter((o) => o.label === "catalog");

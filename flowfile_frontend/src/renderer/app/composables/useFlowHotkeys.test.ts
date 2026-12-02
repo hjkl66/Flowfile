@@ -7,7 +7,9 @@ import {
 } from "./useFlowHotkeys";
 import type { FlowHotkeyActions } from "./useFlowHotkeys";
 
-const makeActions = (flowId = 1): { actions: FlowHotkeyActions; spies: Record<string, ReturnType<typeof vi.fn>> } => {
+const makeActions = (
+  flowId = 1,
+): { actions: FlowHotkeyActions; spies: Record<string, ReturnType<typeof vi.fn>> } => {
   const spies = {
     selectAll: vi.fn(),
     newFlow: vi.fn(),
@@ -24,7 +26,13 @@ const makeActions = (flowId = 1): { actions: FlowHotkeyActions; spies: Record<st
 const makeEvent = (key: string, target: EventTarget | null = document.body) => {
   const preventDefault = vi.fn();
   return {
-    event: { key, metaKey: true, ctrlKey: false, target, preventDefault } as unknown as KeyboardEvent,
+    event: {
+      key,
+      metaKey: true,
+      ctrlKey: false,
+      target,
+      preventDefault,
+    } as unknown as KeyboardEvent,
     preventDefault,
   };
 };
@@ -60,7 +68,13 @@ describe("createFlowHotkeysHandler guard policy", () => {
   it("ignores keys without a modifier", () => {
     const { actions, spies } = makeActions();
     const handler = createFlowHotkeysHandler(actions);
-    handler({ key: "s", metaKey: false, ctrlKey: false, target: null, preventDefault: vi.fn() } as unknown as KeyboardEvent);
+    handler({
+      key: "s",
+      metaKey: false,
+      ctrlKey: false,
+      target: null,
+      preventDefault: vi.fn(),
+    } as unknown as KeyboardEvent);
     expect(spies.save).not.toHaveBeenCalled();
   });
 

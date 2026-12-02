@@ -45,7 +45,10 @@ describe("popoutWindow", () => {
       popoutWindowUrl("#/notebook?flow=12", { origin: "http://localhost:8080", pathname: "/" }),
     ).toBe("http://localhost:8080/#/notebook?flow=12");
     expect(
-      popoutWindowUrl("#/notebook?flow=12", { origin: "tauri://localhost", pathname: "/index.html" }),
+      popoutWindowUrl("#/notebook?flow=12", {
+        origin: "tauri://localhost",
+        pathname: "/index.html",
+      }),
     ).toBe("tauri://localhost/index.html#/notebook?flow=12");
   });
 

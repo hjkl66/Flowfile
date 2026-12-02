@@ -6,37 +6,34 @@
       @request-save="saveSettings"
     >
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Condition source</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.gate.conditionSource") }}</div>
         <el-radio-group
           v-model="gateInput.condition_source"
           class="source-group"
           size="small"
           @change="handleConditionSourceChange"
         >
-          <el-radio-button value="parameter">Flow parameter</el-radio-button>
-          <el-radio-button value="formula">Formula</el-radio-button>
+          <el-radio-button value="parameter">{{ t("nodeUi.gate.flowParameter") }}</el-radio-button>
+          <el-radio-button value="formula">{{ t("nodeUi.gate.formula") }}</el-radio-button>
         </el-radio-group>
 
         <template v-if="gateInput.condition_source === 'parameter'">
-          <div class="listbox-subtitle section-gap">Condition</div>
+          <div class="listbox-subtitle section-gap">{{ t("nodeUi.gate.condition") }}</div>
           <div v-if="parameters.length === 0" class="empty-state">
-            <p class="empty-state-text">
-              This flow has no parameters yet. The gate compares a flow parameter (e.g.
-              <code>env</code>) against a value, so define one first.
-            </p>
+            <p class="empty-state-text">{{ t("nodeUi.gate.noParameters") }}</p>
             <el-button size="small" type="primary" @click="openFlowSettings">
-              Add a parameter in Flow settings
+              {{ t("nodeUi.gate.addParameter") }}
             </el-button>
           </div>
           <template v-else>
             <div class="condition-row">
               <div class="condition-field">
-                <label class="field-label">Parameter</label>
+                <label class="field-label">{{ t("nodeUi.gate.parameter") }}</label>
                 <el-select
                   v-model="gateInput.parameter"
                   size="small"
                   filterable
-                  placeholder="Select a parameter"
+                  :placeholder="t('nodeUi.gate.selectParameter')"
                 >
                   <el-option
                     v-for="parameter in parameters"
@@ -47,7 +44,7 @@
                 </el-select>
               </div>
               <div class="condition-field">
-                <label class="field-label">Operator</label>
+                <label class="field-label">{{ t("nodeUi.gate.operator") }}</label>
                 <el-select v-model="gateInput.operator" size="small">
                   <el-option
                     v-for="option in operatorOptions"
@@ -58,33 +55,27 @@
                 </el-select>
               </div>
               <div v-if="showValueInput" class="condition-field">
-                <label class="field-label">Value</label>
+                <label class="field-label">{{ t("nodeUi.gate.value") }}</label>
                 <el-input v-model="gateInput.value" size="small" :placeholder="valuePlaceholder" />
               </div>
             </div>
             <div v-if="!gateInput.parameter" class="help-text">
-              Pick the flow parameter the condition reads.
+              {{ t("nodeUi.gate.pickParameter") }}
             </div>
             <div v-else-if="parameterHint" class="help-text">{{ parameterHint }}</div>
-            <div v-if="showListHint" class="help-text">Enter comma-separated values.</div>
+            <div v-if="showListHint" class="help-text">{{ t("nodeUi.gate.commaValues") }}</div>
           </template>
           <div v-if="hasControlInput" class="help-text">
-            The control input is only read by Formula conditions.
+            {{ t("nodeUi.gate.controlOnlyFormula") }}
           </div>
         </template>
 
         <template v-else>
-          <div class="listbox-subtitle section-gap">Formula</div>
+          <div class="listbox-subtitle section-gap">{{ t("nodeUi.gate.formula") }}</div>
           <div v-if="hasControlInput" class="source-banner">
-            The gate opens when <strong>at least one row</strong> of the
-            <strong>control input (the bottom handle)</strong> matches this formula, and closes when
-            none do. Use the control's columns here — the data input only passes through.
+            {{ t("nodeUi.gate.controlBanner") }}
           </div>
-          <div v-else class="source-banner">
-            The gate opens when <strong>at least one row</strong> of the
-            <strong>data input</strong> matches this formula, and closes when none do. Connect a
-            node to the bottom control handle to check that frame instead.
-          </div>
+          <div v-else class="source-banner">{{ t("nodeUi.gate.dataBanner") }}</div>
           <main-editor-ref
             :key="String(nodeGate.node_id)"
             ref="editorChild"
@@ -93,43 +84,30 @@
               gateInput.condition_source === 'formula' && hasControlInput ? 'right' : 'main'
             "
           />
-          <div class="help-text">
-            Write it like a Filter condition — e.g. <code>[status] = 'error'</code> opens on a
-            single error row anywhere in the data, not just the first value. An empty input closes
-            the gate.
-          </div>
+          <div class="help-text">{{ t("nodeUi.gate.formulaHint") }}</div>
         </template>
 
         <div class="else-output-row">
           <el-switch
             v-model="elseOutputEnabled"
             size="small"
-            active-text="Add an else output"
-            inactive-text="Single output"
+            :active-text="t('nodeUi.gate.elseOutput')"
+            :inactive-text="t('nodeUi.gate.singleOutput')"
             @change="handleElseToggle"
           />
           <el-popover placement="top-start" :width="340" trigger="click">
             <template #reference>
-              <span class="help-icon" role="button" aria-label="How the gate routes">?</span>
+              <span class="help-icon" role="button" :aria-label="t('nodeUi.gate.howRoutes')"
+                >?</span
+              >
             </template>
             <div class="gate-help">
-              <p>
-                <strong>How the gate routes.</strong> The data flows through unchanged while the
-                condition holds. When it does not, the gate still succeeds and everything downstream
-                is <strong>skipped</strong>, not failed — the run stays green.
-              </p>
-              <p>
-                <strong>If/else.</strong> With the else output on, the data leaves
-                <strong>T</strong> (then) when the condition holds and <strong>E</strong> (else)
-                when it does not — exactly one side runs. Put each branch behind one exit and merge
-                them with a Union: whichever branch ran is what comes out.
-              </p>
+              <p>{{ t("nodeUi.gate.routingHelp1") }}</p>
+              <p>{{ t("nodeUi.gate.routingHelp2") }}</p>
             </div>
           </el-popover>
         </div>
-        <div v-if="elseOutputEnabled" class="else-output-hint">
-          T (then) runs while the condition holds; E (else) runs when it does not.
-        </div>
+        <div v-if="elseOutputEnabled" class="else-output-hint">{{ t("nodeUi.gate.elseHint") }}</div>
       </div>
     </generic-node-settings>
   </div>
@@ -137,6 +115,7 @@
 
 <script lang="ts" setup>
 import { computed, nextTick, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessageBox } from "element-plus";
 import {
   GATE_OPERATOR_LABELS,
@@ -156,6 +135,7 @@ import GenericNodeSettings from "@/components/nodes/baseNode/genericNodeSettings
 import MainEditorRef from "@/features/designer/editor/fullEditor.vue";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const flowStore = useFlowStore();
 const editorStore = useEditorStore();
 const dataLoaded = ref(false);
@@ -189,16 +169,14 @@ const handleElseToggle = async (enabled: boolean | string | number) => {
       edge.source === String(nodeId) && edge.sourceHandle === "output-1",
   );
   if (staleEdges.length === 0) return;
-  const plural = staleEdges.length === 1 ? "connection" : "connections";
   try {
     await ElMessageBox.confirm(
-      `The else output still has ${staleEdges.length} ${plural} on the canvas. Without an else ` +
-        "output, an open gate serves those edges the then-data instead of skipping them. " +
-        "Remove them, or keep them and accept that behavior?",
-      "Else output disabled",
+      t("nodeToasts.gateDeadEdgesBody", { n: staleEdges.length }),
+      t("nodeToasts.gateDeadEdgesTitle"),
       {
-        confirmButtonText: staleEdges.length === 1 ? "Remove edge" : "Remove edges",
-        cancelButtonText: "Keep",
+        confirmButtonText:
+          staleEdges.length === 1 ? t("nodeToasts.removeEdge") : t("nodeToasts.removeEdges"),
+        cancelButtonText: t("compute.keep"),
         type: "warning",
       },
     );
@@ -219,7 +197,7 @@ const defaultGateInput = (): GateInput => ({
 
 const operatorOptions = (Object.keys(GATE_OPERATOR_LABELS) as GateOperator[]).map((operator) => ({
   value: operator,
-  label: GATE_OPERATOR_LABELS[operator],
+  label: t(`nodeUi.gate.operatorLabel.${operator}`),
 }));
 
 const parameters = computed<FlowParameter[]>(() => flowStore.parameters);
@@ -256,13 +234,19 @@ const showListHint = computed(
   () => gateInput.value?.operator === "in" || gateInput.value?.operator === "not_in",
 );
 
-const valuePlaceholder = computed(() => (showListHint.value ? "value1, value2" : "Enter value"));
+const valuePlaceholder = computed(() =>
+  showListHint.value ? t("nodeUi.gate.valueListPlaceholder") : t("nodeUi.gate.valuePlaceholder"),
+);
 
 const parameterHint = computed(() => {
   const selected = parameters.value.find((p) => p.name === gateInput.value?.parameter);
   if (!selected) return "";
   const type = selected.type ?? "string";
-  return `${selected.name} is a ${type} parameter (default: ${selected.default_value || "empty"}).`;
+  return t("nodeUi.gate.parameterHint", {
+    name: selected.name,
+    type,
+    value: selected.default_value || t("nodeUi.gate.emptyDefault"),
+  });
 });
 
 const { saveSettings, saveSettingsDroppingEdges, pushNodeData, handleGenericSettingsUpdate } =

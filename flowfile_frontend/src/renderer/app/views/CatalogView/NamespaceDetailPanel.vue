@@ -1,14 +1,14 @@
 <template>
   <div class="namespace-detail">
     <button class="back-btn" @click="emit('close')">
-      <i class="fa-solid fa-arrow-left"></i> Back
+      <i class="fa-solid fa-arrow-left"></i> {{ t("common.back") }}
     </button>
 
     <div class="detail-header">
       <div class="header-main">
         <div class="header-title">
           <i class="fa-solid fa-box-archive header-icon"></i>
-          <h2>{{ namespace.name }}</h2>
+          <h2>{{ namespaceLabel(namespace.name) }}</h2>
           <SharedBadge :access="namespace.access" />
         </div>
         <p v-if="namespace.description" class="description">{{ namespace.description }}</p>
@@ -18,17 +18,17 @@
           class="btn btn-danger btn-sm"
           data-testid="catalog-delete"
           :disabled="!!deleteBlocked || deleting"
-          :title="deleteBlocked ?? 'Delete catalog'"
+          :title="deleteBlocked ?? t('nsDetail.deleteCatalog')"
           @click="deleteCatalog"
         >
           <i class="fa-solid fa-trash"></i>
-          Delete
+          {{ t("common.delete") }}
         </button>
       </div>
     </div>
 
     <div class="section-header">
-      <h3 class="section-title">Storage</h3>
+      <h3 class="section-title">{{ t("nsDetail.storage") }}</h3>
       <button
         v-if="canChangeStorage(namespace)"
         class="btn btn-secondary btn-sm"
@@ -38,13 +38,13 @@
         @click="showStorageEditor = true"
       >
         <i class="fa-solid fa-pen"></i>
-        Edit storage
+        {{ t("nsDetail.editStorage") }}
       </button>
     </div>
 
     <div class="meta-grid">
       <div class="meta-card">
-        <span class="meta-label">Backend</span>
+        <span class="meta-label">{{ t("nsDetail.backend") }}</span>
         <span class="meta-value">
           <i :class="isCloud ? providerIcon : 'fa-solid fa-hard-drive'"></i>
           {{ isCloud ? "Object storage" : "Local" }}
@@ -53,20 +53,20 @@
 
       <template v-if="isCloud">
         <div class="meta-card">
-          <span class="meta-label">Storage URI</span>
+          <span class="meta-label">{{ t("nsDetail.storageUri") }}</span>
           <span class="meta-value mono">{{ namespace.storage_uri }}</span>
         </div>
         <div class="meta-card">
-          <span class="meta-label">Connection</span>
+          <span class="meta-label">{{ t("nsDetail.connection") }}</span>
           <span class="meta-value">{{ namespace.storage_connection_name || "--" }}</span>
         </div>
         <template v-if="connection">
           <div class="meta-card">
-            <span class="meta-label">Provider</span>
+            <span class="meta-label">{{ t("nsDetail.provider") }}</span>
             <span class="meta-value">{{ getStorageTypeLabel(connection.storageType) }}</span>
           </div>
           <div class="meta-card">
-            <span class="meta-label">Auth method</span>
+            <span class="meta-label">{{ t("nsDetail.authMethod") }}</span>
             <span class="meta-value">{{ getAuthMethodLabel(connection.authMethod) }}</span>
           </div>
           <div v-if="location" class="meta-card">
@@ -74,26 +74,27 @@
             <span class="meta-value">{{ location.value }}</span>
           </div>
           <div v-if="connection.endpointUrl" class="meta-card">
-            <span class="meta-label">Endpoint</span>
+            <span class="meta-label">{{ t("nsDetail.endpoint") }}</span>
             <span class="meta-value mono">{{ connection.endpointUrl }}</span>
           </div>
           <div class="meta-card">
-            <span class="meta-label">SSL verification</span>
-            <span class="meta-value">{{ connection.verifySsl ? "Enabled" : "Disabled" }}</span>
+            <span class="meta-label">{{ t("nsDetail.sslVerification") }}</span>
+            <span class="meta-value">{{
+              connection.verifySsl ? t("common.enabled") : t("common.disabled")
+            }}</span>
           </div>
         </template>
       </template>
     </div>
 
     <p v-if="!isCloud" class="storage-hint">
-      Tables in this catalog are stored on the local filesystem under Flowfile's managed catalog
-      directory.
+      {{ t("nsDetail.localHint") }}
     </p>
     <p v-else-if="loadingConnection" class="storage-hint">
-      <i class="fa-solid fa-spinner fa-spin"></i> Loading connection details…
+      <i class="fa-solid fa-spinner fa-spin"></i> {{ t("nsDetail.loadingConnection") }}
     </p>
     <p v-else-if="!connection" class="storage-hint muted">
-      Connection details unavailable — it may be owned by another user or no longer exist.
+      {{ t("nsDetail.connectionUnavailable") }}
     </p>
     <p v-if="storageLocked && canChangeStorage(namespace)" class="storage-hint muted">
       {{ storageLocked }}
@@ -115,6 +116,7 @@ import { CatalogApi } from "../../api/catalog.api";
 import { useCatalogStore } from "../../stores/catalog-store";
 import { useResourceSharing } from "../../composables/useResourceSharing";
 import SharedBadge from "../../components/sharing/SharedBadge.vue";
+import { namespaceLabel } from "../../utils/namespaceLabels";
 import EditCatalogStorageModal from "./EditCatalogStorageModal.vue";
 import { deleteBlockedReason, storageLockedReason } from "./catalogStorageEdit";
 import { fetchCloudStorageConnectionsInterfaces } from "../CloudConnectionView/api";
@@ -123,6 +125,9 @@ import {
   getAuthMethodLabel,
 } from "../CloudConnectionView/cloudConnectionFormatters";
 import type { FullCloudStorageConnectionInterface } from "../CloudConnectionView/CloudConnectionTypes";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps<{ namespace: NamespaceTree }>();
 const emit = defineEmits(["close"]);
@@ -144,14 +149,18 @@ async function deleteCatalog() {
   if (deleteBlocked.value) return;
   const catalog = props.namespace;
   const schemas = catalog.children.map((s) => `"${s.name}"`).join(", ");
-  const withSchemas = schemas
-    ? ` and its empty schema${catalog.children.length > 1 ? "s" : ""} ${schemas}`
-    : "";
   try {
     await ElMessageBox.confirm(
-      `Delete the catalog "${catalog.name}"${withSchemas}? Nothing in its storage is touched.`,
-      "Delete catalog",
-      { confirmButtonText: "Delete", cancelButtonText: "Cancel", type: "warning" },
+      t("catalogToasts.deleteCatalogBody", {
+        name: catalog.name,
+        schemas: schemas ? t("catalogToasts.deleteCatalogSchemas", { list: schemas }) : "",
+      }),
+      t("catalogToasts.deleteCatalogTitle"),
+      {
+        confirmButtonText: t("common.delete"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;

@@ -4,11 +4,11 @@
       <el-radio-group v-model="kind" size="default" @change="onKindChange">
         <el-radio-button value="charts">
           <i class="fa-solid fa-chart-column subtab-icon"></i>
-          Charts
+          {{ t("vizLibrary.tabCharts") }}
         </el-radio-button>
         <el-radio-button value="dashboards">
           <i class="fa-solid fa-table-cells-large subtab-icon"></i>
-          Dashboards
+          {{ t("vizLibrary.tabDashboards") }}
         </el-radio-button>
       </el-radio-group>
     </div>
@@ -24,6 +24,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import VisualizationsLibraryPanel from "./VisualizationsLibraryPanel.vue";
 import DashboardLibraryPanel from "../DashboardsView/DashboardLibraryPanel.vue";
@@ -34,6 +35,7 @@ const emit = defineEmits<{
   (e: "viewTable", tableId: number): void;
 }>();
 
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 

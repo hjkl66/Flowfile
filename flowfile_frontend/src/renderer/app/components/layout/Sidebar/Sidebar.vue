@@ -1,18 +1,15 @@
 <template>
   <div class="sidebar">
-    <div class="center-container">
-      <Logo width="50px" :app-name="''" position-app-name="left" :click-action="goHome" />
-    </div>
     <div class="sidebar-container">
       <menu-accordion :items="items" :is-collapse="true" />
     </div>
     <div class="sidebar-footer">
-      <div v-if="currentPageHelp" class="footer-btn-wrapper" data-tooltip="Page info">
+      <div v-if="currentPageHelp" class="footer-btn-wrapper" :data-tooltip="t('sidebar.pageInfo')">
         <button class="info-button" @click="showHelp = true">
           <i class="fa-solid fa-circle-info"></i>
         </button>
       </div>
-      <div class="footer-btn-wrapper" data-tooltip="Help &amp; more">
+      <div class="footer-btn-wrapper" :data-tooltip="t('sidebar.helpAndMore')">
         <el-popover
           ref="morePopover"
           placement="right-end"
@@ -29,42 +26,62 @@
           <div class="sidebar-more-menu">
             <button class="sidebar-more-item" @click="handleStartTutorial">
               <span class="material-icons">school</span>
-              <span>Interactive tutorial</span>
+              <span>{{ t("sidebar.interactiveTutorial") }}</span>
             </button>
             <button class="sidebar-more-item" @click="handleOpenTemplates">
               <i class="fa-solid fa-layer-group"></i>
-              <span>Templates</span>
+              <span>{{ t("sidebar.templates") }}</span>
             </button>
             <button class="sidebar-more-item" @click="handleOpenDocumentation">
               <i class="fa-solid fa-book"></i>
-              <span>Documentation</span>
+              <span>{{ t("sidebar.documentation") }}</span>
             </button>
             <button class="sidebar-more-item" @click="handleRequestNode">
               <i class="fa-solid fa-lightbulb"></i>
-              <span>Request a node</span>
+              <span>{{ t("sidebar.requestNode") }}</span>
             </button>
             <button class="sidebar-more-item" @click="handleOpenPrivacy">
               <i class="fa-solid fa-shield-halved"></i>
-              <span>Privacy &amp; data collection</span>
+              <span>{{ t("sidebar.privacy") }}</span>
             </button>
             <div class="sidebar-more-divider" aria-hidden="true"></div>
             <button class="sidebar-more-item" @click="openReleaseNotes">
               <i class="fa-solid fa-arrow-up-right-from-square"></i>
-              <span>Release notes</span>
+              <span>{{ t("sidebar.releaseNotes") }}</span>
             </button>
             <button class="sidebar-more-item" :disabled="checking" @click="handleCheckForUpdates">
               <i class="fa-solid fa-rotate"></i>
-              <span>Check for updates</span>
+              <span>{{ t("sidebar.checkForUpdates") }}</span>
             </button>
             <p v-if="updateStatus" class="sidebar-more-status">{{ updateStatus }}</p>
             <div class="sidebar-more-divider" aria-hidden="true"></div>
+            <p class="sidebar-more-group-label">{{ t("sidebar.language") }}</p>
+            <button
+              class="sidebar-more-item"
+              :class="{ 'is-active': locale === 'gb' }"
+              @click="switchLocale('gb')"
+            >
+              <i class="fa-solid fa-language"></i>
+              <span>{{ t("sidebar.languageEnglish") }}</span>
+              <span v-if="locale === 'gb'" class="material-icons sidebar-more-check">check</span>
+            </button>
+            <button
+              class="sidebar-more-item"
+              :class="{ 'is-active': locale === 'zh' }"
+              @click="switchLocale('zh')"
+            >
+              <i class="fa-solid fa-language"></i>
+              <span>{{ t("sidebar.languageChinese") }}</span>
+              <span v-if="locale === 'zh'" class="material-icons sidebar-more-check">check</span>
+            </button>
+            <div class="sidebar-more-divider" aria-hidden="true"></div>
             <button class="sidebar-more-item" @click="toggleTheme">
               <i :class="isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon'"></i>
-              <span>{{ isDark ? "Light mode" : "Dark mode" }}</span>
+              <span>{{ isDark ? t("sidebar.lightMode") : t("sidebar.darkMode") }}</span>
             </button>
             <button v-if="showLogout" class="sidebar-more-item is-danger" @click="handleLogout">
               <i class="fa-solid fa-right-from-bracket"></i>
-              <span>Sign out</span>
+              <span>{{ t("sidebar.signOut") }}</span>
             </button>
             <p v-if="version" class="sidebar-more-version">Flowfile v{{ version }}</p>
           </div>
@@ -84,9 +101,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
+import { useI18n } from "vue-i18n";
 import NavigationRoutes, { type INavigationRoute } from "./NavigationRoutes";
 import MenuAccordion from "./menu/MenuAccordion.vue";
-import Logo from "../Logo/Logo.vue";
 import { NodeRequestDialog, PageHelpModal } from "../../common";
 import type { PageHelpContent } from "../../common/PageHelpModal/types";
 import authService from "../../../services/auth.service";
@@ -96,6 +113,7 @@ import { useAuthStore } from "../../../stores/auth-store";
 import { useMultiUser } from "../../../composables/useMultiUser";
 import { useTheme } from "../../../composables/useTheme";
 import { useAppUpdate } from "../../../composables/useAppUpdate";
+import { currentLocale, setLocale, type AppLocale } from "../../../i18n";
 import { useProjectStore } from "../../../stores/project-store";
 import { useTutorialStore } from "../../../stores/tutorial-store";
 import { gettingStartedTutorial } from "../../tutorial/tutorials";
@@ -119,6 +137,7 @@ defineProps({
 
 defineEmits(["toggle-collapse"]);
 
+const { t } = useI18n();
 const router = useRouter();
 const route = useRoute();
 const authStore = useAuthStore();
@@ -190,7 +209,10 @@ const items = computed(() => {
 
 const showLogout = computed(() => !authService.isInDesktopMode());
 
-const goHome = () => router.push({ name: "home" });
+const locale = computed<AppLocale>(() => currentLocale());
+const switchLocale = (next: AppLocale) => {
+  setLocale(next);
+};
 
 const handleStartTutorial = async () => {
   if (router.currentRoute.value.name !== "designer") {
@@ -258,13 +280,7 @@ const handleLogout = () => {
   display: flex;
   flex-direction: column;
   flex: 1;
-}
-
-.center-container {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  padding: var(--spacing-8) 0;
+  padding-top: var(--spacing-3);
 }
 
 .sidebar-footer {
@@ -413,6 +429,26 @@ const handleLogout = () => {
   padding: 0 var(--spacing-3) var(--spacing-1);
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
+}
+
+.sidebar-more-group-label {
+  margin: 0;
+  padding: 0 var(--spacing-3) var(--spacing-1);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.sidebar-more-item.is-active {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-medium);
+}
+
+.sidebar-more-check {
+  margin-left: auto;
+  font-size: var(--font-size-base);
+  color: var(--color-accent);
 }
 
 .sidebar-more-version {

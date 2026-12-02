@@ -6,28 +6,28 @@
         <i class="fa-solid fa-clock-rotate-left summary-icon"></i>
         <div class="summary-info">
           <span class="summary-value">{{ total }}</span>
-          <span class="summary-label">Total</span>
+          <span class="summary-label">{{ t("runHistory.total") }}</span>
         </div>
       </div>
       <div class="summary-card">
         <i class="fa-solid fa-circle-check summary-icon success-icon"></i>
         <div class="summary-info">
           <span class="summary-value">{{ totalSuccess }}</span>
-          <span class="summary-label">Successful</span>
+          <span class="summary-label">{{ t("runHistory.successful") }}</span>
         </div>
       </div>
       <div class="summary-card">
         <i class="fa-solid fa-circle-xmark summary-icon failure-icon"></i>
         <div class="summary-info">
           <span class="summary-value">{{ totalFailed }}</span>
-          <span class="summary-label">Failed</span>
+          <span class="summary-label">{{ t("runHistory.failed") }}</span>
         </div>
       </div>
       <div class="summary-card">
         <i class="fa-solid fa-spinner summary-icon running-icon"></i>
         <div class="summary-info">
           <span class="summary-value">{{ totalRunning }}</span>
-          <span class="summary-label">Running</span>
+          <span class="summary-label">{{ t("runHistory.running") }}</span>
         </div>
       </div>
     </div>
@@ -36,19 +36,19 @@
     <div v-if="!isCollapsed" class="filter-bar">
       <el-select
         :model-value="triggerFilter"
-        placeholder="All triggers"
+        :placeholder="t('runHistory.allTriggers')"
         clearable
         size="small"
         style="width: 240px"
         @update:model-value="handleFilterChange"
       >
-        <el-option label="Scheduled runs" value="scheduled" />
-        <el-option label="Manual runs" value="manual" />
-        <el-option label="On-demand runs" value="on_demand" />
-        <el-option label="Designer runs" value="in_designer_run" />
+        <el-option :label="t('runHistory.scheduledRuns')" value="scheduled" />
+        <el-option :label="t('runHistory.manualRuns')" value="manual" />
+        <el-option :label="t('runHistory.onDemandRuns')" value="on_demand" />
+        <el-option :label="t('runHistory.designerRuns')" value="in_designer_run" />
         <el-option-group
           v-if="!scheduleId && catalogStore.enrichedSchedules.length > 0"
-          label="Specific Schedule"
+          :label="t('runHistory.specificSchedule')"
         >
           <el-option
             v-for="s in catalogStore.enrichedSchedules"
@@ -61,7 +61,7 @@
       <el-input
         v-if="!isScheduleMode && registrationId === undefined"
         v-model="searchText"
-        placeholder="Search by flow name"
+        :placeholder="t('runHistory.searchByFlowName')"
         clearable
         size="small"
         style="width: 240px"
@@ -71,21 +71,23 @@
     <!-- Empty state -->
     <div v-if="runs.length === 0" class="empty-state">
       <i class="fa-solid fa-clock-rotate-left empty-icon"></i>
-      <h3>No runs recorded yet</h3>
-      <p>Run a registered flow to see its execution history here.</p>
+      <h3>{{ t("runHistory.emptyTitle") }}</h3>
+      <p>{{ t("runHistory.emptyBody") }}</p>
     </div>
 
     <!-- Runs table -->
     <div v-else class="runs-table">
       <div class="table-header">
-        <span class="col-status">Status</span>
-        <span class="col-flow">Flow</span>
-        <span class="col-trigger">Triggered By</span>
-        <span class="col-schedule">Schedule</span>
-        <span class="col-started">Started</span>
-        <span class="col-duration">Duration</span>
-        <span class="col-nodes" title="Nodes succeeded / nodes in the run">Nodes</span>
-        <span class="col-version">Version</span>
+        <span class="col-status">{{ t("runHistory.colStatus") }}</span>
+        <span class="col-flow">{{ t("runHistory.colFlow") }}</span>
+        <span class="col-trigger">{{ t("runHistory.colTriggeredBy") }}</span>
+        <span class="col-schedule">{{ t("runHistory.colSchedule") }}</span>
+        <span class="col-started">{{ t("runHistory.colStarted") }}</span>
+        <span class="col-duration">{{ t("runHistory.colDuration") }}</span>
+        <span class="col-nodes" :title="t('runHistory.nodesHint')">{{
+          t("runHistory.colNodes")
+        }}</span>
+        <span class="col-version">{{ t("runHistory.colVersion") }}</span>
         <span class="col-actions"></span>
       </div>
       <div v-for="run in runs" :key="run.id" class="table-row">
@@ -141,15 +143,15 @@
           <span
             v-if="run.has_snapshot"
             class="snapshot-link"
-            title="Open this version in the designer"
+            :title="t('runHistory.openVersionInDesigner')"
             @click.stop="$emit('openSnapshot', run.id)"
           >
-            <i class="fa-solid fa-code-branch" /> View
+            <i class="fa-solid fa-code-branch" /> {{ t("runHistory.view") }}
           </span>
           <span v-else class="no-snapshot">--</span>
         </div>
         <div class="col-actions">
-          <el-tooltip content="View run details" placement="top" :show-after="300">
+          <el-tooltip :content="t('runHistory.viewRunDetails')" placement="top" :show-after="300">
             <button class="btn-icon-inline" @click.stop="$emit('viewRun', run.id)">
               <i class="fa-solid fa-arrow-right"></i>
             </button>
@@ -162,7 +164,7 @@
     <div v-if="collapsible && allRuns.length > COLLAPSED_LIMIT" class="expand-bar">
       <button class="expand-btn" @click="expanded = !expanded">
         <i :class="expanded ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" />
-        {{ expanded ? "Show less" : `Show all ${total} runs` }}
+        {{ expanded ? t("runHistory.showLess") : t("runHistory.showAllRuns", { count: total }) }}
       </button>
     </div>
 
@@ -174,7 +176,9 @@
       <button class="page-btn" :disabled="page <= 1" @click="goToPage(page - 1)">
         <i class="fa-solid fa-angle-left" />
       </button>
-      <span class="page-info"> Page {{ page }} of {{ totalPages }} </span>
+      <span class="page-info">
+        {{ t("runHistory.pageInfo", { page, total: totalPages }) }}
+      </span>
       <button class="page-btn" :disabled="page >= totalPages" @click="goToPage(page + 1)">
         <i class="fa-solid fa-angle-right" />
       </button>
@@ -187,6 +191,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useCatalogStore } from "../../stores/catalog-store";
 import type { FlowRun } from "../../types";
 import {
@@ -198,6 +203,8 @@ import {
 } from "./catalog-formatters";
 
 const COLLAPSED_LIMIT = 5;
+
+const { t } = useI18n();
 
 const props = defineProps<{
   registrationId?: number;
@@ -286,8 +293,8 @@ function runStatusClass(run: FlowRun): string {
 }
 
 function runStatusText(run: FlowRun): string {
-  if (run.success === null) return "Running";
-  return run.success ? "Success" : "Failed";
+  if (run.success === null) return t("runDetail.statusRunning");
+  return run.success ? t("runDetail.statusSuccess") : t("runDetail.statusFailed");
 }
 </script>
 

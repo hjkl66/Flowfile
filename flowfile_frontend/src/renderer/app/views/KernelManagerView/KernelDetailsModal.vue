@@ -12,7 +12,7 @@
             {{ flavourLabel }}
           </span>
         </div>
-        <button class="modal-close" aria-label="Close" @click="$emit('close')">
+        <button class="modal-close" :aria-label="t('common.close')" @click="$emit('close')">
           <i class="fa-solid fa-times"></i>
         </button>
       </div>
@@ -20,51 +20,51 @@
       <div class="modal-content kernel-details">
         <!-- Identity -->
         <section class="detail-section">
-          <h4 class="detail-section__title">Identity</h4>
+          <h4 class="detail-section__title">{{ t("kernelDetail.identity") }}</h4>
           <dl class="detail-grid">
-            <dt>Kernel ID</dt>
+            <dt>{{ t("kernelCreate.kernelId") }}</dt>
             <dd>
               <code>{{ kernel.id }}</code>
             </dd>
-            <dt>Image flavour</dt>
+            <dt>{{ t("kernelCreate.flavour") }}</dt>
             <dd>{{ flavourLabel }}</dd>
-            <dt>Image tag</dt>
+            <dt>{{ t("kernelDetail.imageTag") }}</dt>
             <dd>
               <code class="break">{{ kernel.image || resolvedImage || "—" }}</code>
               <span
                 v-if="updateInfo?.available"
                 class="km-update-badge"
-                :title="`Latest is ${updateInfo.latest}. Restart this kernel to use it: a start downloads the current image and rebuilds the kernel's extra packages on it.`"
+                :title="t('kernelDetail.updateAvailableHint', { latest: updateInfo.latest })"
               >
-                <i class="fa-solid fa-circle-up"></i> Update available
+                <i class="fa-solid fa-circle-up"></i> {{ t("kernelDetail.updateAvailable") }}
               </span>
               <span v-else-if="updateInfo" class="km-uptodate">
-                <i class="fa-solid fa-circle-check"></i> Up to date
+                <i class="fa-solid fa-circle-check"></i> {{ t("kernelSidebar.upToDate") }}
               </span>
             </dd>
-            <dt>Kernel runtime</dt>
+            <dt>{{ t("kernelDetail.runtime") }}</dt>
             <dd>{{ kernel.kernel_version ? `v${kernel.kernel_version}` : "—" }}</dd>
-            <dt>Created</dt>
+            <dt>{{ t("kernelDetail.created") }}</dt>
             <dd>{{ formattedCreatedAt }}</dd>
           </dl>
         </section>
 
         <!-- Resources -->
         <section class="detail-section">
-          <h4 class="detail-section__title">Resources</h4>
+          <h4 class="detail-section__title">{{ t("kernelDetail.resources") }}</h4>
           <dl class="detail-grid">
             <dt>CPU</dt>
-            <dd>{{ kernel.cpu_cores }} cores</dd>
-            <dt>Memory limit</dt>
+            <dd>{{ t("kernelDetail.cores", { n: kernel.cpu_cores }) }}</dd>
+            <dt>{{ t("kernelDetail.memoryLimit") }}</dt>
             <dd>{{ kernel.memory_gb }} GB</dd>
             <dt>GPU</dt>
-            <dd>{{ kernel.gpu ? "Enabled" : "Disabled" }}</dd>
+            <dd>{{ kernel.gpu ? t("common.enabled") : t("common.disabled") }}</dd>
           </dl>
         </section>
 
         <!-- Pre-installed packages (read-only, from flavour info) -->
         <section v-if="preinstalled.length > 0" class="detail-section">
-          <h4 class="detail-section__title">Pre-installed in this image</h4>
+          <h4 class="detail-section__title">{{ t("kernelDetail.preinstalled") }}</h4>
           <div class="prebaked-list">
             <span v-for="pkg in preinstalled" :key="pkg.name" class="prebaked-pkg">
               <span class="prebaked-pkg__name">{{ pkg.name }}</span>
@@ -76,24 +76,26 @@
         <!-- Extra packages (editable) -->
         <section class="detail-section">
           <div class="detail-section__header">
-            <h4 class="detail-section__title">Extra packages</h4>
+            <h4 class="detail-section__title">{{ t("kernelDetail.extraPackages") }}</h4>
             <button
               v-if="!editing && canEdit"
               type="button"
               class="btn btn-secondary btn-sm"
               @click="startEdit"
             >
-              <i class="fa-solid fa-pen"></i> Edit
+              <i class="fa-solid fa-pen"></i> {{ t("common.edit") }}
             </button>
           </div>
 
           <div v-if="!canEdit && !editing" class="lock-hint">
             <i class="fa-solid fa-lock"></i>
-            Stop the kernel to edit packages.
+            {{ t("kernelDetail.stopToEdit") }}
           </div>
 
           <div v-if="!editing">
-            <p v-if="kernel.packages.length === 0" class="empty-line">No extra packages.</p>
+            <p v-if="kernel.packages.length === 0" class="empty-line">
+              {{ t("kernelDetail.noExtra") }}
+            </p>
             <template v-else>
               <!-- When the bake captured resolved versions, render them in the
                    same name+version chip style as the pre-installed list. -->
@@ -111,9 +113,7 @@
                    was captured) — show the user's original specs. -->
               <div v-else class="extra-pkg-list">
                 <span v-for="p in kernel.packages" :key="p" class="extra-pkg">{{ p }}</span>
-                <p class="empty-line">
-                  Resolved versions not recorded for this kernel — edit and save to refresh.
-                </p>
+                <p class="empty-line">{{ t("kernelDetail.noResolved") }}</p>
               </div>
             </template>
           </div>
@@ -134,20 +134,14 @@
                 v-model="editNewPackage"
                 type="text"
                 class="chip-input__input"
-                :placeholder="
-                  editPackages.length === 0
-                    ? 'matplotlib==3.8.0 — press Enter to add'
-                    : 'Add another…'
-                "
+                :placeholder="packageInputPlaceholder"
                 :disabled="saving"
                 @keydown.enter.prevent="handleAddPackage"
                 @keydown.delete="handleBackspaceTrim"
               />
             </div>
             <p class="form-help">
-              Press Enter to add each package. Each chip is one full spec — ranges like
-              <code>name&gt;=1.0,&lt;2.0</code> work. Saving rebuilds the kernel image (~30 s) so
-              transitive deps stay pinned against the flavour's constraints.
+              <span v-html="t('kernelDetail.editHelp')"></span>
             </p>
             <p v-if="saveError" class="form-error">{{ saveError }}</p>
             <div class="edit-actions">
@@ -157,11 +151,11 @@
                 :disabled="saving"
                 @click="cancelEdit"
               >
-                Cancel
+                {{ t("common.cancel") }}
               </button>
               <button type="button" class="btn btn-primary btn-sm" :disabled="saving" @click="save">
                 <i v-if="saving" class="fa-solid fa-spinner fa-spin"></i>
-                {{ saving ? "Rebuilding…" : "Save" }}
+                {{ saving ? t("kernelDetail.rebuilding") : t("common.save") }}
               </button>
             </div>
           </div>
@@ -169,13 +163,15 @@
 
         <!-- Error if present -->
         <section v-if="kernel.error_message" class="detail-section detail-section--error">
-          <h4 class="detail-section__title">Error</h4>
+          <h4 class="detail-section__title">{{ t("kernelDetail.error") }}</h4>
           <p>{{ kernel.error_message }}</p>
         </section>
       </div>
 
       <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" @click="$emit('close')">Close</button>
+        <button type="button" class="btn btn-secondary" @click="$emit('close')">
+          {{ t("common.close") }}
+        </button>
       </div>
     </div>
   </div>
@@ -184,6 +180,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { ElTag } from "element-plus";
+import { useI18n } from "vue-i18n";
 import {
   KERNEL_FLAVOURS,
   type FlavourInfo,
@@ -193,6 +190,8 @@ import {
 } from "../../types";
 import { imageUpdateAvailable } from "../../components/kernel/imageVersion";
 import KernelStatusBadge from "./KernelStatusBadge.vue";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   kernel: KernelInfo;
@@ -209,6 +208,12 @@ const editPackages = ref<string[]>([]);
 const editNewPackage = ref("");
 const saving = ref(false);
 const saveError = ref<string | null>(null);
+
+const packageInputPlaceholder = computed(() =>
+  editPackages.value.length === 0
+    ? t("kernelDetail.packagePlaceholder")
+    : t("kernelCreate.addAnother"),
+);
 
 const flavourLabel = computed(
   () =>
@@ -291,7 +296,7 @@ const save = async () => {
     await props.onSave(props.kernel.id, { packages: [...editPackages.value] });
     editing.value = false;
   } catch (err: any) {
-    saveError.value = err?.message ?? "Failed to update packages.";
+    saveError.value = err?.message ?? t("kernelDetail.updateFailed");
   } finally {
     saving.value = false;
   }

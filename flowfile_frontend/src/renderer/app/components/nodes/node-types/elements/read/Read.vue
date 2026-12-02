@@ -9,7 +9,7 @@
         <div class="file-path-row">
           <el-input
             v-model="pathInput"
-            placeholder="Path or ${param_name}/file.csv"
+            :placeholder="pathPlaceholder"
             clearable
             class="file-path-input"
             @change="
@@ -23,7 +23,7 @@
               <i class="fas fa-table" style="font-size: 14px" />
             </template>
           </el-input>
-          <el-button title="Browse files" @click="modalVisibleForOpen = true">
+          <el-button :title="t('nodeUi.read.browseFiles')" @click="modalVisibleForOpen = true">
             <span class="material-icons" style="font-size: 16px; line-height: 1">folder_open</span>
           </el-button>
         </div>
@@ -32,22 +32,22 @@
         v-if="receivedTable && isDirectoryCapable(receivedTable.file_type)"
         class="listbox-wrapper"
       >
-        <div class="listbox-subtitle">Source</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.read.source") }}</div>
         <div class="scan-row">
-          <label class="scan-label">Read</label>
+          <label class="scan-label">{{ t("nodeUi.read.read") }}</label>
           <el-select
             :model-value="scanMode"
             size="small"
             class="scan-control"
             @change="handleScanModeChange"
           >
-            <el-option label="Single file" value="single_file" />
-            <el-option label="Directory" value="directory" />
+            <el-option :label="t('nodeUi.read.singleFile')" value="single_file" />
+            <el-option :label="t('nodeUi.read.directory')" value="directory" />
           </el-select>
         </div>
         <template v-if="scanMode === 'directory'">
           <div class="scan-row">
-            <label class="scan-label">File format</label>
+            <label class="scan-label">{{ t("nodeUi.read.fileFormat") }}</label>
             <el-select
               :model-value="receivedTable.file_type"
               size="small"
@@ -60,13 +60,13 @@
             </el-select>
           </div>
           <div class="scan-row">
-            <label class="scan-label">File path column</label>
+            <label class="scan-label">{{ t("nodeUi.read.filePathColumn") }}</label>
             <el-input
               v-model="includeFilePathsInput"
               size="small"
               class="scan-control"
               clearable
-              placeholder="Optional: column name for the source file path"
+              :placeholder="t('nodeUi.read.filePathColumnPlaceholder')"
               @change="handleIncludeFilePathsChange"
             />
           </div>
@@ -74,7 +74,7 @@
       </div>
       <div v-if="receivedTable">
         <div class="listbox-wrapper">
-          <div class="listbox-subtitle">File Specs</div>
+          <div class="listbox-subtitle">{{ t("nodeUi.read.fileSpecs") }}</div>
           <ExcelTableConfig
             v-if="isInputExcelTable(receivedTable.table_settings)"
             v-model="receivedTable.table_settings"
@@ -110,7 +110,7 @@
 
       <el-dialog
         v-model="modalVisibleForOpen"
-        title="Select a file or folder to read"
+        :title="t('nodeUi.read.selectFileTitle')"
         width="70%"
         append-to-body
         :close-on-click-modal="false"
@@ -133,6 +133,7 @@
 <script lang="ts" setup>
 import { CodeLoader } from "vue-content-loader";
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import ExcelTableConfig from "./readExcel.vue";
 import CsvTableConfig from "./readCsv.vue";
@@ -172,6 +173,11 @@ import { FileInfo } from "../../../../common/FileBrowser/types";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
+// Composed rather than translated so the `${param_name}` token stays literal.
+const pathPlaceholder = computed(
+  () => `${t("nodeUi.read.pathPlaceholderPrefix")} \${param_name}/file.csv`,
+);
 const nodeRead = ref<null | NodeRead>(null);
 const receivedTable = ref<ReceivedTable | null>(null);
 const dataLoaded = ref(false);
@@ -183,9 +189,7 @@ const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSetti
     if (!nodeRead.value || !receivedTable.value) {
       console.warn("No node read value available");
       if (pathInput.value.trim()) {
-        ElMessage.warning(
-          `'${pathInput.value.trim()}' has no recognised file type. Pick a file, or type a path with its extension.`,
-        );
+        ElMessage.warning(t("nodeToasts.unknownFileType", { path: pathInput.value.trim() }));
       }
       return false;
     }

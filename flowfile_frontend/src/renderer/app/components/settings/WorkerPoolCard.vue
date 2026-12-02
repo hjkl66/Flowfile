@@ -13,23 +13,19 @@
           </div>
           <div class="pool-stat__body">
             <div class="pool-stat__value">{{ serviceStatusText }}</div>
-            <div class="pool-stat__label">Status</div>
+            <div class="pool-stat__label">{{ t("workerPool.status") }}</div>
           </div>
         </div>
       </el-tooltip>
 
-      <el-tooltip
-        placement="top"
-        :show-after="400"
-        content="Node jobs currently executing, in warm or fresh processes."
-      >
+      <el-tooltip placement="top" :show-after="400" :content="t('workerPool.jobsRunningHint')">
         <div class="pool-stat">
           <div class="pool-stat__icon"><i class="fa-solid fa-bolt"></i></div>
           <div class="pool-stat__body">
             <div class="pool-stat__value">
               {{ serviceDown ? "—" : state ? state.activeTasks : "…" }}
             </div>
-            <div class="pool-stat__label">Jobs running</div>
+            <div class="pool-stat__label">{{ t("workerPool.jobsRunning") }}</div>
           </div>
         </div>
       </el-tooltip>
@@ -47,7 +43,7 @@
               {{ serviceDown ? "—" : aliveCount
               }}<span v-if="!serviceDown" class="pool-stat__value-suffix">/ {{ state.size }}</span>
             </div>
-            <div class="pool-stat__label">Warm processes</div>
+            <div class="pool-stat__label">{{ t("workerPool.warmProcesses") }}</div>
             <div v-if="warmSub" class="pool-stat__sub">{{ warmSub }}</div>
           </div>
         </div>
@@ -57,13 +53,13 @@
         v-if="state && !poolEnabled"
         placement="top"
         :show-after="400"
-        content="Each node starts a fresh process. Turn the pool on to keep processes warm."
+        :content="t('workerPool.poolOffHint')"
       >
         <div class="pool-stat">
           <div class="pool-stat__icon"><i class="fa-solid fa-layer-group"></i></div>
           <div class="pool-stat__body">
-            <div class="pool-stat__value">Off</div>
-            <div class="pool-stat__label">Warm pool</div>
+            <div class="pool-stat__value">{{ t("common.off") }}</div>
+            <div class="pool-stat__label">{{ t("workerPool.warmPool") }}</div>
           </div>
         </div>
       </el-tooltip>
@@ -72,14 +68,14 @@
         v-if="state && poolEnabled"
         placement="top"
         :show-after="400"
-        content="Node jobs handled by warm processes since the default worker started."
+        :content="t('workerPool.poolJobsHint')"
       >
         <div class="pool-stat">
           <div class="pool-stat__icon"><i class="fa-solid fa-clipboard-check"></i></div>
           <div class="pool-stat__body">
             <div class="pool-stat__value">{{ serviceDown ? "—" : state.tasksCompleted }}</div>
-            <div class="pool-stat__label">Pool jobs served</div>
-            <div class="pool-stat__sub">since worker start</div>
+            <div class="pool-stat__label">{{ t("workerPool.poolJobsServed") }}</div>
+            <div class="pool-stat__sub">{{ t("workerPool.sinceWorkerStart") }}</div>
           </div>
         </div>
       </el-tooltip>
@@ -88,27 +84,28 @@
     <div v-if="state" class="pool-config">
       <div class="pool-config__header">
         <div>
-          <h3 class="pool-card-title">Warm worker pool</h3>
+          <h3 class="pool-card-title">{{ t("workerPool.title") }}</h3>
           <p class="pool-card-description">
-            Keeps the default worker's processes warm between data nodes, saving startup time. When
-            all of them are busy, extra nodes start fresh processes.
+            {{ t("workerPool.description") }}
             <br />
-            Turn off when you need a clean process on every step to minimize build up memory usage.
+            {{ t("workerPool.description2") }}
           </p>
         </div>
         <div class="pool-toggle">
-          <span class="pool-toggle__word">{{ poolEnabled ? "On" : "Off" }}</span>
+          <span class="pool-toggle__word">{{
+            poolEnabled ? t("common.on") : t("common.off")
+          }}</span>
           <el-switch
             v-model="poolEnabled"
             :disabled="loading || applying"
-            aria-label="Warm worker pool"
+            :aria-label="t('workerPool.title')"
             @change="onToggle"
           />
         </div>
       </div>
 
       <div v-if="poolEnabled" class="pool-size-row">
-        <label class="pool-size-label" for="pool-size-input">Keep warm</label>
+        <label class="pool-size-label" for="pool-size-input">{{ t("workerPool.keepWarm") }}</label>
         <el-input-number
           id="pool-size-input"
           v-model="desiredSize"
@@ -117,12 +114,8 @@
           :disabled="applying"
           size="small"
         />
-        <span class="pool-size-suffix">processes</span>
-        <el-tooltip
-          content="Applies immediately to the default worker and persists across restarts."
-          placement="top"
-          :show-after="400"
-        >
+        <span class="pool-size-suffix">{{ t("workerPool.processes") }}</span>
+        <el-tooltip :content="t('workerPool.applyHint')" placement="top" :show-after="400">
           <span>
             <el-button
               type="primary"
@@ -131,39 +124,36 @@
               :disabled="desiredSize === state.size"
               @click="apply(desiredSize)"
             >
-              Apply
+              {{ t("common.apply") }}
             </el-button>
           </span>
         </el-tooltip>
       </div>
 
       <div v-else class="pool-offstate">
-        <p class="pool-offstate__line1">Each data node runs in a fresh, isolated worker process.</p>
+        <p class="pool-offstate__line1">{{ t("workerPool.offLine1") }}</p>
         <p class="pool-offstate__line2">
-          Turn it on to reuse up to {{ desiredSize }} warm processes between nodes.
+          {{ t("workerPool.offLine2", { n: desiredSize }) }}
         </p>
       </div>
 
       <p v-if="state.envOverride" class="pool-hint--warning">
         <i class="fa-solid fa-triangle-exclamation"></i>
-        <span>
-          <code>FLOWFILE_WORKER_POOL_SIZE</code> is set in the environment and overrides this
-          setting when the worker restarts. Unset it to manage the pool size here.
-        </span>
+        <span v-html="t('workerPool.envOverride')"></span>
       </p>
     </div>
 
     <div v-if="state && poolEnabled" class="pool-processes">
-      <h4 class="pool-processes__title">Pool processes</h4>
+      <h4 class="pool-processes__title">{{ t("workerPool.poolProcesses") }}</h4>
 
       <table v-if="state.members.length" class="pool-members">
         <thead>
           <tr>
-            <th>PID</th>
-            <th>State</th>
-            <th :title="jobsServedTitle">Jobs served</th>
-            <th :title="idleForTitle">Idle for</th>
-            <th :title="memoryTitle">Memory</th>
+            <th>{{ t("workerPool.colPid") }}</th>
+            <th>{{ t("workerPool.colState") }}</th>
+            <th :title="jobsServedTitle">{{ t("workerPool.colJobsServed") }}</th>
+            <th :title="idleForTitle">{{ t("workerPool.colIdleFor") }}</th>
+            <th :title="memoryTitle">{{ t("workerPool.colMemory") }}</th>
           </tr>
         </thead>
         <tbody>
@@ -191,7 +181,7 @@
 
       <div v-else class="pool-empty">
         <i class="fa-solid fa-moon"></i>
-        <div class="pool-empty__title">No warm processes</div>
+        <div class="pool-empty__title">{{ t("workerPool.noWarm") }}</div>
         <div class="pool-empty__hint">{{ emptyHint }}</div>
       </div>
     </div>
@@ -200,10 +190,13 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { getWorkerPool, setWorkerPool, type WorkerPoolState } from "../../api/system.api";
 import { useAuthStore } from "../../stores/auth-store";
 import type { StatusSummary } from "./handshakeStatus";
+
+const { t } = useI18n();
 
 const emit = defineEmits<{ (e: "summary", summary: StatusSummary | null): void }>();
 
@@ -246,7 +239,7 @@ const load = async () => {
     hydrate(next);
     syncSizeInput(next);
   } catch {
-    loadError.value = "Can't reach the default worker. Reconnecting automatically.";
+    loadError.value = t("workerPool.reachFailed");
   } finally {
     loading.value = false;
   }
@@ -271,13 +264,13 @@ const apply = async (size: number) => {
     syncSizeInput(next);
     ElMessage.success(
       size === 1
-        ? "Warm pool set to 1 process"
+        ? t("workerPool.setOne")
         : size > 0
-          ? `Warm pool set to ${size} processes`
-          : "Warm pool disabled",
+          ? t("workerPool.setMany", { n: size })
+          : t("workerPool.disabled"),
     );
   } catch {
-    ElMessage.error("Failed to update the worker pool");
+    ElMessage.error(t("toasts.workerPoolUpdateFailed"));
     await load();
   } finally {
     applying.value = false;
@@ -288,31 +281,37 @@ const onToggle = (enabled: boolean | string | number) => {
   void apply(enabled ? desiredSize.value : 0);
 };
 
-const serviceTooltip = "Whether core can reach the default worker. Checked every 2 seconds.";
+const serviceTooltip = computed(() => t("workerPool.serviceTooltip"));
 
 const serviceDown = computed(() => loadError.value !== "" || pollMisses.value >= 3);
 const serviceStatusText = computed(() =>
-  serviceDown.value ? "Unreachable" : state.value ? "Connected" : "…",
+  serviceDown.value ? t("workerPool.unreachable") : state.value ? t("workerPool.connected") : "…",
 );
 const aliveCount = computed(() => (state.value ? state.value.idle + state.value.busy : 0));
 const warmSub = computed(() => {
   if (!state.value || serviceDown.value) return "";
-  if (aliveCount.value === 0) return "start on demand";
-  return `${state.value.idle} ready · ${state.value.busy} busy`;
+  if (aliveCount.value === 0) return t("workerPool.startOnDemand");
+  return t("workerPool.readyBusy", { idle: state.value.idle, busy: state.value.busy });
 });
 /** The worker's state in one line, for the Default worker card's folded header. */
 const summary = computed<StatusSummary | null>(() => {
-  if (serviceDown.value) return { tone: "error", label: "Unreachable" };
+  if (serviceDown.value) return { tone: "error", label: t("workerPool.unreachable") };
   if (!state.value) return null;
-  if (!state.value.enabled) return { tone: "success", label: "Connected · warm pool off" };
-  return { tone: "success", label: `Connected · ${aliveCount.value}/${state.value.size} warm` };
+  if (!state.value.enabled) return { tone: "success", label: t("workerPool.connectedPoolOff") };
+  return {
+    tone: "success",
+    label: t("workerPool.connectedWarm", {
+      alive: aliveCount.value,
+      size: state.value.size,
+    }),
+  };
 });
 watch(summary, (next) => emit("summary", next), { immediate: true });
 const ttlText = computed<string | null>(() => {
   const s = state.value?.idleTtlSeconds ?? 0;
   if (s <= 0) return null;
-  if (s < 120) return `${Math.round(s)} seconds`;
-  return `${Math.round(s / 60)} minutes`;
+  if (s < 120) return t("workerPool.seconds", { n: Math.round(s) });
+  return t("workerPool.minutes", { n: Math.round(s / 60) });
 });
 const memText = computed<string | null>(() => {
   const mb = state.value?.rssLimitMb ?? 0;
@@ -325,40 +324,39 @@ const memText = computed<string | null>(() => {
 });
 const formatIdle = (s: number) =>
   s < 60 ? `${Math.round(s)}s` : `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`;
-const memberStateLabel = (s: "idle" | "busy") => (s === "idle" ? "Ready" : "Busy");
+const memberStateLabel = (s: "idle" | "busy") =>
+  s === "idle" ? t("workerPool.memberReady") : t("workerPool.memberBusy");
 
 const maxTasksPerMember = computed(() => state.value?.maxTasksPerMember ?? 0);
 
 const warmTooltip = computed(() =>
   ttlText.value
-    ? `Live processes out of the configured pool size. They start on demand and retire after ${ttlText.value} idle.`
-    : "Live processes out of the configured pool size. They start on demand and retire when idle.",
+    ? t("workerPool.warmTooltipTtl", { ttl: ttlText.value })
+    : t("workerPool.warmTooltip"),
 );
 
 const jobsServedTitle = computed(() =>
   maxTasksPerMember.value > 0
-    ? `A process is recycled after ${maxTasksPerMember.value} jobs.`
+    ? t("workerPool.jobsServedTitle", { n: maxTasksPerMember.value })
     : undefined,
 );
 const idleForTitle = computed(() =>
-  ttlText.value ? `Idle processes retire after ${ttlText.value}.` : undefined,
+  ttlText.value ? t("workerPool.idleForTitle", { ttl: ttlText.value }) : undefined,
 );
 const memoryTitle = computed(() =>
-  memText.value ? `A process is recycled if it grows past ${memText.value}.` : undefined,
+  memText.value ? t("workerPool.memoryTitle", { mem: memText.value }) : undefined,
 );
 
 const lifecycleLine = computed(() => {
   const clauses: string[] = [];
   if (ttlText.value) clauses.push(`${ttlText.value} idle`);
   if (maxTasksPerMember.value > 0) clauses.push(`${maxTasksPerMember.value} jobs`);
-  if (clauses.length === 0) return "Warm processes start on demand and retire when idle.";
-  return `Warm processes retire after ${clauses.join(" or ")}.`;
+  if (clauses.length === 0) return t("workerPool.lifecycleDefault");
+  return t("workerPool.lifecycle", { clauses: clauses.join(t("workerPool.or")) });
 });
 
 const emptyHint = computed(() =>
-  ttlText.value
-    ? `Processes start when a flow runs and retire after ${ttlText.value} idle.`
-    : "Processes start when a flow runs and retire when idle.",
+  ttlText.value ? t("workerPool.emptyHintTtl", { ttl: ttlText.value }) : t("workerPool.emptyHint"),
 );
 
 onMounted(() => {

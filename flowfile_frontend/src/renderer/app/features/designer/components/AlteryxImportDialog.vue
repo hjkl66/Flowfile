@@ -161,6 +161,9 @@ import {
   summaryLine,
 } from "./alteryxReport";
 import type { NodeRequestLink } from "./alteryxReport";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps<{ visible: boolean }>();
 
@@ -246,7 +249,7 @@ function openImportedFlow() {
   // Canvas renders off the flowId watcher — never call loadFlow directly.
   flowStore.setFlowId(flowId);
   emit("imported", flowId);
-  ElMessage.success(`Imported "${workflowName}"`);
+  ElMessage.success(t("designerToasts.imported", { name: workflowName }));
   void router.push({ name: "designer" });
 }
 

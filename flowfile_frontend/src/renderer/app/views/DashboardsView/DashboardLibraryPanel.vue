@@ -2,14 +2,14 @@
   <div class="dash-library">
     <div class="dash-library-header">
       <div>
-        <h2>Dashboards</h2>
-        <p class="dash-library-sub">Compose multiple saved visualizations on a canvas.</p>
+        <h2>{{ t("dashLibrary.title") }}</h2>
+        <p class="dash-library-sub">{{ t("dashLibrary.subtitle") }}</p>
       </div>
       <div class="dash-library-actions">
         <el-input
           v-model="search"
           size="small"
-          placeholder="Filter by name"
+          :placeholder="t('dashLibrary.filter')"
           class="dash-library-search"
           clearable
         >
@@ -19,7 +19,7 @@
         </el-input>
         <el-button type="primary" size="small" @click="onNew">
           <el-icon><Plus /></el-icon>
-          <span>New dashboard</span>
+          <span>{{ t("dashLibrary.new") }}</span>
         </el-button>
       </div>
     </div>
@@ -29,14 +29,10 @@
     </div>
 
     <div v-else-if="!filtered.length" class="dash-library-state">
-      <el-empty
-        :description="
-          search
-            ? 'No dashboards match your filter.'
-            : 'No dashboards yet. Create one and drop saved visualizations onto the canvas.'
-        "
-      >
-        <el-button v-if="!search" type="primary" @click="onNew">Create dashboard</el-button>
+      <el-empty :description="search ? t('dashLibrary.noMatch') : t('dashLibrary.empty')">
+        <el-button v-if="!search" type="primary" @click="onNew">{{
+          t("dashLibrary.create")
+        }}</el-button>
       </el-empty>
     </div>
 
@@ -75,6 +71,9 @@ import DashboardCard from "./DashboardCard.vue";
 import ShareDialog from "../../components/sharing/ShareDialog.vue";
 import { useResourceSharing } from "../../composables/useResourceSharing";
 import type { Dashboard } from "../../types";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const router = useRouter();
 const store = useDashboardsStore();
@@ -132,17 +131,17 @@ const onEdit = (d: Dashboard) => {
 
 const onDelete = async (d: Dashboard) => {
   try {
-    await ElMessageBox.confirm(
-      `Delete dashboard "${d.name}"? This cannot be undone.`,
-      "Delete dashboard",
-      { type: "warning", confirmButtonText: "Delete", cancelButtonText: "Cancel" },
-    );
+    await ElMessageBox.confirm(t("dashToasts.deleteBody", { name: d.name }), "Delete dashboard", {
+      type: "warning",
+      confirmButtonText: "Delete",
+      cancelButtonText: "Cancel",
+    });
   } catch {
     return;
   }
   try {
     await store.deleteDashboard(d.id);
-    ElMessage.success(`Deleted "${d.name}"`);
+    ElMessage.success(t("catalogToasts.deleted", { name: d.name }));
   } catch {
     ElMessage.error(store.error ?? "Failed to delete");
   }

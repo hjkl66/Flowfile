@@ -6,6 +6,7 @@
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
+import i18n from "../../i18n";
 import { FlowApi } from "../../api";
 import { desktop } from "../../../lib/desktop";
 import { flowLabel, parseFlowQuery, windowTitle, type PopoutKind } from "../../../lib/popoutWindow";
@@ -87,7 +88,10 @@ export function usePopoutWindowHost(options: PopoutWindowHostOptions) {
       await desktop.returnPopoutToDesigner(options.kind, flowId.value);
     } catch (error) {
       console.error("[popout] Return to designer failed:", error);
-      ElMessage.error({ message: "Could not return to the designer.", showClose: true });
+      ElMessage.error({
+        message: i18n.global.t("popout.returnFailed"),
+        showClose: true,
+      });
     }
   }
 
@@ -117,7 +121,7 @@ export function usePopoutWindowHost(options: PopoutWindowHostOptions) {
     () => flowSync.closeCount,
     () => {
       if (flowSync.closedFlowId !== flowId.value) return;
-      ElMessage.info("The flow was closed in the designer.");
+      ElMessage.info(i18n.global.t("popout.flowClosed"));
       void closeThisWindow();
     },
   );

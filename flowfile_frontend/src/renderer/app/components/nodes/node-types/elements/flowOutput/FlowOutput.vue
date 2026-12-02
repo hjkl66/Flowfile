@@ -10,11 +10,11 @@
         a "Run flow" node, the data arriving here is exposed as an output with this name.
       </p>
       <div class="flow-output-field">
-        <label class="flow-output-label">Output name</label>
+        <label class="flow-output-label">{{ t("nodeUi.flowOutput.outputName") }}</label>
         <el-input
           v-model="nodeFlowOutput.output_name"
           size="small"
-          placeholder="e.g. result"
+          :placeholder="t('nodeUi.flowOutput.outputNamePlaceholder')"
           @change="saveSettings"
         />
       </div>
@@ -24,12 +24,14 @@
 
 <script lang="ts" setup>
 import { ref, onMounted, nextTick } from "vue";
+import { useI18n } from "vue-i18n";
 import type { NodeData, NodeFlowOutput } from "../../../../../types/node.types";
 import { useNodeStore } from "../../../../../stores/node-store";
 import { useNodeSettings } from "../../../../../composables/useNodeSettings";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const dataLoaded = ref(false);
 const nodeData = ref<null | NodeData>(null);
 const nodeFlowOutput = ref<NodeFlowOutput | null>(null);

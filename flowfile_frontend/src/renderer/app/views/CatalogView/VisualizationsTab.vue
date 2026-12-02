@@ -69,6 +69,9 @@ import VisualizationCard from "./VisualizationCard.vue";
 import VisualizationEditor from "./VisualizationEditor.vue";
 import ShareDialog from "../../components/sharing/ShareDialog.vue";
 import { useResourceSharing } from "../../composables/useResourceSharing";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps<{ tableId: number }>();
 
@@ -99,7 +102,7 @@ const reload = async () => {
   try {
     await store.loadVisualizations(props.tableId);
   } catch (err: any) {
-    ElMessage.error(`Failed to load visualizations: ${err?.message ?? err}`);
+    ElMessage.error(t("catalogToasts.loadVisualizationsFailed", { detail: err?.message ?? err }));
   }
 };
 
@@ -129,9 +132,13 @@ const onEditorBeforeClose = async (done: () => void) => {
   await editor.flushDraft();
   try {
     await ElMessageBox.confirm(
-      "Close the chart builder? Your work is kept as a draft on this device.",
-      "Close chart builder",
-      { confirmButtonText: "Close", cancelButtonText: "Keep editing", type: "warning" },
+      t("catalogToasts.vizCloseDraftBody"),
+      t("catalogToasts.vizCloseTitle"),
+      {
+        confirmButtonText: t("dialog.close"),
+        cancelButtonText: t("dialog.keepEditing"),
+        type: "warning",
+      },
     );
     done();
   } catch {
@@ -147,18 +154,20 @@ const onSaved = () => {
 
 const onDelete = async (viz: CatalogVisualization) => {
   try {
-    await ElMessageBox.confirm(`Delete visualization "${viz.name}"?`, "Confirm delete", {
-      type: "warning",
-    });
+    await ElMessageBox.confirm(
+      t("catalogToasts.deleteVizBody", { name: viz.name }),
+      t("catalogToasts.confirmDelete"),
+      { type: "warning" },
+    );
   } catch {
     return;
   }
   try {
     await store.deleteVisualization(viz.id);
-    ElMessage.success(`Deleted "${viz.name}"`);
+    ElMessage.success(t("catalogToasts.deleted", { name: viz.name }));
     await store.loadVisualizations(props.tableId);
   } catch (err: any) {
-    ElMessage.error(`Failed to delete: ${err?.message ?? err}`);
+    ElMessage.error(t("catalogToasts.deleteFailed", { detail: err?.message ?? err }));
   }
 };
 </script>

@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     :model-value="modelValue"
-    title="Install community node"
+    :title="t('consent.title')"
     width="560px"
     align-center
     append-to-body
@@ -15,7 +15,9 @@
         <div class="identity-text">
           <div class="identity-name">{{ node.node_name }}</div>
           <div class="identity-meta">
-            <span>{{ node.author.github ? "@" + node.author.github : "unknown author" }}</span>
+            <span>{{
+              node.author.github ? "@" + node.author.github : t("consent.unknownAuthor")
+            }}</span>
             <span class="dot">·</span>
             <span>v{{ node.version }}</span>
           </div>
@@ -24,8 +26,8 @@
 
       <!-- Capabilities -->
       <section class="consent-section">
-        <h4>What this node can do</h4>
-        <p v-if="lines.length === 0" class="no-caps">{{ NO_CAPABILITIES_NOTE }}</p>
+        <h4>{{ t("consent.canDo") }}</h4>
+        <p v-if="lines.length === 0" class="no-caps">{{ noCapabilitiesNote() }}</p>
         <ul v-else class="cap-list">
           <li v-for="line in lines" :key="line.flag" class="cap-item">
             <span class="chip cap-chip">{{ line.label }}</span>
@@ -45,42 +47,37 @@
         v-if="node.environment === 'kernel' && node.dependencies?.length"
         class="consent-section"
       >
-        <h4>Python packages this node needs</h4>
+        <h4>{{ t("consent.needsPackages") }}</h4>
         <div class="dep-chips">
           <span v-for="dep in node.dependencies" :key="dep" class="chip dep-chip">{{ dep }}</span>
         </div>
-        <p class="dep-note">
-          After installing, Flowfile will help you pick or create a kernel with these packages.
-        </p>
+        <p class="dep-note">{{ t("consent.depNote") }}</p>
       </section>
 
       <!-- Risk statement -->
-      <p class="risk-copy">
-        Community nodes are reviewed and scanned before they are published, but they are code
-        written by third parties that runs with your data and any secrets you assign. Scanning
-        surfaces capabilities — it is not a safety guarantee. Install only nodes from authors you
-        trust.
-      </p>
+      <p class="risk-copy">{{ t("consent.riskCopy") }}</p>
 
       <!-- Provenance -->
       <div class="provenance">
         <span class="sha">sha256 {{ sha }}</span>
         <button class="link-btn" @click="openSource">
-          <i class="fa-solid fa-arrow-up-right-from-square"></i> View source on GitHub
+          <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          {{ t("consent.viewSource") }}
         </button>
       </div>
 
       <el-checkbox v-model="acknowledged" class="ack-check">
-        I understand this node runs third-party code with the capabilities listed above, and I
-        choose to install it.
+        {{ t("consent.ack") }}
       </el-checkbox>
     </div>
 
     <template #footer>
-      <button class="btn btn-secondary" @click="emit('update:modelValue', false)">Cancel</button>
+      <button class="btn btn-secondary" @click="emit('update:modelValue', false)">
+        {{ t("common.cancel") }}
+      </button>
       <button class="btn btn-primary" :disabled="!acknowledged || installing" @click="confirm">
         <i v-if="installing" class="fa-solid fa-spinner fa-spin"></i>
-        Install
+        {{ t("community.install") }}
       </button>
     </template>
   </el-dialog>
@@ -88,17 +85,20 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElCheckbox, ElDialog } from "element-plus";
 import type { CommunityNodeSummary } from "../../api/communityNodes";
 import { mediaFileName, communityNodeSourceUrl } from "../../api/communityNodes";
 import { useCommunityMediaUrl } from "../../composables/useCommunityMedia";
 import { desktop } from "../../../lib/desktop";
 import {
-  NO_CAPABILITIES_NOTE,
   capabilityLines,
   environmentNote,
+  noCapabilitiesNote,
   shortSha,
 } from "./communityCapabilities";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   modelValue: boolean;

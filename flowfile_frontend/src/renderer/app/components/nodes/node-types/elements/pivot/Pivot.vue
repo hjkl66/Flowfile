@@ -14,7 +14,7 @@
         :drop-zones="dropZones"
         :row-count="rows.length"
         :settings-count="settingsCountLabel"
-        settings-label="Pivot settings"
+        :settings-label="t('pivot.settingsLabel')"
         @drop="assign"
         @column-action="onColumnAction"
         @remove-rows="removeRows"
@@ -25,20 +25,20 @@
           <button
             class="btn btn-sm btn-ghost"
             type="button"
-            title="Add the selected columns as index keys"
+            :title="t('pivot.addAsIndex')"
             @mousedown.prevent
             @click="assign(selectedNames, 'index')"
           >
-            Index
+            {{ t("pivot.index") }}
           </button>
           <button
             class="btn btn-sm btn-ghost"
             type="button"
-            title="Use the selected column as the pivot or value column"
+            :title="t('pivot.useAsPivotOrValue')"
             @mousedown.prevent
             @click="openMenu(selectedNames, $event, 'roles')"
           >
-            Set as ▾
+            {{ t("pivot.setAs") }}
           </button>
         </template>
 
@@ -46,8 +46,8 @@
           <button
             type="button"
             class="btn btn-sm btn-ghost btn-icon"
-            :title="`Add ${column.name} as an index key`"
-            :aria-label="`Index by ${column.name}`"
+            :title="t('pivot.addColumnAsIndex', { name: column.name })"
+            :aria-label="t('pivot.indexBy', { name: column.name })"
             @mousedown.prevent
             @click.stop="assign([column.name], 'index')"
           >
@@ -56,8 +56,8 @@
           <button
             type="button"
             class="btn btn-sm btn-ghost btn-icon"
-            :title="`Use ${column.name} as the pivot or value column…`"
-            :aria-label="`Set ${column.name} as`"
+            :title="t('pivot.useColumnAsPivot', { name: column.name })"
+            :aria-label="t('pivot.setColumnAs', { name: column.name })"
             @mousedown.prevent
             @click.stop="openMenu([column.name], $event, 'roles')"
           >
@@ -66,20 +66,17 @@
         </template>
 
         <template #strip>
-          <span
-            v-if="missing.length > 0"
-            class="picker-flag"
-            title="Required before this node can run"
-          >
-            Missing: {{ missing.join(", ") }}
+          <span v-if="missing.length > 0" class="picker-flag" :title="t('pivot.requiredHint')">
+            {{ t("pivot.missing", { parts: missingText }) }}
           </span>
         </template>
 
         <template #empty>
-          Drag columns here, or hover a column and use
-          <span class="material-icons" aria-label="add">add</span> for index keys and
-          <span class="material-icons" aria-label="set as">pivot_table_chart</span> for the pivot
-          and value columns.
+          {{ t("pivot.emptyPrefix") }}
+          <span class="material-icons" :aria-label="t('pivot.index')">add</span>
+          {{ t("pivot.emptyMiddle") }}
+          <span class="material-icons" :aria-label="t('pivot.setAs')">pivot_table_chart</span>
+          {{ t("pivot.emptySuffix") }}
         </template>
 
         <template #settings="{ isRowSelected, onRowClick, onRowContextMenu, onRowMouseDown }">
@@ -92,10 +89,10 @@
             </colgroup>
             <thead>
               <tr>
-                <th>Field</th>
-                <th class="picker-control-header">Role</th>
-                <th>Becomes</th>
-                <th aria-label="Remove" />
+                <th>{{ t("pivot.field") }}</th>
+                <th class="picker-control-header">{{ t("pivot.roleHeader") }}</th>
+                <th>{{ t("pivot.becomesHeader") }}</th>
+                <th :aria-label="t('picker.remove')" />
               </tr>
             </thead>
             <tbody>
@@ -114,7 +111,9 @@
                 <td
                   class="picker-field-cell"
                   :title="
-                    columnNames.has(row.name) ? row.name : `${row.name} is no longer in the input`
+                    columnNames.has(row.name)
+                      ? row.name
+                      : t('pivot.staleColumn', { name: row.name })
                   "
                 >
                   {{ row.name }}
@@ -123,25 +122,25 @@
                   <el-select
                     :model-value="row.role"
                     size="small"
-                    :aria-label="`Role of ${row.name}`"
+                    :aria-label="t('pivot.roleOf', { name: row.name })"
                     @update:model-value="assign([row.name], $event)"
                   >
                     <el-option
                       v-for="role in PIVOT_ROLES"
                       :key="role.value"
-                      :label="role.label"
+                      :label="t(`pivot.role.${role.value}`)"
                       :value="role.value"
                     />
                   </el-select>
                 </td>
-                <td class="picker-note-cell">{{ pivotBecomes(row.role) }}</td>
+                <td class="picker-note-cell">{{ t(`pivot.becomes.${row.role}`) }}</td>
                 <td class="row-tools-cell">
                   <span class="row-tools">
                     <button
                       type="button"
                       class="btn btn-sm btn-ghost btn-icon row-remove"
-                      :title="`Remove ${row.name}`"
-                      :aria-label="`Remove ${row.name}`"
+                      :title="t('pivot.removeRow', { name: row.name })"
+                      :aria-label="t('pivot.removeRow', { name: row.name })"
                       @mousedown.prevent
                       @click="removeRow(index)"
                     >
@@ -155,7 +154,7 @@
         </template>
 
         <template #footer>
-          <span class="picker-footer-label">Aggregations</span>
+          <span class="picker-footer-label">{{ t("pivot.aggregations") }}</span>
           <el-select
             v-model="input.aggregations"
             multiple
@@ -164,8 +163,8 @@
             :max-collapse-tags="3"
             size="small"
             class="pivot-agg-select"
-            placeholder="Choose at least one"
-            aria-label="Aggregations"
+            :placeholder="t('pivot.chooseAtLeastOne')"
+            :aria-label="t('pivot.aggregations')"
           >
             <el-option
               v-for="agg in PIVOT_AGGREGATIONS"
@@ -183,6 +182,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, onUnmounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { CodeLoader } from "vue-content-loader";
 import { ElMessage } from "element-plus";
 import type { FileColumn, NodePivot } from "../../../baseNode/nodeInput";
@@ -211,6 +211,7 @@ import {
 } from "./pivotLogic";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const nodePivot = ref<NodePivot | null>(null);
 const nodeData = ref<null | NodeData>(null);
 const dataLoaded = ref(false);
@@ -223,7 +224,7 @@ const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSetti
     if (missing.value.length === 0) return true;
     validateConfig();
     ElMessage.warning({
-      message: `Pivot still needs: ${missing.value.join(", ")}.`,
+      message: t("pivot.stillNeeds", { parts: missing.value.map(missingLabel).join("、") }),
       showClose: true,
     });
     return false;
@@ -237,6 +238,15 @@ const columns = computed<FileColumn[]>(() => nodeData.value?.main_input?.table_s
 const input = computed(() => nodePivot.value?.pivot_input ?? null);
 const rows = computed<RoleRow[]>(() => (input.value ? rowsFromPivot(input.value) : []));
 const missing = computed(() => (input.value ? missingPivotParts(input.value) : []));
+
+// Backend/rule parts come back as English tokens; translate each for display.
+const missingLabel = (part: string): string =>
+  part === "pivot column"
+    ? t("pivot.partPivot")
+    : part === "value column"
+      ? t("pivot.partValue")
+      : t("pivot.partAggregation");
+const missingText = computed(() => missing.value.map(missingLabel).join("、"));
 const columnNames = computed(() => new Set(columns.value.map((column) => column.name)));
 const usedCount = computed(
   () => rows.value.filter((row) => columnNames.value.has(row.name)).length,
@@ -244,8 +254,11 @@ const usedCount = computed(
 
 const settingsCountLabel = computed(() => {
   if (!input.value || rows.value.length === 0) return "";
-  const keys = pluralize(input.value.index_columns.length, "index key");
-  return `${keys} · pivot ${input.value.pivot_column ?? "—"} · value ${input.value.value_col ?? "—"}`;
+  return t("pivot.settingsCount", {
+    keys: t("pivot.indexKeyCount", { count: input.value.index_columns.length }),
+    pivot: input.value.pivot_column ?? "—",
+    value: input.value.value_col ?? "—",
+  });
 });
 
 const usageChips = (name: string): UsageChip[] => {
@@ -254,8 +267,8 @@ const usageChips = (name: string): UsageChip[] => {
   const role = rows.value[index].role;
   return [
     {
-      label: role,
-      title: `Show the ${pivotRoleLabel(role).toLowerCase()} row`,
+      label: t(`pivot.role.${role}`),
+      title: t("pivot.showRoleRow", { role: t(`pivot.role.${role}`) }),
       isKey: role === "index",
       rows: [index],
     },
@@ -304,10 +317,12 @@ const removeRow = (index: number) => picker.value?.removeRows([index]);
 const columnMenuOptions = (names: string[], variant: string): ContextMenuOption[] => {
   const many = names.length > 1;
   const single = [
-    { label: "Set as pivot column", action: "pivot", disabled: many },
-    { label: "Set as value column", action: "value", disabled: many },
+    { label: t("pivot.setAsPivot"), action: "pivot", disabled: many },
+    { label: t("pivot.setAsValue"), action: "value", disabled: many },
   ];
-  return variant === "roles" ? single : [{ label: "Add as index key", action: "index" }, ...single];
+  return variant === "roles"
+    ? single
+    : [{ label: t("pivot.addAsIndexMenu"), action: "index" }, ...single];
 };
 
 const draggingNames = ref<string[]>([]);
@@ -316,7 +331,7 @@ const draggingNames = ref<string[]>([]);
 const dropZones = computed<DropZoneSpec[]>(() =>
   PIVOT_ROLES.map((role) => ({
     value: role.value,
-    label: role.label.replace(/ (key|column)$/, ""),
+    label: t(`pivot.zone.${role.value}`),
     disabled: Boolean(role.single) && draggingNames.value.length > 1,
   })),
 );

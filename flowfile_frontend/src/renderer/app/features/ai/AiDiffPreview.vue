@@ -13,6 +13,7 @@
 // staged and the user sees which node ids vanished.
 
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { useFlowStore } from "../../stores/flow-store";
 import type {
@@ -26,6 +27,7 @@ import type {
 import { buildAdditionNodeTypes, opCount, richConnectionLabel } from "./aiDiffTypes";
 import { renderSafeMarkdown } from "./markdown";
 
+const { t } = useI18n();
 const flowStore = useFlowStore();
 
 const lookupExistingNodeType = (nodeId: number): string | undefined => {
@@ -93,30 +95,50 @@ const summaryLine = computed(() => {
   const parts: string[] = [];
   if (props.diff.additions.length > 0) {
     parts.push(
-      `${props.diff.additions.length} addition${props.diff.additions.length === 1 ? "" : "s"}`,
+      t(
+        "aiDiff.countAddition",
+        { count: props.diff.additions.length },
+        props.diff.additions.length,
+      ),
     );
   }
   if (props.diff.modifications.length > 0) {
     parts.push(
-      `${props.diff.modifications.length} modification${props.diff.modifications.length === 1 ? "" : "s"}`,
+      t(
+        "aiDiff.countModification",
+        { count: props.diff.modifications.length },
+        props.diff.modifications.length,
+      ),
     );
   }
   if (props.diff.connections_added.length > 0) {
     parts.push(
-      `${props.diff.connections_added.length} new connection${props.diff.connections_added.length === 1 ? "" : "s"}`,
+      t(
+        "aiDiff.countNewConnection",
+        { count: props.diff.connections_added.length },
+        props.diff.connections_added.length,
+      ),
     );
   }
   if (props.diff.deletions.length > 0) {
     parts.push(
-      `${props.diff.deletions.length} deletion${props.diff.deletions.length === 1 ? "" : "s"}`,
+      t(
+        "aiDiff.countDeletion",
+        { count: props.diff.deletions.length },
+        props.diff.deletions.length,
+      ),
     );
   }
   if (props.diff.connections_removed.length > 0) {
     parts.push(
-      `${props.diff.connections_removed.length} removed connection${props.diff.connections_removed.length === 1 ? "" : "s"}`,
+      t(
+        "aiDiff.countRemovedConnection",
+        { count: props.diff.connections_removed.length },
+        props.diff.connections_removed.length,
+      ),
     );
   }
-  return parts.length > 0 ? parts.join(", ") : "No operations";
+  return parts.length > 0 ? parts.join(", ") : t("aiDiff.noOperations");
 });
 
 const formatSchemaColumn = (col: StagedSchemaColumn): string => {
@@ -169,10 +191,10 @@ const renderConnection = (c: StagedConnection): string =>
 
 const additionUpstreamLabel = (add: StagedAddition): string => {
   const ids = add.insertion_context.upstream_node_ids;
-  if (ids.length === 0) return "(no upstream — source node)";
+  if (ids.length === 0) return t("aiDiff.noUpstream");
   const right = add.insertion_context.right_input_node_id;
   const main = ids.map(formatNodeRef).join(", ");
-  return right !== null ? `main: ${main} | right: ${formatNodeRef(right)}` : main;
+  return right !== null ? t("aiDiff.mainAndRight", { main, right: formatNodeRef(right) }) : main;
 };
 
 const formatSettings = (settings: Record<string, unknown>): string => {
@@ -240,8 +262,10 @@ const confirmReject = (): void => {
          critical for drift errors and fast Accept paths. -->
     <details class="ai-diff-preview__details" open>
       <summary class="ai-diff-preview__header">
-        <span class="ai-diff-preview__title">AI proposed changes</span>
-        <span class="ai-diff-preview__summary">{{ summaryLine }} ({{ opCount(diff) }} ops)</span>
+        <span class="ai-diff-preview__title">{{ t("aiDiff.title") }}</span>
+        <span class="ai-diff-preview__summary"
+          >{{ summaryLine }} ({{ t("aiDiff.ops", { count: opCount(diff) }) }})</span
+        >
         <span class="ai-diff-preview__toggle-hint" aria-hidden="true" />
       </summary>
 
@@ -268,7 +292,7 @@ const confirmReject = (): void => {
           v-if="error.kind === 'drift' && error.missingNodeIds.length > 0"
           class="ai-diff-preview__error-hint"
         >
-          Missing node ids:
+          {{ t("aiDiff.missingNodeIds") }}
           <code v-for="id in error.missingNodeIds" :key="id" class="ai-diff-preview__node-id">
             #{{ id }}
           </code>
@@ -277,7 +301,7 @@ const confirmReject = (): void => {
           v-else-if="error.kind === 'inconsistent' && error.missingEndpoints.length > 0"
           class="ai-diff-preview__error-hint"
         >
-          Missing endpoint id(s):
+          {{ t("aiDiff.missingEndpoints") }}
           <code
             v-for="ep in error.missingEndpoints"
             :key="`${ep.nodeId}-${ep.role}`"
@@ -289,7 +313,7 @@ const confirmReject = (): void => {
       </div>
 
       <section v-if="diff.additions.length > 0" class="ai-diff-preview__section">
-        <h4 class="ai-diff-preview__section-title">Additions</h4>
+        <h4 class="ai-diff-preview__section-title">{{ t("aiDiff.additions") }}</h4>
         <article
           v-for="(add, idx) in diff.additions"
           :key="`add-${idx}`"
@@ -303,7 +327,7 @@ const confirmReject = (): void => {
             v-if="add.predicted_output_schema && add.predicted_output_schema.length > 0"
             class="ai-diff-preview__schema"
           >
-            <span class="ai-diff-preview__schema-label">Predicted output:</span>
+            <span class="ai-diff-preview__schema-label">{{ t("aiDiff.predictedOutput") }}</span>
             <span
               v-for="col in add.predicted_output_schema"
               :key="col.name"
@@ -313,14 +337,14 @@ const confirmReject = (): void => {
             </span>
           </p>
           <p v-else class="ai-diff-preview__schema ai-diff-preview__schema--unknown">
-            Predicted output schema unavailable
+            {{ t("aiDiff.schemaUnavailable") }}
           </p>
           <button
             type="button"
             class="ai-diff-preview__settings-toggle"
             @click="toggleSettings(idx)"
           >
-            {{ expandedSettings.has(idx) ? "Hide settings" : "Show settings" }}
+            {{ expandedSettings.has(idx) ? t("aiDiff.hideSettings") : t("aiDiff.showSettings") }}
           </button>
           <pre v-if="expandedSettings.has(idx)" class="ai-diff-preview__settings">{{
             formatSettings(add.settings)
@@ -329,7 +353,7 @@ const confirmReject = (): void => {
       </section>
 
       <section v-if="diff.modifications.length > 0" class="ai-diff-preview__section">
-        <h4 class="ai-diff-preview__section-title">Modifications</h4>
+        <h4 class="ai-diff-preview__section-title">{{ t("aiDiff.modifications") }}</h4>
         <article
           v-for="(mod, idx) in diff.modifications"
           :key="`mod-${idx}`"
@@ -339,7 +363,7 @@ const confirmReject = (): void => {
             <span class="ai-diff-preview__chip">{{ mod.node_type }}</span>
             <span class="ai-diff-preview__upstream">node #{{ mod.node_id }}</span>
             <span v-if="changedSettingsKeys(mod).length > 0" class="ai-diff-preview__changed-keys">
-              changed:
+              {{ t("aiDiff.changed") }}
               <code
                 v-for="key in changedSettingsKeys(mod)"
                 :key="key"
@@ -352,7 +376,7 @@ const confirmReject = (): void => {
             v-if="mod.predicted_output_schema && mod.predicted_output_schema.length > 0"
             class="ai-diff-preview__schema"
           >
-            <span class="ai-diff-preview__schema-label">Predicted output:</span>
+            <span class="ai-diff-preview__schema-label">{{ t("aiDiff.predictedOutput") }}</span>
             <span
               v-for="col in mod.predicted_output_schema"
               :key="col.name"
@@ -366,17 +390,17 @@ const confirmReject = (): void => {
             class="ai-diff-preview__settings-toggle"
             @click="toggleModification(idx)"
           >
-            {{ expandedModifications.has(idx) ? "Hide diff" : "Show diff" }}
+            {{ expandedModifications.has(idx) ? t("aiDiff.hideDiff") : t("aiDiff.showDiff") }}
           </button>
           <div v-if="expandedModifications.has(idx)" class="ai-diff-preview__mod-diff">
             <div class="ai-diff-preview__mod-side">
-              <span class="ai-diff-preview__mod-label">Before</span>
+              <span class="ai-diff-preview__mod-label">{{ t("aiDiff.before") }}</span>
               <pre class="ai-diff-preview__settings ai-diff-preview__settings--old">{{
                 formatSettings(mod.old_settings)
               }}</pre>
             </div>
             <div class="ai-diff-preview__mod-side">
-              <span class="ai-diff-preview__mod-label">After</span>
+              <span class="ai-diff-preview__mod-label">{{ t("aiDiff.after") }}</span>
               <pre class="ai-diff-preview__settings ai-diff-preview__settings--new">{{
                 formatSettings(mod.new_settings)
               }}</pre>
@@ -386,7 +410,7 @@ const confirmReject = (): void => {
       </section>
 
       <section v-if="diff.connections_added.length > 0" class="ai-diff-preview__section">
-        <h4 class="ai-diff-preview__section-title">New connections</h4>
+        <h4 class="ai-diff-preview__section-title">{{ t("aiDiff.newConnections") }}</h4>
         <article
           v-for="(c, idx) in diff.connections_added"
           :key="`con-add-${idx}`"
@@ -397,19 +421,21 @@ const confirmReject = (): void => {
       </section>
 
       <section v-if="diff.deletions.length > 0" class="ai-diff-preview__section">
-        <h4 class="ai-diff-preview__section-title">Deletions</h4>
+        <h4 class="ai-diff-preview__section-title">{{ t("aiDiff.deletions") }}</h4>
         <article
           v-for="(d, idx) in diff.deletions"
           :key="`del-${idx}`"
           class="ai-diff-preview__card ai-diff-preview__card--delete"
         >
-          <span class="ai-diff-preview__chip ai-diff-preview__chip--danger">delete node</span>
+          <span class="ai-diff-preview__chip ai-diff-preview__chip--danger">{{
+            t("aiDiff.deleteNode")
+          }}</span>
           <span class="ai-diff-preview__upstream">{{ formatNodeRef(d.delete_node_id) }}</span>
         </article>
       </section>
 
       <section v-if="diff.connections_removed.length > 0" class="ai-diff-preview__section">
-        <h4 class="ai-diff-preview__section-title">Removed connections</h4>
+        <h4 class="ai-diff-preview__section-title">{{ t("aiDiff.removedConnections") }}</h4>
         <article
           v-for="(c, idx) in diff.connections_removed"
           :key="`con-rem-${idx}`"
@@ -428,7 +454,7 @@ const confirmReject = (): void => {
           :disabled="disabled"
           @click="handleReject"
         >
-          Reject
+          {{ t("aiDiff.reject") }}
         </button>
         <button
           type="button"
@@ -436,19 +462,19 @@ const confirmReject = (): void => {
           :disabled="disabled"
           @click="handleAccept"
         >
-          Accept
+          {{ t("aiDiff.accept") }}
         </button>
       </template>
       <div v-else class="ai-diff-preview__reject-confirm">
         <label class="ai-diff-preview__reject-label" for="ai-diff-preview-reject-note">
-          Tell the agent why you're rejecting (optional) — empty is fine.
+          {{ t("aiDiff.rejectNoteLabel") }}
         </label>
         <textarea
           id="ai-diff-preview-reject-note"
           v-model="rejectionNote"
           class="ai-diff-preview__reject-input"
           rows="2"
-          placeholder="e.g. use the read node directly, not after the filter"
+          :placeholder="t('aiDiff.rejectNotePlaceholder')"
         ></textarea>
         <div class="ai-diff-preview__reject-actions">
           <button
@@ -456,7 +482,7 @@ const confirmReject = (): void => {
             class="ai-diff-preview__btn ai-diff-preview__btn--secondary"
             @click="cancelReject"
           >
-            Cancel
+            {{ t("common.cancel") }}
           </button>
           <button
             type="button"
@@ -464,7 +490,7 @@ const confirmReject = (): void => {
             :disabled="disabled"
             @click="confirmReject"
           >
-            Confirm reject
+            {{ t("aiDiff.confirmReject") }}
           </button>
         </div>
       </div>

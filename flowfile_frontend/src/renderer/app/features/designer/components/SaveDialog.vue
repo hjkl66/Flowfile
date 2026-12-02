@@ -4,7 +4,7 @@
        changing the file-browser to a pure-selection mode. -->
   <el-dialog
     v-model="isVisible"
-    title="Save Flow"
+    :title="t('saveDialog.title')"
     width="70%"
     :close-on-click-modal="false"
     custom-class="high-z-index-dialog"
@@ -18,7 +18,7 @@
           @click="saveMode = 'file'"
         >
           <i class="fa-solid fa-folder"></i>
-          <span>File System</span>
+          <span>{{ t("saveDialog.fileSystem") }}</span>
         </button>
         <button
           class="sidebar-btn"
@@ -26,7 +26,7 @@
           @click="saveMode = 'catalog'"
         >
           <i class="fa-solid fa-book"></i>
-          <span>Catalog</span>
+          <span>{{ t("saveDialog.catalog") }}</span>
         </button>
       </aside>
 
@@ -55,7 +55,7 @@
         <div v-show="saveMode === 'catalog'" class="save-panel">
           <div class="catalog-save-form">
             <div class="form-group">
-              <label>Browse the catalog</label>
+              <label>{{ t("saveDialog.browseCatalog") }}</label>
               <catalog-flow-picker
                 ref="catalogPickerRef"
                 v-model="selectedRegistrationId"
@@ -65,36 +65,38 @@
                 @flows-loaded="handleFlowsLoaded"
               />
               <span v-if="overwriteTargetHint" class="form-hint overwrite-hint">
-                Will overwrite <code>{{ overwriteTargetHint }}</code>
+                {{ t("saveDialog.willOverwrite") }} <code>{{ overwriteTargetHint }}</code>
                 <el-button text type="primary" size="small" @click="clearOverwriteSelection">
-                  Clear
+                  {{ t("saveDialog.clear") }}
                 </el-button>
               </span>
               <span v-else class="form-hint">
-                Pick an existing flow to overwrite, or save as new below.
+                {{ t("saveDialog.pickExisting") }}
               </span>
             </div>
             <div v-if="!selectedRegistrationId" class="catalog-new-section">
               <div class="section-divider">
-                <span class="divider-label">Or save as new</span>
+                <span class="divider-label">{{ t("saveDialog.orSaveAsNew") }}</span>
               </div>
               <div class="form-group">
-                <label>Flow name</label>
+                <label>{{ t("saveDialog.flowName") }}</label>
                 <el-input
                   v-model="catalogFlowName"
                   placeholder="my_flow"
                   @input="clearOverwriteSelection"
                 />
                 <span v-if="nameCollisionFlow" class="form-hint collision-hint">
-                  A flow named <code>{{ nameCollisionFlow.name }}</code> already exists here.
+                  {{ t("saveDialog.nameCollision", { name: nameCollisionFlow.name }) }}
                   <el-button text type="primary" size="small" @click="selectCollisionForOverwrite">
-                    Overwrite it instead
+                    {{ t("saveDialog.overwriteInstead") }}
                   </el-button>
                 </span>
-                <span v-else class="form-hint"
-                  >File will be saved as <code>{{ catalogFilePath }}</code> in
-                  <strong>{{ selectedNamespaceName || "the selected namespace" }}</strong></span
-                >
+                <span v-else class="form-hint">
+                  {{ t("saveDialog.savedAsPrefix") }}
+                  <code>{{ catalogFilePath }}</code>
+                  {{ t("saveDialog.savedAsMiddle") }}
+                  <strong>{{ selectedNamespaceName || t("saveDialog.selectedNamespace") }}</strong>
+                </span>
               </div>
             </div>
           </div>
@@ -103,7 +105,7 @@
     </div>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="isVisible = false">Cancel</el-button>
+        <el-button @click="isVisible = false">{{ t("common.cancel") }}</el-button>
         <el-button
           v-if="saveMode === 'catalog'"
           type="primary"
@@ -119,6 +121,7 @@
 
 <script setup lang="ts">
 import { ref, watch, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import FileBrowser from "../../../components/common/FileBrowser/fileBrowser.vue";
 import { FileInfo } from "../../../components/common/FileBrowser/types";
@@ -150,6 +153,7 @@ const props = defineProps({
 
 const emit = defineEmits(["save-complete", "save-cancelled", "update:visible"]);
 
+const { t } = useI18n();
 const isVisible = ref(props.visible);
 const initialPath = ref("");
 
@@ -303,14 +307,14 @@ const isValidSaveExtension = (filePath: string): boolean => {
 const handleSaveFlow = async (flowPath: string) => {
   if (flowPath.toLowerCase().endsWith(".flowfile")) {
     ElMessage.error({
-      message: "The .flowfile format is deprecated. Please use .yaml or .yml instead.",
+      message: t("saveDialog.deprecatedFormat"),
       duration: 5000,
     });
     return;
   }
   if (!isValidSaveExtension(flowPath)) {
     ElMessage.error({
-      message: "Invalid file extension. Please use .yaml or .yml",
+      message: t("saveDialog.invalidExtension"),
       duration: 5000,
     });
     return;
@@ -326,13 +330,13 @@ const handleSaveFlow = async (flowPath: string) => {
       namespaceId ?? undefined,
       registerInCatalog.value,
     );
-    ElMessage.success("Flow saved");
+    ElMessage.success(t("saveDialog.saved"));
     isVisible.value = false;
     emit("save-complete", newFlowId || props.flowId);
   } catch (error: any) {
     console.error("Error saving flow:", error);
     ElMessage.error({
-      message: catalogSaveErrorMessage(error, "Failed to save flow"),
+      message: catalogSaveErrorMessage(error, t("saveDialog.saveFailed")),
       duration: 5000,
     });
   }
@@ -374,12 +378,12 @@ const canSaveToCatalog = computed(() => {
 
 const catalogPrimaryLabel = computed(() => {
   if (selectedRegistrationId.value !== null && overwriteTargetHint.value) {
-    return `Overwrite "${overwriteTargetHint.value}"`;
+    return t("saveDialog.overwriteNamed", { name: overwriteTargetHint.value });
   }
   if (selectedRegistrationId.value !== null) {
-    return "Overwrite flow";
+    return t("saveDialog.overwriteFlow");
   }
-  return "Save to Catalog";
+  return t("saveDialog.saveToCatalog");
 });
 
 const handleOverwriteTargetSelected = (payload: {
@@ -423,14 +427,14 @@ const handleCatalogSave = async () => {
     let newFlowId: number;
     if (selectedRegistrationId.value !== null) {
       newFlowId = await overwriteFlowInCatalog(props.flowId, selectedRegistrationId.value);
-      ElMessage.success("Existing catalog flow overwritten");
+      ElMessage.success(t("designerToasts.catalogOverwritten"));
     } else {
       newFlowId = await saveFlowToCatalog(
         props.flowId,
         catalogFlowName.value.trim(),
         selectedNamespaceId.value as number,
       );
-      ElMessage.success("Flow saved and registered in catalog");
+      ElMessage.success(t("designerToasts.flowSavedRegistered"));
     }
     isVisible.value = false;
     emit("save-complete", newFlowId || props.flowId);

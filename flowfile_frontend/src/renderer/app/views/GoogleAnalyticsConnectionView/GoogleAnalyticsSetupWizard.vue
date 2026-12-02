@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     :model-value="modelValue"
-    title="Set up a Google Analytics connection"
+    :title="t('gaWizard.title')"
     width="820px"
     :close-on-click-modal="false"
     class="ga-wizard-dialog"
@@ -14,36 +14,25 @@
         finish-status="success"
         class="wizard-rail"
       >
-        <el-step v-for="s in visibleSteps" :key="s.id" :title="s.title" />
+        <el-step v-for="s in visibleSteps" :key="s.id" :title="stepTitle(s.id)" />
       </el-steps>
 
       <div ref="bodyRef" class="wizard-body" @keyup.enter="onEnter">
         <!-- Step: plain-language method router -->
         <div v-if="currentStep?.id === 'method'" class="step-body">
-          <h3 class="step-title">How will you use this connection?</h3>
-          <p class="step-text">
-            We'll pick the right way to connect and walk you through it — no need to know the
-            technical details.
-          </p>
+          <h3 class="step-title">{{ t("gaWizard.methodTitle") }}</h3>
+          <p class="step-text">{{ t("gaWizard.methodBody") }}</p>
           <el-radio-group v-model="method" class="method-choices">
             <el-radio value="service_account" class="method-choice">
               <span class="method-choice-text">
-                <span class="method-choice-title">Run reports on a schedule, or unattended</span>
-                <span class="method-choice-sub">
-                  We'll set up a <strong>service account</strong> — recommended. It runs on its own
-                  and never needs you to sign in again.
-                </span>
+                <span class="method-choice-title">{{ t("gaWizard.methodSaTitle") }}</span>
+                <span class="method-choice-sub" v-html="t('gaWizard.methodSaBody')"></span>
               </span>
             </el-radio>
             <el-radio value="oauth" class="method-choice">
               <span class="method-choice-text">
-                <span class="method-choice-title"
-                  >Each analyst signs in with their own Google account</span
-                >
-                <span class="method-choice-sub">
-                  We'll set up <strong>Google sign-in</strong> (a one-time Google Cloud OAuth
-                  setup).
-                </span>
+                <span class="method-choice-title">{{ t("gaWizard.methodOauthTitle") }}</span>
+                <span class="method-choice-sub" v-html="t('gaWizard.methodOauthBody')"></span>
               </span>
             </el-radio>
           </el-radio-group>
@@ -51,240 +40,199 @@
 
         <!-- Service account: pick/create project -->
         <div v-else-if="currentStep?.id === 'sa-project'" class="step-body">
-          <h3 class="step-title">Pick or create a Google Cloud project</h3>
+          <h3 class="step-title">{{ t("gaWizard.projectTitle") }}</h3>
           <ol class="step-instructions">
             <li>
-              Already use Google Cloud? Open the
-              <SetupLink href="https://console.cloud.google.com/projectselector2/home/dashboard">
-                project selector
-              </SetupLink>
-              and pick a project.
+              <span v-html="t('gaWizard.projectStep1')"></span>
             </li>
             <li>
-              New to Google Cloud?
-              <SetupLink href="https://console.cloud.google.com/projectcreate">
-                Create a project
-              </SetupLink>
-              first.
+              <span v-html="t('gaWizard.projectStep2')"></span>
             </li>
           </ol>
           <el-form label-position="top" class="project-field" @submit.prevent>
-            <el-form-item label="Google Cloud project ID (optional)">
+            <el-form-item :label="t('gaWizard.projectIdLabel')">
               <el-input v-model="projectId" placeholder="e.g. my-project-123456" />
-              <p class="step-hint">
-                Find it in the console's top bar — click the project name — or on the dashboard's
-                <em>Project info</em> card. It looks like <code>my-project-123456</code> (the
-                lowercase ID, not the display name). We'll then point every console link at it.
-              </p>
+              <p class="step-hint" v-html="t('gaWizard.projectIdHint')"></p>
             </el-form-item>
           </el-form>
-          <el-checkbox v-model="confirmed['sa-project']">I have a project selected</el-checkbox>
+          <el-checkbox v-model="confirmed['sa-project']">{{
+            t("gaWizard.confirmProject")
+          }}</el-checkbox>
         </div>
 
         <!-- Service account: create -->
         <div v-else-if="currentStep?.id === 'sa-create'" class="step-body">
-          <h3 class="step-title">Create the service account</h3>
-          <p class="step-text">
-            A service account is a "robot" Google login Flowfile uses to read your reports — no
-            coding, about 5 minutes in Google's console.
-          </p>
+          <h3 class="step-title">{{ t("gaWizard.createSaTitle") }}</h3>
+          <p class="step-text">{{ t("gaWizard.createSaBody") }}</p>
           <ol class="step-instructions">
-            <li>
-              Open
-              <SetupLink
-                :href="consoleUrl('https://console.cloud.google.com/iam-admin/serviceaccounts')"
-              >
-                Service Accounts
-              </SetupLink>
-              and click <em>Create service account</em>.
-            </li>
-            <li>Give it a name and click <em>Done</em>. It gets its own email address.</li>
+            <li><span v-html="t('gaWizard.createSaStep1')"></span></li>
+            <li><span v-html="t('gaWizard.createSaStep2')"></span></li>
           </ol>
-          <el-checkbox v-model="confirmed['sa-create']">I created the service account</el-checkbox>
+          <el-checkbox v-model="confirmed['sa-create']">{{ t("gaWizard.confirmSa") }}</el-checkbox>
         </div>
 
         <!-- Service account: enable API -->
         <div v-else-if="currentStep?.id === 'sa-enable'" class="step-body">
-          <h3 class="step-title">Turn on the Analytics API</h3>
+          <h3 class="step-title">{{ t("gaWizard.enableApiTitle") }}</h3>
           <ol class="step-instructions">
-            <li>
-              Open the
-              <SetupLink
-                :href="
-                  consoleUrl(
-                    'https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com',
-                  )
-                "
-              >
-                Analytics Data API
-              </SetupLink>
-              page and click <em>Enable</em>.
-            </li>
+            <li><span v-html="t('gaWizard.enableApiStep1')"></span></li>
           </ol>
           <p class="step-hint">
             <i class="fa-solid fa-circle-check"></i>
-            It's on when the blue <em>Enable</em> button becomes a <em>Manage</em> button.
+            <span v-html="t('gaWizard.enableApiHint')"></span>
           </p>
-          <el-checkbox v-model="confirmed['sa-enable']">I enabled the API</el-checkbox>
+          <el-checkbox v-model="confirmed['sa-enable']">{{ t("gaWizard.confirmApi") }}</el-checkbox>
         </div>
 
         <!-- Service account: download + paste key -->
         <div v-else-if="currentStep?.id === 'sa-key'" class="step-body">
-          <h3 class="step-title">Download the key &amp; paste it here</h3>
+          <h3 class="step-title">{{ t("gaWizard.keyTitle") }}</h3>
           <ol class="step-instructions">
             <li>
-              Open
               <SetupLink
                 :href="consoleUrl('https://console.cloud.google.com/iam-admin/serviceaccounts')"
               >
-                your service account
-              </SetupLink>
-              → <em>Keys</em> tab → <em>Add key → Create new key → JSON</em>.
+                {{ t("gaWizard.keyYourAccount") }} </SetupLink
+              ><span v-html="t('gaWizard.keyStep1')"></span>
             </li>
-            <li>
-              A small <code>.json</code> file downloads — keep it safe, it works like a password.
-            </li>
-            <li>Open it in any text editor, copy everything, and paste it below.</li>
+            <li><span v-html="t('gaWizard.keyStep2')"></span></li>
+            <li><span v-html="t('gaWizard.keyStep3')"></span></li>
           </ol>
           <div class="step-callout">
             <i class="fa-solid fa-triangle-exclamation"></i>
             <span>
-              Seeing <em>"Service account key creation is disabled"</em>? Your Google organisation
-              blocks downloadable keys (<code>iam.disableServiceAccountKeyCreation</code>). Switch
-              to
+              <span v-html="t('gaWizard.keyCallout')"></span>
               <button type="button" class="link-btn" @click="switchToOAuth">
-                Sign in with Google
+                {{ t("gaWizard.switchToOauth") }}
               </button>
-              — it needs no key — or ask an Org Policy admin to exempt that constraint.
+              {{ t("gaWizard.keyCalloutTail") }}
             </span>
           </div>
           <el-input
             v-model="serviceAccountKey"
             type="textarea"
             :rows="6"
-            placeholder="Paste the .json file contents here"
+            :placeholder="t('gaWizard.keyPlaceholder')"
           />
           <p v-if="serviceAccountKey.trim() && keyValidation.error" class="step-error">
             <i class="fa-solid fa-circle-exclamation"></i> {{ keyValidation.error }}
           </p>
           <p v-else-if="keyValidation.valid" class="step-ok">
-            <i class="fa-solid fa-circle-check"></i> Looks good — key for
-            {{ keyValidation.clientEmail }}
+            <i class="fa-solid fa-circle-check"></i>
+            {{ t("gaWizard.keyOk", { email: keyValidation.clientEmail }) }}
           </p>
         </div>
 
         <!-- Service account: grant viewer -->
         <div v-else-if="currentStep?.id === 'sa-grant'" class="step-body">
-          <h3 class="step-title">Give it Viewer access to your data</h3>
+          <h3 class="step-title">{{ t("gaWizard.grantTitle") }}</h3>
           <p class="step-text">
-            In
             <SetupLink href="https://analytics.google.com/analytics/web/">
-              Google Analytics → Admin → Property access management
+              {{ t("gaWizard.grantLink") }}
             </SetupLink>
-            , click <em>+ → Add users</em>, paste this email, and choose <strong>Viewer</strong>:
+            {{ t("gaWizard.grantBody") }}
           </p>
           <div class="copy-row">
             <code class="copy-code">
-              {{ keyValidation.clientEmail || "(paste your key in the previous step)" }}
+              {{ keyValidation.clientEmail || t("gaWizard.noKeyYet") }}
             </code>
             <button
               type="button"
               class="copy-btn"
               :disabled="!keyValidation.clientEmail"
-              :aria-label="`Copy ${keyValidation.clientEmail ?? ''}`"
+              :aria-label="t('gaWizard.copyAria', { value: keyValidation.clientEmail ?? '' })"
               @click="copyValue(keyValidation.clientEmail)"
             >
-              <i class="fa-solid fa-copy"></i> Copy
+              <i class="fa-solid fa-copy"></i> {{ t("gaWizard.copy") }}
             </button>
           </div>
-          <p class="step-hint">
-            This is the robot account's identity — the <code>client_email</code> line inside the key
-            you pasted. You can find your <strong>property ID</strong> in GA under
-            <em>Admin → Property settings</em>.
-          </p>
-          <el-checkbox v-model="confirmed['sa-grant']">I granted Viewer access</el-checkbox>
+          <p class="step-hint" v-html="t('gaWizard.grantHint')"></p>
+          <el-checkbox v-model="confirmed['sa-grant']">{{
+            t("gaWizard.confirmGrant")
+          }}</el-checkbox>
         </div>
 
         <!-- Service account: name -->
         <div v-else-if="currentStep?.id === 'sa-name'" class="step-body">
-          <h3 class="step-title">Name this connection</h3>
+          <h3 class="step-title">{{ t("gaWizard.nameTitle") }}</h3>
           <el-form label-position="top" @submit.prevent>
-            <el-form-item label="Connection name" required>
-              <el-input v-model="connectionName" placeholder="e.g. marketing-ga4" />
+            <el-form-item :label="t('gaWizard.connNameLabel')" required>
+              <el-input v-model="connectionName" :placeholder="t('gaWizard.connNamePlaceholder')" />
               <p v-if="nameTaken" class="step-error">
-                A connection named "{{ connectionName.trim() }}" already exists.
+                {{ t("gaWizard.nameTaken", { name: connectionName.trim() }) }}
               </p>
-              <p v-else class="step-hint">A unique name nodes use to reference this connection.</p>
+              <p v-else class="step-hint">{{ t("gaWizard.nameHint") }}</p>
             </el-form-item>
-            <el-form-item label="Default GA4 property ID (optional)">
+            <el-form-item :label="t('gaWizard.propertyLabel')">
               <el-input v-model="defaultPropertyId" placeholder="e.g. 123456789" />
-              <p class="step-hint">
-                Set this so the next step can verify the service account actually has access.
-              </p>
+              <p class="step-hint">{{ t("gaWizard.propertyHint") }}</p>
             </el-form-item>
-            <el-form-item label="Description (optional)">
-              <el-input v-model="description" placeholder="Optional note" />
+            <el-form-item :label="t('gaWizard.descriptionLabel')">
+              <el-input v-model="description" :placeholder="t('gaWizard.descriptionPlaceholder')" />
             </el-form-item>
           </el-form>
         </div>
 
         <!-- Service account: save -->
         <div v-else-if="currentStep?.id === 'sa-save'" class="step-body">
-          <h3 class="step-title">Save the connection</h3>
+          <h3 class="step-title">{{ t("gaWizard.saveTitle") }}</h3>
           <p class="step-text">
-            We'll encrypt the key with your user key and create
+            {{ t("gaWizard.saveBodyBefore") }}
             <strong>{{ connectionName.trim() }}</strong
-            >. Click <em>Save connection</em> to continue.
+            >{{ t("gaWizard.saveBodyAfter") }}
           </p>
           <ul class="summary-list">
-            <li><span>Method</span><strong>Service account</strong></li>
             <li>
-              <span>Service account</span><strong>{{ keyValidation.clientEmail }}</strong>
+              <span>{{ t("gaWizard.sumMethod") }}</span
+              ><strong>{{ t("gaWizard.sumServiceAccount") }}</strong>
+            </li>
+            <li>
+              <span>{{ t("gaWizard.sumServiceAccount") }}</span
+              ><strong>{{ keyValidation.clientEmail }}</strong>
             </li>
             <li v-if="defaultPropertyId.trim()">
-              <span>Property</span><strong>{{ defaultPropertyId.trim() }}</strong>
+              <span>{{ t("gaWizard.sumProperty") }}</span
+              ><strong>{{ defaultPropertyId.trim() }}</strong>
             </li>
           </ul>
         </div>
 
         <!-- OAuth: project -->
         <div v-else-if="currentStep?.id === 'oauth-project'" class="step-body">
-          <h3 class="step-title">Pick or create a Google Cloud project</h3>
+          <h3 class="step-title">{{ t("gaWizard.oauthProjectTitle") }}</h3>
           <ol class="step-instructions">
             <li>
-              Already use Google Cloud? Open the
+              {{ t("gaWizard.oauthProjectStep1Before") }}
               <SetupLink href="https://console.cloud.google.com/projectselector2/home/dashboard">
-                project selector
+                {{ t("gaWizard.projectSelector") }}
               </SetupLink>
-              and pick a project.
+              {{ t("gaWizard.oauthProjectStep1After") }}
             </li>
             <li>
-              New to Google Cloud?
+              {{ t("gaWizard.oauthProjectStep2Before") }}
               <SetupLink href="https://console.cloud.google.com/projectcreate">
-                Create a project
+                {{ t("gaWizard.createProject") }}
               </SetupLink>
-              first.
+              {{ t("gaWizard.oauthProjectStep2After") }}
             </li>
           </ol>
           <el-form label-position="top" class="project-field" @submit.prevent>
-            <el-form-item label="Google Cloud project ID (optional)">
-              <el-input v-model="projectId" placeholder="e.g. my-project-123456" />
-              <p class="step-hint">
-                Find it in the console's top bar — click the project name — or on the dashboard's
-                <em>Project info</em> card. It looks like <code>my-project-123456</code> (the
-                lowercase ID, not the display name). We'll then point every console link at it.
-              </p>
+            <el-form-item :label="t('gaWizard.projectIdLabelOptional')">
+              <el-input v-model="projectId" :placeholder="t('gaWizard.projectIdPlaceholder')" />
+              <p class="step-hint" v-html="t('gaWizard.projectIdFindHint')"></p>
             </el-form-item>
           </el-form>
-          <el-checkbox v-model="confirmed['oauth-project']">I have a project selected</el-checkbox>
+          <el-checkbox v-model="confirmed['oauth-project']">{{
+            t("gaWizard.confirmProject")
+          }}</el-checkbox>
         </div>
 
         <!-- OAuth: enable API -->
         <div v-else-if="currentStep?.id === 'oauth-enable'" class="step-body">
-          <h3 class="step-title">Turn on the Analytics API</h3>
+          <h3 class="step-title">{{ t("gaWizard.oauthEnableTitle") }}</h3>
           <ol class="step-instructions">
             <li>
-              Open the
+              {{ t("gaWizard.oauthEnableStepBefore") }}
               <SetupLink
                 :href="
                   consoleUrl(
@@ -294,115 +242,100 @@
               >
                 Analytics Data API
               </SetupLink>
-              page and click <em>Enable</em>.
+              <span v-html="t('gaWizard.oauthEnableStepAfter')"></span>
             </li>
           </ol>
-          <el-checkbox v-model="confirmed['oauth-enable']">I enabled the API</el-checkbox>
+          <el-checkbox v-model="confirmed['oauth-enable']">{{
+            t("gaWizard.confirmApi")
+          }}</el-checkbox>
         </div>
 
         <!-- OAuth: consent screen (Google Auth Platform) -->
         <div v-else-if="currentStep?.id === 'oauth-consent'" class="step-body">
-          <h3 class="step-title">Set up the Google Auth Platform</h3>
+          <h3 class="step-title">{{ t("gaWizard.consentTitle") }}</h3>
           <p class="step-text">
-            In the
+            <span v-html="t('gaWizard.consentBodyBefore')"></span>
             <SetupLink :href="consoleUrl('https://console.cloud.google.com/auth/overview')">
-              Google Auth Platform
-            </SetupLink>
-            , set up these two pages. If you've used Google sign-in in this project before they may
-            already be done — just confirm and continue. On a brand-new project, Google's page shows
-            a <em>Get started</em> button — click that there first (it's on Google's side, not
-            here).
+              Google Auth Platform </SetupLink
+            >{{ t("gaWizard.consentBodyAfter") }}
           </p>
           <ol class="step-instructions">
             <li>
               <SetupLink :href="consoleUrl('https://console.cloud.google.com/auth/branding')">
-                Branding
-              </SetupLink>
-              — enter an app name and your support email.
+                Branding </SetupLink
+              >{{ t("gaWizard.consentStep1") }}
             </li>
             <li>
               <SetupLink :href="consoleUrl('https://console.cloud.google.com/auth/audience')">
-                Audience
-              </SetupLink>
-              — if a Google Workspace org owns this project and only colleagues need it, choose
-              <em>Internal</em> (simplest — no warning, no expiry). Otherwise choose
-              <em>External</em> and click <em>Publish app</em> (status <em>In production</em>; a
-              Testing app's sign-in expires after 7 days).
+                Audience </SetupLink
+              ><span v-html="t('gaWizard.consentStep2')"></span>
             </li>
           </ol>
-          <el-checkbox v-model="confirmed['oauth-consent']"
-            >I configured the Auth Platform</el-checkbox
-          >
+          <el-checkbox v-model="confirmed['oauth-consent']">{{
+            t("gaWizard.confirmConsent")
+          }}</el-checkbox>
         </div>
 
         <!-- OAuth: create client -->
         <div v-else-if="currentStep?.id === 'oauth-client'" class="step-body">
-          <h3 class="step-title">Create the OAuth client</h3>
+          <h3 class="step-title">{{ t("gaWizard.clientTitle") }}</h3>
           <ol class="step-instructions">
             <li>
-              Open
               <SetupLink :href="consoleUrl('https://console.cloud.google.com/auth/clients')">
-                Clients
-              </SetupLink>
-              and click <em>Create client</em>.
+                Clients </SetupLink
+              ><span v-html="t('gaWizard.clientStep1')"></span>
             </li>
-            <li>Pick <strong>Web application</strong> as the application type.</li>
+            <li><span v-html="t('gaWizard.clientStep2')"></span></li>
           </ol>
-          <el-checkbox v-model="confirmed['oauth-client']"
-            >I created a Web application client</el-checkbox
-          >
+          <el-checkbox v-model="confirmed['oauth-client']">{{
+            t("gaWizard.confirmClient")
+          }}</el-checkbox>
         </div>
 
         <!-- OAuth: redirect URI -->
         <div v-else-if="currentStep?.id === 'oauth-redirect'" class="step-body">
-          <h3 class="step-title">Add the redirect URI</h3>
-          <p class="step-text">
-            In that OAuth client, under <em>Authorized redirect URIs</em>, add this
-            <strong>exactly</strong> — no trailing slash, no extra path:
-          </p>
+          <h3 class="step-title">{{ t("gaWizard.redirectTitle") }}</h3>
+          <p class="step-text" v-html="t('gaWizard.redirectBody')"></p>
           <div class="copy-row">
             <code class="copy-code">{{ redirectUri }}</code>
             <button
               type="button"
               class="copy-btn"
-              :aria-label="`Copy ${redirectUri}`"
+              :aria-label="t('gaWizard.copyAria', { value: redirectUri })"
               @click="copyValue(redirectUri)"
             >
-              <i class="fa-solid fa-copy"></i> Copy
+              <i class="fa-solid fa-copy"></i> {{ t("gaWizard.copy") }}
             </button>
           </div>
           <div v-if="redirectWarning" class="step-callout">
             <i class="fa-solid fa-triangle-exclamation"></i>
             <span>{{ redirectWarning }}</span>
           </div>
-          <el-checkbox v-model="confirmed['oauth-redirect']">I added the redirect URI</el-checkbox>
+          <el-checkbox v-model="confirmed['oauth-redirect']">{{
+            t("gaWizard.confirmRedirect")
+          }}</el-checkbox>
         </div>
 
         <!-- OAuth: save client config -->
         <div v-else-if="currentStep?.id === 'oauth-config'" class="step-body">
-          <h3 class="step-title">Save your Client ID &amp; Secret</h3>
-          <p class="step-text">
-            Paste the Client ID and Secret from the OAuth client you just created.
-          </p>
+          <h3 class="step-title">{{ t("gaWizard.configTitle") }}</h3>
+          <p class="step-text">{{ t("gaWizard.configBody") }}</p>
           <el-form label-position="top" @submit.prevent>
-            <el-form-item label="Client ID" required>
+            <el-form-item :label="t('gaWizard.clientId')" required>
               <el-input v-model="clientId" placeholder="xxxx.apps.googleusercontent.com" />
             </el-form-item>
-            <el-form-item label="Client Secret" :required="!oauthConfiguredLocal">
+            <el-form-item :label="t('gaWizard.clientSecret')" :required="!oauthConfiguredLocal">
               <el-input
                 v-model="clientSecret"
                 type="password"
                 show-password
                 :placeholder="
-                  oauthConfiguredLocal ? 'Leave blank to keep the stored secret' : 'GOCSPX-...'
+                  oauthConfiguredLocal ? t('gaWizard.keepSecretPlaceholder') : 'GOCSPX-...'
                 "
               />
             </el-form-item>
           </el-form>
-          <p class="step-hint">
-            Flowfile encrypts the secret at rest with your master key and never returns it to the
-            browser.
-          </p>
+          <p class="step-hint">{{ t("gaWizard.configHint") }}</p>
         </div>
 
         <!-- OAuth: name + connect -->
@@ -410,35 +343,37 @@
           <div v-if="!showOauthConsoleSteps" class="info-banner">
             <i class="fa-solid fa-circle-info"></i>
             <span>
-              Google sign-in is already set up on this instance — you just need to connect an
-              account.
+              {{ t("gaWizard.alreadySetup") }}
               <button type="button" class="link-btn" @click="enableReconfigure">
-                Reconfigure the OAuth client
+                {{ t("gaWizard.reconfigure") }}
               </button>
             </span>
           </div>
-          <h3 class="step-title">Name &amp; connect your Google account</h3>
+          <h3 class="step-title">{{ t("gaWizard.connectTitle") }}</h3>
           <el-form label-position="top" @submit.prevent>
-            <el-form-item label="Connection name" required>
-              <el-input v-model="connectionName" placeholder="e.g. marketing-ga4" />
+            <el-form-item :label="t('gaWizard.connectionName')" required>
+              <el-input
+                v-model="connectionName"
+                :placeholder="t('gaWizard.connectionNamePlaceholder')"
+              />
               <p v-if="nameTaken" class="step-error">
-                A connection named "{{ connectionName.trim() }}" already exists.
+                {{ t("gaWizard.nameTaken", { name: connectionName.trim() }) }}
               </p>
             </el-form-item>
-            <el-form-item label="Default GA4 property ID (optional)">
-              <el-input v-model="defaultPropertyId" placeholder="e.g. 123456789" />
+            <el-form-item :label="t('gaWizard.defaultPropertyLabel')">
+              <el-input
+                v-model="defaultPropertyId"
+                :placeholder="t('gaWizard.defaultPropertyPlaceholder')"
+              />
             </el-form-item>
           </el-form>
-          <p class="step-text">
-            <em>Connect Google account</em> opens Google sign-in. Use an account with
-            <strong>Viewer</strong> access to your GA4 property.
-          </p>
+          <p class="step-text" v-html="t('gaWizard.connectBody')"></p>
         </div>
 
         <!-- Verify (shared by both branches) -->
         <div v-else-if="currentStep?.kind === 'verify'" class="step-body">
-          <h3 class="step-title">Test the connection</h3>
-          <p class="step-text">Let's confirm Flowfile can read your Google Analytics data.</p>
+          <h3 class="step-title">{{ t("gaWizard.verifyTitle") }}</h3>
+          <p class="step-text">{{ t("gaWizard.verifyBody") }}</p>
           <div v-if="testResult" class="test-result" :class="testResult.success ? 'ok' : 'fail'">
             <i
               :class="
@@ -448,15 +383,22 @@
             <span>{{ testResult.message }}</span>
           </div>
           <p v-if="testResult && !testResult.success" class="step-hint">
-            Double-check the
-            {{ method === "service_account" ? "service account" : "signed-in account" }} has
-            <strong>Viewer</strong> access and the property ID is correct, then test again.
+            <span
+              v-html="
+                t('gaWizard.verifyFailHint', {
+                  account:
+                    method === 'service_account'
+                      ? t('gaWizard.sumServiceAccount')
+                      : t('gaWizard.signedInAccount'),
+                })
+              "
+            ></span>
           </p>
         </div>
 
         <p v-if="currentStep?.kind === 'confirm'" class="step-hint confirm-hint">
           <i class="fa-solid fa-circle-check"></i>
-          Tick the box above once you've done this, then click <em>Next</em> to continue.
+          <span v-html="t('gaWizard.confirmHint')"></span>
         </p>
       </div>
     </div>
@@ -470,7 +412,7 @@
             class="link-btn"
             @click="emit('open-oauth-guide')"
           >
-            <i class="fa-solid fa-book"></i> Read the full Google OAuth guide
+            <i class="fa-solid fa-book"></i> {{ t("gaWizard.readGuide") }}
           </button>
         </div>
         <div class="footer-right">
@@ -479,7 +421,7 @@
             :disabled="primaryLoading"
             @click="onBack"
           >
-            Back
+            {{ t("common.back") }}
           </el-button>
           <template v-if="currentStep?.kind === 'verify'">
             <el-button
@@ -488,13 +430,13 @@
               :loading="testing"
               @click="runTest"
             >
-              Test connection
+              {{ t("gaWizard.testConnection") }}
             </el-button>
             <el-button
               :type="testResult && testResult.success ? 'primary' : 'default'"
               @click="finish"
             >
-              Finish
+              {{ t("gaWizard.finish") }}
             </el-button>
           </template>
           <el-button
@@ -545,6 +487,9 @@ import type {
   GoogleAnalyticsConnectionTestResult,
   GoogleAnalyticsServiceAccountInput,
 } from "./GoogleAnalyticsConnectionTypes";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   modelValue: boolean;
@@ -612,18 +557,40 @@ const wizardState = computed<WizardGateState>(() => ({
 }));
 const canAdvance = computed(() => canAdvanceStep(currentStep.value, wizardState.value));
 
+const STEP_KEYS: Record<string, string> = {
+  method: "method",
+  "sa-project": "saProject",
+  "sa-create": "saCreate",
+  "sa-enable": "saEnable",
+  "sa-key": "saKey",
+  "sa-grant": "saGrant",
+  "sa-name": "saName",
+  "sa-save": "saSave",
+  "sa-verify": "saVerify",
+  "oauth-project": "oauthProject",
+  "oauth-enable": "oauthEnable",
+  "oauth-consent": "oauthConsent",
+  "oauth-client": "oauthClient",
+  "oauth-redirect": "oauthRedirect",
+  "oauth-config": "oauthConfig",
+  "oauth-connect": "oauthConnect",
+  "oauth-verify": "oauthVerify",
+};
+
+const stepTitle = (id: string): string => t(`gaWizard.steps.${STEP_KEYS[id] ?? "method"}`);
+
 const primaryLabel = computed(() => {
   switch (currentStep.value?.id) {
     case "method":
-      return "Continue";
+      return t("gaWizard.continue");
     case "sa-save":
-      return "Save connection";
+      return t("gaWizard.saveConnection");
     case "oauth-config":
-      return "Save & continue";
+      return t("gaWizard.saveContinue");
     case "oauth-connect":
-      return "Connect Google account";
+      return t("gaWizard.connectAccount");
     default:
-      return "Next";
+      return t("gaWizard.next");
   }
 });
 const primaryLoading = computed(() => {
@@ -698,11 +665,11 @@ const saveOauthConfig = async () => {
     });
     oauthConfiguredLocal.value = true;
     emit("refresh-oauth-configured");
-    ElMessage.success("Google OAuth client saved");
+    ElMessage.success(t("gaToasts.oauthSaved"));
     activeIndex.value += 1;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
-    ElMessage.error(`Failed to save: ${message}`);
+    ElMessage.error(t("gaToasts.saveFailed", { detail: message }));
   } finally {
     savingConfig.value = false;
   }
@@ -759,7 +726,7 @@ const copyValue = async (value: string | null) => {
   if (await copyToClipboard(value)) {
     ElMessage.success("Copied");
   } else {
-    ElMessage.error("Could not access clipboard — copy it manually");
+    ElMessage.error(t("gaToasts.clipboardCopyFailed"));
   }
 };
 

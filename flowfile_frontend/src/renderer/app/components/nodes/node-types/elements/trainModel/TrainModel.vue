@@ -6,14 +6,14 @@
       @request-save="saveSettings"
     >
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Algorithm</div>
+        <div class="listbox-subtitle">{{ t("trainModel.algorithm") }}</div>
 
         <el-row class="setting-row">
-          <el-col :span="10" class="grid-content">Algorithm</el-col>
+          <el-col :span="10" class="grid-content">{{ t("trainModel.algorithm") }}</el-col>
           <el-col :span="14" class="grid-content">
             <el-select
               v-model="nodeTrainModel.train_input.model_type"
-              placeholder="Choose an algorithm"
+              :placeholder="t('trainModel.chooseAlgorithm')"
               @change="onAlgorithmChange"
             >
               <el-option
@@ -28,14 +28,11 @@
       </div>
 
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Catalog</div>
-        <p class="hint">
-          The trained model is always available to downstream Apply Model nodes in this flow. Toggle
-          this on to also publish it to the catalog so it can be reused across flows and runs.
-        </p>
+        <div class="listbox-subtitle">{{ t("trainModel.catalog") }}</div>
+        <p class="hint">{{ t("trainModel.catalogHint") }}</p>
 
         <el-row class="setting-row">
-          <el-col :span="10" class="grid-content">Save to catalog</el-col>
+          <el-col :span="10" class="grid-content">{{ t("trainModel.saveToCatalog") }}</el-col>
           <el-col :span="14" class="grid-content">
             <el-switch v-model="nodeTrainModel.train_input.publish_to_catalog" size="small" />
           </el-col>
@@ -43,28 +40,28 @@
 
         <template v-if="nodeTrainModel.train_input.publish_to_catalog">
           <el-row class="setting-row">
-            <el-col :span="10" class="grid-content">Model name</el-col>
+            <el-col :span="10" class="grid-content">{{ t("trainModel.modelName") }}</el-col>
             <el-col :span="14" class="grid-content">
               <input
                 v-model="nodeTrainModel.train_input.model_name"
                 type="text"
-                placeholder="e.g. house_price_v1"
+                :placeholder="t('trainModel.modelNamePlaceholder')"
               />
             </el-col>
           </el-row>
 
           <el-row class="setting-row">
-            <el-col :span="10" class="grid-content">Catalog namespace</el-col>
+            <el-col :span="10" class="grid-content">{{ t("trainModel.catalogNamespace") }}</el-col>
             <el-col :span="14" class="grid-content">
               <el-select
                 v-model="nodeTrainModel.train_input.namespace_id"
-                placeholder="Default (flow's namespace)"
+                :placeholder="t('trainModel.defaultNamespace')"
                 clearable
                 filterable
                 :loading="loadingNamespaces"
                 @change="onNamespaceChange"
               >
-                <el-option label="Default (flow's namespace)" :value="null" />
+                <el-option :label="t('trainModel.defaultNamespace')" :value="null" />
                 <el-option
                   v-for="ns in namespaceOptions"
                   :key="ns.id"
@@ -78,14 +75,14 @@
       </div>
 
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Target & Features</div>
+        <div class="listbox-subtitle">{{ t("trainModel.targetAndFeatures") }}</div>
 
         <el-row class="setting-row">
-          <el-col :span="10" class="grid-content">Target column</el-col>
+          <el-col :span="10" class="grid-content">{{ t("trainModel.targetColumn") }}</el-col>
           <el-col :span="14" class="grid-content">
             <el-select
               v-model="nodeTrainModel.train_input.target_column"
-              placeholder="Choose target"
+              :placeholder="t('trainModel.chooseTarget')"
             >
               <el-option
                 v-for="c in availableColumns"
@@ -98,13 +95,13 @@
         </el-row>
 
         <el-row class="setting-row">
-          <el-col :span="10" class="grid-content">Feature columns</el-col>
+          <el-col :span="10" class="grid-content">{{ t("trainModel.featureColumns") }}</el-col>
           <el-col :span="14" class="grid-content">
             <el-select
               v-model="nodeTrainModel.train_input.feature_columns"
               multiple
               filterable
-              placeholder="Choose feature columns"
+              :placeholder="t('trainModel.chooseFeatureColumns')"
             >
               <el-option
                 v-for="c in featureColumnOptions"
@@ -118,13 +115,13 @@
       </div>
 
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Hyperparameters</div>
+        <div class="listbox-subtitle">{{ t("trainModel.hyperparameters") }}</div>
         <DynamicParams
           v-if="selectedSpec"
           v-model="nodeTrainModel.train_input.params"
           :spec="selectedSpec.params"
         />
-        <p v-else class="hint">Pick an algorithm to see its hyperparameters.</p>
+        <p v-else class="hint">{{ t("trainModel.pickAlgorithmHint") }}</p>
       </div>
     </generic-node-settings>
   </div>
@@ -132,6 +129,7 @@
 
 <script lang="ts" setup>
 import { ref, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import axios from "axios";
 import type {
   NodeTrainModel,
@@ -147,6 +145,7 @@ import { useWritableNamespaces } from "../../../../../composables/useWritableNam
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 import DynamicParams from "./DynamicParams.vue";
 
+const { t } = useI18n();
 const nodeStore = useNodeStore();
 const nodeTrainModel = ref<NodeTrainModel | null>(null);
 const dataLoaded = ref(false);

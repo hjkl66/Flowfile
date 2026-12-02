@@ -1,28 +1,29 @@
 <template>
-  <div v-if="loading" class="p-4 text-center text-gray-500">Loading Node UI...</div>
+  <div v-if="loading" class="p-4 text-center text-gray-500">
+    {{ t("customNodeView.loadingUi") }}
+  </div>
 
   <!-- Node type not installed on this machine (404 with node_item). -->
   <div v-else-if="schemaError?.kind === 'missing'" class="udn-state-card udn-state-card--missing">
-    <div class="udn-state-title">Custom node not installed</div>
+    <div class="udn-state-title">{{ t("customNodeView.notInstalled") }}</div>
     <p class="udn-state-body">
-      Custom node "<code>{{ schemaError.nodeItem }}</code
-      >" is not installed on this machine. Its saved settings are kept and will re-load once the
-      node is added.
+      {{ t("customNodeView.notInstalledBodyBefore") }} <code>{{ schemaError.nodeItem }}</code
+      >{{ t("customNodeView.notInstalledBodyAfter") }}
     </p>
   </div>
 
   <!-- Registered but broken node (409 with the registry error). -->
   <div v-else-if="schemaError?.kind === 'broken'" class="udn-state-card udn-state-card--broken">
-    <div class="udn-state-title">Custom node failed to load</div>
+    <div class="udn-state-title">{{ t("customNodeView.loadFailed") }}</div>
     <p class="udn-state-body">
-      "<code>{{ schemaError.nodeItem }}</code
-      >" is installed but could not be loaded:
+      <code>{{ schemaError.nodeItem }}</code
+      >{{ t("customNodeView.loadFailedBody") }}
     </p>
     <pre class="udn-state-detail">{{ schemaError.detail || schemaError.message }}</pre>
   </div>
 
   <div v-else-if="error" class="p-4 text-red-600 bg-red-100 rounded-md">
-    <strong>Error:</strong> {{ error }}
+    <strong>{{ t("customNodeView.errorLabel") }}</strong> {{ error }}
   </div>
 
   <!-- This wrapper prevents rendering until the schema and formData are ready -->
@@ -32,20 +33,19 @@
 
     <!-- Drift warning: saved settings hold keys the current schema dropped. -->
     <div v-if="driftFields.length" class="udn-drift-banner">
-      <strong>Settings changed since this node was last configured.</strong>
+      <strong>{{ t("customNodeView.driftTitle") }}</strong>
       <div class="udn-drift-detail">
-        No longer in the node: {{ driftFields.join(", ") }}. Matching values are kept; others are
-        ignored.
+        {{ t("customNodeView.driftBody", { fields: driftFields.join(", ") }) }}
       </div>
     </div>
 
     <generic-node-settings v-model="nodeUserDefined">
       <!-- Execution environment row: kernel nodes only — local nodes need no kernel UI. -->
       <div v-if="isKernelEnv" class="listbox-wrapper env-section">
-        <div class="section-title">Execution</div>
+        <div class="section-title">{{ t("customNodeView.execution") }}</div>
         <div class="env-row">
           <span class="env-badge" :class="isKernelEnv ? 'env-badge--kernel' : 'env-badge--local'">
-            {{ isKernelEnv ? "Isolated kernel" : "Local" }}
+            {{ isKernelEnv ? t("processHelp.isolatedKernel") : t("processHelp.local") }}
           </span>
           <span
             v-if="isKernelEnv && (schema.dependencies?.length ?? 0) > 0"
@@ -59,13 +59,15 @@
         <!-- Kernel-instance picker (only for isolated-kernel nodes). -->
         <template v-if="isKernelEnv">
           <!-- Kernels hydrate in the background; never flash the empty state while loading. -->
-          <div v-if="kernelsLoading" class="kernel-loading-state">Loading kernels…</div>
+          <div v-if="kernelsLoading" class="kernel-loading-state">
+            {{ t("customNodeView.loadingKernels") }}
+          </div>
           <template v-else-if="availableKernels.length">
             <div class="kernel-select-row">
-              <label class="kernel-label">Kernel instance</label>
+              <label class="kernel-label">{{ t("customNodeView.kernelInstance") }}</label>
               <el-select
                 v-model="selectedKernelModel"
-                placeholder="Select a kernel…"
+                :placeholder="t('customNodeView.selectKernel')"
                 clearable
                 class="kernel-select-el"
               >
@@ -89,7 +91,7 @@
               v-if="matchUnavailable && hasDeps"
               class="kernel-match-hint kernel-match-hint--muted"
             >
-              Package matching unavailable — showing all kernels.
+              {{ t("customNodeView.matchUnavailable") }}
             </div>
             <template v-else-if="hasDeps && !matchLoading">
               <div
@@ -97,7 +99,9 @@
                 class="kernel-match-hint kernel-match-hint--warn"
               >
                 <span :title="selectedMatch.missing.join(', ')">
-                  Selected kernel is missing: {{ selectedMatch.missing.join(", ") }}
+                  {{
+                    t("customNodeView.selectedMissing", { list: selectedMatch.missing.join(", ") })
+                  }}
                 </span>
                 <button
                   class="kernel-action-btn"
@@ -108,9 +112,9 @@
                 </button>
               </div>
               <div v-else-if="!hasFullMatch" class="kernel-match-hint">
-                <span>No kernel has all required packages.</span>
+                <span>{{ t("customNodeView.noFullMatch") }}</span>
                 <button class="kernel-action-btn" @click="createDialogOpen = true">
-                  Create kernel for this node
+                  {{ t("customNodeView.createKernelForNode") }}
                 </button>
               </div>
             </template>
@@ -118,26 +122,25 @@
           <!-- No kernels available: actionable state instead of an empty dropdown. -->
           <div v-else class="kernel-empty-state">
             <p class="kernel-empty-message">
-              This node runs in an isolated kernel, but no kernels are available. Create one (Docker
-              required) to configure and run it.
+              {{ t("customNodeView.noKernels") }}
             </p>
             <div class="kernel-empty-actions">
               <button
                 class="kernel-action-btn kernel-action-btn--primary"
                 @click="createDialogOpen = true"
               >
-                Create kernel for this node
+                {{ t("customNodeView.createKernelForNode") }}
               </button>
               <router-link
                 :to="{ name: 'compute', query: { tab: 'kernels' } }"
                 class="kernel-manager-link"
               >
-                Open Python Kernels
+                {{ t("customNodeView.openKernels") }}
               </router-link>
             </div>
           </div>
           <div v-if="kernelRequiredError" class="kernel-error">
-            Kernel execution is required for this node. Select a kernel to enable it.
+            {{ t("customNodeView.kernelRequired") }}
           </div>
         </template>
       </div>
@@ -199,8 +202,11 @@ import { NodeData, FileColumn } from "../../../baseNode/nodeInterfaces";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 import CustomNodeForm from "./CustomNodeForm.vue";
 import { renderSafeMarkdown } from "../../../../../lib/markdown";
+import { useI18n } from "vue-i18n";
 
 // Component State
+const { t } = useI18n();
+
 const schema = ref<CustomNodeSchema | null>(null);
 const formData = ref<CustomNodeFormData | null>(null);
 const loading = ref(true);
@@ -333,11 +339,13 @@ async function onAddMissingPackages() {
     const updated = await addPackagesToKernel(kernel, match.missing, (phase) => {
       upgradePhase.value = phase;
     });
-    ElMessage.success(`Kernel "${updated.name}" now has all required packages.`);
+    ElMessage.success(t("testPanel.kernelReady", { name: updated.name }));
   } catch (error) {
     ElMessage.error(
-      `Rebuild failed — kernel "${kernel.name}" is stopped. ` +
-        `${(error as Error).message ?? ""} Retry or edit it on the Python Kernels page.`,
+      t("testPanel.rebuildFailed", {
+        name: kernel.name,
+        detail: (error as Error).message ?? "",
+      }),
     );
   } finally {
     upgradePhase.value = null;

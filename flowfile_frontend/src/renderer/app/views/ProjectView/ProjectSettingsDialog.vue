@@ -10,27 +10,25 @@
     <template #header>
       <div class="settings-head">
         <i class="fa-solid fa-gear"></i>
-        <span>Project settings</span>
+        <span>{{ t("projectSettings.title") }}</span>
       </div>
     </template>
 
     <div class="settings-body">
       <div class="setting-row">
         <div class="setting-text">
-          <p class="setting-title">Track data artifacts</p>
-          <p class="setting-desc">
-            Version catalog tables, dashboards and ML models alongside your flows. When off, only
-            flows, connections and schedules are saved, and existing data-artifact files are dropped
-            from the project folder.
-          </p>
+          <p class="setting-title">{{ t("projectManage.dataArtifacts") }}</p>
+          <p class="setting-desc">{{ t("projectSettings.trackArtifactsBody") }}</p>
         </div>
         <el-switch v-model="trackDataArtifacts" :disabled="saving" />
       </div>
     </div>
 
     <template #footer>
-      <el-button :disabled="saving" @click="close">Cancel</el-button>
-      <el-button type="primary" :loading="saving" :disabled="!dirty" @click="save">Save</el-button>
+      <el-button :disabled="saving" @click="close">{{ t("common.cancel") }}</el-button>
+      <el-button type="primary" :loading="saving" :disabled="!dirty" @click="save">{{
+        t("common.save")
+      }}</el-button>
     </template>
   </el-dialog>
 </template>
@@ -39,6 +37,9 @@
 import { computed, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { useProjectStore } from "../../stores/project-store";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{ (e: "update:modelValue", value: boolean): void }>();
@@ -62,10 +63,10 @@ const save = async () => {
   saving.value = true;
   try {
     await store.updateSettings(trackDataArtifacts.value);
-    ElMessage.success("Project settings updated");
+    ElMessage.success(t("projectToasts.settingsUpdated"));
     close();
   } catch (e: any) {
-    ElMessage.error(e?.message || "Could not update project settings");
+    ElMessage.error(e?.message || t("projectToasts.settingsFailed"));
   } finally {
     saving.value = false;
   }

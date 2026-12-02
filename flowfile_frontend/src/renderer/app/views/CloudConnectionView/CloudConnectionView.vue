@@ -1,19 +1,19 @@
 <template>
   <div class="cloud-connection-manager-container">
     <div class="mb-3">
-      <h2 class="page-title">Cloud Storage Connections</h2>
+      <h2 class="page-title">{{ t("cloud.title") }}</h2>
       <p class="description-text">
-        Cloud storage connections allow you to connect to your cloud storage services like AWS S3
-        and Azure Data Lake Storage. Create and manage your connections here to use them in your
-        data workflows.
+        {{ t("cloud.description") }}
       </p>
     </div>
 
     <div class="card mb-3">
       <div class="card-header">
-        <h3 class="card-title">Your Connections ({{ connectionInterfaces.length }})</h3>
+        <h3 class="card-title">
+          {{ t("cloud.yourConnections", { count: connectionInterfaces.length }) }}
+        </h3>
         <button class="btn btn-primary" @click="showAddModal">
-          <i class="fa-solid fa-plus"></i> Add Connection
+          <i class="fa-solid fa-plus"></i> {{ t("database.addConnection") }}
         </button>
       </div>
       <div class="card-content">
@@ -21,11 +21,11 @@
         <div class="info-box mb-3">
           <i class="fa-solid fa-info-circle"></i>
           <div>
-            <p><strong>What are cloud storage connections?</strong></p>
             <p>
-              Cloud storage connections store the credentials and configuration needed to securely
-              access your cloud storage services. Once set up, you can reuse these connections
-              throughout your workflows without re-entering credentials.
+              <strong>{{ t("cloud.whatAre") }}</strong>
+            </p>
+            <p>
+              {{ t("cloud.whatAreBody") }}
             </p>
           </div>
         </div>
@@ -33,15 +33,15 @@
         <!-- Loading state -->
         <div v-if="isLoading" class="loading-state">
           <div class="loading-spinner"></div>
-          <p>Loading connections...</p>
+          <p>{{ t("database.loading") }}</p>
         </div>
 
         <!-- Empty state -->
         <div v-else-if="connectionInterfaces.length === 0" class="empty-state">
           <i class="fa-solid fa-cloud"></i>
-          <p>You haven't added any cloud storage connections yet</p>
+          <p>{{ t("cloud.empty") }}</p>
           <p class="hint-text">
-            Click the "Add Connection" button to create your first cloud storage connection.
+            {{ t("cloud.emptyHint") }}
           </p>
         </div>
 
@@ -63,29 +63,29 @@
               </div>
               <div class="connection-details">
                 <span v-if="connection.storageType === 's3' && connection.awsRegion">
-                  Region: {{ connection.awsRegion }}
+                  {{ t("cloud.region") }} {{ connection.awsRegion }}
                 </span>
                 <span v-else-if="connection.storageType === 'adls' && connection.azureAccountName">
-                  Account: {{ connection.azureAccountName }}
+                  {{ t("cloud.account") }} {{ connection.azureAccountName }}
                 </span>
                 <span v-if="connection.authMethod === 'aws-cli' && connection.awsProfile">
                   <span class="separator">•</span>
-                  Profile: {{ connection.awsProfile }}
+                  {{ t("cloud.profile") }} {{ connection.awsProfile }}
                 </span>
                 <span v-if="connection.endpointUrl">
                   <span class="separator">•</span>
-                  Custom endpoint
+                  {{ t("cloud.customEndpoint") }}
                 </span>
                 <span v-if="!connection.verifySsl">
                   <span class="separator">•</span>
-                  SSL verification disabled
+                  {{ t("cloud.sslDisabled") }}
                 </span>
               </div>
             </div>
             <div class="connection-actions">
               <button type="button" class="btn btn-secondary" @click="showEditModal(connection)">
                 <i class="fa-solid fa-edit"></i>
-                <span>Modify</span>
+                <span>{{ t("database.modify") }}</span>
               </button>
               <button
                 v-if="connection.connectionName"
@@ -94,7 +94,7 @@
                 @click="showDeleteModal(connection.connectionName)"
               >
                 <i class="fa-solid fa-trash-alt"></i>
-                <span>Delete</span>
+                <span>{{ t("common.delete") }}</span>
               </button>
             </div>
           </div>
@@ -105,14 +105,13 @@
     <!-- Element Plus Modals -->
     <el-dialog
       v-model="dialogVisible"
-      :title="isEditing ? 'Edit Cloud Storage Connection' : 'Add Cloud Storage Connection'"
+      :title="isEditing ? t('cloud.editTitle') : t('cloud.addTitle')"
       width="600px"
       :before-close="handleCloseDialog"
     >
       <div class="modal-description mb-3">
         <p>
-          Configure your cloud storage connection details. Choose your storage provider and
-          authentication method, then provide the required credentials.
+          {{ t("cloud.formDescription") }}
         </p>
       </div>
       <CloudConnectionSettings
@@ -126,22 +125,23 @@
 
     <el-dialog
       v-model="deleteDialogVisible"
-      title="Delete Connection"
+      :title="t('database.deleteTitle')"
       width="400px"
       :before-close="handleCloseDeleteDialog"
     >
       <p>
-        Are you sure you want to delete the connection <strong>{{ connectionToDelete }}</strong
-        >?
+        {{ t("database.deleteConfirmPrefix") }}
+        <strong>{{ connectionToDelete }}</strong
+        >{{ t("database.deleteConfirmSuffix") }}
       </p>
       <p class="warning-text">
-        This action cannot be undone and may affect any processes using this connection.
+        {{ t("database.deleteWarning") }}
       </p>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="deleteDialogVisible = false">Cancel</el-button>
+          <el-button @click="deleteDialogVisible = false">{{ t("common.cancel") }}</el-button>
           <el-button type="danger" :loading="isDeleting" @click="handleDeleteConnection">
-            Delete
+            {{ t("common.delete") }}
           </el-button>
         </div>
       </template>
@@ -151,6 +151,7 @@
 
 <script lang="ts" setup>
 import { ref, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElDialog, ElButton, ElMessage } from "element-plus";
 import {
   fetchCloudStorageConnectionsInterfaces,
@@ -166,6 +167,7 @@ import CloudConnectionSettings from "./CloudConnectionSettings.vue";
 
 // State
 const connectionInterfaces = ref<FullCloudStorageConnectionInterface[]>([]);
+const { t } = useI18n();
 const isLoading = ref(true);
 const dialogVisible = ref(false);
 const deleteDialogVisible = ref(false);
@@ -225,7 +227,7 @@ const fetchConnections = async () => {
     connectionInterfaces.value = await fetchCloudStorageConnectionsInterfaces();
   } catch (error) {
     console.error("Error fetching connections:", error);
-    ElMessage.error("Failed to load cloud storage connections");
+    ElMessage.error(t("cloud.loadFailed"));
   } finally {
     isLoading.value = false;
   }
@@ -282,10 +284,13 @@ const handleFormSubmit = async (connection: FullCloudStorageConnection) => {
     }
     await fetchConnections();
     dialogVisible.value = false;
-    ElMessage.success(`Connection ${isEditing.value ? "updated" : "created"} successfully`);
+    ElMessage.success(isEditing.value ? t("cloud.updated") : t("cloud.created"));
   } catch (error: any) {
     ElMessage.error(
-      `Failed to ${isEditing.value ? "update" : "create"} connection: ${error.message || "Unknown error"}`,
+      t("cloud.saveFailed", {
+        action: isEditing.value ? t("cloud.actionUpdate") : t("cloud.actionCreate"),
+        error: error.message || t("cloud.unknownError"),
+      }),
     );
   } finally {
     isSubmitting.value = false;
@@ -300,9 +305,9 @@ const handleDeleteConnection = async () => {
     await deleteCloudStorageConnectionApi(connectionToDelete.value);
     await fetchConnections();
     deleteDialogVisible.value = false;
-    ElMessage.success("Connection deleted successfully");
+    ElMessage.success(t("cloud.deleted"));
   } catch (error) {
-    ElMessage.error("Failed to delete connection");
+    ElMessage.error(t("cloud.deleteFailed"));
   } finally {
     isDeleting.value = false;
     connectionToDelete.value = "";

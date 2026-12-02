@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     :model-value="visible"
-    :title="CONSENT_COPY.headline"
+    :title="copy.headline"
     width="min(520px, calc(100vw - 2rem))"
     align-center
     append-to-body
@@ -11,8 +11,8 @@
     :before-close="onUserClose"
   >
     <div class="telemetry-consent-body">
-      <p class="consent-text">{{ CONSENT_COPY.body }}</p>
-      <p v-if="isMultiUser" class="consent-text">{{ CONSENT_COPY.serverWideLine }}</p>
+      <p class="consent-text">{{ copy.body }}</p>
+      <p v-if="isMultiUser" class="consent-text">{{ copy.serverWideLine }}</p>
 
       <div class="consent-example">
         <button
@@ -23,7 +23,7 @@
           @click="exampleOpen = !exampleOpen"
         >
           <i :class="exampleOpen ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-right'"></i>
-          {{ CONSENT_COPY.exampleToggleLabel }}
+          {{ copy.exampleToggleLabel }}
         </button>
         <pre v-if="exampleOpen" id="telemetry-example-json" class="example-json">{{
           exampleJson
@@ -31,27 +31,27 @@
       </div>
 
       <p class="consent-env">
-        {{ CONSENT_COPY.envVarLine.prefix }}<code>{{ CONSENT_COPY.envVarLine.code }}</code
-        >{{ CONSENT_COPY.envVarLine.suffix }}
+        {{ copy.envVarLine.prefix }}<code>{{ copy.envVarLine.code }}</code
+        >{{ copy.envVarLine.suffix }}
       </p>
 
-      <p class="consent-env">{{ CONSENT_COPY.recoveryLine }}</p>
+      <p class="consent-env">{{ copy.recoveryLine }}</p>
 
       <button class="link-btn" type="button" @click="openDocs">
         <i class="fa-solid fa-arrow-up-right-from-square"></i>
-        {{ CONSENT_COPY.docsLinkLabel }}
+        {{ copy.docsLinkLabel }}
       </button>
 
       <p v-if="saveFailed" class="consent-error" role="alert">
         <i class="fa-solid fa-triangle-exclamation"></i>
-        {{ CONSENT_COPY.saveErrorLine }}
+        {{ copy.saveErrorLine }}
       </p>
     </div>
 
     <template #footer>
-      <el-button :disabled="saving" @click="decline">{{ CONSENT_COPY.declineLabel }}</el-button>
+      <el-button :disabled="saving" @click="decline">{{ copy.declineLabel }}</el-button>
       <el-button type="primary" :loading="saving" @click="accept">
-        {{ saveFailed ? CONSENT_COPY.retryLabel : CONSENT_COPY.acceptLabel }}
+        {{ saveFailed ? copy.retryLabel : copy.acceptLabel }}
       </el-button>
     </template>
   </el-dialog>
@@ -60,6 +60,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { ElButton, ElDialog } from "element-plus";
+import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { desktop } from "../../../lib/desktop";
 import { useMultiUser } from "../../composables/useMultiUser";
@@ -85,6 +86,7 @@ function loadAnsweredTombstone(): boolean {
 }
 
 const route = useRoute();
+const { t } = useI18n();
 const telemetryStore = useTelemetryStore();
 const tutorialStore = useTutorialStore();
 const { isMultiUser } = useMultiUser();
@@ -116,6 +118,26 @@ const gatesOpen = computed(() =>
 );
 
 const visible = computed(() => !answered.value && (gatesOpen.value || saving.value));
+
+// Same shape as CONSENT_COPY (the English source of truth the unit tests read),
+// but rendered from the active locale. The env-var code never translates.
+const copy = computed(() => ({
+  headline: t("telemetry.headline"),
+  body: t("telemetry.body"),
+  envVarLine: {
+    prefix: t("telemetry.envVarPrefix"),
+    code: CONSENT_COPY.envVarLine.code,
+    suffix: t("telemetry.envVarSuffix"),
+  },
+  exampleToggleLabel: t("telemetry.exampleToggle"),
+  docsLinkLabel: t("telemetry.docsLink"),
+  acceptLabel: t("telemetry.accept"),
+  declineLabel: t("telemetry.decline"),
+  recoveryLine: t("telemetry.recovery"),
+  serverWideLine: t("telemetry.serverWide"),
+  saveErrorLine: t("telemetry.saveError"),
+  retryLabel: t("telemetry.retry"),
+}));
 
 // el-dialog's @open does not fire when it mounts already-open, so reset on the visibility flip.
 watch(

@@ -1,15 +1,12 @@
 <template>
   <ComputeCard
     card-id="exchange-store"
-    title="Exchange store"
+    :title="t('compute.exchangeTitle')"
     icon="fa-solid fa-arrow-right-arrow-left"
     class="exchange-card"
     data-testid="exchange-store-card"
   >
-    <template #description>
-      Shared S3 storage for passing results between backends. Without it, each flow runs on a single
-      backend.
-    </template>
+    <template #description>{{ t("compute.exchangeDesc") }}</template>
     <template #meta="{ open }">
       <span
         v-if="!open && statusSummary"
@@ -23,7 +20,9 @@
       <span>{{ loadError }}</span>
     </div>
 
-    <p v-if="loading && !state" class="exchange-card__loading">Loading…</p>
+    <p v-if="loading && !state" class="exchange-card__loading">
+      {{ t("compute.exchangeLoading") }}
+    </p>
 
     <div
       v-if="state"
@@ -43,30 +42,39 @@
       ></i>
       <div>
         <template v-if="state.source === 'none'">
-          <strong>Not configured</strong>
-          <p>A node's own Compute backend is ignored until an exchange store is configured.</p>
+          <strong>{{ t("compute.exchangeNotConfigured") }}</strong>
+          <p>{{ t("compute.exchangeNotConfiguredBody") }}</p>
         </template>
         <template v-else-if="!state.connection">
-          <strong>Connection required</strong>
+          <strong>{{ t("compute.exchangeConnRequired") }}</strong>
           <p>
-            <code>{{ state.uri }}</code> has no connection, so every crossing between backends is
-            refused.
-            <template v-if="state.source === 'env'"
-              >Set <code>FLOWFILE_EXCHANGE_CONNECTION</code> to a stored S3 connection's
-              name.</template
-            >
+            <span v-html="t('compute.exchangeConnRequiredBody', { uri: state.uri })"></span>
+            <span
+              v-if="state.source === 'env'"
+              v-html="t('compute.exchangeConnRequiredEnvSet')"
+            ></span>
           </p>
         </template>
         <template v-else>
           <strong>{{
-            state.maxRowsError ? "Row limit needs attention" : "Exchange store configured"
+            state.maxRowsError
+              ? t("compute.exchangeMaxRowsAttention")
+              : t("compute.exchangeConfigured")
           }}</strong>
           <p>
-            Results cross through <code>{{ state.uri }}</code> with the connection
-            <code>{{ state.connection }}</code
-            ><template v-if="state.maxRows !== null"
-              >, at most {{ state.maxRows }} rows per input</template
-            ><template v-if="state.source === 'env'"> (from the environment)</template>.
+            <span
+              v-html="
+                t('compute.exchangeConfiguredBody', {
+                  uri: state.uri,
+                  connection: state.connection,
+                })
+              "
+            ></span
+            ><span
+              v-if="state.maxRows !== null"
+              v-html="t('compute.exchangeConfiguredRows', { rows: state.maxRows })"
+            ></span
+            ><span v-if="state.source === 'env'" v-html="t('compute.exchangeFromEnv')"></span>.
           </p>
         </template>
       </div>
@@ -74,15 +82,12 @@
 
     <p v-if="state?.envOverride" class="exchange-card__warning" data-testid="exchange-store-env">
       <i class="fa-solid fa-triangle-exclamation"></i>
-      <span>
-        <code>FLOWFILE_EXCHANGE_URI</code> is set in the environment and overrides what is saved
-        here. Unset it to manage the store from this page.
-      </span>
+      <span v-html="t('compute.exchangeEnvOverride')"></span>
     </p>
 
     <div v-if="state" class="exchange-card__fields">
       <label class="compute-field">
-        <span class="compute-field__label">S3 prefix</span>
+        <span class="compute-field__label">{{ t("compute.s3Prefix") }}</span>
         <el-input
           v-model="form.uri"
           v-bind="NO_AUTOFILL"
@@ -91,41 +96,38 @@
         />
       </label>
       <label class="compute-field">
-        <span class="compute-field__label">Connection</span>
+        <span class="compute-field__label">{{ t("compute.connection") }}</span>
         <el-select
           v-model="form.connection"
           filterable
           clearable
           value-on-clear=""
-          placeholder="A stored S3 connection"
+          :placeholder="t('compute.connectionPlaceholder')"
           data-testid="exchange-store-connection"
         >
           <el-option v-for="name in state.connections" :key="name" :label="name" :value="name" />
         </el-select>
         <span v-if="!state.connections.length" class="compute-field__hint">
-          No S3 connection yet. Add one under Settings → Connections; every worker and cluster opens
-          the store with it, whoever runs the flow.
+          {{ t("compute.noS3Connection") }}
         </span>
       </label>
       <label class="compute-field">
-        <span class="compute-field__label">Row limit (optional)</span>
+        <span class="compute-field__label">{{ t("compute.rowLimit") }}</span>
         <el-input-number
           v-model="form.maxRows"
           :min="0"
           :controls="false"
-          placeholder="no limit"
+          :placeholder="t('compute.rowLimitPlaceholder')"
           data-testid="exchange-store-max-rows"
         />
-        <span class="compute-field__hint">
-          Maximum rows per input, checked before the run. Leave empty for no limit.
-        </span>
+        <span class="compute-field__hint">{{ t("compute.rowLimitHint") }}</span>
         <span
           v-if="state.maxRowsError"
           class="exchange-field__error"
           data-testid="exchange-store-max-rows-error"
         >
           <i class="fa-solid fa-triangle-exclamation"></i>
-          {{ state.maxRowsError }}; every crossing between backends is refused until it is fixed.
+          {{ state.maxRowsError }}{{ t("compute.rowLimitErrorSuffix") }}
         </span>
       </label>
     </div>
@@ -138,7 +140,7 @@
         data-testid="exchange-store-save"
         @click="onSave"
       >
-        Save exchange store
+        {{ t("compute.saveExchange") }}
       </el-button>
       <el-button
         v-if="state.saved.uri"
@@ -148,7 +150,7 @@
         data-testid="exchange-store-clear"
         @click="onClear"
       >
-        Clear store
+        {{ t("compute.clearExchange") }}
       </el-button>
     </template>
   </ComputeCard>
@@ -157,11 +159,13 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, watch } from "vue";
 import { ElMessage } from "element-plus";
+import { useI18n } from "vue-i18n";
 import { NO_AUTOFILL } from "../../utils/noAutofill";
 import ComputeCard from "./ComputeCard.vue";
 import { useExchangeStore } from "./useExchangeStore";
 import type { StatusSummary } from "../../components/settings/handshakeStatus";
 
+const { t } = useI18n();
 const { state, loading, loadError, saving, load, save, clear } = useExchangeStore();
 
 const statusTone = computed(() => {
@@ -171,10 +175,12 @@ const statusTone = computed(() => {
 
 const statusSummary = computed<StatusSummary | null>(() => {
   if (!state.value) return null;
-  if (state.value.source === "none") return { tone: "neutral", label: "Not configured" };
-  if (!state.value.connection) return { tone: "warning", label: "Connection required" };
-  if (state.value.maxRowsError) return { tone: "warning", label: "Row limit needs attention" };
-  return { tone: "success", label: "Configured" };
+  if (state.value.source === "none")
+    return { tone: "neutral", label: t("compute.summaryNotConfigured") };
+  if (!state.value.connection) return { tone: "warning", label: t("compute.summaryConnRequired") };
+  if (state.value.maxRowsError)
+    return { tone: "warning", label: t("compute.exchangeMaxRowsAttention") };
+  return { tone: "success", label: t("compute.summaryConfigured") };
 });
 
 const form = reactive<{ uri: string; connection: string; maxRows: number | undefined }>({
@@ -201,9 +207,7 @@ const onSave = async () => {
       maxRows: form.maxRows ?? null,
     });
     ElMessage.success(
-      next.envOverride
-        ? "Saved; the environment still pins the store until FLOWFILE_EXCHANGE_URI is unset."
-        : "Exchange store saved; the next run uses it.",
+      next.envOverride ? t("compute.exchangeSavedEnvPinned") : t("compute.exchangeSaved"),
     );
   } catch (error) {
     ElMessage.error((error as Error).message);
@@ -213,7 +217,7 @@ const onSave = async () => {
 const onClear = async () => {
   try {
     await clear();
-    ElMessage.success("Exchange store cleared.");
+    ElMessage.success(t("compute.exchangeCleared"));
   } catch (error) {
     ElMessage.error((error as Error).message);
   }

@@ -23,7 +23,7 @@
         <span
           v-if="kernel.kernel_version"
           class="kernel-card__version"
-          title="Kernel runtime version"
+          :title="t('kernelDetail.runtime')"
         >
           v{{ kernel.kernel_version }}
         </span>
@@ -32,13 +32,13 @@
 
     <div class="kernel-card__body">
       <div class="kernel-card__resources">
-        <span class="kernel-card__resource" title="CPU cores">
+        <span class="kernel-card__resource" :title="t('kernelCreate.cpu')">
           <i class="fa-solid fa-microchip"></i> {{ kernel.cpu_cores }} CPU
         </span>
-        <span class="kernel-card__resource" title="Memory limit">
+        <span class="kernel-card__resource" :title="t('kernelDetail.memoryLimit')">
           <i class="fa-solid fa-memory"></i> {{ kernel.memory_gb }} GB
         </span>
-        <span v-if="kernel.gpu" class="kernel-card__resource" title="GPU enabled">
+        <span v-if="kernel.gpu" class="kernel-card__resource" :title="t('kernelCard.gpuEnabled')">
           <i class="fa-solid fa-display"></i> GPU
         </span>
       </div>
@@ -46,7 +46,7 @@
       <!-- Live memory usage bar -->
       <div v-if="memoryInfo && memoryInfo.limit_bytes > 0" class="kernel-card__memory-bar">
         <div class="kernel-card__memory-header">
-          <span class="kernel-card__memory-label">Memory</span>
+          <span class="kernel-card__memory-label">{{ t("kernelCard.memory") }}</span>
           <span class="kernel-card__memory-value" :class="`memory-level--${memoryLevel}`">
             {{ memoryDisplay }} ({{ memoryInfo.usage_percent }}%)
           </span>
@@ -69,10 +69,10 @@
           class="kernel-card__package-tag kernel-card__package-tag--more"
           :title="kernel.packages.slice(maxPackagesShown).join(', ')"
         >
-          +{{ kernel.packages.length - maxPackagesShown }} more
+          +{{ t("kernelCard.more", { n: kernel.packages.length - maxPackagesShown }) }}
         </span>
       </div>
-      <div v-else class="kernel-card__no-packages">No extra packages</div>
+      <div v-else class="kernel-card__no-packages">{{ t("kernelCard.noPackages") }}</div>
 
       <div v-if="kernel.state === 'error' && kernel.error_message" class="kernel-card__error">
         <i class="fa-solid fa-triangle-exclamation"></i>
@@ -87,7 +87,7 @@
         :disabled="busy"
         @click="$emit('start', kernel.id)"
       >
-        <i class="fa-solid fa-play"></i> Start
+        <i class="fa-solid fa-play"></i> {{ t("kernelCard.start") }}
       </button>
       <button
         v-if="kernel.state === 'idle' || kernel.state === 'executing'"
@@ -95,21 +95,21 @@
         :disabled="busy"
         @click="$emit('stop', kernel.id)"
       >
-        <i class="fa-solid fa-stop"></i> Stop
+        <i class="fa-solid fa-stop"></i> {{ t("kernelCard.stop") }}
       </button>
       <button
         class="btn btn-secondary btn-sm"
         :disabled="busy"
         @click="$emit('details', kernel.id)"
       >
-        <i class="fa-solid fa-circle-info"></i> Details
+        <i class="fa-solid fa-circle-info"></i> {{ t("kernelCard.details") }}
       </button>
       <button
         class="btn btn-danger btn-sm"
         :disabled="busy || kernel.state === 'starting' || kernel.state === 'creating'"
         @click="$emit('delete', kernel.id, kernel.name)"
       >
-        <i class="fa-solid fa-trash-alt"></i> Delete
+        <i class="fa-solid fa-trash-alt"></i> {{ t("common.delete") }}
       </button>
     </div>
   </div>
@@ -118,7 +118,10 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { KERNEL_FLAVOURS, type KernelInfo, type KernelMemoryInfo } from "../../types";
+import { useI18n } from "vue-i18n";
 import KernelStatusBadge from "./KernelStatusBadge.vue";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   kernel: KernelInfo;
@@ -134,7 +137,7 @@ const flavourLabel = computed(() => flavourMeta.value.label);
 
 const flavourTitle = computed(() => {
   if (props.kernel.image_flavour === "custom") {
-    return props.kernel.custom_image ?? props.kernel.image ?? "Custom image";
+    return props.kernel.custom_image ?? props.kernel.image ?? t("kernelCard.customImage");
   }
   return props.kernel.image ?? flavourMeta.value.description;
 });

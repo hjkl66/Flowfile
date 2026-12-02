@@ -18,9 +18,9 @@
       </div>
 
       <div class="listbox-wrapper">
-        <h4 class="section-subtitle">File Settings</h4>
+        <h4 class="section-subtitle">{{ t("cloudFile.fileSettings") }}</h4>
         <div class="form-group">
-          <label for="file-path">File Path</label>
+          <label for="file-path">{{ t("cloudFile.filePath") }}</label>
           <div class="path-row">
             <input
               id="file-path"
@@ -32,24 +32,21 @@
             <el-button
               size="small"
               :disabled="!!browseDisabledReason"
-              :title="browseDisabledReason ?? 'Browse cloud storage'"
+              :title="browseDisabledReason ?? t('cloudFile.browseCloud')"
               @click="showBrowser = true"
             >
-              Browse
+              {{ t("common.browse") }}
             </el-button>
           </div>
           <p v-if="pathWarning" class="field-warning" data-testid="cloud-path-warning">
             {{ pathWarning }}
           </p>
-          <p class="field-hint">
-            Full URI including the scheme &mdash; <code>s3://</code>, <code>az://</code> or
-            <code>gs://</code>.
-          </p>
+          <p class="field-hint" v-html="t('cloudFile.pathHint')"></p>
           <p v-if="browseDisabledReason" class="field-hint">{{ browseDisabledReason }}</p>
         </div>
 
         <div class="form-group">
-          <label for="file-format">File Format</label>
+          <label for="file-format">{{ t("cloudFile.fileFormat") }}</label>
           <select
             id="file-format"
             v-model="nodeCloudStorageWriter.cloud_storage_settings.file_format"
@@ -64,35 +61,32 @@
         </div>
 
         <div class="form-group">
-          <label for="write-mode">Write Mode</label>
+          <label for="write-mode">{{ t("cloudWriter.writeMode") }}</label>
           <select
             id="write-mode"
             v-model="nodeCloudStorageWriter.cloud_storage_settings.write_mode"
             class="form-control"
           >
-            <option value="overwrite">Overwrite</option>
+            <option value="overwrite">{{ t("cloudWriter.modeOverwrite") }}</option>
             <template v-if="isDelta">
-              <option value="error">Error if exists</option>
-              <option value="append">Append</option>
-              <option value="upsert" :disabled="isGcs">Upsert</option>
-              <option value="update" :disabled="isGcs">Update</option>
-              <option value="delete" :disabled="isGcs">Delete</option>
+              <option value="error">{{ t("cloudWriter.modeError") }}</option>
+              <option value="append">{{ t("cloudWriter.modeAppend") }}</option>
+              <option value="upsert" :disabled="isGcs">{{ t("cloudWriter.modeUpsert") }}</option>
+              <option value="update" :disabled="isGcs">{{ t("cloudWriter.modeUpdate") }}</option>
+              <option value="delete" :disabled="isGcs">{{ t("cloudWriter.modeDelete") }}</option>
             </template>
           </select>
-          <p v-if="isDelta && isGcs" class="field-hint">
-            Upsert, update, delete and change tracking are not supported on Google Cloud Storage
-            yet.
-          </p>
+          <p v-if="isDelta && isGcs" class="field-hint">{{ t("cloudWriter.gcsUnsupported") }}</p>
         </div>
 
         <div
           v-if="nodeCloudStorageWriter.cloud_storage_settings.file_format === 'csv'"
           class="format-options"
         >
-          <h5 class="subsection-title">CSV Options</h5>
+          <h5 class="subsection-title">{{ t("cloudFile.csvOptions") }}</h5>
           <div class="form-row">
             <div class="form-group half">
-              <label for="csv-delimiter">Delimiter</label>
+              <label for="csv-delimiter">{{ t("cloudFile.delimiter") }}</label>
               <input
                 id="csv-delimiter"
                 v-model="nodeCloudStorageWriter.cloud_storage_settings.csv_delimiter"
@@ -103,7 +97,7 @@
               />
             </div>
             <div class="form-group half">
-              <label for="csv-encoding">Encoding</label>
+              <label for="csv-encoding">{{ t("cloudFile.encoding") }}</label>
               <select
                 id="csv-encoding"
                 v-model="nodeCloudStorageWriter.cloud_storage_settings.csv_encoding"
@@ -120,9 +114,9 @@
           v-if="nodeCloudStorageWriter.cloud_storage_settings.file_format === 'parquet'"
           class="format-options"
         >
-          <h5 class="subsection-title">Parquet Options</h5>
+          <h5 class="subsection-title">{{ t("cloudFile.parquetOptions") }}</h5>
           <div class="form-group">
-            <label for="parquet-compression">Compression</label>
+            <label for="parquet-compression">{{ t("cloudFile.compression") }}</label>
             <select
               id="parquet-compression"
               v-model="nodeCloudStorageWriter.cloud_storage_settings.parquet_compression"
@@ -138,7 +132,7 @@
         </div>
 
         <div v-if="isDelta" class="format-options">
-          <h5 class="subsection-title">Delta Options</h5>
+          <h5 class="subsection-title">{{ t("cloudFile.deltaOptions") }}</h5>
           <DeltaTableStatusLine
             v-if="tableProbe"
             :exists="tableProbe.exists"
@@ -150,7 +144,7 @@
           </p>
 
           <div v-if="needsMergeKeys(writeMode)" class="form-group">
-            <label for="merge-keys">Key columns</label>
+            <label for="merge-keys">{{ t("cloudFile.keyColumns") }}</label>
             <MergeKeysSelect
               id="merge-keys"
               v-model="nodeCloudStorageWriter.cloud_storage_settings.merge_keys"
@@ -159,21 +153,18 @@
           </div>
 
           <div v-if="canPartition(writeMode)" class="form-group">
-            <label for="partition-by">Partition by (optional)</label>
+            <label for="partition-by">{{ t("cloudFile.partitionBy") }}</label>
             <el-select
               id="partition-by"
               v-model="nodeCloudStorageWriter.cloud_storage_settings.partition_by"
               multiple
               filterable
               size="small"
-              placeholder="Select partition columns"
+              :placeholder="t('cloudFile.selectPartitionColumns')"
             >
               <el-option v-for="col in availableColumns" :key="col" :label="col" :value="col" />
             </el-select>
-            <p class="field-hint">
-              Set at table creation; writes to an existing table must match its partitioning. Use
-              low-cardinality columns.
-            </p>
+            <p class="field-hint">{{ t("cloudWriter.partitionHint") }}</p>
           </div>
 
           <div class="form-group">
@@ -188,14 +179,11 @@
                   size="small"
                   :disabled="trackChangesDisabled !== null"
                 >
-                  Track changes
+                  {{ t("cloudWriter.trackChanges") }}
                 </el-checkbox>
               </span>
             </el-tooltip>
-            <p class="field-hint">
-              Records every insert, update and delete so a reader can read only what changed.
-              Turning it on never turns it off again.
-            </p>
+            <p class="field-hint">{{ t("cloudWriter.trackChangesHint") }}</p>
           </div>
         </div>
 
@@ -241,13 +229,19 @@
       :initial-file-path="nodeCloudStorageWriter.cloud_storage_settings.resource_path"
       :default-new-file-name="defaultWriteFileName"
       context="cloudWrite"
-      :title="writeTargetsDirectory ? 'Select a table directory' : 'Choose where to write'"
+      :title="
+        writeTargetsDirectory
+          ? t('cloudWriter.selectTableDir')
+          : t('cloudWriter.chooseWhereToWrite')
+      "
       @select="applyBrowsedPath"
     />
   </div>
   <div v-else-if="loadView === 'error'" class="load-error" data-testid="node-load-error">
     <p>{{ loadError }}</p>
-    <el-button size="small" @click="loadNodeData(requestedNodeId)">Retry</el-button>
+    <el-button size="small" @click="loadNodeData(requestedNodeId)">{{
+      t("common.retry")
+    }}</el-button>
   </div>
   <code-loader v-else />
 </template>
@@ -287,6 +281,7 @@ import {
 } from "../../../../../utils/deltaWriteModes";
 import { CloudDeltaApi, type CloudDeltaInfo } from "../../../../../api/cloudDelta.api";
 import type { WriteMode } from "../../../../../types/node.types";
+import { useI18n } from "vue-i18n";
 
 interface Props {
   nodeId: number;
@@ -304,12 +299,14 @@ const loadView = computed(() =>
 );
 const availableColumns = ref<string[]>([]);
 
+const { t } = useI18n();
+
 const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSettings({
   nodeRef: nodeCloudStorageWriter,
   onBeforeSave: () => {
     const settings = nodeCloudStorageWriter.value?.cloud_storage_settings;
     if (settings && needsMergeKeys(settings.write_mode) && !settings.merge_keys?.length) {
-      ElMessage.error(`Select the key columns to ${settings.write_mode} on.`);
+      ElMessage.error(t("nodeToasts.selectMergeKeys", { mode: settings.write_mode }));
       return false;
     }
   },
@@ -340,7 +337,7 @@ const defaultWriteFileName = computed(() =>
 );
 
 const browseDisabledReason = computed<string | null>(() => {
-  if (connectionsAreLoading.value) return "Loading connections…";
+  if (connectionsAreLoading.value) return t("cloudFile.loadingConnections");
   if (selectedConnection.value) {
     return browseUnsupportedReason(
       selectedConnection.value.storageType,
@@ -535,7 +532,7 @@ const loadNodeData = async (nodeId: number) => {
   } catch (error) {
     if (seq !== loadSeq) return;
     console.error("Error loading node data:", error);
-    ElMessage.error("Failed to load node settings.");
+    ElMessage.error(t("nodeToasts.loadNodeSettingsFailed"));
     failLoad();
   }
 };
@@ -546,7 +543,7 @@ const fetchConnections = async () => {
     connectionInterfaces.value = await fetchCloudStorageConnectionsInterfaces();
   } catch (error) {
     console.error("Error fetching connections:", error);
-    ElMessage.error("Failed to load cloud storage connections");
+    ElMessage.error(t("nodeToasts.loadCloudConnectionsFailed"));
   } finally {
     connectionsAreLoading.value = false;
   }

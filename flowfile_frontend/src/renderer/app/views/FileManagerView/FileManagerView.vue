@@ -1,14 +1,14 @@
 <template>
   <div class="file-manager-container">
     <div class="mb-3">
-      <h2 class="page-title">File Manager</h2>
-      <p class="page-description">Upload and manage data files in the shared directory</p>
+      <h2 class="page-title">{{ t("fileManager.title") }}</h2>
+      <p class="page-description">{{ t("fileManager.description") }}</p>
     </div>
 
     <!-- Upload Card -->
     <div class="card mb-3">
       <div class="card-header">
-        <h3 class="card-title">Upload Files</h3>
+        <h3 class="card-title">{{ t("fileManager.uploadFiles") }}</h3>
       </div>
       <div class="card-content">
         <div
@@ -20,9 +20,9 @@
           @click="openFilePicker"
         >
           <i class="fa-solid fa-cloud-arrow-up upload-zone__icon"></i>
-          <p class="upload-zone__text">Drag and drop files here, or click to browse</p>
+          <p class="upload-zone__text">{{ t("fileManager.dropHint") }}</p>
           <p class="upload-zone__hint">
-            Supported: CSV, Parquet, Excel (.xlsx/.xls), JSON, TXT, TSV
+            {{ t("fileManager.supported") }}
           </p>
           <input
             ref="fileInput"
@@ -67,14 +67,14 @@
     <!-- Files List Card -->
     <div class="card">
       <div class="card-header">
-        <h3 class="card-title">Files ({{ filteredFiles.length }})</h3>
+        <h3 class="card-title">{{ t("fileManager.files", { count: filteredFiles.length }) }}</h3>
         <div v-if="files.length > 0" class="search-container">
           <input
             v-model="searchTerm"
             type="text"
-            placeholder="Search files..."
+            :placeholder="t('admin.searchPlaceholder')"
             class="search-input"
-            aria-label="Search files"
+            :aria-label="t('fileManager.searchFiles')"
           />
           <i class="fa-solid fa-search search-icon"></i>
         </div>
@@ -82,12 +82,12 @@
       <div class="card-content">
         <div v-if="isLoading" class="loading-state">
           <div class="loading-spinner"></div>
-          <p>Loading files...</p>
+          <p>{{ t("fileManager.loading") }}</p>
         </div>
 
         <div v-else-if="files.length === 0" class="empty-state">
           <i class="fa-solid fa-folder-open"></i>
-          <p>No files uploaded yet</p>
+          <p>{{ t("fileManager.empty") }}</p>
           <p>Upload CSV, Parquet, Excel, JSON, or text files to get started</p>
         </div>
 
@@ -128,26 +128,26 @@
     <div v-if="showDeleteModal" class="modal-overlay" @click="cancelDelete">
       <div class="modal-container" @click.stop>
         <div class="modal-header">
-          <h3 class="modal-title">Delete File</h3>
-          <button class="modal-close" aria-label="Close delete confirmation" @click="cancelDelete">
+          <h3 class="modal-title">{{ t("fileManager.deleteTitle") }}</h3>
+          <button class="modal-close" :aria-label="t('secrets.closeDelete')" @click="cancelDelete">
             <i class="fa-solid fa-times"></i>
           </button>
         </div>
         <div class="modal-content">
           <p>
-            Are you sure you want to delete
+            {{ t("fileManager.deleteConfirmPrefix") }}
             <strong>{{ fileToDelete }}</strong
-            >?
+            >{{ t("database.deleteConfirmSuffix") }}
           </p>
           <p class="warning-text">
-            This action cannot be undone. Any flows referencing this file will need to be updated.
+            {{ t("fileManager.deleteWarning") }}
           </p>
         </div>
         <div class="modal-actions">
-          <button class="btn btn-secondary" @click="cancelDelete">Cancel</button>
+          <button class="btn btn-secondary" @click="cancelDelete">{{ t("common.cancel") }}</button>
           <button class="btn btn-danger-filled" :disabled="isDeleting" @click="handleDeleteFile">
             <i v-if="isDeleting" class="fas fa-spinner fa-spin"></i>
-            {{ isDeleting ? "Deleting..." : "Delete File" }}
+            {{ isDeleting ? t("secrets.deleting") : t("fileManager.deleteFile") }}
           </button>
         </div>
       </div>
@@ -157,12 +157,14 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { useFileManager } from "./useFileManager";
 
 const { files, filteredFiles, isLoading, searchTerm, loadFiles, uploadFile, deleteFile } =
   useFileManager();
 
 // Upload state
+const { t } = useI18n();
 const fileInput = ref<HTMLInputElement | null>(null);
 const isDragging = ref(false);
 

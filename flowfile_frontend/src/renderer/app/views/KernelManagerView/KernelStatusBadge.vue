@@ -7,7 +7,10 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import type { KernelState } from "../../types";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   state: KernelState;
@@ -15,12 +18,12 @@ const props = defineProps<{
 
 const config = computed(() => {
   const map: Record<KernelState, { icon: string; label: string }> = {
-    creating: { icon: "fa-solid fa-spinner fa-spin", label: "Creating" },
-    stopped: { icon: "fa-solid fa-circle-stop", label: "Stopped" },
-    starting: { icon: "fa-solid fa-spinner fa-spin", label: "Starting" },
-    idle: { icon: "fa-solid fa-circle-check", label: "Ready" },
-    executing: { icon: "fa-solid fa-gear fa-spin", label: "Executing" },
-    error: { icon: "fa-solid fa-circle-exclamation", label: "Error" },
+    creating: { icon: "fa-solid fa-spinner fa-spin", label: t("kernelState.creating") },
+    stopped: { icon: "fa-solid fa-circle-stop", label: t("kernelState.stopped") },
+    starting: { icon: "fa-solid fa-spinner fa-spin", label: t("kernelState.starting") },
+    idle: { icon: "fa-solid fa-circle-check", label: t("kernelState.ready") },
+    executing: { icon: "fa-solid fa-gear fa-spin", label: t("kernelState.executing") },
+    error: { icon: "fa-solid fa-circle-exclamation", label: t("kernelState.error") },
   };
   return map[props.state] ?? { icon: "fa-solid fa-question", label: props.state };
 });

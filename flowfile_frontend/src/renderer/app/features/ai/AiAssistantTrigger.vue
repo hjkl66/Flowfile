@@ -6,9 +6,11 @@
 // (the AI command palette is dormant but reversible).
 
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { useEditorStore } from "../../stores/editor-store";
 
 const editorStore = useEditorStore();
+const { t } = useI18n();
 
 const isOpen = computed(() => editorStore.isAiOpen);
 const isMac = computed(
@@ -28,12 +30,12 @@ const handleClick = (event: MouseEvent): void => {
     class="action-btn ai-trigger__pill"
     :class="{ active: isOpen }"
     type="button"
-    title="AI Assistant"
-    aria-label="Toggle AI assistant"
+    :title="t('designerHeader.aiAssistant')"
+    :aria-label="t('designerHeader.toggleAi')"
     @click="handleClick"
   >
     <span class="material-icons btn-icon" aria-hidden="true">auto_awesome</span>
-    <span class="btn-text">Ask AI</span>
+    <span class="btn-text">{{ t("designerHeader.askAi") }}</span>
     <span class="ai-trigger__shortcut" aria-hidden="true">
       <kbd>{{ modifierLabel }}</kbd>
       <kbd>K</kbd>

@@ -4,6 +4,7 @@
 // rightCluster ref's exposed runFlow / openSettings methods.
 
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { View, Minus } from "@element-plus/icons-vue";
 import { useNodeStore } from "../../../stores/column-store";
 import { useEditorStore } from "../../../stores/editor-store";
@@ -17,6 +18,7 @@ import ShareLinkDialog from "../../sharing/ShareLinkDialog.vue";
 const nodeStore = useNodeStore();
 const editorStore = useEditorStore();
 const draggableItemStore = useItemStore();
+const { t } = useI18n();
 
 const runButton = ref<InstanceType<typeof RunButton> | null>(null);
 const showShareLink = ref(false);
@@ -60,56 +62,60 @@ defineExpose({
   <div class="right-cluster">
     <ai-assistant-trigger />
 
-    <pop-over content="Toggle Code Generator" placement="bottom">
+    <pop-over :content="t('designerHeader.codeToggle')" placement="bottom">
       <button
         class="action-btn"
         data-tutorial="generate-code-btn"
         :class="{ active: nodeStore.showCodeGenerator }"
-        :aria-label="nodeStore.showCodeGenerator ? 'Hide Code Generator' : 'Show Code Generator'"
+        :aria-label="
+          nodeStore.showCodeGenerator ? t('designerHeader.codeHide') : t('designerHeader.codeShow')
+        "
         :aria-pressed="nodeStore.showCodeGenerator"
         type="button"
         @click="toggleCodeGenerator"
       >
         <span class="material-icons btn-icon" aria-hidden="true">code</span>
-        <span class="btn-text">Code</span>
+        <span class="btn-text">{{ t("designerHeader.code") }}</span>
       </button>
     </pop-over>
 
-    <pop-over content="Run flow (⌘E)" placement="bottom">
+    <pop-over :content="t('designerHeader.runFlow')" placement="bottom">
       <run-button ref="runButton" :flow-id="nodeStore.flow_id" data-tutorial="run-btn" />
     </pop-over>
 
     <span class="cluster-separator" aria-hidden="true" />
 
-    <pop-over content="Share as a browser link" placement="bottom">
+    <pop-over :content="t('designerHeader.shareLink')" placement="bottom">
       <button
         class="action-btn action-btn--icon-only"
         type="button"
-        aria-label="Share flow as a browser link"
+        :aria-label="t('designerHeader.shareLinkAria')"
         @click="showShareLink = true"
       >
         <span class="material-icons btn-icon" aria-hidden="true">link</span>
       </button>
     </pop-over>
 
-    <pop-over content="Flow settings (⌘,)" placement="bottom">
+    <pop-over :content="t('designerHeader.flowSettings')" placement="bottom">
       <button
         class="action-btn action-btn--icon-only"
         data-tutorial="settings-btn"
         type="button"
-        aria-label="Flow settings"
+        :aria-label="t('designerHeader.flowSettings')"
         @click="openSettings"
       >
         <span class="material-icons btn-icon" aria-hidden="true">settings</span>
       </button>
     </pop-over>
 
-    <pop-over content="Show or hide logs and status" placement="bottom">
+    <pop-over :content="t('designerHeader.toggleResults')" placement="bottom">
       <button
         class="action-btn action-btn--icon-only"
         :class="{ active: showFlowResult }"
         type="button"
-        :aria-label="showFlowResult ? 'Hide results panel' : 'Show results panel'"
+        :aria-label="
+          showFlowResult ? t('designerHeader.hideResults') : t('designerHeader.showResults')
+        "
         :aria-pressed="showFlowResult"
         @click="toggleResults"
       >

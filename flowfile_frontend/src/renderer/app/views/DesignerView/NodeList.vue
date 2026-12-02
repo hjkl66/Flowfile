@@ -1,7 +1,12 @@
 <template>
   <div class="nodes-wrapper" data-tutorial="node-list">
     <!-- Search Input -->
-    <input v-model="searchQuery" type="text" placeholder="Search nodes..." class="search-input" />
+    <input
+      v-model="searchQuery"
+      type="text"
+      :placeholder="t('palette.searchPlaceholder')"
+      class="search-input"
+    />
 
     <div
       v-for="group in filteredGroups"
@@ -11,8 +16,10 @@
     >
       <!-- Category Header -->
       <button class="category-header" @click="toggleGroup(group.key)">
-        <span class="category-title">{{ group.label }}</span>
-        <span v-if="group.isDynamic" class="category-chip" title="Custom category">custom</span>
+        <span class="category-title">{{ group.labelKey ? t(group.labelKey) : group.label }}</span>
+        <span v-if="group.isDynamic" class="category-chip" :title="t('palette.customCategory')">
+          {{ t("palette.customChip") }}
+        </span>
         <el-icon class="category-icon">
           <ArrowDown v-if="isGroupOpen(group.key)" />
           <ArrowRight v-else />
@@ -49,6 +56,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ArrowDown, ArrowRight } from "@element-plus/icons-vue";
 import { useNodes } from "./useNodes";
 import { FAVORITES_GROUP_KEY, HIDDEN_GROUP_KEY, usePaletteGroups } from "./usePaletteGroups";
@@ -61,6 +69,7 @@ import type { NodeTemplate } from "../../types";
 import type { ContextMenuOption } from "../../components/common/ContextMenu/types";
 
 const { nodes } = useNodes();
+const { t } = useI18n();
 const {
   searchQuery,
   filteredGroups,
@@ -100,10 +109,13 @@ const menuOptions = computed<ContextMenuOption[]>(() => {
   const item = nodeMenu.value?.node.item ?? "";
   return [
     {
-      label: isFavorite(item) ? "Remove from favorites" : "Add to favorites",
+      label: isFavorite(item) ? t("palette.removeFromFavorites") : t("palette.addToFavorites"),
       action: FAVORITE_ACTION,
     },
-    { label: isHidden(item) ? "Unhide node" : "Hide node", action: HIDE_ACTION },
+    {
+      label: isHidden(item) ? t("palette.unhideNode") : t("palette.hideNode"),
+      action: HIDE_ACTION,
+    },
     ...nodeDocsMenuOptions(),
   ];
 });

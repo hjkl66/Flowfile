@@ -1,7 +1,7 @@
 <template>
   <el-card class="run-card" shadow="hover">
     <div class="clearfix">
-      <span>Flow: {{ runInformation?.flow_id }}:</span>
+      <span>{{ t("results.flowLabel") }} {{ runInformation?.flow_id }}:</span>
       <span class="flow-summary" :class="runStatusClass">{{ runStatusText }}</span>
       <span v-if="hasRun && nodeBreakdown.length" class="node-breakdown">
         <span v-for="part in nodeBreakdown" :key="part.label" :class="part.className">
@@ -14,16 +14,16 @@
     <div v-if="showPerfNotice" class="perf-mode-notice">
       <el-icon class="perf-mode-notice__icon"><InfoFilled /></el-icon>
       <span class="perf-mode-notice__text">
-        This flow ran in <strong>Performance</strong> mode, so data for each step isn't stored. To
-        inspect the data step by step, select Development as
+        {{ t("results.perfNoticePrefix") }} <strong>{{ t("results.perfMode") }}</strong>
+        {{ t("results.perfNoticeMiddle") }}
         <button type="button" class="perf-mode-notice__link" @click="openFlowSettings">
-          execution mode
+          {{ t("results.executionMode") }}
         </button>
-        and run again.
+        {{ t("results.perfNoticeSuffix") }}
       </span>
       <button
         class="perf-mode-notice__dismiss"
-        aria-label="Dismiss notice"
+        :aria-label="t('results.dismissNotice')"
         @click="perfNoticeDismissed = true"
       >
         ×
@@ -44,7 +44,7 @@
           :aria-expanded="placementNoticeOpen"
           @click="placementNoticeOpen = !placementNoticeOpen"
         >
-          {{ placementNoticeOpen ? "Hide details" : "Show details" }}
+          {{ placementNoticeOpen ? t("results.hideDetails") : t("results.showDetails") }}
         </button>
         <ul v-if="placementNoticeOpen" class="placement-notice__list">
           <li v-for="line in placementNotice.lines" :key="line.nodeId">
@@ -95,16 +95,16 @@
               <h4 class="node-title">
                 {{ nodeStore.nodeDescriptions[nodeStore.flow_id][node.node_id].description }}
               </h4>
-              <p class="node-description">node type: {{ node.node_name }}</p>
+              <p class="node-description">{{ t("results.nodeType") }} {{ node.node_name }}</p>
             </div>
-            <h4 v-else>{{ `Node ${node.node_id}` }}: {{ node.node_name }}</h4>
+            <h4 v-else>{{ `${t("results.node")} ${node.node_id}` }}: {{ node.node_name }}</h4>
             <div class="node-details">
               <p>
-                Duration:
+                {{ t("results.duration") }}
                 {{ formatRunTime(node.run_time_ms, node.start_timestamp, node.is_running) }}
               </p>
               <p>
-                Status:
+                {{ t("results.status") }}
                 <span
                   :class="{
                     running: !node.skipped && node.success === null,
@@ -115,9 +115,13 @@
                 >
                   {{ statusLabel(node) }}
                 </span>
-                <span v-if="node.skipped" class="skipped-hint">gated off, not run</span>
+                <span v-if="node.skipped" class="skipped-hint">{{
+                  t("results.gatedOffHint")
+                }}</span>
               </p>
-              <p v-if="node.success === false" class="failure">Error: {{ node.error }}</p>
+              <p v-if="node.success === false" class="failure">
+                {{ t("results.error") }} {{ node.error }}
+              </p>
               <el-button
                 v-if="node.success === false && node.error"
                 size="small"
@@ -127,7 +131,7 @@
                 @click.stop="onFixWithAi(node)"
               >
                 <span class="ai-icon">✨</span>
-                Fix with AI
+                {{ t("results.fixWithAi") }}
               </el-button>
             </div>
           </el-card>
@@ -139,6 +143,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { format } from "date-fns";
 import { InfoFilled, Switch } from "@element-plus/icons-vue";
 import { useNodeStore } from "../../../stores/column-store";
@@ -161,6 +166,7 @@ const nodeStore = useNodeStore();
 const aiStore = useAiStore();
 const editorStore = useEditorStore();
 const drawerStore = useDrawerStore();
+const { t } = useI18n();
 const runInformation = computed(() => nodeStore.currentRunResult);
 const selectedNode = ref<Element | null>(null);
 
@@ -188,9 +194,9 @@ const hasRun = computed(() => {
 const runStatusText = computed(() => {
   const info = runInformation.value;
   if (!info) return "";
-  if (info.is_running) return "Running";
-  if (!hasRun.value) return "No results yet";
-  return info.success ? "Succeeded" : "Failed";
+  if (info.is_running) return t("results.running");
+  if (!hasRun.value) return t("results.noResults");
+  return info.success ? t("results.succeeded") : t("results.failed");
 });
 
 // Per-state node counts; nodes blocked by an upstream failure have no result row.
@@ -206,9 +212,9 @@ const nodeBreakdown = computed(() => {
     : 0;
   const remaining = Math.max(info.number_of_nodes - succeeded - failed - gatedOff - running, 0);
   return [
-    { count: succeeded, label: "succeeded", className: "success" },
-    { count: failed, label: "failed", className: "failure" },
-    { count: gatedOff, label: "gated off", className: "skipped" },
+    { count: succeeded, label: t("results.breakdownSucceeded"), className: "success" },
+    { count: failed, label: t("results.breakdownFailed"), className: "failure" },
+    { count: gatedOff, label: t("results.breakdownGatedOff"), className: "skipped" },
     { count: running, label: "running", className: "running" },
     { count: remaining, label: info.is_running ? "waiting" : "not run", className: "skipped" },
   ].filter((part) => part.count > 0);
@@ -263,9 +269,9 @@ const formatTimestamp = (timestamp: number) => {
 };
 
 const statusLabel = (node: RunNode) => {
-  if (node.skipped) return "Skipped";
-  if (node.success === null) return "Running";
-  return node.success ? "Success" : "Failure";
+  if (node.skipped) return t("results.statusSkipped");
+  if (node.success === null) return t("results.statusRunning");
+  return node.success ? t("results.statusSuccess") : t("results.statusFailure");
 };
 
 const calculateColor = (node: RunNode) => {
@@ -278,7 +284,7 @@ const formatRunTime = (runTimeMs: number, startTimestamp: number, isRunning: boo
   if (isRunning && startTimestamp > 0) {
     ms = Date.now() - startTimestamp * 1000;
   }
-  if (ms < 0) return "Not started";
+  if (ms < 0) return t("results.notStarted");
   if (ms < 1000) return `${Math.round(ms)} ms`;
   const totalSeconds = ms / 1000;
   if (totalSeconds < 60) return `${Math.round(totalSeconds)} seconds`;

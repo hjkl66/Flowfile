@@ -95,6 +95,9 @@ import type {
   VisualizationUpdatePayload,
   VizSourceDescriptor,
 } from "../../types";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   source: VizSourceDescriptor;
@@ -224,8 +227,8 @@ const { computation: computeOnWorker, lastError: computeError } = useGraphicWalk
 const canSave = computed(() => name.value.trim().length > 0 && !loadingSample.value);
 
 const disabledReason = computed(() => {
-  if (loadingSample.value) return "Loading data sample...";
-  if (!name.value.trim()) return "Enter a name to save";
+  if (loadingSample.value) return t("catalogToasts.loadingSample");
+  if (!name.value.trim()) return t("catalogToasts.enterNameToSave");
   return null;
 });
 
@@ -270,12 +273,12 @@ const isExistingViz = (v: any): v is CatalogVisualization =>
 const save = async () => {
   if (!gwRef.value) return;
   if (!name.value.trim()) {
-    ElMessage.warning("Enter a name to save the visualization.");
+    ElMessage.warning(t("catalogToasts.nameForVisualization"));
     return;
   }
   const charts = await gwRef.value.exportCode();
   if (!charts || !charts.length) {
-    ElMessage.error("No chart to save — build one in the editor first.");
+    ElMessage.error(t("catalogToasts.noChartToSave"));
     return;
   }
   // Save the full IChart[] so multi-tab specs round-trip.
@@ -330,9 +333,13 @@ const offerOverwrite = async (
 ) => {
   try {
     await ElMessageBox.confirm(
-      "This chart was changed somewhere else while you were editing — another window or another person. Overwrite it with your version?",
-      "Chart changed elsewhere",
-      { confirmButtonText: "Overwrite", cancelButtonText: "Keep editing", type: "warning" },
+      t("catalogToasts.chartChangedBody"),
+      t("catalogToasts.chartChangedTitle"),
+      {
+        confirmButtonText: t("nodeDesigner.overwrite"),
+        cancelButtonText: t("dialog.keepEditing"),
+        type: "warning",
+      },
     );
   } catch {
     return;

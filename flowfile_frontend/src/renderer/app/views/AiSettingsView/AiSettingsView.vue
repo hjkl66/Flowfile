@@ -11,15 +11,17 @@
         <template v-if="aiStore.aiDisabled">
           <div class="mb-3">
             <h2 class="page-title">AI</h2>
-            <p class="page-description">Providers, models and assistant behaviour.</p>
+            <p class="page-description">{{ t("aiSettings.pageDescription") }}</p>
           </div>
           <div class="card mb-3">
             <div class="card-content">
               <div class="info-box">
                 <i class="fa-solid fa-circle-info"></i>
                 <div class="info-body">
-                  <p><strong>AI features are off</strong></p>
-                  <p>{{ AI_DISABLED_DETAIL }}</p>
+                  <p>
+                    <strong>{{ t("aiSettings.disabledTitle") }}</strong>
+                  </p>
+                  <p>{{ t("aiSettings.disabledDetail") }}</p>
 
                   <template v-if="isAdmin">
                     <div class="info-actions">
@@ -30,17 +32,18 @@
                         @click="handleEnableFlag"
                       >
                         <i class="fa-solid fa-wand-magic-sparkles"></i>
-                        <span>Enable AI features</span>
+                        <span>{{ t("aiSettings.enableFeatures") }}</span>
                       </el-button>
                     </div>
                     <p class="hint-text">
-                      This enables AI for the running process. To persist across restarts, add
-                      <code>FEATURE_FLAG_AI=true</code> to your <code>.env</code> file.
+                      {{ t("aiSettings.enableHintPrefix") }} <code>.env</code>
+                      {{ t("aiSettings.enableHintMiddle") }}
+                      <code>FEATURE_FLAG_AI=true</code>{{ t("aiSettings.enableHintSuffix") }}
                     </p>
                   </template>
                   <template v-else>
                     <p class="hint-text">
-                      Ask your administrator to enable AI features for this Flowfile install.
+                      {{ t("aiSettings.askAdmin") }}
                     </p>
                   </template>
                 </div>
@@ -61,25 +64,29 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import { ElButton, ElMessage } from "element-plus";
 import SettingsTabBar from "../../components/settings/SettingsTabBar.vue";
 import { useAiStore } from "../../stores/ai-store";
 import { useAuthStore } from "../../stores/auth-store";
 import AssistantPanel from "./AssistantPanel.vue";
 import ProvidersPanel from "./ProvidersPanel.vue";
-import { AI_DISABLED_DETAIL, setAiFeatureFlag } from "./api";
+import { setAiFeatureFlag } from "./api";
 import { AI_SETTINGS_TAB_ALIASES, AI_SETTINGS_TAB_KEYS, aiSettingsTabs } from "./aiSettingsTabs";
 import type { AiSettingsTabKey } from "./aiSettingsTabs";
 
 const route = useRoute();
 const router = useRouter();
 const aiStore = useAiStore();
+const { t } = useI18n();
 const authStore = useAuthStore();
 
 const isAdmin = computed(() => authStore.isAdmin);
 const isEnablingFlag = ref(false);
 
-const tabs = aiSettingsTabs.map((t) => ({ key: t.key, label: t.label, icon: t.icon }));
+const tabs = computed(() =>
+  aiSettingsTabs.map((tab) => ({ key: tab.key, label: t(tab.sidebarKey), icon: tab.icon })),
+);
 
 const isTabKey = (value: unknown): value is AiSettingsTabKey =>
   typeof value === "string" && (AI_SETTINGS_TAB_KEYS as ReadonlyArray<string>).includes(value);
@@ -131,10 +138,10 @@ const handleEnableFlag = async () => {
   try {
     const state = await setAiFeatureFlag(true);
     if (state.enabled) {
-      ElMessage.success("AI features enabled for this process");
+      ElMessage.success(t("aiToasts.enabled"));
       await aiStore.loadProviders();
     } else {
-      ElMessage.error("Failed to enable AI features");
+      ElMessage.error(t("aiToasts.enableFailed"));
     }
   } catch (error) {
     ElMessage.error((error as Error).message || "Failed to enable AI features");

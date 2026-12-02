@@ -8,10 +8,10 @@
       <!-- Connection Selection -->
       <div class="listbox-wrapper">
         <div class="form-group">
-          <label for="kafka-connection-select">Kafka Connection</label>
+          <label for="kafka-connection-select">{{ t("nodeUi.kafkaSourceUi.connection") }}</label>
           <div v-if="connectionsAreLoading" class="loading-state">
             <div class="loading-spinner"></div>
-            <p>Loading connections...</p>
+            <p>{{ t("common.loading") }}</p>
           </div>
           <div v-else>
             <select
@@ -20,14 +20,14 @@
               class="form-control minimal-select"
               @change="handleConnectionChange"
             >
-              <option :value="null">Select a connection...</option>
+              <option :value="null">{{ t("nodeUi.kafkaSourceUi.selectConnection") }}</option>
               <option v-for="conn in kafkaConnections" :key="conn.id" :value="conn.id">
                 {{ conn.connection_name }} ({{ conn.bootstrap_servers }})
               </option>
             </select>
             <div v-if="!selectedConnectionId" class="helper-text">
               <i class="fa-solid fa-info-circle"></i>
-              Set up a Kafka connection in the Connection Manager first
+              {{ t("nodeUi.kafkaSourceUi.setUpFirst") }}
             </div>
           </div>
         </div>
@@ -35,10 +35,10 @@
 
       <!-- Topic Selection -->
       <div v-if="selectedConnectionId" class="listbox-wrapper">
-        <h4 class="section-subtitle">Topic</h4>
+        <h4 class="section-subtitle">{{ t("nodeUi.kafkaSourceUi.topicSection") }}</h4>
 
         <div class="form-group">
-          <label for="topic-name">Topic Name</label>
+          <label for="topic-name">{{ t("nodeUi.kafkaSourceUi.topicName") }}</label>
           <div class="topic-input-row">
             <select
               v-if="availableTopics.length > 0"
@@ -47,9 +47,11 @@
               class="form-control"
               @change="resetFields"
             >
-              <option value="">Select a topic...</option>
+              <option value="">{{ t("nodeUi.kafkaSourceUi.selectTopic") }}</option>
               <option v-for="topic in availableTopics" :key="topic.name" :value="topic.name">
-                {{ topic.name }} ({{ topic.partition_count }} partitions)
+                {{ topic.name }} ({{
+                  t("nodeUi.kafkaSourceUi.partitions", { count: topic.partition_count })
+                }})
               </option>
             </select>
             <input
@@ -69,7 +71,7 @@
             >
               <i v-if="topicsAreLoading" class="fa-solid fa-spinner fa-spin"></i>
               <i v-else class="fa-solid fa-refresh"></i>
-              Fetch Topics
+              {{ t("nodeUi.kafkaSourceUi.fetchTopics") }}
             </button>
           </div>
         </div>
@@ -77,23 +79,23 @@
 
       <!-- Consumer Settings -->
       <div v-if="selectedConnectionId" class="listbox-wrapper">
-        <h4 class="section-subtitle">Consumer Settings</h4>
+        <h4 class="section-subtitle">{{ t("nodeUi.kafkaSourceUi.consumerSettings") }}</h4>
 
         <div class="form-group">
-          <label for="start-offset">Start Offset</label>
+          <label for="start-offset">{{ t("nodeUi.kafkaSourceUi.startOffset") }}</label>
           <select
             id="start-offset"
             v-model="nodeKafkaSource.kafka_settings.start_offset"
             class="form-control"
           >
-            <option value="latest">Latest</option>
-            <option value="earliest">Earliest</option>
+            <option value="latest">{{ t("nodeUi.kafkaSourceUi.latest") }}</option>
+            <option value="earliest">{{ t("nodeUi.kafkaSourceUi.earliest") }}</option>
           </select>
         </div>
 
         <div class="form-row">
           <div class="form-group half">
-            <label for="max-messages">Max Messages</label>
+            <label for="max-messages">{{ t("nodeUi.kafkaSourceUi.maxMessages") }}</label>
             <input
               id="max-messages"
               v-model.number="nodeKafkaSource.kafka_settings.max_messages"
@@ -105,7 +107,7 @@
           </div>
 
           <div class="form-group half">
-            <label for="poll-timeout">Poll Timeout (seconds)</label>
+            <label for="poll-timeout">{{ t("nodeUi.kafkaSourceUi.pollTimeout") }}</label>
             <input
               id="poll-timeout"
               v-model.number="nodeKafkaSource.kafka_settings.poll_timeout_seconds"
@@ -119,17 +121,17 @@
         </div>
 
         <div class="form-group">
-          <label for="sync-name">Sync Name (Optional)</label>
+          <label for="sync-name">{{ t("nodeUi.kafkaSourceUi.syncName") }}</label>
           <input
             id="sync-name"
             v-model="nodeKafkaSource.kafka_settings.sync_name"
             type="text"
             class="form-control"
-            placeholder="Unique key for offset tracking between runs"
+            :placeholder="t('nodeUi.kafkaSourceUi.syncNamePlaceholder')"
           />
           <div class="helper-text">
             <i class="fa-solid fa-info-circle"></i>
-            When set, consumer offsets are tracked between flow runs for incremental reads
+            {{ t("nodeUi.kafkaSourceUi.syncNameHint") }}
           </div>
         </div>
 
@@ -142,11 +144,11 @@
           >
             <i v-if="resettingOffsets" class="fa-solid fa-spinner fa-spin"></i>
             <i v-else class="fa-solid fa-rotate-left"></i>
-            Reset Offsets
+            {{ t("nodeUi.kafkaSourceUi.resetOffsets") }}
           </button>
           <div class="helper-text">
             <i class="fa-solid fa-info-circle"></i>
-            Resets tracked offsets so the next run re-reads all messages from start offset
+            {{ t("nodeUi.kafkaSourceUi.resetOffsetsHint") }}
           </div>
         </div>
       </div>
@@ -156,7 +158,7 @@
         v-if="selectedConnectionId && nodeKafkaSource.kafka_settings.topic_name"
         class="listbox-wrapper"
       >
-        <h4 class="section-subtitle">Schema</h4>
+        <h4 class="section-subtitle">{{ t("nodeUi.kafkaSourceUi.schema") }}</h4>
         <div class="form-group">
           <button
             type="button"
@@ -166,15 +168,15 @@
           >
             <i v-if="schemaIsLoading" class="fa-solid fa-spinner fa-spin"></i>
             <i v-else class="fa-solid fa-search"></i>
-            Infer Schema
+            {{ t("nodeUi.kafkaSourceUi.inferSchema") }}
           </button>
         </div>
         <div v-if="inferredSchema.length > 0" class="schema-table">
           <table>
             <thead>
               <tr>
-                <th>Column</th>
-                <th>Type</th>
+                <th>{{ t("tableDetail.columns") }}</th>
+                <th>{{ t("flowDetail.type") }}</th>
               </tr>
             </thead>
             <tbody>
@@ -194,6 +196,7 @@
 <script lang="ts" setup>
 import { CodeLoader } from "vue-content-loader";
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { NodeKafkaSource } from "../../../baseNode/nodeInput";
 import { createNodeKafkaSource } from "./utils";
 import { useNodeStore } from "../../../../../stores/node-store";
@@ -210,6 +213,8 @@ import type {
 } from "../../../../../views/KafkaConnectionView/KafkaConnectionTypes";
 import { ElMessage, ElMessageBox } from "element-plus";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
+
+const { t } = useI18n();
 
 interface Props {
   nodeId: number;
@@ -255,7 +260,7 @@ const handleFetchTopics = async () => {
     availableTopics.value = await fetchKafkaTopics(selectedConnectionId.value);
   } catch (error) {
     console.error("Error fetching topics:", error);
-    ElMessage.error("Failed to fetch topics from Kafka broker");
+    ElMessage.error(t("nodeUi.kafkaSourceUi.fetchTopicsFailed"));
   } finally {
     topicsAreLoading.value = false;
   }
@@ -270,11 +275,11 @@ const handleInferSchema = async () => {
       nodeKafkaSource.value.kafka_settings.topic_name,
     );
     if (inferredSchema.value.length === 0) {
-      ElMessage.warning("No messages found to infer schema from");
+      ElMessage.warning(t("nodeUi.kafkaSourceUi.noMessages"));
     }
   } catch (error) {
     console.error("Error inferring schema:", error);
-    ElMessage.error("Failed to infer schema from topic");
+    ElMessage.error(t("nodeUi.kafkaSourceUi.inferSchemaFailed"));
   } finally {
     schemaIsLoading.value = false;
   }
@@ -284,7 +289,7 @@ const handleResetOffsets = async () => {
   if (!selectedConnectionId.value || !nodeKafkaSource.value) return;
   const topicName = nodeKafkaSource.value.kafka_settings.topic_name;
   if (!topicName) {
-    ElMessage.error("Select a topic before resetting offsets.");
+    ElMessage.error(t("nodeUi.kafkaSourceUi.selectTopicFirst"));
     return;
   }
   const effectiveSyncName =
@@ -292,9 +297,13 @@ const handleResetOffsets = async () => {
     `flowfile-${nodeKafkaSource.value.flow_id}-node-${nodeKafkaSource.value.node_id}`;
   try {
     await ElMessageBox.confirm(
-      `This will reset offsets for consumer group "${effectiveSyncName}". The next run will re-read messages from the configured start offset.`,
-      "Reset Offsets",
-      { confirmButtonText: "Reset", cancelButtonText: "Cancel", type: "warning" },
+      t("nodeUi.kafkaSourceUi.resetConfirm", { name: effectiveSyncName }),
+      t("nodeUi.kafkaSourceUi.resetOffsets"),
+      {
+        confirmButtonText: t("tableDetail.reset"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return; // user cancelled
@@ -302,9 +311,9 @@ const handleResetOffsets = async () => {
   resettingOffsets.value = true;
   try {
     await resetKafkaOffsets(effectiveSyncName, selectedConnectionId.value, topicName);
-    ElMessage.success("Offsets reset successfully. Next run will start fresh.");
+    ElMessage.success(t("nodeUi.kafkaSourceUi.resetDone"));
   } catch (error: any) {
-    ElMessage.error(error.message || "Failed to reset offsets");
+    ElMessage.error(error.message || t("nodeUi.kafkaSourceUi.resetFailed"));
   } finally {
     resettingOffsets.value = false;
   }
@@ -323,7 +332,7 @@ const fetchConnections = async () => {
     kafkaConnections.value = await fetchKafkaConnections();
   } catch (error) {
     console.error("Error fetching Kafka connections:", error);
-    ElMessage.error("Failed to load Kafka connections");
+    ElMessage.error(t("nodeUi.kafkaSourceUi.loadFailed"));
   } finally {
     connectionsAreLoading.value = false;
   }

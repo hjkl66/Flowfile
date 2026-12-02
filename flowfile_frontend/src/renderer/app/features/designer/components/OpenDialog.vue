@@ -9,7 +9,7 @@
        sidebar tab buttons. Same applies to SaveDialog. -->
   <el-dialog
     v-model="isVisible"
-    title="Open Flow"
+    :title="t('openDialog.title')"
     width="70%"
     :close-on-click-modal="false"
     custom-class="high-z-index-dialog"
@@ -22,7 +22,7 @@
           @click="openMode = 'file'"
         >
           <i class="fa-solid fa-folder"></i>
-          <span>File System</span>
+          <span>{{ t("saveDialog.fileSystem") }}</span>
         </button>
         <button
           class="sidebar-btn"
@@ -30,7 +30,7 @@
           @click="openMode = 'catalog'"
         >
           <i class="fa-solid fa-book"></i>
-          <span>Catalog</span>
+          <span>{{ t("saveDialog.catalog") }}</span>
         </button>
       </aside>
 
@@ -49,17 +49,19 @@
         <!-- Catalog tab -->
         <div v-show="openMode === 'catalog'" class="open-panel catalog-panel">
           <div class="catalog-tree-pane">
-            <label class="pane-label">Namespace</label>
+            <label class="pane-label">{{ t("openDialog.namespace") }}</label>
             <catalog-namespace-picker ref="namespacePicker" v-model="selectedNamespaceId" />
           </div>
           <div class="catalog-flows-pane">
-            <label class="pane-label">Flows</label>
-            <div v-if="loadingFlows" class="flows-status">Loading flows...</div>
+            <label class="pane-label">{{ t("openDialog.flows") }}</label>
+            <div v-if="loadingFlows" class="flows-status">
+              {{ t("openDialog.loadingFlows") }}
+            </div>
             <div v-else-if="selectedNamespaceId === null" class="flows-status">
-              Select a namespace to browse flows.
+              {{ t("openDialog.selectNamespace") }}
             </div>
             <div v-else-if="visibleFlows.length === 0" class="flows-status">
-              No flows registered in this namespace.
+              {{ t("openDialog.noFlows") }}
             </div>
             <ul v-else class="flows-list">
               <li
@@ -81,13 +83,13 @@
               </li>
             </ul>
             <div class="catalog-actions">
-              <el-button @click="isVisible = false">Cancel</el-button>
+              <el-button @click="isVisible = false">{{ t("common.cancel") }}</el-button>
               <el-button
                 type="primary"
                 :disabled="!selectedFlow"
                 @click="selectedFlow && handleOpenCatalogFlow(selectedFlow)"
               >
-                Open
+                {{ t("common.open") }}
               </el-button>
             </div>
           </div>
@@ -99,6 +101,7 @@
 
 <script setup lang="ts">
 import { ref, watch, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import FileBrowser from "../../../components/common/FileBrowser/fileBrowser.vue";
 import { FLOWFILE_EXTENSIONS } from "../../../components/common/FileBrowser/constants";
@@ -113,6 +116,8 @@ const props = defineProps({
     default: false,
   },
 });
+
+const { t } = useI18n();
 
 const emit = defineEmits<{
   (e: "update:visible", value: boolean): void;

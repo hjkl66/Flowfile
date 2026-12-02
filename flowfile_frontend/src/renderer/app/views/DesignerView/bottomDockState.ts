@@ -21,8 +21,7 @@ export const readBottomDockState = ({ drawer, editor, flow }: DrawerCtx): Bottom
 });
 
 export const bottomDockOpen = (state: BottomDockState): boolean =>
-  (state.previewNodeId !== null && !state.tableOut) ||
-  (state.isShowingLogViewer && !state.logsOut);
+  (state.previewNodeId !== null && !state.tableOut) || (state.isShowingLogViewer && !state.logsOut);
 
 export const dataTabVisible = (state: BottomDockState): boolean => !state.tableOut;
 

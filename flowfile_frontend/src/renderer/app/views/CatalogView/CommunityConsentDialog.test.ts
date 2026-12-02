@@ -4,9 +4,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  NO_CAPABILITIES_NOTE,
   capabilityLines,
   environmentNote,
+  noCapabilitiesNote,
   shortSha,
 } from "./communityCapabilities";
 
@@ -30,7 +30,7 @@ describe("capabilityLines", () => {
 
   it("returns an empty list for no flags (dialog then shows the no-caps note)", () => {
     expect(capabilityLines([])).toEqual([]);
-    expect(NO_CAPABILITIES_NOTE).toMatch(/not a safety guarantee/i);
+    expect(noCapabilitiesNote()).toMatch(/not a safety guarantee/i);
   });
 });
 

@@ -1,48 +1,45 @@
 <template>
   <div>
     <div class="mb-3">
-      <h2 class="page-title">Assistant</h2>
-      <p class="page-description">
-        Which models Flowfile's AI features run on, and how the agent applies changes to your flow.
-        These settings apply everywhere: the chat drawer, ⌘K, next-node suggestions, schedule text
-        and code generation.
-      </p>
+      <h2 class="page-title">{{ t("aiSettings.title") }}</h2>
+      <p class="page-description">{{ t("aiSettings.description") }}</p>
     </div>
 
     <!-- Models: pick the provider + model AI features run on. Optionally
          split off a cheaper model for lightweight tasks. -->
     <div class="card mb-3">
       <div class="card-header">
-        <h3 class="card-title">Models</h3>
+        <h3 class="card-title">{{ t("aiSettings.models") }}</h3>
       </div>
       <div class="card-content">
         <div v-if="!aiStore.hasConfiguredProvider" class="info-box">
           <i class="fa-solid fa-circle-info"></i>
           <div class="info-body">
-            <p><strong>No provider configured yet</strong></p>
             <p>
-              Add an API key under
+              <strong>{{ t("aiSettings.noProvider") }}</strong>
+            </p>
+            <p>
+              {{ t("aiSettings.noProviderBefore") }}
               <button type="button" class="inline-link" @click="emit('navigate', 'providers')">
-                Providers</button
-              >, or set up
+                {{ t("aiSettings.providersLink") }}</button
+              >{{ t("aiSettings.noProviderMiddle") }}
               <button type="button" class="inline-link" @click="emit('navigate', 'providers')">
-                On-device AI</button
-              >, then choose the model here.
+                {{ t("aiSettings.onDeviceLink") }}</button
+              >{{ t("aiSettings.noProviderAfter") }}
             </p>
           </div>
         </div>
 
         <template v-else>
-          <p class="hint-text models-intro">
-            The chat drawer's model switcher changes this same selection — it is a shortcut, not a
-            separate setting.
-          </p>
+          <p class="hint-text models-intro">{{ t("aiSettings.switcherHint") }}</p>
 
           <!-- Main selection — drives everything unless a split is enabled. -->
           <div class="model-row">
             <div class="model-field">
               <label class="model-field__label" for="ai-main-provider">
-                {{ aiStore.splitModels ? "Complex provider" : "Provider" }}
+                {{
+                  aiStore.splitModels ? t("aiSettings.complexProvider") : t("aiSettings.provider")
+                }}
               </label>
               <el-select
                 id="ai-main-provider"
@@ -76,7 +73,9 @@
               </p>
             </div>
             <div class="model-field">
-              <label class="model-field__label" for="ai-main-model">Model</label>
+              <label class="model-field__label" for="ai-main-model">{{
+                t("aiSettings.model")
+              }}</label>
               <!-- Local runs a single loaded model — show it read-only and point
                    to the On-device tab rather than offer a duplicate picker. -->
               <div v-if="isLocalComplex" id="ai-main-model" class="model-static">
@@ -91,7 +90,7 @@
                 :model-value="aiStore.selectedModel ?? ''"
                 @change="onMainModelChange"
               >
-                <el-option value="" label="Provider default" />
+                <el-option value="" :label="t('aiSettings.providerDefault')" />
                 <el-option v-for="m in mainModels" :key="m" :value="m" :label="m" />
               </el-select>
             </div>
@@ -99,15 +98,17 @@
           <p class="model-tier__hint">
             {{
               aiStore.splitModels
-                ? "Heavier tasks: chat, agent, next-node suggestions, command palette (⌘K), code generation."
-                : "Used by every AI feature."
+                ? t("aiSettings.mainModelHintSplit")
+                : t("aiSettings.mainModelHint")
             }}
           </p>
 
           <!-- Simple tier — own provider + model, shown only when split on. -->
           <div v-if="aiStore.splitModels" class="model-row model-row--simple">
             <div class="model-field">
-              <label class="model-field__label" for="ai-simple-provider">Simple provider</label>
+              <label class="model-field__label" for="ai-simple-provider">{{
+                t("aiSettings.simpleProvider")
+              }}</label>
               <el-select
                 id="ai-simple-provider"
                 size="default"
@@ -125,12 +126,17 @@
               </el-select>
               <p v-if="simpleProviderUnconfigured" class="model-field__sub model-field__sub--warn">
                 <i class="fa-solid fa-triangle-exclamation"></i>
-                {{ providerLabel(simpleProviderName ?? "") }} has no API key, so simple-task calls
-                will fail.
+                {{
+                  t("aiSettings.simpleProviderNoKey", {
+                    name: providerLabel(simpleProviderName ?? ""),
+                  })
+                }}
               </p>
             </div>
             <div class="model-field">
-              <label class="model-field__label" for="ai-simple-model">Model</label>
+              <label class="model-field__label" for="ai-simple-model">{{
+                t("aiSettings.model")
+              }}</label>
               <div v-if="isLocalSimple" id="ai-simple-model" class="model-static">
                 <i class="fa-solid fa-microchip"></i>
                 <span>{{ localActiveModelName }}</span>
@@ -149,7 +155,7 @@
             </div>
           </div>
           <p v-if="aiStore.splitModels" class="model-tier__hint">
-            Lighter tasks: cron text→schedule and settings autocomplete.
+            {{ t("aiSettings.simpleTierHint") }}
           </p>
 
           <el-checkbox
@@ -157,7 +163,7 @@
             :model-value="aiStore.splitModels"
             @change="onSplitToggle"
           >
-            Use a separate, cheaper model for simple tasks
+            {{ t("aiSettings.splitToggle") }}
           </el-checkbox>
         </template>
       </div>
@@ -167,15 +173,11 @@
          the one that gains most from the code form. -->
     <div class="card mb-3">
       <div class="card-header">
-        <h3 class="card-title">Simple build</h3>
+        <h3 class="card-title">{{ t("aiSettings.simpleBuild") }}</h3>
       </div>
       <div class="card-content">
-        <p class="hint-text models-intro">
-          What the model writes when the chat drawer's Simple build generates a flow from one
-          message. Flowfile turns either form into nodes for you to add to the canvas; nothing the
-          model writes is executed.
-        </p>
-        <span class="option-group__label">Output</span>
+        <p class="hint-text models-intro">{{ t("aiSettings.simpleBuildHint") }}</p>
+        <span class="option-group__label">{{ t("aiSettings.output") }}</span>
         <div class="option-list">
           <label v-for="output in SIMPLE_BUILD_OUTPUTS" :key="output.value" class="option">
             <input
@@ -186,8 +188,8 @@
               @change="aiStore.setSimpleBuildOutput(output.value)"
             />
             <span class="option__body">
-              <span class="option__name">{{ output.name }}</span>
-              <span class="option__desc">{{ output.description }}</span>
+              <span class="option__name">{{ t(output.name) }}</span>
+              <span class="option__desc">{{ t(output.description) }}</span>
             </span>
           </label>
         </div>
@@ -198,23 +200,18 @@
          or Agent mode), including auto-promotion from chat. -->
     <div class="card mb-3">
       <div class="card-header">
-        <h3 class="card-title">Agent</h3>
+        <h3 class="card-title">{{ t("aiSettings.agent") }}</h3>
       </div>
       <div class="card-content">
-        <p class="hint-text models-intro">
-          How the agent plans and executes changes when a message runs as an agent (Auto-agent or
-          Agent mode in the chat drawer).
-        </p>
+        <p class="hint-text models-intro">{{ t("aiSettings.agentHint") }}</p>
         <!-- The agent can't run on the local model at all (no tool calling), so
              its controls are greyed out rather than pretending to apply. -->
         <p v-if="isLocalComplex" class="agent-note">
           <i class="fa-solid fa-circle-info"></i>
-          Not available with On-device AI. The Agent builds step by step through tool calls, which
-          this small model doesn't support, so the chat offers only Chat and Simple build. The
-          options below are greyed out until a cloud provider or Ollama is the provider above.
+          {{ t("aiSettings.agentLocalNote") }}
         </p>
 
-        <span class="option-group__label">Agent variant</span>
+        <span class="option-group__label">{{ t("aiSettings.agentVariant") }}</span>
         <div class="option-list">
           <label
             v-for="variant in AGENT_VARIANTS"
@@ -231,15 +228,17 @@
               @change="aiStore.setSelectedAgentSurface(variant.value)"
             />
             <span class="option__body">
-              <span class="option__name">{{ variant.name }}</span>
-              <span class="option__desc">{{ variant.description }}</span>
+              <span class="option__name">{{ t(variant.name) }}</span>
+              <span class="option__desc">{{ t(variant.description) }}</span>
             </span>
           </label>
         </div>
 
         <!-- Verify completion is an orthogonal post-run check, not a fourth
              variant — hence its own group. -->
-        <span class="option-group__label option-group__label--spaced">Verification</span>
+        <span class="option-group__label option-group__label--spaced">{{
+          t("aiSettings.verification")
+        }}</span>
         <div class="option-list">
           <label class="option" :class="{ 'option--disabled': isLocalComplex }">
             <input
@@ -250,12 +249,8 @@
               @change="onVerifyChange"
             />
             <span class="option__body">
-              <span class="option__name">Verify plan completion</span>
-              <span class="option__desc">
-                After the agent finishes, double-check that every plan step was applied. Adds one
-                LLM round per agent run. Useful when multi-step plans (e.g. add a node mid-flow plus
-                the rewires) sometimes terminate after step 1.
-              </span>
+              <span class="option__name">{{ t("aiSettings.verifyName") }}</span>
+              <span class="option__desc">{{ t("aiSettings.verifyDesc") }}</span>
             </span>
           </label>
         </div>
@@ -267,6 +262,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { ElCheckbox, ElOption, ElSelect } from "element-plus";
+import { useI18n } from "vue-i18n";
 import { useAiStore } from "../../stores/ai-store";
 import type {
   PersistedAgentSurface,
@@ -278,6 +274,7 @@ const emit = defineEmits<{
   (e: "navigate", tab: string): void;
 }>();
 
+const { t } = useI18n();
 const aiStore = useAiStore();
 
 const SIMPLE_BUILD_OUTPUTS: ReadonlyArray<{
@@ -287,15 +284,13 @@ const SIMPLE_BUILD_OUTPUTS: ReadonlyArray<{
 }> = [
   {
     value: "code",
-    name: "FlowFrame code",
-    description:
-      "The model writes the flow as Flowfile's Python dialect (the same code the Notebook pane shows) and Flowfile reads it into nodes without running it. The code shows in the chat bubble. Faster and more reliable, especially on small and on-device models. The default.",
+    name: "aiSettings.flowFrameName",
+    description: "aiSettings.flowFrameDesc",
   },
   {
     value: "json",
-    name: "Node settings",
-    description:
-      "The model writes each node's settings directly, as in earlier releases. Nothing is validated until you add the flow to the canvas.",
+    name: "aiSettings.nodeJsonName",
+    description: "aiSettings.nodeJsonDesc",
   },
 ];
 
@@ -306,21 +301,18 @@ const AGENT_VARIANTS: ReadonlyArray<{
 }> = [
   {
     value: "agent_live",
-    name: "Live (REPL)",
-    description:
-      "Applies each step live to the canvas, runs the affected subgraph, retries on failure. Every step commits immediately, no staged diff. The default.",
+    name: "aiSettings.liveName",
+    description: "aiSettings.liveDesc",
   },
   {
     value: "agent_staged",
-    name: "Staged",
-    description:
-      "Multi-stage planner. Reviews each step before staging a diff for you to accept. Reliable on small / local models.",
+    name: "aiSettings.stagedName",
+    description: "aiSettings.stagedDesc",
   },
   {
     value: "agent_complex",
-    name: "Single-shot full",
-    description:
-      "Exposes the entire tool catalog at once. Best for large models that handle complex prompts well.",
+    name: "aiSettings.singleShotName",
+    description: "aiSettings.singleShotDesc",
   },
 ];
 

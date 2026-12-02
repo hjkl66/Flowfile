@@ -7,10 +7,10 @@
     >
       <!-- Request -->
       <div class="listbox-wrapper">
-        <h4 class="section-subtitle">Request</h4>
+        <h4 class="section-subtitle">{{ t("restApi.request") }}</h4>
         <div class="form-row">
           <div class="form-group method-col">
-            <label for="rest-method">Method</label>
+            <label for="rest-method">{{ t("restApi.method") }}</label>
             <select id="rest-method" v-model="settings.method" class="form-control">
               <option value="GET">GET</option>
               <option value="POST">POST</option>
@@ -29,57 +29,84 @@
         </div>
 
         <div class="form-group">
-          <label for="rest-record-path">Record path</label>
+          <label for="rest-record-path">{{ t("restApi.recordPath") }}</label>
           <input
             id="rest-record-path"
             v-model="settings.record_path"
             type="text"
             class="form-control"
-            placeholder="data.items (leave empty for top-level)"
+            :placeholder="t('restApi.recordPathPlaceholder')"
           />
           <div class="helper-text">
             <i class="fa-solid fa-info-circle"></i>
-            <span
-              >Dot-path to the array of records in the JSON response. Nested objects are flattened
-              into dotted column names.</span
-            >
+            <span>{{ t("restApi.recordPathHint") }}</span>
           </div>
         </div>
       </div>
 
       <!-- Headers -->
       <div class="listbox-wrapper">
-        <h4 class="section-subtitle">Headers</h4>
+        <h4 class="section-subtitle">{{ t("restApi.headers") }}</h4>
         <div v-for="(pair, index) in headerPairs" :key="`h-${index}`" class="kv-row">
-          <input v-model="pair.key" type="text" class="form-control" placeholder="Header name" />
-          <input v-model="pair.value" type="text" class="form-control" placeholder="Value" />
-          <button type="button" class="icon-btn" title="Remove" @click="removeHeader(index)">
+          <input
+            v-model="pair.key"
+            type="text"
+            class="form-control"
+            :placeholder="t('restApi.headerName')"
+          />
+          <input
+            v-model="pair.value"
+            type="text"
+            class="form-control"
+            :placeholder="t('restApi.value')"
+          />
+          <button
+            type="button"
+            class="icon-btn"
+            :title="t('common.remove')"
+            @click="removeHeader(index)"
+          >
             <i class="fa-solid fa-trash"></i>
           </button>
         </div>
         <button type="button" class="add-btn" @click="addHeader">
-          <i class="fa-solid fa-plus"></i> Add header
+          <i class="fa-solid fa-plus"></i> {{ t("restApi.addHeader") }}
         </button>
       </div>
 
       <!-- Query params -->
       <div class="listbox-wrapper">
-        <h4 class="section-subtitle">Query parameters</h4>
+        <h4 class="section-subtitle">{{ t("restApi.queryParams") }}</h4>
         <div v-for="(pair, index) in paramPairs" :key="`p-${index}`" class="kv-row">
-          <input v-model="pair.key" type="text" class="form-control" placeholder="Param name" />
-          <input v-model="pair.value" type="text" class="form-control" placeholder="Value" />
-          <button type="button" class="icon-btn" title="Remove" @click="removeParam(index)">
+          <input
+            v-model="pair.key"
+            type="text"
+            class="form-control"
+            :placeholder="t('restApi.paramName')"
+          />
+          <input
+            v-model="pair.value"
+            type="text"
+            class="form-control"
+            :placeholder="t('restApi.value')"
+          />
+          <button
+            type="button"
+            class="icon-btn"
+            :title="t('common.remove')"
+            @click="removeParam(index)"
+          >
             <i class="fa-solid fa-trash"></i>
           </button>
         </div>
         <button type="button" class="add-btn" @click="addParam">
-          <i class="fa-solid fa-plus"></i> Add parameter
+          <i class="fa-solid fa-plus"></i> {{ t("restApi.addParam") }}
         </button>
       </div>
 
       <!-- JSON body (POST only) -->
       <div v-if="settings.method === 'POST'" class="listbox-wrapper">
-        <h4 class="section-subtitle">JSON body</h4>
+        <h4 class="section-subtitle">{{ t("restApi.jsonBody") }}</h4>
         <div class="form-group" :class="{ 'has-error': bodyError }">
           <textarea
             v-model="bodyText"
@@ -96,21 +123,21 @@
 
       <!-- Authentication -->
       <div class="listbox-wrapper">
-        <h4 class="section-subtitle">Authentication</h4>
+        <h4 class="section-subtitle">{{ t("restApi.auth") }}</h4>
         <div class="form-group">
-          <label for="rest-auth-type">Type</label>
+          <label for="rest-auth-type">{{ t("restApi.authType") }}</label>
           <select id="rest-auth-type" v-model="settings.auth.auth_type" class="form-control">
-            <option value="none">None</option>
-            <option value="api_key">API key</option>
-            <option value="bearer">Bearer token</option>
-            <option value="basic">Basic</option>
+            <option value="none">{{ t("common.none") }}</option>
+            <option value="api_key">{{ t("restApi.apiKey") }}</option>
+            <option value="bearer">{{ t("restApi.bearer") }}</option>
+            <option value="basic">{{ t("restApi.basic") }}</option>
           </select>
         </div>
 
         <template v-if="settings.auth.auth_type === 'api_key'">
           <div class="form-row">
             <div class="form-group half">
-              <label for="rest-apikey-name">Key name</label>
+              <label for="rest-apikey-name">{{ t("restApi.keyName") }}</label>
               <input
                 id="rest-apikey-name"
                 v-model="settings.auth.api_key_name"
@@ -120,14 +147,14 @@
               />
             </div>
             <div class="form-group half">
-              <label for="rest-apikey-loc">Location</label>
+              <label for="rest-apikey-loc">{{ t("restApi.location") }}</label>
               <select
                 id="rest-apikey-loc"
                 v-model="settings.auth.api_key_location"
                 class="form-control"
               >
-                <option value="header">Header</option>
-                <option value="query">Query param</option>
+                <option value="header">{{ t("restApi.locationHeader") }}</option>
+                <option value="query">{{ t("restApi.locationQuery") }}</option>
               </select>
             </div>
           </div>
@@ -135,7 +162,7 @@
 
         <template v-if="settings.auth.auth_type === 'basic'">
           <div class="form-group">
-            <label for="rest-basic-user">Username</label>
+            <label for="rest-basic-user">{{ t("restApi.username") }}</label>
             <input
               id="rest-basic-user"
               v-model="settings.auth.basic_username"
@@ -153,7 +180,7 @@
             v-model="settings.auth.secret_name"
             filterable
             clearable
-            placeholder="Select a secret"
+            :placeholder="t('restApi.selectSecret')"
             :loading="secretsLoading"
             class="secret-select"
           >
@@ -164,13 +191,14 @@
           <div class="helper-text">
             <i class="fa-solid fa-info-circle"></i>
             <span v-if="!secretsLoading && secrets.length === 0">
-              No secrets yet —
-              <a class="hint-link" @click="openSecretsManager">create one</a> in the Secrets
-              manager, then reselect here.
+              {{ t("restApi.noSecretsBefore") }}
+              <a class="hint-link" @click="openSecretsManager">{{ t("restApi.createOne") }}</a
+              >{{ t("restApi.noSecretsAfter") }}
             </span>
             <span v-else>
-              Reusable secret holding the {{ secretLabel.toLowerCase() }}.
-              <a class="hint-link" @click="openSecretsManager">Manage secrets</a>.
+              {{ t("restApi.secretHint", { label: secretLabel.toLowerCase() }) }}
+              <a class="hint-link" @click="openSecretsManager">{{ t("restApi.manageSecrets") }}</a
+              >.
             </span>
           </div>
         </div>
@@ -178,33 +206,33 @@
 
       <!-- Pagination -->
       <div class="listbox-wrapper">
-        <h4 class="section-subtitle">Pagination</h4>
+        <h4 class="section-subtitle">{{ t("restApi.pagination") }}</h4>
         <div class="form-group">
-          <label for="rest-pagination-type">Strategy</label>
+          <label for="rest-pagination-type">{{ t("restApi.strategy") }}</label>
           <select
             id="rest-pagination-type"
             v-model="settings.pagination.pagination_type"
             class="form-control"
           >
-            <option value="none">None (single request)</option>
-            <option value="offset">Offset / limit</option>
-            <option value="page">Page number</option>
-            <option value="cursor">Cursor / next-page token</option>
+            <option value="none">{{ t("restApi.strategyNone") }}</option>
+            <option value="offset">{{ t("restApi.strategyOffset") }}</option>
+            <option value="page">{{ t("restApi.strategyPage") }}</option>
+            <option value="cursor">{{ t("restApi.strategyCursor") }}</option>
           </select>
         </div>
 
         <template v-if="settings.pagination.pagination_type === 'offset'">
           <div class="form-row">
             <div class="form-group third">
-              <label>Offset param</label>
+              <label>{{ t("restApi.offsetParam") }}</label>
               <input v-model="settings.pagination.offset_param" type="text" class="form-control" />
             </div>
             <div class="form-group third">
-              <label>Limit param</label>
+              <label>{{ t("restApi.limitParam") }}</label>
               <input v-model="settings.pagination.limit_param" type="text" class="form-control" />
             </div>
             <div class="form-group third">
-              <label>Page size</label>
+              <label>{{ t("restApi.pageSize") }}</label>
               <input
                 v-model.number="settings.pagination.page_size"
                 type="number"
@@ -218,11 +246,11 @@
         <template v-if="settings.pagination.pagination_type === 'page'">
           <div class="form-row">
             <div class="form-group half">
-              <label>Page param</label>
+              <label>{{ t("restApi.pageParam") }}</label>
               <input v-model="settings.pagination.page_param" type="text" class="form-control" />
             </div>
             <div class="form-group half">
-              <label>Start page</label>
+              <label>{{ t("restApi.startPage") }}</label>
               <input
                 v-model.number="settings.pagination.start_page"
                 type="number"
@@ -235,22 +263,22 @@
         <template v-if="settings.pagination.pagination_type === 'cursor'">
           <div class="form-row">
             <div class="form-group half">
-              <label>Cursor request param</label>
+              <label>{{ t("restApi.cursorParam") }}</label>
               <input v-model="settings.pagination.cursor_param" type="text" class="form-control" />
             </div>
             <div class="form-group half">
-              <label>Read cursor from</label>
+              <label>{{ t("restApi.readCursorFrom") }}</label>
               <select v-model="settings.pagination.cursor_location" class="form-control">
-                <option value="body">Response body (dot-path)</option>
-                <option value="header">Response header</option>
+                <option value="body">{{ t("restApi.cursorFromBody") }}</option>
+                <option value="header">{{ t("restApi.cursorFromHeader") }}</option>
               </select>
             </div>
           </div>
           <div class="form-group">
             <label>{{
               settings.pagination.cursor_location === "header"
-                ? "Response header name"
-                : "Cursor body path"
+                ? t("restApi.responseHeaderName")
+                : t("restApi.cursorBodyPath")
             }}</label>
             <input
               v-model="settings.pagination.cursor_response_path"
@@ -267,7 +295,7 @@
 
         <div v-if="settings.pagination.pagination_type !== 'none'" class="form-row">
           <div class="form-group half">
-            <label>Max pages</label>
+            <label>{{ t("restApi.maxPages") }}</label>
             <input
               v-model.number="settings.pagination.max_pages"
               type="number"
@@ -276,12 +304,12 @@
             />
           </div>
           <div class="form-group half">
-            <label>Max records</label>
+            <label>{{ t("restApi.maxRecords") }}</label>
             <input
               v-model.number="maxRecordsModel"
               type="number"
               class="form-control"
-              placeholder="unlimited"
+              :placeholder="t('restApi.unlimited')"
               min="1"
             />
           </div>
@@ -290,10 +318,10 @@
 
       <!-- Advanced -->
       <div class="listbox-wrapper">
-        <h4 class="section-subtitle">Advanced</h4>
+        <h4 class="section-subtitle">{{ t("restApi.advanced") }}</h4>
         <div class="form-row">
           <div class="form-group half">
-            <label>Timeout (seconds)</label>
+            <label>{{ t("restApi.timeout") }}</label>
             <input
               v-model.number="settings.timeout_seconds"
               type="number"
@@ -302,7 +330,7 @@
             />
           </div>
           <div class="form-group half">
-            <label>Max retries</label>
+            <label>{{ t("restApi.maxRetries") }}</label>
             <input
               v-model.number="settings.max_retries"
               type="number"
@@ -315,7 +343,7 @@
 
       <!-- Schema / Fetch sample -->
       <div class="listbox-wrapper">
-        <h4 class="section-subtitle">Output schema</h4>
+        <h4 class="section-subtitle">{{ t("restApi.outputSchema") }}</h4>
         <button
           type="button"
           class="sample-btn"
@@ -324,7 +352,7 @@
         >
           <i v-if="sampling" class="fa-solid fa-spinner fa-spin"></i>
           <i v-else class="fa-solid fa-vial"></i>
-          {{ sampling ? "Fetching sample..." : "Fetch sample" }}
+          {{ sampling ? t("restApi.fetchingSample") : t("restApi.fetchSample") }}
         </button>
         <div v-if="sampleError" class="helper-text helper-text-warning">
           <i class="fa-solid fa-triangle-exclamation"></i>
@@ -338,9 +366,7 @@
         </div>
         <div v-else class="helper-text">
           <i class="fa-solid fa-info-circle"></i>
-          <span
-            >Fetch a sample to preview columns. Otherwise they are inferred on the first run.</span
-          >
+          <span>{{ t("restApi.schemaHint") }}</span>
         </div>
       </div>
     </generic-node-settings>
@@ -359,6 +385,7 @@ import { createNodeRestApiReader } from "./utils";
 import { SecretsApi } from "../../../../../api";
 import type { Secret } from "../../../../../types";
 import type { NodeRestApiReader } from "../../../../../types/node.types";
+import { useI18n } from "vue-i18n";
 
 interface Props {
   nodeId: number;
@@ -387,13 +414,13 @@ const settings = computed(() => nodeRestApi.value!.rest_api_settings);
 const secretLabel = computed(() => {
   switch (settings.value.auth.auth_type) {
     case "api_key":
-      return "API key";
+      return t("restApi.apiKey");
     case "bearer":
-      return "Bearer token";
+      return t("restApi.bearer");
     case "basic":
-      return "Password";
+      return t("restApi.password");
     default:
-      return "Secret";
+      return t("restApi.secret");
   }
 });
 
@@ -466,11 +493,13 @@ const syncToModel = (): boolean => {
   return true;
 };
 
+const { t } = useI18n();
+
 const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSettings({
   nodeRef: nodeRestApi,
   onBeforeSave: () => {
     if (!settings.value.url.trim()) {
-      ElMessage.error("A request URL is required.");
+      ElMessage.error(t("nodeToasts.requestUrlRequired"));
       return false;
     }
     if (!syncToModel()) {
@@ -497,7 +526,7 @@ const fetchSample = async () => {
     if (!inferred.length) {
       sampleError.value = "The sample returned no columns. Check the URL and record path.";
     } else {
-      ElMessage.success(`Inferred ${inferred.length} column(s).`);
+      ElMessage.success(t("nodeToasts.inferredColumns", { n: inferred.length }));
     }
   } catch (error: any) {
     const detail = error?.response?.data?.detail ?? error?.message ?? "Unknown error";

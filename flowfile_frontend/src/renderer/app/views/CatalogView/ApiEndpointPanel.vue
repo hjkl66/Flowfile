@@ -1,30 +1,30 @@
 <template>
   <CollapsibleSection
-    title="Expose as API"
+    :title="t('apiPanel.exposeAsApi')"
     icon="fa-solid fa-plug"
     :persist-key="flow.is_api_compatible ? 'flow.api' : undefined"
     :default-open="flow.is_api_compatible"
-    :summary="endpoint ? 'Published' : 'Not published'"
+    :summary="endpoint ? t('apiPanel.published') : t('apiPanel.notPublished')"
   >
     <template v-if="endpoint" #actions>
       <el-button size="small" type="danger" plain :loading="busy" @click="unpublish">
-        <i class="fa-solid fa-xmark btn-icon" /> Unpublish
+        <i class="fa-solid fa-xmark btn-icon" /> {{ t("apiPanel.unpublish") }}
       </el-button>
     </template>
 
-    <div v-if="loading" class="api-loading">Loading…</div>
+    <div v-if="loading" class="api-loading">{{ t("common.loading") }}</div>
 
     <!-- Not published -->
     <div v-else-if="!endpoint" class="api-publish">
       <p class="api-hint">
-        Publish this flow as a read-only HTTP endpoint. A <code>GET</code> runs the flow and returns
-        the data flowing into its <strong>API response</strong> node. The flow must contain exactly
-        one API response node.
+        {{ t("apiPanel.publishHintBefore") }} <code>GET</code> {{ t("apiPanel.publishHintMiddle") }}
+        <strong>{{ t("apiPanel.apiResponse") }}</strong
+        >{{ t("apiPanel.publishHintAfter") }}
       </p>
       <div class="api-row">
         <el-input
           v-model="slug"
-          placeholder="url-slug (e.g. sales)"
+          :placeholder="t('apiPanel.slugPlaceholder')"
           size="small"
           class="slug-input"
         />
@@ -35,14 +35,14 @@
           :disabled="!flow.file_exists || !flow.is_api_compatible || !slug"
           @click="publish"
         >
-          <i class="fa-solid fa-plus btn-icon" /> Publish
+          <i class="fa-solid fa-plus btn-icon" /> {{ t("apiPanel.publish") }}
         </el-button>
       </div>
       <p v-if="!flow.file_exists" class="api-warning">
-        The flow file is missing on disk, so it cannot be published.
+        {{ t("apiPanel.fileMissing") }}
       </p>
       <p v-else-if="!flow.is_api_compatible" class="api-warning">
-        This flow isn't API-compatible yet — add exactly one API response node and save the flow.
+        {{ t("apiPanel.notCompatible") }}
       </p>
     </div>
 
@@ -50,7 +50,7 @@
     <div v-else class="api-config">
       <div class="api-row api-status-row">
         <el-switch v-model="enabled" :loading="busy" size="small" @change="toggleEnabled" />
-        <span class="status-label">{{ enabled ? "Enabled" : "Disabled" }}</span>
+        <span class="status-label">{{ enabled ? t("common.enabled") : t("common.disabled") }}</span>
         <span class="endpoint-method">GET</span>
         <code class="code-chip">{{ fullUrl }}</code>
         <el-button size="small" text @click="copy(fullUrl)">
@@ -59,55 +59,55 @@
       </div>
 
       <details class="curl-example">
-        <summary>Example request</summary>
+        <summary>{{ t("apiPanel.exampleRequest") }}</summary>
         <pre>{{ curlExample }}</pre>
       </details>
 
       <!-- Parameters -->
       <CollapsibleSection
         nested
-        title="Query parameters"
+        :title="t('apiPanel.queryParameters')"
         persist-key="flow.api.params"
         :count="params.length"
       >
         <p class="api-hint">
-          Parameters are inherited automatically from the flow's <code>${name}</code> references.
-          Set a type to validate incoming values (defaults to string).
+          {{ t("apiPanel.paramsHintBefore") }} <code>${name}</code>
+          {{ t("apiPanel.paramsHintAfter") }}
         </p>
         <EmptyState
           v-if="params.length === 0"
           icon="fa-solid fa-sliders"
-          description="This flow has no ${parameters}. Add one in the flow to expose it here."
+          :description="t('apiPanel.noParams')"
         />
         <template v-else>
           <el-table :data="params" size="small" class="param-table">
-            <el-table-column label="Name" min-width="120">
+            <el-table-column :label="t('apiPanel.colName')" min-width="120">
               <template #default="{ row }">
                 <code class="param-name">{{ row.name }}</code>
               </template>
             </el-table-column>
-            <el-table-column label="Type" width="120">
+            <el-table-column :label="t('apiPanel.colType')" width="120">
               <template #default="{ row }">
                 <el-select v-model="row.type" size="small">
                   <el-option v-for="t in PARAM_TYPES" :key="t" :label="t" :value="t" />
                 </el-select>
               </template>
             </el-table-column>
-            <el-table-column label="Required" width="90">
+            <el-table-column :label="t('apiPanel.colRequired')" width="90">
               <template #default="{ row }">
                 <el-switch v-model="row.required" size="small" />
               </template>
             </el-table-column>
-            <el-table-column label="Default override" min-width="120">
+            <el-table-column :label="t('apiPanel.colDefault')" min-width="120">
               <template #default="{ row }">
                 <el-input
                   v-model="row.default"
                   size="small"
-                  :placeholder="row.flow_default || '(flow default)'"
+                  :placeholder="row.flow_default || t('apiPanel.flowDefault')"
                 />
               </template>
             </el-table-column>
-            <el-table-column label="Enum values (comma-sep)" min-width="160">
+            <el-table-column :label="t('apiPanel.colEnum')" min-width="160">
               <template #default="{ row }">
                 <el-input
                   v-model="row.enum_values_text"
@@ -125,7 +125,7 @@
             class="save-btn"
             @click="saveEndpoint"
           >
-            Save changes
+            {{ t("apiPanel.saveChanges") }}
           </el-button>
         </template>
       </CollapsibleSection>
@@ -133,36 +133,43 @@
       <!-- API keys -->
       <CollapsibleSection
         nested
-        title="API keys"
+        :title="t('apiPanel.apiKeys')"
         persist-key="flow.api.keys"
         :default-open="false"
         :count="keys.length"
       >
         <template #actions>
           <el-button size="small" :loading="busy" @click="createKey">
-            <i class="fa-solid fa-key btn-icon" /> Create key
+            <i class="fa-solid fa-key btn-icon" /> {{ t("apiPanel.createKey") }}
           </el-button>
         </template>
 
         <div v-if="newKey" class="new-key-box">
           <p>
-            <strong>Copy this key now</strong> — it is shown only once. Send it in the
-            <code>X-API-Key</code> header.
+            <strong>{{ t("apiPanel.copyKeyNow") }}</strong
+            >{{ t("apiPanel.copyKeyHintBefore") }} <code>X-API-Key</code>
+            {{ t("apiPanel.copyKeyHintAfter") }}
           </p>
           <div class="api-row">
             <code class="code-chip">{{ newKey }}</code>
             <el-button size="small" @click="copy(newKey)"><i class="fa-solid fa-copy" /></el-button>
-            <el-button size="small" text @click="newKey = null">Dismiss</el-button>
+            <el-button size="small" text @click="newKey = null">{{
+              t("apiPanel.dismiss")
+            }}</el-button>
           </div>
         </div>
 
-        <EmptyState v-if="keys.length === 0" icon="fa-solid fa-key" description="No API keys yet" />
+        <EmptyState
+          v-if="keys.length === 0"
+          icon="fa-solid fa-key"
+          :description="t('apiPanel.noKeys')"
+        />
         <el-table v-else :data="keys" size="small">
-          <el-table-column prop="name" label="Name" min-width="120" />
-          <el-table-column prop="key_prefix" label="Prefix" width="140" />
-          <el-table-column label="Last used" min-width="140">
+          <el-table-column prop="name" :label="t('apiPanel.colName')" min-width="120" />
+          <el-table-column prop="key_prefix" :label="t('apiPanel.colPrefix')" width="140" />
+          <el-table-column :label="t('apiPanel.colLastUsed')" min-width="140">
             <template #default="{ row }">
-              {{ row.last_used_at ? formatDate(row.last_used_at) : "Never" }}
+              {{ row.last_used_at ? formatDate(row.last_used_at) : t("apiPanel.never") }}
             </template>
           </el-table-column>
           <el-table-column width="96" align="center">
@@ -173,7 +180,7 @@
                 text
                 type="danger"
                 @click="revokeKey(row.id)"
-                >Revoke</el-button
+                >{{ t("apiPanel.revoke") }}</el-button
               >
             </template>
           </el-table-column>
@@ -183,50 +190,58 @@
       <!-- Access (shared consumers granted to this flow) -->
       <CollapsibleSection
         nested
-        title="Access"
+        :title="t('apiPanel.access')"
         persist-key="flow.api.access"
         :default-open="false"
         :count="endpointConsumers.length"
       >
         <template #actions>
           <el-button size="small" text @click="goToApiAccess">
-            Manage consumers <i class="fa-solid fa-arrow-right" />
+            {{ t("apiPanel.manageConsumers") }} <i class="fa-solid fa-arrow-right" />
           </el-button>
         </template>
         <p class="api-hint">
-          The keys above belong to this flow only. To issue a key that works across several flows,
-          create an API consumer in the
-          <a class="api-link" @click="goToApiAccess">APIs → Consumers</a> tab and grant it this
-          flow.
+          {{ t("apiPanel.accessHintBefore") }}
+          <a class="api-link" @click="goToApiAccess">APIs → Consumers</a
+          >{{ t("apiPanel.accessHintAfter") }}
         </p>
         <EmptyState
           v-if="endpointConsumers.length === 0"
           icon="fa-solid fa-user-shield"
-          description="No shared consumers have access to this flow"
+          :description="t('apiPanel.noConsumers')"
         />
         <el-table v-else :data="endpointConsumers" size="small">
-          <el-table-column prop="name" label="Consumer" min-width="140" />
-          <el-table-column label="Status" width="100" align="center">
+          <el-table-column prop="name" :label="t('apiPanel.colConsumer')" min-width="140" />
+          <el-table-column :label="t('common.status')" width="100" align="center">
             <template #default="{ row }">
               <el-tag :type="row.enabled ? 'success' : 'info'" size="small">
-                {{ row.enabled ? "Enabled" : "Disabled" }}
+                {{ row.enabled ? t("common.enabled") : t("common.disabled") }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="key_count" label="Keys" width="70" align="center" />
+          <el-table-column
+            prop="key_count"
+            :label="t('apiPanel.colKeys')"
+            width="70"
+            align="center"
+          />
         </el-table>
       </CollapsibleSection>
 
       <!-- Try it -->
-      <CollapsibleSection nested title="Try it" persist-key="flow.api.tryit" :default-open="false">
+      <CollapsibleSection
+        nested
+        :title="t('apiPanel.tryIt')"
+        persist-key="flow.api.tryit"
+        :default-open="false"
+      >
         <template #actions>
           <el-button size="small" type="primary" :loading="testing" @click="runTest">
-            <i class="fa-solid fa-play btn-icon" /> Run test
+            <i class="fa-solid fa-play btn-icon" /> {{ t("apiPanel.runTest") }}
           </el-button>
         </template>
         <p class="api-hint">
-          Runs the flow as you (no key needed) with the values below, exactly as the public endpoint
-          would.
+          {{ t("apiPanel.tryHint") }}
         </p>
         <div v-for="p in params" :key="p.name" class="api-row test-param-row">
           <label class="test-param-label">{{ p.name }}<span v-if="p.required"> *</span></label>
@@ -238,7 +253,7 @@
           />
         </div>
         <div class="test-request">
-          <span class="test-request-label">Request</span>
+          <span class="test-request-label">{{ t("apiPanel.request") }}</span>
           <code class="code-chip">{{ testRequestUrl }}</code>
           <el-button size="small" text @click="copy(testRequestUrl.replace(/^GET /, ''))">
             <i class="fa-solid fa-copy" />
@@ -246,7 +261,9 @@
         </div>
         <p v-if="testError" class="api-warning">{{ testError }}</p>
         <div v-if="testResult" class="test-result">
-          <span class="test-result-meta">{{ testResult.row_count }} rows</span>
+          <span class="test-result-meta">{{
+            t("apiPanel.rowCount", { count: testResult.row_count })
+          }}</span>
           <pre>{{ JSON.stringify(testResult.data, null, 2) }}</pre>
         </div>
       </CollapsibleSection>
@@ -256,6 +273,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { flowfileCorebaseURL } from "../../../config/constants";
@@ -272,6 +290,8 @@ import {
 import type { FlowRegistration } from "../../types";
 import { formatDate } from "./catalog-formatters";
 import { CollapsibleSection, EmptyState } from "../../components/common";
+
+const { t } = useI18n();
 
 interface ParamRow {
   name: string;
@@ -387,7 +407,7 @@ async function load() {
     // only refines their types.
     rebuildParamRows(ep?.parameters ?? null);
   } catch {
-    ElMessage.error("Failed to load API endpoint");
+    ElMessage.error(t("catalogToasts.apiLoadFailed"));
   } finally {
     loading.value = false;
   }
@@ -405,7 +425,7 @@ async function publish() {
     syncFromEndpoint(ep);
     rebuildParamRows(ep.parameters);
     keys.value = [];
-    ElMessage.success("Flow published as API");
+    ElMessage.success(t("catalogToasts.apiPublished"));
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.detail ?? "Failed to publish");
   } finally {
@@ -460,11 +480,9 @@ async function toggleEnabled() {
 async function unpublish() {
   if (!endpoint.value) return;
   try {
-    await ElMessageBox.confirm(
-      "Unpublish this API? Its keys will be deleted and the URL will stop working.",
-      "Unpublish API",
-      { type: "warning" },
-    );
+    await ElMessageBox.confirm(t("catalogToasts.unpublishBody"), "Unpublish API", {
+      type: "warning",
+    });
   } catch {
     return;
   }
@@ -477,7 +495,7 @@ async function unpublish() {
     params.value = [];
     ElMessage.success("Unpublished");
   } catch {
-    ElMessage.error("Failed to unpublish");
+    ElMessage.error(t("catalogToasts.unpublishFailed"));
   } finally {
     busy.value = false;
   }
@@ -500,7 +518,7 @@ async function createKey() {
     newKey.value = created.api_key;
     keys.value = await FlowApiApi.listKeys(endpoint.value.id);
   } catch {
-    ElMessage.error("Failed to create key");
+    ElMessage.error(t("catalogToasts.createKeyFailed"));
   } finally {
     busy.value = false;
   }
@@ -509,18 +527,22 @@ async function createKey() {
 async function revokeKey(keyId: number) {
   if (!endpoint.value) return;
   try {
-    await ElMessageBox.confirm("Revoke this key? It will stop working immediately.", "Revoke key", {
-      type: "warning",
-    });
+    await ElMessageBox.confirm(
+      t("catalogToasts.revokeKeyBody"),
+      t("catalogToasts.revokeKeyTitle"),
+      {
+        type: "warning",
+      },
+    );
   } catch {
     return;
   }
   try {
     await FlowApiApi.deleteKey(endpoint.value.id, keyId);
     keys.value = keys.value.filter((k) => k.id !== keyId);
-    ElMessage.success("Key revoked");
+    ElMessage.success(t("catalogToasts.keyRevoked"));
   } catch {
-    ElMessage.error("Failed to revoke key");
+    ElMessage.error(t("catalogToasts.revokeKeyFailed"));
   }
 }
 
@@ -555,7 +577,7 @@ async function copy(text: string) {
     await navigator.clipboard.writeText(text);
     ElMessage.success("Copied");
   } catch {
-    ElMessage.error("Copy failed");
+    ElMessage.error(t("catalogToasts.copyFailed"));
   }
 }
 

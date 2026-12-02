@@ -32,7 +32,7 @@
          After that the canvas stays mounted across all flow switches. -->
     <div v-if="!initialLoadComplete" class="loading-state">
       <div class="loading-state-content">
-        <p>Loading flows...</p>
+        <p>{{ t("designer.loadingFlows") }}</p>
       </div>
     </div>
     <div
@@ -58,7 +58,7 @@
       />
       <div v-if="showSwitchIndicator" class="switch-indicator" aria-live="polite">
         <span class="switch-spinner" />
-        <span>Loading flow…</span>
+        <span>{{ t("designer.loadingFlow") }}</span>
       </div>
       <transition name="code-dock">
         <aside
@@ -75,7 +75,7 @@
             <div v-if="closeArmed" class="code-dock-close-hint" aria-live="polite">
               <span class="code-dock-close-pill">
                 <span class="material-icons" aria-hidden="true">close</span>
-                Release to close
+                {{ t("designer.releaseToClose") }}
               </span>
             </div>
           </transition>
@@ -110,6 +110,7 @@ import { useFlowOpener } from "../../composables/useFlowOpener";
 import type { RecentFlow } from "../../composables/useRecentFlows";
 import { resolveBootFlowId, resolveNextFlowAfterClose } from "./flowSessionState";
 import { clampDockWidth, dragWidth } from "./codeDockResize";
+import { useI18n } from "vue-i18n";
 
 const getAllFlows = FlowApi.getAllFlows;
 const closeFlow = FlowApi.closeFlow;
@@ -129,6 +130,7 @@ const initialLoadComplete = ref(false);
 
 const nodeStore = useNodeStore();
 const editorStore = useEditorStore();
+const { t } = useI18n();
 const CodeGenerator = defineAsyncComponent(() => import("./CodeGenerator/CodeGenerator.vue"));
 
 const CODE_DOCK_WIDTH_KEY = "flowfile.codeDock.width.v1";

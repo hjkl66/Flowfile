@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
 import { useRoute } from "vue-router";
+import { useI18n } from "vue-i18n";
 import { useTutorialStore } from "../../stores/tutorial-store";
 import { useNodeStore } from "../../stores/column-store";
 import { gettingStartedTutorial } from "./tutorials";
+
+const { t } = useI18n();
 
 const DISMISSED_KEY = "flowfile-tutorial-dismissed";
 
@@ -43,14 +46,14 @@ function dismissButton() {
   <Teleport to="body">
     <Transition name="float-in">
       <div v-if="showButton" class="tutorial-start-container">
-        <button class="tutorial-dismiss-btn" title="Dismiss" @click="dismissButton">
+        <button class="tutorial-dismiss-btn" :title="t('common.close')" @click="dismissButton">
           <span class="material-icons">close</span>
         </button>
         <button class="tutorial-start-btn" @click="startTutorial">
           <span class="btn-icon material-icons">school</span>
           <div class="btn-content">
-            <span class="btn-title">New to Flowfile?</span>
-            <span class="btn-subtitle">Start the interactive tutorial</span>
+            <span class="btn-title">{{ t("home.newToFlowfile") }}</span>
+            <span class="btn-subtitle">{{ t("tutorial.startButton") }}</span>
           </div>
           <span class="btn-arrow material-icons">arrow_forward</span>
         </button>

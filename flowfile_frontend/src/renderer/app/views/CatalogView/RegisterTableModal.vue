@@ -81,6 +81,9 @@ import { validateCatalogName, sanitizeCatalogName } from "../../composables/cata
 import { useWritableNamespaces } from "../../composables/useWritableNamespaces";
 import { catalogSaveErrorMessage } from "../../composables/saveError";
 import FileBrowser from "../../components/common/FileBrowser/fileBrowser.vue";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   visible: boolean;
@@ -143,7 +146,7 @@ async function submit() {
       description: description.value.trim() || null,
       namespace_id: nsId,
     });
-    ElMessage.success("Table registered successfully");
+    ElMessage.success(t("catalogToasts.tableRegistered"));
     emit("close");
     await Promise.all([
       catalogStore.loadTree(),

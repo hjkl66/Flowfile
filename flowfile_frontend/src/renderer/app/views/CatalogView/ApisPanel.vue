@@ -2,34 +2,31 @@
   <div class="apis-panel">
     <div class="apis-subnav">
       <el-radio-group v-model="view" size="small">
-        <el-radio-button value="endpoints">Endpoints</el-radio-button>
-        <el-radio-button value="consumers">Consumers</el-radio-button>
+        <el-radio-button value="endpoints">{{ t("apis.endpoints") }}</el-radio-button>
+        <el-radio-button value="consumers">{{ t("apis.consumers") }}</el-radio-button>
       </el-radio-group>
     </div>
 
     <!-- Published endpoints -->
     <div v-if="view === 'endpoints'">
       <div class="panel-header">
-        <h2>Published APIs</h2>
+        <h2>{{ t("apis.title") }}</h2>
         <div class="header-actions">
           <el-button size="small" type="primary" @click="openCreate">
-            <i class="fa-solid fa-plus" /> Create API
+            <i class="fa-solid fa-plus" /> {{ t("apis.create") }}
           </el-button>
           <el-button size="small" :loading="loading" @click="load">
-            <i class="fa-solid fa-arrows-rotate" /> Refresh
+            <i class="fa-solid fa-arrows-rotate" /> {{ t("common.refresh") }}
           </el-button>
         </div>
       </div>
-      <p class="panel-hint">
-        Flows published as HTTP data APIs. Open a flow to manage its parameters, keys, or to test
-        it.
-      </p>
+      <p class="panel-hint">{{ t("apis.hint") }}</p>
 
       <EmptyState
         v-if="!loading && endpoints.length === 0"
         icon="fa-solid fa-plug"
-        title="No published APIs"
-        description="Open a flow in the catalog and use 'Expose as API' to publish one."
+        :title="t('apis.emptyTitle')"
+        :description="t('apis.emptyBody')"
       />
 
       <el-table
@@ -38,7 +35,7 @@
         size="small"
         @row-click="(row: ApiEndpoint) => emit('view-flow', row.registration_id)"
       >
-        <el-table-column label="Flow" min-width="160">
+        <el-table-column :label="t('runDetail.flow')" min-width="160">
           <template #default="{ row }">{{ row.flow_name ?? `#${row.registration_id}` }}</template>
         </el-table-column>
         <el-table-column label="URL" min-width="240">
@@ -49,7 +46,7 @@
               <el-button
                 size="small"
                 text
-                title="Copy URL"
+                :title="t('apis.copyUrl')"
                 @click.stop="copyUrl(baseUrl + row.path)"
               >
                 <i class="fa-solid fa-copy" />
@@ -57,14 +54,14 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="Status" width="110">
+        <el-table-column :label="t('runDetail.status')" width="110">
           <template #default="{ row }">
             <span :class="['status-pill', row.enabled ? 'on' : 'off']">
-              {{ row.enabled ? "Enabled" : "Disabled" }}
+              {{ row.enabled ? t("scheduleDetail.enabled") : t("scheduleDetail.disabled") }}
             </span>
           </template>
         </el-table-column>
-        <el-table-column label="Params" width="90">
+        <el-table-column :label="t('apis.params')" width="90">
           <template #default="{ row }">{{ row.parameters.length }}</template>
         </el-table-column>
         <el-table-column width="100">
@@ -75,27 +72,27 @@
               type="primary"
               @click.stop="emit('view-flow', row.registration_id)"
             >
-              Manage
+              {{ t("apis.manage") }}
             </el-button>
           </template>
         </el-table-column>
       </el-table>
 
       <!-- Create API dialog -->
-      <el-dialog v-model="createOpen" title="Create API" width="520px" align-center>
+      <el-dialog v-model="createOpen" :title="t('apis.create')" width="520px" align-center>
         <div v-loading="createLoading">
           <EmptyState
             v-if="!createLoading && publishable.length === 0"
             icon="fa-solid fa-plug"
-            title="No flows ready to publish"
-            description="All your API-ready flows are already published. Add an API response node to a flow and save it to make it publishable."
+            :title="t('apis.noPublishableTitle')"
+            :description="t('apis.noPublishableBody')"
           />
           <el-form v-else label-position="top">
-            <el-form-item label="Flow">
+            <el-form-item :label="t('runDetail.flow')">
               <el-select
                 v-model="selectedRegId"
                 filterable
-                placeholder="Select an API-ready flow"
+                :placeholder="t('apis.selectFlow')"
                 class="full"
                 @change="onFlowSelected"
               >
@@ -108,22 +105,22 @@
                 />
               </el-select>
             </el-form-item>
-            <el-form-item label="URL slug">
-              <el-input v-model="slug" placeholder="e.g. sales">
+            <el-form-item :label="t('apis.urlSlug')">
+              <el-input v-model="slug" :placeholder="t('apis.slugPlaceholder')">
                 <template #prepend>/api/data/</template>
               </el-input>
             </el-form-item>
           </el-form>
         </div>
         <template #footer>
-          <el-button @click="createOpen = false">Cancel</el-button>
+          <el-button @click="createOpen = false">{{ t("common.cancel") }}</el-button>
           <el-button
             type="primary"
             :loading="publishing"
             :disabled="!selectedRegId || !slug.trim() || publishable.length === 0"
             @click="publish"
           >
-            Publish
+            {{ t("apis.publish") }}
           </el-button>
         </template>
       </el-dialog>
@@ -136,12 +133,15 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { ElMessage } from "element-plus";
 import { flowfileCorebaseURL } from "../../../config/constants";
 import { FlowApiApi, type ApiEndpoint, type PublishableFlow } from "../../api/flowApi.api";
 import { EmptyState } from "../../components/common";
 import ApiConsumersPanel from "./ApiConsumersPanel.vue";
+
+const { t } = useI18n();
 
 const emit = defineEmits<{ (e: "view-flow", registrationId: number): void }>();
 
@@ -161,7 +161,7 @@ async function load() {
   try {
     endpoints.value = await FlowApiApi.listAllEndpoints();
   } catch {
-    ElMessage.error("Failed to load APIs");
+    ElMessage.error(t("apis.loadFailed"));
   } finally {
     loading.value = false;
   }
@@ -170,9 +170,9 @@ async function load() {
 async function copyUrl(url: string) {
   try {
     await navigator.clipboard.writeText(url);
-    ElMessage.success("URL copied");
+    ElMessage.success(t("apis.urlCopied"));
   } catch {
-    ElMessage.error("Copy failed");
+    ElMessage.error(t("common.copyFailed"));
   }
 }
 
@@ -200,7 +200,7 @@ async function openCreate() {
   try {
     publishable.value = await FlowApiApi.listPublishableFlows();
   } catch {
-    ElMessage.error("Failed to load publishable flows");
+    ElMessage.error(t("catalogToasts.loadPublishableFlowsFailed"));
   } finally {
     createLoading.value = false;
   }
@@ -220,7 +220,7 @@ async function publish() {
       slug: slug.value.trim(),
     });
     createOpen.value = false;
-    ElMessage.success("API published");
+    ElMessage.success(t("catalogToasts.apiPublished"));
     // A fresh endpoint has no key yet (calls return 401), so drop the user into the
     // flow's API panel to mint a key and test it.
     emit("view-flow", ep.registration_id);

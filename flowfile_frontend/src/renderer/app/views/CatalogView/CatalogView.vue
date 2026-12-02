@@ -6,26 +6,26 @@
       <template v-for="(group, gi) in tabGroups" :key="group.key">
         <div v-if="gi > 0" class="tab-group-divider" aria-hidden="true"></div>
         <div class="tab-group">
-          <span v-if="group.label" class="tab-group-label" aria-hidden="true">
-            {{ group.label }}
+          <span v-if="group.labelKey" class="tab-group-label" aria-hidden="true">
+            {{ t(group.labelKey) }}
           </span>
           <button
             v-for="tab in group.tabs"
             :key="tab.key"
             class="catalog-tab"
             :class="{ active: catalogStore.activeTab === tab.key }"
-            :title="tabsCompact && catalogStore.activeTab !== tab.key ? tab.label : undefined"
+            :title="tabsCompact && catalogStore.activeTab !== tab.key ? t(tab.labelKey) : undefined"
             @click="handleTabClick(tab.key)"
           >
             <i :class="tab.icon"></i>
-            <span class="tab-label">{{ tab.label }}</span>
+            <span class="tab-label">{{ t(tab.labelKey) }}</span>
             <span v-if="tab.badge !== null" class="tab-badge">{{ tab.badge }}</span>
           </button>
         </div>
       </template>
       <div class="tab-spacer"></div>
       <el-tooltip
-        :content="tabsCompact ? 'Show tab labels' : 'Compact tabs'"
+        :content="tabsCompact ? t('catalog.showTabLabels') : t('catalog.compactTabs')"
         placement="bottom"
         :show-after="400"
       >
@@ -34,12 +34,12 @@
         </button>
       </el-tooltip>
       <template v-if="!isExtensionsSection">
-        <el-tooltip content="Refresh" placement="bottom" :show-after="400">
+        <el-tooltip :content="t('catalog.refresh')" placement="bottom" :show-after="400">
           <button class="catalog-tab info-btn" :disabled="refreshing" @click="refreshAll">
             <i class="fa-solid fa-arrows-rotate" :class="{ 'fa-spin': refreshing }"></i>
           </button>
         </el-tooltip>
-        <el-tooltip content="About the Catalog" placement="bottom" :show-after="400">
+        <el-tooltip :content="t('catalog.about')" placement="bottom" :show-after="400">
           <button class="catalog-tab info-btn" @click="showInfoModal = true">
             <i class="fa-solid fa-circle-info"></i>
           </button>
@@ -59,20 +59,20 @@
           v-if="treeCollapsed"
           type="button"
           class="tree-rail"
-          title="Show catalogs"
-          aria-label="Show catalogs"
+          :title="t('catalog.showCatalogs')"
+          :aria-label="t('catalog.showCatalogs')"
           @click="setTreeCollapsed(false)"
         >
           <i class="fa-solid fa-angles-right"></i>
-          <span class="tree-rail-label">Catalogs</span>
+          <span class="tree-rail-label">{{ t("catalog.catalogs") }}</span>
         </button>
         <div class="sidebar-header">
-          <h3>Catalogs</h3>
+          <h3>{{ t("catalog.catalogs") }}</h3>
           <button
             type="button"
             class="tree-collapse-btn"
-            title="Hide catalogs"
-            aria-label="Hide catalogs"
+            :title="t('catalog.hideCatalogs')"
+            :aria-label="t('catalog.hideCatalogs')"
             @click="setTreeCollapsed(true)"
           >
             <i class="fa-solid fa-angles-left"></i>
@@ -80,22 +80,23 @@
           <el-dropdown trigger="click" placement="bottom-end" class="sidebar-new-dropdown">
             <button class="btn btn-primary btn-sm sidebar-new-btn">
               <i class="fa-solid fa-plus"></i>
-              New
+              {{ t("catalog.new") }}
               <i class="fa-solid fa-chevron-down caret"></i>
             </button>
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item @click="showCreateNamespace = true">
-                  <i class="fa-solid fa-plus fa-fw"></i> New catalog
+                  <i class="fa-solid fa-plus fa-fw"></i> {{ t("catalog.newCatalog") }}
                 </el-dropdown-item>
                 <el-dropdown-item @click="openRegisterTableGlobal">
-                  <i class="fa-solid fa-table fa-fw"></i> Register table
+                  <i class="fa-solid fa-table fa-fw"></i> {{ t("catalog.registerTable") }}
                 </el-dropdown-item>
                 <el-dropdown-item @click="openRegisterFlowGlobal">
-                  <i class="fa-solid fa-file-circle-plus fa-fw"></i> Register flow
+                  <i class="fa-solid fa-file-circle-plus fa-fw"></i>
+                  {{ t("catalog.registerFlow") }}
                 </el-dropdown-item>
                 <el-dropdown-item @click="showCreateVirtualTable = true">
-                  <i class="fa-solid fa-bolt fa-fw"></i> Create virtual table
+                  <i class="fa-solid fa-bolt fa-fw"></i> {{ t("catalog.createVirtualTable") }}
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -105,31 +106,37 @@
         <!-- Catalog Tree -->
         <div class="tree-container">
           <div class="sidebar-filters">
-            <input v-model="searchQuery" class="search-input" placeholder="Search..." />
+            <input
+              v-model="searchQuery"
+              class="search-input"
+              :placeholder="t('catalog.searchPlaceholder')"
+            />
             <label class="unavailable-toggle">
               <input v-model="showUnavailable" type="checkbox" />
-              <span>Show unavailable</span>
+              <span>{{ t("catalog.showUnavailable") }}</span>
             </label>
           </div>
-          <div v-if="catalogStore.loading" class="loading-state">Loading...</div>
+          <div v-if="catalogStore.loading" class="loading-state">
+            {{ t("catalog.loading") }}
+          </div>
           <div v-else-if="catalogStore.tree.length === 0" class="empty-state">
-            <p>No catalogs yet.</p>
+            <p>{{ t("catalog.noCatalogs") }}</p>
             <button class="btn btn-primary btn-sm" @click="showCreateNamespace = true">
-              <i class="fa-solid fa-plus"></i> Create your first catalog
+              <i class="fa-solid fa-plus"></i> {{ t("catalog.createFirstCatalog") }}
             </button>
             <button
               class="btn btn-secondary btn-sm"
               :disabled="demoBusy"
               @click="handleLoadDemoData"
             >
-              <i class="fa-solid fa-flask"></i> Load demo data
+              <i class="fa-solid fa-flask"></i> {{ t("catalog.loadDemoData") }}
             </button>
           </div>
           <div v-else>
             <p v-if="treeSearchFilter.query && searchMatchCount === 0" class="search-empty">
-              No matches for "{{ searchQuery.trim() }}".
+              {{ t("catalog.noMatches", { query: searchQuery.trim() }) }}
               <template v-if="hiddenUnavailableMatches > 0">
-                Tick "Show unavailable" — the only matches are items whose files are missing.
+                {{ t("catalog.onlyUnavailableMatches") }}
               </template>
             </p>
             <CatalogTreeNode
@@ -290,18 +297,18 @@
         <AlertsPanel v-else-if="catalogStore.activeTab === 'alerts'" />
         <!-- Favorites list -->
         <div v-else-if="catalogStore.activeTab === 'favorites'" class="favorites-panel">
-          <h2>Favorites</h2>
+          <h2>{{ t("catalogView.favorites") }}</h2>
           <EmptyState
             v-if="catalogStore.favorites.length === 0"
             icon="fa-solid fa-star"
-            title="No favorites yet"
-            description="Star flows from the catalog tree to see them here."
+            :title="t('catalogView.noFavorites')"
+            :description="t('catalogView.noFavoritesHint')"
           />
           <template v-else>
             <div class="favorites-filter-bar">
               <el-input
                 v-model="favoritesSearch"
-                placeholder="Search favorites"
+                :placeholder="t('catalogView.searchFavorites')"
                 clearable
                 size="small"
                 style="width: 240px"
@@ -410,7 +417,7 @@
     <!-- Saved-viz viewer (opened from the catalog tree) -->
     <el-dialog
       v-model="vizViewerOpen"
-      title="Visualization"
+      :title="t('catalogView.visualization')"
       width="92vw"
       destroy-on-close
       append-to-body
@@ -428,7 +435,7 @@
     <!-- New visualization editor (opened from a table's right-click menu) -->
     <el-dialog
       v-model="vizEditorOpen"
-      title="New visualization"
+      :title="t('catalogView.newVisualization')"
       width="92vw"
       destroy-on-close
       append-to-body
@@ -482,7 +489,7 @@
     <!-- Info Modal -->
     <el-dialog
       v-model="showInfoModal"
-      title="About the Catalog"
+      :title="t('catalogView.about')"
       width="600px"
       :append-to-body="true"
     >
@@ -490,64 +497,56 @@
         <div class="info-card">
           <div class="info-card-header">
             <i class="fa-solid fa-folder-tree"></i>
-            <h4>Organization</h4>
+            <h4>{{ t("catalogView.orgTitle") }}</h4>
           </div>
           <p>
-            Flows and tables are organized into <strong>catalogs</strong> and
-            <strong>schemas</strong>. Use catalogs for broad groupings (e.g. by team or domain) and
-            schemas for finer separation within them.
+            {{ t("catalogView.orgBodyBefore") }} <strong>{{ t("catalogView.catalogs") }}</strong>
+            {{ t("catalogView.orgBodyMiddle") }}
+            <strong>{{ t("catalogView.schemas") }}</strong
+            >{{ t("catalogView.orgBodyAfter") }}
           </p>
         </div>
         <div class="info-card">
           <div class="info-card-header">
             <i class="fa-solid fa-clock-rotate-left"></i>
-            <h4>Run history</h4>
+            <h4>{{ t("catalogView.runHistory") }}</h4>
           </div>
-          <p>
-            Every registered flow tracks its executions automatically. View status, duration, and
-            node-level progress for each run, or open a snapshot to inspect a past state.
-          </p>
+          <p>{{ t("catalogView.runHistoryBody") }}</p>
         </div>
         <div class="info-card">
           <div class="info-card-header">
             <i class="fa-solid fa-table"></i>
-            <h4>Tables &amp; artifacts</h4>
+            <h4>{{ t("catalogView.tablesArtifacts") }}</h4>
           </div>
-          <p>
-            Register datasets as catalog tables to preview and track them centrally. Artifacts
-            produced by flows are versioned and linked back to the run that created them.
-          </p>
+          <p>{{ t("catalogView.tablesArtifactsBody") }}</p>
         </div>
         <div class="info-card">
           <div class="info-card-header">
             <i class="fa-solid fa-bolt"></i>
-            <h4>Virtual Flow Tables</h4>
+            <h4>{{ t("catalogView.virtualTables") }}</h4>
           </div>
           <p>
-            Virtual flow tables do not store data on disk. When queried, they execute a registered
-            flow on-demand to produce results. They appear with a
-            <strong>bolt</strong> icon and a <strong>virtual</strong> badge in the catalog tree.
-            Optimized virtual tables can push query predicates into the flow for faster execution.
+            {{ t("catalogView.virtualBodyBefore") }}
+            <strong>{{ t("catalogView.bolt") }}</strong
+            >{{ t("catalogView.virtualBodyMiddle") }} <strong>{{ t("catalogView.virtual") }}</strong
+            >{{ t("catalogView.virtualBodyAfter") }}
           </p>
         </div>
         <div class="info-card">
           <div class="info-card-header">
             <i class="fa-solid fa-calendar-days"></i>
-            <h4>Schedules</h4>
+            <h4>{{ t("catalogView.schedules") }}</h4>
           </div>
-          <p>
-            Automate flow execution with cron-based or table-trigger schedules. Monitor active runs
-            and manage schedules from the Schedules tab.
-          </p>
+          <p>{{ t("catalogView.schedulesBody") }}</p>
         </div>
         <div class="info-card">
           <div class="info-card-header">
             <i class="fa-solid fa-flask"></i>
-            <h4>Demo data</h4>
+            <h4>{{ t("catalogView.demoData") }}</h4>
           </div>
           <p>
-            Load a self-contained <strong>Demo</strong> catalog with sample tables and a daily
-            foreign-exchange sync flow to explore Flowfile. Remove it again at any time.
+            {{ t("catalogView.demoBodyBefore") }} <strong>Demo</strong>
+            {{ t("catalogView.demoBodyAfter") }}
           </p>
           <button
             v-if="!hasDemoCatalog"
@@ -555,7 +554,7 @@
             :disabled="demoBusy"
             @click="handleLoadDemoData"
           >
-            <i class="fa-solid fa-flask"></i> Load demo data
+            <i class="fa-solid fa-flask"></i> {{ t("catalogView.loadDemo") }}
           </button>
           <button
             v-else
@@ -563,7 +562,7 @@
             :disabled="demoBusy"
             @click="handleRemoveDemoData"
           >
-            <i class="fa-solid fa-broom"></i> Remove demo data
+            <i class="fa-solid fa-broom"></i> {{ t("catalogView.removeDemo") }}
           </button>
         </div>
       </div>
@@ -628,7 +627,7 @@ import { countMatches, normalizeQuery } from "./catalogTreeFilter";
 import { apiErrorMessage, artifactRef, pageAfterDelete } from "./artifactVersions";
 import { useCatalogTreeExpansion } from "./useCatalogTreeExpansion";
 import { findNamespacePath } from "../../types";
-import { CATALOG_TAB_GROUP_LABELS, catalogSectionOfTab, catalogTabsInSection } from "./catalogTabs";
+import { CATALOG_TAB_GROUP_KEYS, catalogSectionOfTab, catalogTabsInSection } from "./catalogTabs";
 import { useGraphicWalkerAppearance } from "../../composables/useGraphicWalkerAppearance";
 import type {
   ArtifactVersionInfo,
@@ -642,9 +641,11 @@ import type {
   VizSourceDescriptor,
 } from "../../types";
 import type { ContextMenuOption } from "../../components/common/ContextMenu/types";
+import { useI18n } from "vue-i18n";
 
 const router = useRouter();
 const route = useRoute();
+const { t } = useI18n();
 
 const catalogStore = useCatalogStore();
 const projectStore = useProjectStore();
@@ -674,11 +675,12 @@ const tabs = computed(() => {
   return shown.map((tab, i) => ({
     key: tab.key as CatalogTab,
     label: tab.label,
+    labelKey: tab.sidebarKey,
     icon: tab.icon,
     groupStart: i > 0 && tab.group !== shown[i - 1].group,
-    groupLabel:
+    groupLabelKey:
       captioned && (i === 0 || tab.group !== shown[i - 1].group)
-        ? CATALOG_TAB_GROUP_LABELS[tab.group]
+        ? CATALOG_TAB_GROUP_KEYS[tab.group]
         : null,
     badge:
       tab.key === "favorites"
@@ -691,10 +693,10 @@ const tabs = computed(() => {
 
 // Tabs chunked per group so a section can be captioned and hover-expanded as one unit.
 const tabGroups = computed(() => {
-  const groups: { key: string; label: string | null; tabs: typeof tabs.value }[] = [];
+  const groups: { key: string; labelKey: string | null; tabs: typeof tabs.value }[] = [];
   for (const tab of tabs.value) {
     if (tab.groupStart || groups.length === 0) {
-      groups.push({ key: tab.key, label: tab.groupLabel, tabs: [] });
+      groups.push({ key: tab.key, labelKey: tab.groupLabelKey, tabs: [] });
     }
     groups[groups.length - 1].tabs.push(tab);
   }
@@ -812,11 +814,11 @@ const onVizViewerBeforeClose = async (done: () => void) => {
     return;
   }
   try {
-    await ElMessageBox.confirm(
-      "Some chart changes couldn't be saved. Close anyway and lose them?",
-      "Unsaved changes",
-      { confirmButtonText: "Close", cancelButtonText: "Keep editing", type: "warning" },
-    );
+    await ElMessageBox.confirm(t("catalogToasts.vizUnsavedBody"), t("dialog.unsavedTitle"), {
+      confirmButtonText: t("dialog.close"),
+      cancelButtonText: t("dialog.keepEditing"),
+      type: "warning",
+    });
     done();
   } catch {
     // stay open
@@ -834,9 +836,13 @@ const onVizEditorBeforeClose = async (done: () => void) => {
   await editor.flushDraft();
   try {
     await ElMessageBox.confirm(
-      "Close the chart builder? Your work is kept as a draft on this device.",
-      "Close chart builder",
-      { confirmButtonText: "Close", cancelButtonText: "Keep editing", type: "warning" },
+      t("catalogToasts.vizCloseDraftBody"),
+      t("catalogToasts.vizCloseTitle"),
+      {
+        confirmButtonText: t("dialog.close"),
+        cancelButtonText: t("dialog.keepEditing"),
+        type: "warning",
+      },
     );
     done();
   } catch {
@@ -874,9 +880,13 @@ const artifactMenuOptions = computed<ContextMenuOption[]>(() => [
 // Right-click context menu for catalog flows
 const flowMenu = ref<{ flow: FlowRegistration; x: number; y: number } | null>(null);
 const flowMenuOptions = computed<ContextMenuOption[]>(() => [
-  { label: "Open flow in editor", action: "open", disabled: !flowMenu.value?.flow.file_exists },
-  { label: "Flow overview", action: "view" },
-  { label: "Run history", action: "runs" },
+  {
+    label: t("catalogView.openInEditor"),
+    action: "open",
+    disabled: !flowMenu.value?.flow.file_exists,
+  },
+  { label: t("catalogView.flowOverview"), action: "view" },
+  { label: t("catalogView.runHistory"), action: "runs" },
 ]);
 // One-shot signal: scroll the flow detail panel to its Run History section.
 const flowDetailFocusRuns = ref(false);
@@ -937,7 +947,7 @@ async function handleLoadDemoData() {
   try {
     await CatalogApi.seedDemoCatalog();
     await refreshAll();
-    ElMessage.success("Demo catalog loaded");
+    ElMessage.success(t("toasts.demoLoaded"));
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.detail ?? "Failed to load demo data");
   } finally {
@@ -948,9 +958,13 @@ async function handleLoadDemoData() {
 async function handleRemoveDemoData() {
   try {
     await ElMessageBox.confirm(
-      "This removes the Demo catalog and all of its sample tables, flows and schedules. This cannot be undone.",
-      "Remove demo data",
-      { confirmButtonText: "Remove", cancelButtonText: "Cancel", type: "warning" },
+      t("catalogToasts.removeDemoBody"),
+      t("catalogToasts.removeDemoTitle"),
+      {
+        confirmButtonText: t("catalogToasts.removeDemoOk"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;
@@ -959,7 +973,7 @@ async function handleRemoveDemoData() {
   try {
     await CatalogApi.removeDemoCatalog();
     await refreshAll();
-    ElMessage.success("Demo catalog removed");
+    ElMessage.success(t("toasts.demoRemoved"));
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.detail ?? "Failed to remove demo data");
   } finally {
@@ -1011,9 +1025,13 @@ function openNotebook(notebookId: number) {
 async function handleDeleteNotebook(nb: NotebookSummary) {
   try {
     await ElMessageBox.confirm(
-      `Delete notebook "${nb.name}"? This cannot be undone.`,
-      "Delete notebook",
-      { confirmButtonText: "Delete", cancelButtonText: "Cancel", type: "warning" },
+      t("catalogToasts.deleteNotebookBody", { name: nb.name }),
+      t("catalogToasts.deleteNotebookTitle"),
+      {
+        confirmButtonText: t("common.delete"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return; // User cancelled
@@ -1064,7 +1082,7 @@ async function copyTableReference(table: CatalogTable) {
   const ref = buildTableRef(tableReference(table));
   const ok = await copyToClipboard(ref);
   if (ok) ElMessage.success(`Copied ${ref}`);
-  else ElMessage.error("Failed to copy reference");
+  else ElMessage.error(t("toasts.copyRefFailed"));
 }
 
 function onArtifactContextMenu(payload: { artifact: GlobalArtifact; x: number; y: number }) {
@@ -1246,9 +1264,13 @@ async function handleDeleteArtifactVersion(version: ArtifactVersionInfo) {
   const name = catalogStore.selectedArtifact?.name ?? "";
   try {
     await ElMessageBox.confirm(
-      `Delete version v${version.version} of "${name}"? Its data file is removed permanently.`,
-      "Delete version",
-      { confirmButtonText: "Delete", cancelButtonText: "Cancel", type: "warning" },
+      t("catalogToasts.deleteVersionBody", { version: version.version, name }),
+      t("catalogToasts.deleteVersionTitle"),
+      {
+        confirmButtonText: t("common.delete"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return; // User cancelled
@@ -1265,17 +1287,25 @@ async function handlePromoteArtifactVersion(version: ArtifactVersionInfo) {
   const name = catalogStore.selectedArtifact?.name ?? "";
   try {
     await ElMessageBox.confirm(
-      `Restore v${version.version} of "${name}"? It is copied forward as a new version, ` +
-        "so nothing is deleted and you can always come back.",
-      "Restore version",
-      { confirmButtonText: "Restore", cancelButtonText: "Cancel", type: "warning" },
+      t("catalogToasts.restoreVersionBody", { version: version.version, name }),
+      t("catalogToasts.restoreVersionTitle"),
+      {
+        confirmButtonText: t("nodeDesigner.restore"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return; // User cancelled
   }
   try {
     const promoted = await catalogStore.promoteArtifactVersion(version.id);
-    ElMessage.success(`Restored v${version.version} as v${promoted.version}`);
+    ElMessage.success(
+      t("catalogToasts.restoredVersion", {
+        version: version.version,
+        promoted: promoted.version,
+      }),
+    );
     await refreshArtifactVersions(1);
   } catch (e: any) {
     ElMessage.error(apiErrorMessage(e, "Failed to restore version"));
@@ -1389,11 +1419,11 @@ async function handleDeleteTable(tableId: number) {
 async function handleDeleteArtifact(artifact: GlobalArtifact) {
   try {
     await ElMessageBox.confirm(
-      `Are you sure you want to delete the model "${artifact.name}"? All versions and their data will be removed.`,
-      "Delete Model",
+      t("catalogToasts.deleteModelBody", { name: artifact.name }),
+      t("catalogToasts.deleteModelTitle"),
       {
-        confirmButtonText: "Delete",
-        cancelButtonText: "Cancel",
+        confirmButtonText: t("common.delete"),
+        cancelButtonText: t("common.cancel"),
         type: "warning",
       },
     );
@@ -1434,17 +1464,21 @@ async function handleDeleteFlow(flowId: number) {
 
 async function handleDeleteSchema(schema: NamespaceTree) {
   try {
-    await ElMessageBox.confirm(`Delete the empty schema "${schema.name}"?`, "Delete schema", {
-      confirmButtonText: "Delete",
-      cancelButtonText: "Cancel",
-      type: "warning",
-    });
+    await ElMessageBox.confirm(
+      t("catalogToasts.deleteSchemaBody", { name: schema.name }),
+      t("catalogToasts.deleteSchemaTitle"),
+      {
+        confirmButtonText: t("common.delete"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
+    );
   } catch {
     return;
   }
   try {
     await CatalogApi.deleteNamespace(schema.id);
-    ElMessage.success(`Deleted schema ${schema.name}`);
+    ElMessage.success(t("catalogToasts.schemaDeleted", { name: schema.name }));
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.detail ?? "Could not delete the schema");
   }
@@ -1463,11 +1497,13 @@ async function handleCleanupNamespace(node: NamespaceTree) {
   if (cleanupInProgress.value) return;
   try {
     await ElMessageBox.confirm(
-      `Delete all ${node.flows.length} flow registrations in "${node.name}" and their scratch files? ` +
-        "Flows with published artifacts are kept. Deleted files cannot be recovered, and a draft " +
-        "that is still open re-registers here if you run it again.",
-      "Clean up flows",
-      { confirmButtonText: "Delete all", cancelButtonText: "Cancel", type: "warning" },
+      t("catalogToasts.cleanupBody", { n: node.flows.length, name: node.name }),
+      t("catalogToasts.cleanupTitle"),
+      {
+        confirmButtonText: t("catalogToasts.deleteAll"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;
@@ -1530,7 +1566,7 @@ async function openRunSnapshot(runId: number) {
     const flowId = await CatalogApi.openRunSnapshot(runId);
     flowStore.setFlowId(flowId);
     const failure = await router.push({ name: "designer" });
-    if (failure) ElMessage.error("Could not open the designer");
+    if (failure) ElMessage.error(t("toasts.openDesignerFailed"));
   } catch (e: any) {
     console.error("Failed to open run snapshot:", e);
     ElMessage.error(e?.response?.data?.detail ?? "Failed to open flow snapshot");
@@ -1605,7 +1641,7 @@ async function handleCreateSchedule(body: FlowScheduleCreate, notifyChannelId?: 
           on_success: false,
         });
       } catch {
-        ElMessage.warning("Schedule created, but the failure alert could not be set up.");
+        ElMessage.warning(t("toasts.scheduleCreatedAlertFailed"));
       }
     }
     const loads: Promise<void>[] = [catalogStore.loadSchedules(), catalogStore.loadStats()];
@@ -1643,11 +1679,11 @@ async function handleToggleSchedule(id: number, enabled: boolean) {
 async function handleDeleteSchedule(id: number) {
   try {
     await ElMessageBox.confirm(
-      "Are you sure you want to delete this schedule?",
-      "Delete Schedule",
+      t("catalogToasts.deleteScheduleBody"),
+      t("catalogToasts.deleteScheduleTitle"),
       {
-        confirmButtonText: "Delete",
-        cancelButtonText: "Cancel",
+        confirmButtonText: t("common.delete"),
+        cancelButtonText: t("common.cancel"),
         type: "warning",
       },
     );
@@ -1674,7 +1710,7 @@ async function handleCancelScheduleRun(schedule: FlowSchedule) {
       catalogStore.loadRuns(catalogStore.selectedFlowId),
       catalogStore.loadStats(),
     ]);
-    ElMessage.success("Run cancelled");
+    ElMessage.success(t("toasts.runCancelled"));
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.detail ?? "Failed to cancel run");
   }
@@ -1692,11 +1728,11 @@ async function handleToggleScheduleFromDetail(id: number, enabled: boolean) {
 async function handleDeleteScheduleFromDetail(id: number) {
   try {
     await ElMessageBox.confirm(
-      "Are you sure you want to delete this schedule?",
-      "Delete Schedule",
+      t("catalogToasts.deleteScheduleBody"),
+      t("catalogToasts.deleteScheduleTitle"),
       {
-        confirmButtonText: "Delete",
-        cancelButtonText: "Cancel",
+        confirmButtonText: t("common.delete"),
+        cancelButtonText: t("common.cancel"),
         type: "warning",
       },
     );
@@ -1747,7 +1783,7 @@ async function handleCancelFlowRun(flowId: number) {
       catalogStore.loadRuns(flowId),
       catalogStore.loadStats(),
     ]);
-    ElMessage.success("Run cancelled");
+    ElMessage.success(t("catalogToasts.runCancelled"));
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.detail ?? "Failed to cancel run");
   }

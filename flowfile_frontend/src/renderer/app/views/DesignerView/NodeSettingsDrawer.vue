@@ -24,13 +24,14 @@
     </div>
     <div v-if="nodeStore.node_id !== -1 && canApply" class="node-settings-footer">
       <el-button type="primary" size="small" :loading="isApplying" @click="applySettings">
-        {{ justApplied ? "Applied ✓" : "Apply" }}
+        {{ justApplied ? t("nodeSettings.applied") : t("nodeSettings.apply") }}
       </el-button>
     </div>
   </div>
 </template>
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onBeforeUnmount } from "vue";
+import { useI18n } from "vue-i18n";
 import { useNodeStore } from "../../stores/column-store";
 import { useEditorStore } from "../../stores/editor-store";
 import { useFlowStore } from "../../stores/flow-store";
@@ -52,6 +53,7 @@ interface DrawerComponentInstance {
 }
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 
 // Header-only keys must not reach the node component: they would fall through
 // as DOM attributes, and a native `title` tooltip then follows the pointer

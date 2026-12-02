@@ -6,8 +6,8 @@
     ]"
   >
     <div class="code-header">
-      <h4>Generated code</h4>
-      <div class="mode-toggle" role="group" aria-label="Code mode">
+      <h4>{{ t("codePane.title") }}</h4>
+      <div class="mode-toggle" role="group" :aria-label="t('codePane.modeAria')">
         <button
           :class="['mode-segment', { active: codeMode === 'flowframe' }]"
           :aria-pressed="codeMode === 'flowframe'"
@@ -30,7 +30,7 @@
           data-testid="code-mode-project"
           @click="setMode('project')"
         >
-          Project
+          {{ t("codePane.project") }}
         </button>
         <button
           :class="['mode-segment', { active: codeMode === 'notebook' }]"
@@ -38,7 +38,7 @@
           data-testid="code-mode-notebook"
           @click="setMode('notebook')"
         >
-          Notebook
+          {{ t("codePane.notebook") }}
         </button>
       </div>
       <div class="header-actions">
@@ -47,7 +47,7 @@
           class="icon-btn"
           type="button"
           aria-label="Open the notebook in its own window"
-          title="Open the notebook in its own window"
+          :title="t('codePane.popout')"
           data-testid="code-popout"
           @click="popOut(nodeStore.flow_id)"
         >
@@ -57,7 +57,7 @@
           class="icon-btn"
           type="button"
           aria-label="Close code pane"
-          title="Close (Ctrl/Cmd+G)"
+          :title="t('codePane.close')"
           @click="editorStore.setCodeGeneratorVisibility(false)"
         >
           <span class="material-icons" aria-hidden="true">close</span>
@@ -80,7 +80,7 @@
           <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
         </svg>
         <span v-if="loading" class="spinner"></span>
-        {{ loading ? "Loading..." : "Refresh" }}
+        {{ loading ? t("codePane.loading") : t("codePane.refresh") }}
       </button>
       <button class="action-btn primary" @click="exportCode">
         <svg
@@ -95,7 +95,7 @@
           <polyline points="7 10 12 15 17 10"></polyline>
           <line x1="12" y1="15" x2="12" y2="3"></line>
         </svg>
-        Export Code
+        {{ t("codePane.export") }}
       </button>
     </div>
     <div v-if="codeMode === 'project'" class="code-project">
@@ -122,11 +122,15 @@ import NotebookPoppedOutStub from "./NotebookPoppedOutStub.vue";
 import { usePopout } from "../../../composables/usePopout";
 import { useNodeStore } from "../../../stores/column-store";
 import { useEditorStore } from "../../../stores/editor-store";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 // The chunk loads once per session; an empty dock body meanwhile reads as a broken pane.
 const NotebookPanel = defineAsyncComponent({
   loader: () => import("../../CatalogView/NotebookPanel.vue"),
-  loadingComponent: () => h("div", { class: "code-notebook-loading" }, "Loading the notebook…"),
+  loadingComponent: () =>
+    h("div", { class: "code-notebook-loading" }, t("codePane.loadingNotebook")),
 });
 
 import { CODE_MODE_KEY as MODE_KEY, CODE_MODES as MODES, type CodeMode } from "./codeMode";

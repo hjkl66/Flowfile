@@ -133,7 +133,9 @@ export function selectionFor(flowId: number): SelectionMessage {
 function sendSelection({ kind, flowId }: PopoutRef): void {
   void desktop
     .postToPopoutWindow(kind, flowId, selectionFor(flowId))
-    .catch((error) => console.warn(`[popout] selection not delivered to the ${kind} window:`, error));
+    .catch((error) =>
+      console.warn(`[popout] selection not delivered to the ${kind} window:`, error),
+    );
 }
 
 /** Tell every popped-out window of the flow that follows the canvas; `Canvas` calls this on a change. */

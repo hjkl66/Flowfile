@@ -1,7 +1,7 @@
 <template>
   <div class="table-detail">
     <button class="back-btn" @click="emit('close')">
-      <i class="fa-solid fa-arrow-left"></i> Back
+      <i class="fa-solid fa-arrow-left"></i> {{ t("common.back") }}
     </button>
     <!-- Header -->
     <div class="detail-header">
@@ -18,12 +18,12 @@
           <span
             v-if="table.table_type === 'virtual' && table.sql_query"
             class="virtual-badge sql-virtual-badge"
-            >SQL Virtual</span
+            >{{ t("tableDetail.sqlVirtual") }}</span
           >
-          <span v-else-if="table.table_type === 'virtual'" class="virtual-badge">Virtual</span>
-          <span v-if="table.scd2" class="scd2-badge" title="Slowly changing dimension (type 2)"
-            >SCD2</span
-          >
+          <span v-else-if="table.table_type === 'virtual'" class="virtual-badge">{{
+            t("tableDetail.virtual")
+          }}</span>
+          <span v-if="table.scd2" class="scd2-badge" :title="t('tableDetail.scd2Hint')">SCD2</span>
           <SharedBadge :access="table.access" />
         </div>
         <p v-if="table.description" class="description">{{ table.description }}</p>
@@ -35,20 +35,16 @@
           @click="emit('queryTable', table.qualified_name ?? table.full_table_name ?? table.name)"
         >
           <i class="fa-solid fa-code"></i>
-          Query table
+          {{ t("tableDetail.queryTable") }}
         </button>
         <button
           v-if="table.table_type === 'virtual' && table.sql_query"
           class="action-btn-lg"
-          :title="
-            canManage(table)
-              ? 'Edit this virtual table\'s SQL; saving updates the table'
-              : 'Open this virtual table\'s SQL as a draft (read-only access)'
-          "
+          :title="canManage(table) ? t('tableDetail.editSqlHint') : t('tableDetail.openSqlHint')"
           @click="emit('editSql', { table, link: canManage(table) })"
         >
           <i class="fa-solid fa-pen-to-square"></i>
-          {{ canManage(table) ? "Edit SQL" : "Open SQL" }}
+          {{ canManage(table) ? t("tableDetail.editSql") : t("tableDetail.openSql") }}
         </button>
         <button
           class="action-btn-lg"
@@ -56,26 +52,26 @@
           @click="emit('toggleTableFavorite', table.id)"
         >
           <i :class="table.is_favorite ? 'fa-solid fa-star' : 'fa-regular fa-star'"></i>
-          {{ table.is_favorite ? "Favorited" : "Favorite" }}
+          {{ table.is_favorite ? t("flowDetail.favorited") : t("catalogTree.favorite") }}
         </button>
         <TableMaintenance v-if="table.table_type !== 'virtual'" :table="table" />
         <button
           v-if="canShare(table)"
           class="action-btn-lg"
-          title="Share table"
+          :title="t('tableDetail.shareTable')"
           @click="showShareDialog = true"
         >
           <i class="fa-solid fa-share-nodes"></i>
-          Share
+          {{ t("flowDetail.share") }}
         </button>
         <button
           v-if="canManage(table)"
           class="btn btn-danger btn-sm"
-          title="Delete table"
+          :title="t('catalogTree.deleteTable')"
           @click="emit('deleteTable', table.id)"
         >
           <i class="fa-solid fa-trash"></i>
-          Delete
+          {{ t("common.delete") }}
         </button>
       </div>
     </div>
@@ -99,10 +95,9 @@
     <div v-if="table.table_type !== 'virtual' && !table.file_exists" class="missing-banner">
       <i class="fa-solid fa-triangle-exclamation"></i>
       <div>
-        <strong>Table data not found</strong>
+        <strong>{{ t("tableDetail.dataNotFound") }}</strong>
         <p>
-          The data file for this table no longer exists on disk. Previews and queries will not work
-          until the data is regenerated or the table is re-registered.
+          {{ t("tableDetail.dataNotFoundBody") }}
         </p>
         <button
           v-if="table.source_run_id"
@@ -110,7 +105,7 @@
           @click="emit('recoverFromRun', table.source_run_id!)"
         >
           <i class="fa-solid fa-arrow-rotate-left"></i>
-          Recover source flow from snapshot
+          {{ t("tableDetail.recoverFromSnapshot") }}
         </button>
       </div>
     </div>
@@ -118,19 +113,19 @@
     <!-- Metadata Grid -->
     <div class="meta-grid">
       <div class="meta-card">
-        <span class="meta-label">Rows</span>
+        <span class="meta-label">{{ t("tableDetail.rows") }}</span>
         <span class="meta-value">{{ formatNumber(table.row_count) }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">Columns</span>
+        <span class="meta-label">{{ t("tableDetail.columns") }}</span>
         <span class="meta-value">{{ table.column_count ?? "--" }}</span>
       </div>
       <div v-if="table.table_type !== 'virtual'" class="meta-card">
-        <span class="meta-label">Size</span>
+        <span class="meta-label">{{ t("flowDetail.size") }}</span>
         <span class="meta-value">{{ formatSize(table.size_bytes) }}</span>
       </div>
       <div v-if="table.partition_columns && table.partition_columns.length > 0" class="meta-card">
-        <span class="meta-label">Partitioned by</span>
+        <span class="meta-label">{{ t("tableDetail.partitionedBy") }}</span>
         <span class="partition-chips">
           <span v-for="col in table.partition_columns" :key="col" class="partition-chip">
             {{ col }}
@@ -138,7 +133,7 @@
         </span>
       </div>
       <div v-if="table.scd2" class="meta-card">
-        <span class="meta-label">SCD2 tracked by</span>
+        <span class="meta-label">{{ t("tableDetail.scd2TrackedBy") }}</span>
         <el-popover placement="top-start" :width="320" trigger="hover" popper-class="scd2-popover">
           <template #reference>
             <span class="partition-chips scd2-summary">
@@ -149,25 +144,27 @@
           </template>
           <div class="scd2-popover-body">
             <div class="scd2-popover-row">
-              <span class="scd2-popover-key">History columns</span>
+              <span class="scd2-popover-key">{{ t("tableDetail.historyColumns") }}</span>
               <span class="scd2-popover-value">
                 {{ table.scd2.surrogate_key_column }} / {{ table.scd2.valid_from_column }} /
                 {{ table.scd2.valid_to_column }} / {{ table.scd2.is_current_column }}
               </span>
             </div>
             <div class="scd2-popover-row">
-              <span class="scd2-popover-key">Full snapshot</span>
-              <span class="scd2-popover-value">{{ table.scd2.full_snapshot ? "Yes" : "No" }}</span>
+              <span class="scd2-popover-key">{{ t("tableDetail.fullSnapshot") }}</span>
+              <span class="scd2-popover-value">{{
+                table.scd2.full_snapshot ? t("common.yes") : t("common.no")
+              }}</span>
             </div>
             <div class="scd2-popover-row">
-              <span class="scd2-popover-key">Compared columns</span>
+              <span class="scd2-popover-key">{{ t("tableDetail.comparedColumns") }}</span>
               <span class="scd2-popover-value">{{ table.scd2.compare_columns.join(", ") }}</span>
             </div>
           </div>
         </el-popover>
       </div>
       <div v-if="table.table_type !== 'virtual'" class="meta-card">
-        <span class="meta-label">Change tracking</span>
+        <span class="meta-label">{{ t("tableDetail.changeTracking") }}</span>
         <el-popover
           v-if="table.cdc_enabled"
           placement="top-start"
@@ -183,9 +180,9 @@
             </span>
           </template>
           <div class="cdc-popover-body">
-            <div v-if="cdcLoading" class="cdc-popover-empty">Loading cursors…</div>
+            <div v-if="cdcLoading" class="cdc-popover-empty">{{ t("common.loading") }}</div>
             <div v-else-if="cdcCursors.length === 0" class="cdc-popover-empty">
-              Nothing has read changes from this table yet.
+              {{ t("tableDetail.noCdcReaders") }}
             </div>
             <div v-for="c in cdcCursors" :key="c.consumer_key" class="cdc-cursor-row">
               <div class="cdc-cursor-main">
@@ -196,15 +193,19 @@
                   v{{ c.last_version }} · {{ pendingLabel(c.pending_commits) }}
                 </span>
               </div>
-              <el-button text size="small" @click="resetCursor(c)">Reset</el-button>
-              <el-button text size="small" type="danger" @click="deleteCursor(c)">Delete</el-button>
+              <el-button text size="small" @click="resetCursor(c)">{{
+                t("tableDetail.reset")
+              }}</el-button>
+              <el-button text size="small" type="danger" @click="deleteCursor(c)">{{
+                t("common.delete")
+              }}</el-button>
             </div>
           </div>
         </el-popover>
-        <span v-else class="meta-value meta-muted">Off</span>
+        <span v-else class="meta-value meta-muted">{{ t("tableDetail.off") }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">Created</span>
+        <span class="meta-label">{{ t("scheduleDetail.created") }}</span>
         <span class="meta-value">{{ formatDate(table.created_at) }}</span>
       </div>
       <div
@@ -215,7 +216,7 @@
         "
         class="meta-card"
       >
-        <span class="meta-label">Produced by</span>
+        <span class="meta-label">{{ t("tableDetail.producedBy") }}</span>
         <span
           class="meta-value meta-link"
           :title="table.producer_registration_name"
@@ -229,7 +230,7 @@
         v-else-if="table.source_registration_id && table.source_registration_name"
         class="meta-card"
       >
-        <span class="meta-label">Produced by</span>
+        <span class="meta-label">{{ t("tableDetail.producedBy") }}</span>
         <span
           class="meta-value meta-link"
           :title="table.source_registration_name"
@@ -240,7 +241,7 @@
         </span>
       </div>
       <div v-if="table.prediction_table_id" class="meta-card">
-        <span class="meta-label">Scored by</span>
+        <span class="meta-label">{{ t("tableDetail.scoredBy") }}</span>
         <span
           v-if="table.prediction_table_name"
           class="meta-value meta-static"
@@ -249,19 +250,21 @@
           <i class="fa-solid fa-wand-magic-sparkles"></i>
           <span class="meta-link-text">{{ table.prediction_table_name }}</span>
         </span>
-        <span v-else class="meta-value meta-muted">Prediction table unavailable</span>
+        <span v-else class="meta-value meta-muted">{{
+          t("tableDetail.predictionUnavailable")
+        }}</span>
       </div>
       <div v-if="table.table_type === 'virtual' && !table.sql_query" class="meta-card">
-        <span class="meta-label">Optimization</span>
+        <span class="meta-label">{{ t("tableDetail.optimization") }}</span>
         <span class="meta-value" :class="table.is_optimized ? 'optimized-badge' : ''">
-          {{ table.is_optimized ? "Optimized" : "Standard" }}
+          {{ table.is_optimized ? t("tableDetail.optimized") : t("tableDetail.standard") }}
         </span>
       </div>
       <div
         v-if="table.laziness_blockers && table.laziness_blockers.length > 0"
         class="laziness-blockers"
       >
-        <span class="blockers-label">Nodes preventing optimization:</span>
+        <span class="blockers-label">{{ t("tableDetail.optimizationBlockers") }}</span>
         <ul class="blocker-list">
           <li v-for="(reason, i) in table.laziness_blockers" :key="i">{{ reason }}</li>
         </ul>
@@ -271,46 +274,46 @@
         class="meta-card meta-card-clickable"
         @click="showReadByModal = true"
       >
-        <span class="meta-label">Read by</span>
+        <span class="meta-label">{{ t("tableDetail.readBy") }}</span>
         <span class="meta-value">
-          {{ table.read_by_flows.length }} flow{{ table.read_by_flows.length !== 1 ? "s" : "" }}
+          {{ t("tableDetail.readByFlows", { count: table.read_by_flows.length }) }}
         </span>
       </div>
       <div v-if="tableHistory" class="meta-card">
-        <span class="meta-label">Version</span>
+        <span class="meta-label">{{ t("flowDetail.version") }}</span>
         <span class="meta-value">{{ tableHistory.current_version }}</span>
       </div>
     </div>
 
     <!-- SQL Definition (query-based virtual tables) -->
     <div v-if="table.table_type === 'virtual' && table.sql_query" class="section">
-      <h3>SQL Definition</h3>
+      <h3>{{ t("tableDetail.sqlDefinition") }}</h3>
       <pre class="sql-definition">{{ table.sql_query }}</pre>
     </div>
 
     <!-- Polars Query Plan (optimized virtual flow tables) -->
     <div v-if="table.table_type === 'virtual' && table.polars_plan" class="section">
-      <h3>Polars Query Plan</h3>
+      <h3>{{ t("tableDetail.polarsQueryPlan") }}</h3>
       <pre class="sql-definition">{{ table.polars_plan }}</pre>
     </div>
 
     <!-- Version History (physical tables only) -->
     <div v-if="showVersionHistory" class="section">
       <div class="section-header">
-        <h3>Version History</h3>
+        <h3>{{ t("tableDetail.versionHistory") }}</h3>
         <div class="section-header-actions">
           <span
             v-if="historyStale"
             class="history-stale-hint"
-            title="Cached more than 5 minutes ago — refresh to fetch the latest"
-            >may be stale</span
+            :title="t('tableDetail.mayBeStaleHint')"
+            >{{ t("tableDetail.mayBeStale") }}</span
           >
           <el-button
             v-if="hasHistory"
             text
             size="small"
             :loading="loadingTableHistory"
-            title="Fetch latest version history"
+            :title="t('tableDetail.fetchLatestHistory')"
             @click="emit('refreshHistory')"
           >
             <i v-if="!loadingTableHistory" class="fa-solid fa-rotate-right"></i>
@@ -321,10 +324,10 @@
         <table class="styled-table version-table">
           <thead>
             <tr>
-              <th>Version</th>
-              <th>Timestamp</th>
-              <th>Operation</th>
-              <th>Parameters</th>
+              <th>{{ t("flowDetail.version") }}</th>
+              <th>{{ t("tableDetail.timestamp") }}</th>
+              <th>{{ t("tableDetail.operation") }}</th>
+              <th>{{ t("tableDetail.parameters") }}</th>
               <th></th>
             </tr>
           </thead>
@@ -341,8 +344,10 @@
             >
               <td class="version-number">
                 {{ entry.version }}
-                <span v-if="entry.version === tableHistory!.current_version" class="version-badge"
-                  >current</span
+                <span
+                  v-if="entry.version === tableHistory!.current_version"
+                  class="version-badge"
+                  >{{ t("tableDetail.current") }}</span
                 >
               </td>
               <td>{{ formatTimestamp(entry.timestamp) }}</td>
@@ -369,7 +374,7 @@
           </tbody>
         </table>
       </div>
-      <div v-else class="loading-state">Loading version history…</div>
+      <div v-else class="loading-state">{{ t("tableDetail.loadingHistory") }}</div>
     </div>
 
     <!-- Read by Flows Modal -->
@@ -399,12 +404,12 @@
 
     <!-- Schema -->
     <div v-if="table.schema_columns && table.schema_columns.length > 0" class="section">
-      <h3>Schema</h3>
+      <h3>{{ t("catalogReader.schema") }}</h3>
       <div class="schema-table-wrapper">
         <table class="styled-table schema-table">
           <thead>
             <tr>
-              <th>Column</th>
+              <th>{{ t("tableDetail.column") }}</th>
               <th>Type</th>
             </tr>
           </thead>
@@ -424,36 +429,36 @@
         <i class="fa-solid fa-clock-rotate-left"></i>
         Viewing version {{ selectedVersion }}
         <button class="version-banner-link" @click="emit('selectVersion', null)">
-          Back to latest
+          {{ t("tableDetail.backToLatest") }}
         </button>
       </div>
       <div class="section-header">
-        <h3>Data Preview</h3>
+        <h3>{{ t("tableDetail.dataPreview") }}</h3>
         <span v-if="preview" class="preview-info">
           Showing {{ preview.rows.length }} of {{ preview.total_rows }} rows
         </span>
         <button
           v-if="canEditData"
           class="btn btn-sm btn-primary edit-data-btn"
-          title="Edit table data (cells, rows, columns) in place"
+          :title="t('tableDetail.editHint')"
           @click="showTableEditor = true"
         >
           <i class="fa-solid fa-pen-to-square"></i>
-          Edit data
+          {{ t("tableDetail.editData") }}
         </button>
       </div>
-      <div v-if="loadingPreview" class="loading-state">Loading preview...</div>
+      <div v-if="loadingPreview" class="loading-state">{{ t("common.loading") }}</div>
       <div v-else-if="previewError" class="preview-error">
         <i class="fa-solid fa-triangle-exclamation"></i>
         <div class="preview-error-body">
-          <p class="preview-error-title">Preview unavailable</p>
+          <p class="preview-error-title">{{ t("tableDetail.previewUnavailable") }}</p>
           <p class="preview-error-message">{{ previewError }}</p>
           <button
             v-if="isViewingHistorical"
             class="version-banner-link"
             @click="emit('selectVersion', null)"
           >
-            Back to latest
+            {{ t("tableDetail.backToLatest") }}
           </button>
         </div>
       </div>
@@ -477,13 +482,14 @@
         </table>
       </div>
       <div v-else-if="table.table_type === 'virtual'" class="empty-state">
-        This is a virtual table, no data preview available. Use the SQL editor or a flow to view the
-        data.
+        {{ t("tableDetail.virtualHint") }}
       </div>
       <div v-else-if="table.is_remote_storage && !preview" class="empty-state">
-        <el-button size="small" type="primary" @click="emit('loadPreview')">Load preview</el-button>
+        <el-button size="small" type="primary" @click="emit('loadPreview')">{{
+          t("tableDetail.loadPreview")
+        }}</el-button>
       </div>
-      <div v-else class="empty-state">No data to preview.</div>
+      <div v-else class="empty-state">{{ t("tableDetail.noData") }}</div>
     </div>
 
     <!-- Visualizations -->
@@ -497,6 +503,7 @@
 // TODO(refactor): ~905 LOC, but cohesive. Defer unless touched.
 //   If split: per-section sub-components (PreviewSection, SchemaSection, VersionHistorySection).
 import { ref, computed, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage, ElMessageBox } from "element-plus";
 import type {
   CatalogTable,
@@ -519,6 +526,7 @@ const showReadByModal = ref(false);
 const showShareDialog = ref(false);
 const showTableEditor = ref(false);
 const { canShare, canManage, canManageGrants } = useResourceSharing();
+const { t } = useI18n();
 
 const props = defineProps<{
   table: CatalogTable;
@@ -595,7 +603,7 @@ async function loadCdcStatus() {
     cdcStatus.value = await CatalogApi.getTableCdc(props.table.id);
   } catch (e: any) {
     cdcStatus.value = null;
-    ElMessage.error(e?.response?.data?.detail ?? e?.message ?? "Could not load change cursors");
+    ElMessage.error(e?.response?.data?.detail ?? e?.message ?? t("tableDetail.cdcLoadFailed"));
   } finally {
     cdcLoading.value = false;
   }
@@ -605,9 +613,13 @@ async function resetCursor(cursor: CdcCursor) {
   const label = cursor.consumer_label ?? cursor.consumer_key;
   try {
     await ElMessageBox.confirm(
-      `Move "${label}" to the table's current version? Changes it has not read yet are skipped.`,
-      "Reset cursor",
-      { confirmButtonText: "Reset", cancelButtonText: "Cancel", type: "warning" },
+      t("tableDetail.resetCursorConfirm", { label }),
+      t("tableDetail.resetCursorTitle"),
+      {
+        confirmButtonText: t("tableDetail.reset"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;
@@ -615,9 +627,9 @@ async function resetCursor(cursor: CdcCursor) {
   try {
     await CatalogApi.resetCdcCursor(props.table.id, cursor.consumer_key, "now");
     await loadCdcStatus();
-    ElMessage.success("Cursor reset");
+    ElMessage.success(t("tableDetail.cursorReset"));
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail ?? e?.message ?? "Could not reset the cursor");
+    ElMessage.error(e?.response?.data?.detail ?? e?.message ?? t("tableDetail.cursorResetFailed"));
   }
 }
 
@@ -625,9 +637,13 @@ async function deleteCursor(cursor: CdcCursor) {
   const label = cursor.consumer_label ?? cursor.consumer_key;
   try {
     await ElMessageBox.confirm(
-      `Delete "${label}"? Its next run starts over from whatever its reader is configured to start from.`,
-      "Delete cursor",
-      { confirmButtonText: "Delete", cancelButtonText: "Cancel", type: "warning" },
+      t("tableDetail.deleteCursorConfirm", { label }),
+      t("tableDetail.deleteCursorTitle"),
+      {
+        confirmButtonText: t("common.delete"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;
@@ -635,9 +651,9 @@ async function deleteCursor(cursor: CdcCursor) {
   try {
     await CatalogApi.deleteCdcCursor(props.table.id, cursor.consumer_key);
     await loadCdcStatus();
-    ElMessage.success("Cursor deleted");
+    ElMessage.success(t("tableDetail.cursorDeleted"));
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail ?? e?.message ?? "Could not delete the cursor");
+    ElMessage.error(e?.response?.data?.detail ?? e?.message ?? t("tableDetail.cursorDeleteFailed"));
   }
 }
 

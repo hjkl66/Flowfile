@@ -20,6 +20,7 @@ import type {
   UpdateLayoutRequest,
 } from "../types";
 import { COMMENT_NODE_TYPE, commentBoundsOf } from "./useCanvasComments";
+import i18n from "../i18n";
 
 export const GROUP_NODE_PREFIX = "group-";
 export const CUSTOM_NODE_TYPE = "custom-node";
@@ -276,7 +277,7 @@ export function useNodeGroups() {
       (node) => node.type === CUSTOM_NODE_TYPE || node.type === GROUP_NODE_TYPE,
     );
     if (selected.length === 0) {
-      ElMessage.info("Select one or more nodes to group.");
+      ElMessage.info(i18n.global.t("toasts.selectNodesToGroup"));
       return;
     }
     // Items nested inside another selected group ride along inside it; only "top-level"

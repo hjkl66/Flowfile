@@ -10,21 +10,21 @@
     <Transition name="panel-fade">
       <div v-if="isOpen" class="panel" :style="panelStyle">
         <div class="panel-header">
-          <span class="panel-title">Layout Controls</span>
-          <button class="close-btn" title="Close" @click="isOpen = false">✕</button>
+          <span class="panel-title">{{ t("layoutControls.title") }}</span>
+          <button class="close-btn" :title="t('common.close')" @click="isOpen = false">✕</button>
         </div>
         <div class="panel-body">
           <button class="control-btn" @click="runAction(arrangeLayout, 'tile')">
-            <span class="icon">⊞</span> Tile Layout
+            <span class="icon">⊞</span> {{ t("layoutControls.tile") }}
           </button>
           <button class="control-btn" @click="runAction(arrangeLayout, 'cascade')">
-            <span class="icon">◫</span> Cascade
+            <span class="icon">◫</span> {{ t("layoutControls.cascade") }}
           </button>
           <button class="control-btn" @click="runAction(resetLayout)">
-            <span class="icon">↺</span> Reset window Layout
+            <span class="icon">↺</span> {{ t("layoutControls.resetWindow") }}
           </button>
           <button class="control-btn accent" @click="runAction(resetLayoutGraph)">
-            <span class="icon">⟲</span> Reset Layout Graph
+            <span class="icon">⟲</span> {{ t("layoutControls.resetGraph") }}
           </button>
         </div>
       </div>
@@ -33,7 +33,7 @@
       class="trigger-btn"
       :class="{ 'is-open': isOpen }"
       data-tutorial="layout-trigger-btn"
-      title="Layout Controls"
+      :title="t('layoutControls.title')"
       @mousedown="handleMouseDown"
       @click="handleClick"
     >
@@ -49,7 +49,10 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, computed, useTemplateRef } from "vue";
+import { useI18n } from "vue-i18n";
 import { useItemStore } from "./stateStore";
+
+const { t } = useI18n();
 
 const emit = defineEmits<{
   (e: "reset-layout-graph"): void;

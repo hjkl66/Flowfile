@@ -1,10 +1,9 @@
 <template>
   <div class="connections-overview">
     <header class="overview-header">
-      <h2 class="page-title">Connections</h2>
+      <h2 class="page-title">{{ t("connections.title") }}</h2>
       <p class="page-description">
-        Manage all your external integrations in one place. Pick a connection type to get started —
-        every connection you save is available across all your flows.
+        {{ t("connections.description") }}
       </p>
     </header>
 
@@ -21,8 +20,8 @@
           <i class="fa-solid fa-circle-check"></i>
           {{ statuses[type.key]!.text }}
         </span>
-        <h5 class="overview-card-title">{{ type.label }}</h5>
-        <p class="overview-card-desc">{{ type.description }}</p>
+        <h5 class="overview-card-title">{{ t(type.sidebarKey) }}</h5>
+        <p class="overview-card-desc">{{ t(`connectionTypes.${type.key}.description`) }}</p>
         <span class="overview-card-cta">
           {{ ctaLabel(type.key) }}
           <i class="fa-solid fa-arrow-right"></i>
@@ -34,8 +33,11 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { connectionTypes } from "./connectionTypes";
 import type { ConnectionType, ConnectionTypeKey } from "./connectionTypes";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   // Per-type "already set up" counts. Undefined for a type = unknown (still
@@ -53,9 +55,9 @@ function statusFor(type: ConnectionType): CardStatus | null {
   const n = props.counts?.[type.key];
   if (n === undefined) return null;
   if (n > 0) {
-    return { configured: true, text: `${n} ${type.countUnit}${n === 1 ? "" : "s"}` };
+    return { configured: true, text: t("connections.countBadge", { count: n }) };
   }
-  return { configured: false, text: "Not set up yet" };
+  return { configured: false, text: t("connections.notSetUp") };
 }
 
 const statuses = computed(
@@ -68,8 +70,8 @@ const statuses = computed(
 
 function ctaLabel(key: ConnectionTypeKey): string {
   const status = statuses.value[key];
-  if (!status) return "Open";
-  return status.configured ? "Manage" : "Set up";
+  if (!status) return t("connections.open");
+  return status.configured ? t("connections.manage") : t("connections.setUp");
 }
 </script>
 

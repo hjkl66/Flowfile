@@ -1,18 +1,15 @@
 <template>
-  <el-dialog v-model="isVisible" title="About Flowfile" width="440px" align-center>
+  <el-dialog v-model="isVisible" :title="t('about.title')" width="440px" align-center>
     <div class="about-body">
-      <img src="/images/flowfile.png" alt="Flowfile logo" class="about-logo" />
       <h2 class="about-title">Flowfile</h2>
       <span v-if="version" class="about-version">v{{ version }}</span>
       <p class="about-description">
-        Flowfile is an open-source visual ETL platform. Design data pipelines on a drag-and-drop
-        canvas — or in Python with the Polars-style FlowFrame API — then run, schedule, and share
-        them from the built-in data catalog.
+        {{ t("about.description") }}
       </p>
       <div class="about-links">
         <button class="about-link" @click="openDocs">
           <i class="fa-solid fa-book"></i>
-          <span>Documentation</span>
+          <span>{{ t("about.documentation") }}</span>
         </button>
         <a
           class="about-link"
@@ -34,7 +31,7 @@
         </a>
         <button class="about-link" :disabled="checking" @click="checkForUpdates">
           <i class="fa-solid fa-rotate"></i>
-          <span>Check for updates</span>
+          <span>{{ t("about.checkForUpdates") }}</span>
         </button>
       </div>
       <p v-if="updateStatus" class="about-update-status">{{ updateStatus }}</p>
@@ -45,10 +42,12 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { desktop } from "../../../lib/desktop";
 import { DOCS_BASE_URL } from "../../lib/docsLinks";
 import { useAppUpdate } from "../../composables/useAppUpdate";
 
+const { t } = useI18n();
 const props = defineProps<{ visible: boolean; version?: string }>();
 
 const emit = defineEmits<{
@@ -95,11 +94,6 @@ async function checkForUpdates() {
   text-align: center;
   gap: var(--spacing-2);
   padding: var(--spacing-2) var(--spacing-4) var(--spacing-2);
-}
-
-.about-logo {
-  width: 64px;
-  height: auto;
 }
 
 .about-title {

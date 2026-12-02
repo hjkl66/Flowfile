@@ -28,7 +28,7 @@
         :source-semantic-types="sourceSemanticTypes"
         :show-headers="true"
         :show-title="false"
-        title="Select data"
+        :title="t('nodeUi.select.title')"
         @update-select-inputs="updateSelectInputsHandler"
       />
     </generic-node-settings>
@@ -38,6 +38,7 @@
 
 <script lang="ts" setup>
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import {
   applySelectPositions,
   createNodeSelect,
@@ -52,6 +53,8 @@ import { useNodeSettings } from "../../../../../composables/useNodeSettings";
 import { SelectInput } from "../../../baseNode/nodeInput";
 import selectDynamic from "../../../baseNode/selectComponents/selectDynamic.vue";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
+
+const { t } = useI18n();
 
 const nodeStore = useNodeStore();
 const nodeSelect = ref<NodeSelect>(createNodeSelect().value);

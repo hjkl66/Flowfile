@@ -3,7 +3,7 @@
     <div class="form-grid">
       <!-- Connection Name -->
       <div class="form-field">
-        <label for="connection-name" class="form-label">Connection Name</label>
+        <label for="connection-name" class="form-label">{{ t("cloudConn.connectionName") }}</label>
         <input
           id="connection-name"
           v-model="connection.connectionName"
@@ -17,7 +17,7 @@
 
       <!-- Storage Type -->
       <div class="form-field">
-        <label for="storage-type" class="form-label">Storage Type</label>
+        <label for="storage-type" class="form-label">{{ t("cloudConn.storageType") }}</label>
         <select id="storage-type" v-model="connection.storageType" class="form-input" required>
           <option value="s3">AWS S3</option>
           <option value="adls">Azure Data Lake Storage</option>
@@ -27,10 +27,10 @@
 
       <!-- Authentication Method -->
       <div class="form-field">
-        <label for="auth-method" class="form-label">Authentication Method</label>
+        <label for="auth-method" class="form-label">{{ t("cloudConn.authMethod") }}</label>
         <select id="auth-method" v-model="connection.authMethod" class="form-input" required>
           <option v-for="method in availableAuthMethods" :key="method.value" :value="method.value">
-            {{ method.label }}
+            {{ authMethodLabel(method) }}
           </option>
         </select>
       </div>
@@ -39,7 +39,7 @@
       <template v-if="connection.storageType === 's3'">
         <!-- AWS Region -->
         <div class="form-field">
-          <label for="aws-region" class="form-label">AWS Region</label>
+          <label for="aws-region" class="form-label">{{ t("cloudConn.awsRegion") }}</label>
           <input
             id="aws-region"
             v-model="connection.awsRegion"
@@ -52,7 +52,9 @@
 
         <!-- AWS Access Key ID (for access_key auth) -->
         <div v-if="connection.authMethod === 'access_key'" class="form-field">
-          <label for="aws-access-key-id" class="form-label">AWS Access Key ID</label>
+          <label for="aws-access-key-id" class="form-label">{{
+            t("cloudConn.awsAccessKeyId")
+          }}</label>
           <input
             id="aws-access-key-id"
             v-model="connection.awsAccessKeyId"
@@ -65,7 +67,9 @@
 
         <!-- AWS Secret Access Key (for access_key auth) -->
         <div v-if="connection.authMethod === 'access_key'" class="form-field">
-          <label for="aws-secret-access-key" class="form-label">AWS Secret Access Key</label>
+          <label for="aws-secret-access-key" class="form-label">{{
+            t("cloudConn.awsSecretAccessKey")
+          }}</label>
           <div class="password-field">
             <input
               id="aws-secret-access-key"
@@ -82,7 +86,7 @@
             <button
               type="button"
               class="toggle-visibility"
-              aria-label="Toggle AWS secret visibility"
+              :aria-label="t('cloudConn.toggleAwsSecret')"
               @click="showAwsSecret = !showAwsSecret"
             >
               <i :class="showAwsSecret ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
@@ -92,7 +96,9 @@
 
         <!-- AWS Session Token (optional, for temporary access_key credentials) -->
         <div v-if="connection.authMethod === 'access_key'" class="form-field">
-          <label for="aws-session-token" class="form-label">AWS Session Token (Optional)</label>
+          <label for="aws-session-token" class="form-label">{{
+            t("cloudConn.awsSessionToken")
+          }}</label>
           <div class="password-field">
             <input
               id="aws-session-token"
@@ -100,27 +106,26 @@
               :type="showAwsSessionToken ? 'text' : 'password'"
               class="form-input"
               :placeholder="
-                props.isEditing ? 'Leave blank to keep existing' : 'Only for temporary credentials'
+                props.isEditing
+                  ? t('cloudConn.leaveBlankKeep')
+                  : t('cloudConn.sessionTokenOnlyTemporary')
               "
             />
             <button
               type="button"
               class="toggle-visibility"
-              aria-label="Toggle AWS session token visibility"
+              :aria-label="t('cloudConn.toggleSessionToken')"
               @click="showAwsSessionToken = !showAwsSessionToken"
             >
               <i :class="showAwsSessionToken ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
             </button>
           </div>
-          <p v-if="props.isEditing" class="form-hint">
-            A stored token belongs to its key pair: entering a new access key ID or secret access
-            key without a token removes it.
-          </p>
+          <p v-if="props.isEditing" class="form-hint">{{ t("cloudConn.sessionTokenHint") }}</p>
         </div>
 
         <!-- AWS Profile (for aws-cli auth) -->
         <div v-if="connection.authMethod === 'aws-cli'" class="form-field">
-          <label for="aws-profile" class="form-label">AWS Profile (Optional)</label>
+          <label for="aws-profile" class="form-label">{{ t("cloudConn.awsProfile") }}</label>
           <input
             id="aws-profile"
             v-model="connection.awsProfile"
@@ -128,15 +133,12 @@
             class="form-input"
             placeholder="default"
           />
-          <p class="form-hint">
-            A profile from the AWS config on the machine running Flowfile. Leave blank to use the
-            default credentials.
-          </p>
+          <p class="form-hint">{{ t("cloudConn.profileHint") }}</p>
         </div>
 
         <!-- AWS Role ARN (for iam_role auth) -->
         <div v-if="connection.authMethod === 'iam_role'" class="form-field">
-          <label for="aws-role-arn" class="form-label">AWS Role ARN</label>
+          <label for="aws-role-arn" class="form-label">{{ t("cloudConn.awsRoleArn") }}</label>
           <input
             id="aws-role-arn"
             v-model="connection.awsRoleArn"
@@ -157,7 +159,7 @@
               class="checkbox-input"
             />
             <label for="aws-allow-unsafe-html" class="form-label">
-              Allow HTTP (unencrypted) endpoint
+              {{ t("cloudConn.allowHttp") }}
             </label>
           </div>
         </div>
@@ -167,7 +169,9 @@
       <template v-if="connection.storageType === 'adls'">
         <!-- Azure Account Name -->
         <div class="form-field">
-          <label for="azure-account-name" class="form-label">Azure Account Name</label>
+          <label for="azure-account-name" class="form-label">{{
+            t("cloudConn.azureAccountName")
+          }}</label>
           <input
             id="azure-account-name"
             v-model="connection.azureAccountName"
@@ -180,7 +184,9 @@
 
         <!-- Azure Account Key (for access_key auth) -->
         <div v-if="connection.authMethod === 'access_key'" class="form-field">
-          <label for="azure-account-key" class="form-label">Azure Account Key</label>
+          <label for="azure-account-key" class="form-label">{{
+            t("cloudConn.azureAccountKey")
+          }}</label>
           <div class="password-field">
             <input
               id="azure-account-key"
@@ -193,7 +199,7 @@
             <button
               type="button"
               class="toggle-visibility"
-              aria-label="Toggle Azure key visibility"
+              :aria-label="t('cloudConn.toggleAzureKey')"
               @click="showAzureKey = !showAzureKey"
             >
               <i :class="showAzureKey ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
@@ -205,7 +211,9 @@
         <template v-if="connection.authMethod === 'service_principal'">
           <!-- Azure Tenant ID -->
           <div class="form-field">
-            <label for="azure-tenant-id" class="form-label">Azure Tenant ID</label>
+            <label for="azure-tenant-id" class="form-label">{{
+              t("cloudConn.azureTenantId")
+            }}</label>
             <input
               id="azure-tenant-id"
               v-model="connection.azureTenantId"
@@ -218,7 +226,9 @@
 
           <!-- Azure Client ID -->
           <div class="form-field">
-            <label for="azure-client-id" class="form-label">Azure Client ID</label>
+            <label for="azure-client-id" class="form-label">{{
+              t("cloudConn.azureClientId")
+            }}</label>
             <input
               id="azure-client-id"
               v-model="connection.azureClientId"
@@ -231,7 +241,9 @@
 
           <!-- Azure Client Secret -->
           <div class="form-field">
-            <label for="azure-client-secret" class="form-label">Azure Client Secret</label>
+            <label for="azure-client-secret" class="form-label">{{
+              t("cloudConn.azureClientSecret")
+            }}</label>
             <div class="password-field">
               <input
                 id="azure-client-secret"
@@ -244,7 +256,7 @@
               <button
                 type="button"
                 class="toggle-visibility"
-                aria-label="Toggle Azure secret visibility"
+                :aria-label="t('cloudConn.toggleAzureSecret')"
                 @click="showAzureSecret = !showAzureSecret"
               >
                 <i :class="showAzureSecret ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
@@ -255,7 +267,7 @@
 
         <!-- Azure SAS Token (for sas_token auth) -->
         <div v-if="connection.authMethod === 'sas_token'" class="form-field">
-          <label for="azure-sas-token" class="form-label">Azure SAS Token</label>
+          <label for="azure-sas-token" class="form-label">{{ t("cloudConn.azureSasToken") }}</label>
           <div class="password-field">
             <input
               id="azure-sas-token"
@@ -268,7 +280,7 @@
             <button
               type="button"
               class="toggle-visibility"
-              aria-label="Toggle SAS token visibility"
+              :aria-label="t('cloudConn.toggleSasToken')"
               @click="showAzureSasToken = !showAzureSasToken"
             >
               <i :class="showAzureSasToken ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
@@ -281,7 +293,7 @@
       <template v-if="connection.storageType === 'gcs'">
         <!-- GCS Project ID -->
         <div class="form-field">
-          <label for="gcs-project-id" class="form-label">Project ID</label>
+          <label for="gcs-project-id" class="form-label">{{ t("cloudConn.projectId") }}</label>
           <input
             id="gcs-project-id"
             v-model="connection.gcsProjectId"
@@ -293,7 +305,9 @@
 
         <!-- GCS Service Account Key (for service_account auth) -->
         <div v-if="connection.authMethod === 'service_account'" class="form-field">
-          <label for="gcs-service-account-key" class="form-label">Service Account Key (JSON)</label>
+          <label for="gcs-service-account-key" class="form-label">{{
+            t("cloudConn.serviceAccountKey")
+          }}</label>
           <div class="password-field">
             <textarea
               id="gcs-service-account-key"
@@ -313,7 +327,7 @@
 
       <!-- Common Fields -->
       <div class="form-field">
-        <label for="endpoint-url" class="form-label">Custom Endpoint URL (Optional)</label>
+        <label for="endpoint-url" class="form-label">{{ t("cloudConn.endpointUrl") }}</label>
         <input
           id="endpoint-url"
           v-model="connection.endpointUrl"
@@ -331,13 +345,15 @@
             type="checkbox"
             class="checkbox-input"
           />
-          <label for="verify-ssl" class="form-label">Verify SSL</label>
+          <label for="verify-ssl" class="form-label">{{ t("cloudConn.verifySsl") }}</label>
         </div>
       </div>
     </div>
 
     <div class="form-actions">
-      <button type="button" class="btn btn-secondary" @click="$emit('cancel')">Cancel</button>
+      <button type="button" class="btn btn-secondary" @click="$emit('cancel')">
+        {{ t("common.cancel") }}
+      </button>
       <button type="submit" class="btn btn-primary" :disabled="!isValid || isSubmitting">
         {{ submitButtonText }}
       </button>
@@ -347,6 +363,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, defineProps, defineEmits, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import type {
   FullCloudStorageConnection,
   CloudStorageType,
@@ -391,6 +408,22 @@ const showAwsSessionToken = ref(false);
 const showAzureKey = ref(false);
 const showAzureSecret = ref(false);
 const showAzureSasToken = ref(false);
+
+const AUTH_METHOD_KEYS: Record<string, string> = {
+  access_key: "authAccessKey",
+  iam_role: "authIamRole",
+  "aws-cli": "authAwsCli",
+  service_principal: "authServicePrincipal",
+  managed_identity: "authManagedIdentity",
+  sas_token: "authSasToken",
+  service_account: "authServiceAccount",
+  env_vars: "authAdc",
+};
+
+const { t } = useI18n();
+
+const authMethodLabel = (method: { value: string; label: string }) =>
+  t(`cloudConn.${AUTH_METHOD_KEYS[method.value] ?? "authAccessKey"}`);
 
 const availableAuthMethods = computed(() => {
   const cloudStorageType = connection.value.storageType as CloudStorageType;

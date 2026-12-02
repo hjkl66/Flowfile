@@ -2,14 +2,14 @@
   <div class="viz-library">
     <div class="viz-library-header">
       <div>
-        <h2>Visualizations</h2>
-        <p class="viz-library-sub">Saved charts across the catalog. Click any chart to open it.</p>
+        <h2>{{ t("vizLibrary.title") }}</h2>
+        <p class="viz-library-sub">{{ t("vizLibrary.subtitle") }}</p>
       </div>
       <div class="viz-library-actions">
         <el-input
           v-model="search"
           size="small"
-          placeholder="Filter by name or source"
+          :placeholder="t('vizLibrary.filter')"
           class="viz-library-search"
           clearable
         >
@@ -19,7 +19,7 @@
         </el-input>
         <el-button type="primary" size="small" @click="openSourcePicker">
           <el-icon><Plus /></el-icon>
-          <span>New chart</span>
+          <span>{{ t("vizLibrary.newChart") }}</span>
         </el-button>
       </div>
     </div>
@@ -29,16 +29,10 @@
     </div>
 
     <div v-else-if="!filtered.length" class="viz-library-state">
-      <el-empty
-        :description="
-          search
-            ? 'No charts match your filter.'
-            : 'No charts yet. Create one from a catalog table or an ad-hoc SQL query.'
-        "
-      >
+      <el-empty :description="search ? t('vizLibrary.noMatch') : t('vizLibrary.empty')">
         <el-button v-if="!search" type="primary" @click="openSourcePicker">
           <el-icon><Plus /></el-icon>
-          <span>New chart</span>
+          <span>{{ t("vizLibrary.newChart") }}</span>
         </el-button>
       </el-empty>
     </div>
@@ -72,16 +66,16 @@
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item @click="openViz(item)">
-                  <el-icon><Edit /></el-icon> Open
+                  <el-icon><Edit /></el-icon> {{ t("vizLibrary.open") }}
                 </el-dropdown-item>
                 <el-dropdown-item
                   v-if="item.catalog_table_id"
                   @click="emit('viewTable', item.catalog_table_id!)"
                 >
-                  <el-icon><FolderOpened /></el-icon> Source table
+                  <el-icon><FolderOpened /></el-icon> {{ t("vizLibrary.sourceTable") }}
                 </el-dropdown-item>
                 <el-dropdown-item divided @click="onDelete(item)">
-                  <el-icon><Delete /></el-icon> Delete
+                  <el-icon><Delete /></el-icon> {{ t("common.delete") }}
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -90,7 +84,7 @@
         <img
           v-if="item.thumbnail_data_url"
           :src="item.thumbnail_data_url"
-          :alt="`Thumbnail of ${item.name}`"
+          :alt="t('vizLibrary.thumbnailAlt', { name: item.name })"
           class="viz-library-card-thumb"
           loading="lazy"
           decoding="async"
@@ -98,7 +92,7 @@
         <div class="viz-library-card-meta">
           <span v-if="item.chart_type">{{ item.chart_type }}</span>
           <span v-if="item.chart_type" class="dot">·</span>
-          <span>Updated {{ formatDate(item.updated_at) }}</span>
+          <span>{{ t("vizLibrary.updated", { date: formatDate(item.updated_at) }) }}</span>
         </div>
       </div>
     </div>
@@ -125,7 +119,7 @@
 
     <el-dialog
       v-model="creatorOpen"
-      title="New chart"
+      :title="t('vizLibrary.newChart')"
       width="92vw"
       destroy-on-close
       append-to-body
@@ -155,6 +149,9 @@ import type { CatalogVisualization, VizSourceDescriptor } from "../../types";
 import VisualizationViewer from "./VisualizationViewer.vue";
 import VisualizationEditor from "./VisualizationEditor.vue";
 import VisualizationSourcePicker from "./VisualizationSourcePicker.vue";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const emit = defineEmits<{
   (e: "viewTable", tableId: number): void;
@@ -233,15 +230,19 @@ function closeViewer() {
 
 async function onDelete(item: CatalogVisualization) {
   try {
-    await ElMessageBox.confirm(`Delete visualization "${item.name}"?`, "Confirm delete", {
-      type: "warning",
-    });
+    await ElMessageBox.confirm(
+      t("catalogToasts.deleteVizBody", { name: item.name }),
+      t("catalogToasts.confirmDelete"),
+      {
+        type: "warning",
+      },
+    );
   } catch {
     return;
   }
   try {
     await store.deleteVisualization(item.id);
-    ElMessage.success(`Deleted "${item.name}"`);
+    ElMessage.success(t("catalogToasts.deleted", { name: item.name }));
   } catch (err: any) {
     ElMessage.error(err?.response?.data?.detail ?? err?.message ?? String(err));
   }
@@ -262,11 +263,11 @@ const onViewerBeforeClose = async (done: () => void) => {
     return;
   }
   try {
-    await ElMessageBox.confirm(
-      "Some chart changes couldn't be saved. Close anyway and lose them?",
-      "Unsaved changes",
-      { confirmButtonText: "Close", cancelButtonText: "Keep editing", type: "warning" },
-    );
+    await ElMessageBox.confirm(t("catalogToasts.vizUnsavedBody"), t("dialog.unsavedTitle"), {
+      confirmButtonText: t("dialog.close"),
+      cancelButtonText: t("dialog.keepEditing"),
+      type: "warning",
+    });
     done();
   } catch {
     // stay open
@@ -282,9 +283,13 @@ const onCreatorBeforeClose = async (done: () => void) => {
   await editor.flushDraft();
   try {
     await ElMessageBox.confirm(
-      "Close the chart builder? Your work is kept as a draft on this device.",
-      "Close chart builder",
-      { confirmButtonText: "Close", cancelButtonText: "Keep editing", type: "warning" },
+      t("catalogToasts.vizCloseDraftBody"),
+      t("catalogToasts.vizCloseTitle"),
+      {
+        confirmButtonText: t("dialog.close"),
+        cancelButtonText: t("dialog.keepEditing"),
+        type: "warning",
+      },
     );
     done();
   } catch {

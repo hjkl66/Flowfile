@@ -3,8 +3,10 @@
     <button type="button" class="card-header card-header-button" @click="expanded = !expanded">
       <h3 class="card-title">
         <i class="fa-brands fa-google"></i>&nbsp;Google OAuth
-        <span v-if="isConfigured" class="badge badge-success">Configured</span>
-        <span v-else class="badge badge-warning">Not configured</span>
+        <span v-if="isConfigured" class="badge badge-success">{{
+          t("oauthClient.configured")
+        }}</span>
+        <span v-else class="badge badge-warning">{{ t("oauthClient.notConfigured") }}</span>
       </h3>
       <i
         class="fa-solid chevron"
@@ -14,20 +16,21 @@
     </button>
     <div v-if="expanded" class="card-content">
       <p class="section-description">
-        OAuth client used by the Google Analytics connector. Create a
-        <strong>Web application</strong> client under
+        {{ t("oauthClient.descriptionBefore") }}
+        <strong>{{ t("oauthClient.webApplication") }}</strong
+        >{{ t("oauthClient.descriptionMiddle") }}
         <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener"
           >Google Auth Platform → Clients</a
         >
-        and paste the values here.
+        {{ t("oauthClient.descriptionAfter") }}
         <button type="button" class="inline-link" @click="emit('show-guide')">
-          View the full OAuth setup guide
+          {{ t("oauthClient.viewGuide") }}
         </button>
       </p>
 
       <form class="form" @submit.prevent="handleSave">
         <div class="form-field">
-          <label for="goauth-client-id" class="form-label">Client ID</label>
+          <label for="goauth-client-id" class="form-label">{{ t("oauthClient.clientId") }}</label>
           <input
             id="goauth-client-id"
             v-model="form.clientId"
@@ -40,9 +43,9 @@
 
         <div class="form-field">
           <label for="goauth-client-secret" class="form-label">
-            Client Secret
+            {{ t("oauthClient.clientSecret") }}
             <span v-if="isConfigured" class="label-hint">
-              (leave blank to keep the stored value)
+              {{ t("oauthClient.keepStored") }}
             </span>
           </label>
           <div class="password-field">
@@ -57,7 +60,7 @@
             <button
               type="button"
               class="toggle-visibility"
-              aria-label="Toggle client secret visibility"
+              :aria-label="t('oauthClient.toggleSecret')"
               @click="showSecret = !showSecret"
             >
               <i :class="showSecret ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
@@ -66,7 +69,7 @@
         </div>
 
         <div class="form-field">
-          <label for="goauth-redirect" class="form-label">Redirect URI</label>
+          <label for="goauth-redirect" class="form-label">{{ t("oauthClient.redirectUri") }}</label>
           <input
             id="goauth-redirect"
             v-model="form.redirectUri"
@@ -76,8 +79,9 @@
             required
           />
           <p class="hint-text">
-            Must be added verbatim to your OAuth client's
-            <em>Authorized redirect URIs</em> in the Google Cloud console.
+            {{ t("oauthClient.redirectHintBefore") }}
+            <em>{{ t("oauthClient.authorizedRedirectUris") }}</em>
+            {{ t("oauthClient.redirectHintAfter") }}
           </p>
         </div>
 
@@ -88,11 +92,11 @@
             :disabled="!isConfigured || isSaving"
             @click="handleClear"
           >
-            Clear
+            {{ t("oauthClient.clear") }}
           </button>
           <button type="submit" class="btn btn-primary" :disabled="isSaving">
             <i v-if="isSaving" class="fas fa-spinner fa-spin"></i>
-            {{ isSaving ? "Saving..." : "Save" }}
+            {{ isSaving ? t("common.saving") : t("common.save") }}
           </button>
         </div>
       </form>
@@ -109,6 +113,9 @@ import {
   saveGoogleOAuthConfig,
 } from "./oauthClientApi";
 import { gaOAuthCallbackUrl } from "../../../config/constants";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const emit = defineEmits<{
   // Fired after the OAuth client config is saved or cleared, so the page can
@@ -145,7 +152,7 @@ const loadConfig = async () => {
 
 const handleSave = async () => {
   if (!isConfigured.value && !form.clientSecret.trim()) {
-    ElMessage.error("Client secret is required the first time you save");
+    ElMessage.error(t("gaToasts.clientSecretRequired"));
     return;
   }
   isSaving.value = true;
@@ -158,7 +165,7 @@ const handleSave = async () => {
     form.clientSecret = "";
     await loadConfig();
     emit("saved");
-    ElMessage.success("Google OAuth config saved");
+    ElMessage.success(t("gaToasts.oauthConfigSaved"));
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
     ElMessage.error(`Failed to save: ${message}`);
@@ -168,12 +175,7 @@ const handleSave = async () => {
 };
 
 const handleClear = async () => {
-  if (
-    !window.confirm(
-      "Clear the stored Google OAuth client? Existing flows will fail until it is reconfigured.",
-    )
-  )
-    return;
+  if (!window.confirm(t("gaToasts.clearOauthBody"))) return;
   isSaving.value = true;
   try {
     await clearGoogleOAuthConfig();
@@ -181,10 +183,10 @@ const handleClear = async () => {
     form.clientSecret = "";
     await loadConfig();
     emit("saved");
-    ElMessage.success("Google OAuth config cleared");
+    ElMessage.success(t("gaToasts.oauthConfigCleared"));
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
-    ElMessage.error(`Failed to clear: ${message}`);
+    ElMessage.error(t("gaToasts.clearFailed", { detail: message }));
   } finally {
     isSaving.value = false;
   }

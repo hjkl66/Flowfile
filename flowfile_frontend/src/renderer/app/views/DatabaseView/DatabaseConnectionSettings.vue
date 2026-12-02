@@ -4,20 +4,20 @@
   <form class="form" @submit.prevent="submitForm">
     <div class="form-grid">
       <div class="form-field">
-        <label for="connection-name" class="form-label">Connection Name</label>
+        <label for="connection-name" class="form-label">{{ t("database.connectionName") }}</label>
         <input
           id="connection-name"
           v-model="connection.connectionName"
           type="text"
           class="form-input"
-          placeholder="my_postgres_db"
+          :placeholder="t('database.namePlaceholder')"
           required
           :disabled="props.isEditing"
         />
       </div>
 
       <div class="form-field">
-        <label for="database-type" class="form-label">Database Type</label>
+        <label for="database-type" class="form-label">{{ t("database.databaseType") }}</label>
         <select id="database-type" v-model="connection.databaseType" class="form-input" required>
           <option v-for="dialect in dialects" :key="dialect.name" :value="dialect.name">
             {{ dialect.display_name }}
@@ -26,19 +26,19 @@
       </div>
 
       <div v-if="!isFileBasedType" class="form-field">
-        <label for="host" class="form-label">Host</label>
+        <label for="host" class="form-label">{{ t("database.host") }}</label>
         <input
           id="host"
           v-model="connection.host"
           type="text"
           class="form-input"
-          placeholder="localhost or IP address"
+          :placeholder="t('database.hostPlaceholder')"
           required
         />
       </div>
 
       <div v-if="!isFileBasedType" class="form-field">
-        <label for="port" class="form-label">Port</label>
+        <label for="port" class="form-label">{{ t("database.port") }}</label>
         <input
           id="port"
           v-model="connection.port"
@@ -50,44 +50,48 @@
 
       <div class="form-field">
         <label for="database" class="form-label">{{
-          isFileBasedType ? "File Path" : "Database"
+          isFileBasedType ? t("database.filePath") : t("database.databaseName")
         }}</label>
         <input
           id="database"
           v-model="connection.database"
           type="text"
           class="form-input"
-          :placeholder="isFileBasedType ? '/path/to/database.db' : 'Database name'"
+          :placeholder="
+            isFileBasedType ? t('database.filePathPlaceholder') : t('database.databasePlaceholder')
+          "
         />
       </div>
 
       <div v-if="!isFileBasedType" class="form-field">
-        <label for="username" class="form-label">Username</label>
+        <label for="username" class="form-label">{{ t("database.username") }}</label>
         <input
           id="username"
           v-model="connection.username"
           type="text"
           class="form-input"
-          placeholder="Username"
+          :placeholder="t('database.username')"
           required
         />
       </div>
 
       <div v-if="!isFileBasedType" class="form-field">
-        <label for="password" class="form-label">Password</label>
+        <label for="password" class="form-label">{{ t("database.password") }}</label>
         <div class="password-field">
           <input
             id="password"
             v-model="connection.password"
             :type="showPassword ? 'text' : 'password'"
             class="form-input"
-            :placeholder="props.isEditing ? 'Leave blank to keep existing' : 'Password'"
+            :placeholder="
+              props.isEditing ? t('database.leaveBlankKeep') : t('database.passwordPlaceholder')
+            "
             :required="!props.isEditing"
           />
           <button
             type="button"
             class="toggle-visibility"
-            aria-label="Toggle password visibility"
+            :aria-label="t('database.togglePassword')"
             @click="showPassword = !showPassword"
           >
             <i :class="showPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
@@ -103,24 +107,41 @@
             type="checkbox"
             class="checkbox-input"
           />
-          <label for="ssl-enabled" class="form-label">Enable SSL</label>
+          <label for="ssl-enabled" class="form-label">{{ t("database.enableSsl") }}</label>
         </div>
       </div>
     </div>
 
     <div class="form-actions">
-      <button type="button" class="btn btn-secondary" @click="$emit('cancel')">Cancel</button>
+      <button
+        v-if="!isFileBasedType"
+        type="button"
+        class="btn btn-secondary test-button"
+        :disabled="isTesting || isTestingDisabled"
+        @click="runTest"
+      >
+        {{ isTesting ? t("database.testing") : t("database.testConnection") }}
+      </button>
+      <button type="button" class="btn btn-secondary" @click="$emit('cancel')">
+        {{ t("common.cancel") }}
+      </button>
       <button type="submit" class="btn btn-primary" :disabled="!isValid || isSubmitting">
         {{ submitButtonText }}
       </button>
     </div>
+    <p v-if="testResult" class="test-result" :class="testResult.ok ? 'test-ok' : 'test-fail'">
+      {{ testResult.text }}
+    </p>
   </form>
 </template>
 
 <script lang="ts" setup>
 import { ref, computed, defineProps, defineEmits, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import type { FullDatabaseConnection } from "./databaseConnectionTypes";
 import { useDbDialects } from "../../composables/useDbDialects";
+import { testDatabaseConnectionApi } from "./api";
+import { translateServerMessage } from "../../i18n/serverMessages";
 
 const props = defineProps<{
   initialConnection?: FullDatabaseConnection;
@@ -133,6 +154,7 @@ const emit = defineEmits<{
   (e: "cancel"): void;
 }>();
 
+const { t } = useI18n();
 const { dialects, isFileBased, defaultPort } = useDbDialects();
 
 const defaultConnection = (): FullDatabaseConnection => ({
@@ -196,9 +218,9 @@ const isValid = computed(() => {
 
 const submitButtonText = computed(() => {
   if (props.isSubmitting) {
-    return "Saving...";
+    return t("common.saving");
   }
-  return props.initialConnection ? "Update Connection" : "Create Connection";
+  return props.initialConnection ? t("database.updateConnection") : t("database.createConnection");
 });
 
 const submitForm = () => {
@@ -206,4 +228,65 @@ const submitForm = () => {
     emit("submit", connection.value);
   }
 };
+
+const isTesting = ref(false);
+const testResult = ref<{ ok: boolean; text: string } | null>(null);
+
+// A stored password can be reused while editing, so an empty field only blocks a new connection.
+const isTestingDisabled = computed(
+  () =>
+    !connection.value.host ||
+    (!connection.value.password && !props.isEditing && !props.initialConnection),
+);
+
+const runTest = async () => {
+  isTesting.value = true;
+  testResult.value = null;
+  try {
+    const result = await testDatabaseConnectionApi(connection.value);
+    testResult.value = result.success
+      ? { ok: true, text: t("database.testOk") }
+      : { ok: false, text: translateServerMessage(result.message) };
+  } catch (error) {
+    testResult.value = { ok: false, text: translateServerMessage(String(error)) };
+  } finally {
+    isTesting.value = false;
+  }
+};
+
+watch(
+  () => [
+    connection.value.host,
+    connection.value.port,
+    connection.value.database,
+    connection.value.username,
+    connection.value.password,
+    connection.value.databaseType,
+    connection.value.sslEnabled,
+  ],
+  () => {
+    testResult.value = null;
+  },
+);
 </script>
+
+<style scoped>
+.test-button {
+  margin-right: auto;
+}
+
+.test-result {
+  margin: var(--spacing-2) 0 0;
+  font-size: var(--font-size-sm);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.test-ok {
+  color: var(--color-success, #16a34a);
+}
+
+.test-fail {
+  color: var(--color-danger, #dc2626);
+}
+</style>

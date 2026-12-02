@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { t } = useI18n();
 // Cmd+K command palette overlay.
 //
 // A fixed-position single-line input centered above the canvas. Esc
@@ -14,6 +15,7 @@
 // stays test-light and re-render-cheap.
 
 import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useAiCommandPaletteStore } from "../../stores/ai-command-palette-store";
 import { useAiStore } from "../../stores/ai-store";
 import { useFlowStore } from "../../stores/flow-store";
@@ -138,12 +140,14 @@ const _disabled = computed(() => palette.aiDisabled || aiStore.aiDisabled);
       class="ai-cmdk__backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Cmd+K command palette"
+      :aria-label="t('aiPalette.paletteAria')"
     >
       <div class="ai-cmdk__panel" @click.stop>
         <div class="ai-cmdk__header">
           <template v-if="showModelPicker && !_disabled">
-            <label class="ai-cmdk__model-label" for="ai-cmdk-model">Model</label>
+            <label class="ai-cmdk__model-label" for="ai-cmdk-model">{{
+              t("aiPalette.model")
+            }}</label>
             <select
               id="ai-cmdk-model"
               class="ai-cmdk__model-select"
@@ -161,7 +165,7 @@ const _disabled = computed(() => palette.aiDisabled || aiStore.aiDisabled);
           <button
             type="button"
             class="ai-cmdk__close"
-            aria-label="Close"
+            :aria-label="t('common.close')"
             :disabled="palette.loading"
             :title="palette.loading ? 'Cancel the in-flight request first' : 'Close (Esc)'"
             @click="handleClose"
@@ -186,10 +190,10 @@ const _disabled = computed(() => palette.aiDisabled || aiStore.aiDisabled);
             v-if="palette.loading"
             type="button"
             class="ai-cmdk__cancel"
-            aria-label="Cancel"
+            :aria-label="t('common.cancel')"
             @click="palette.cancel"
           >
-            Cancel
+            {{ t("common.cancel") }}
           </button>
           <button
             v-else
@@ -198,21 +202,22 @@ const _disabled = computed(() => palette.aiDisabled || aiStore.aiDisabled);
             :disabled="!canSubmit"
             @click="doSubmit"
           >
-            Run
+            {{ t("aiPalette.run") }}
           </button>
         </div>
-        <div v-if="palette.loading" class="ai-cmdk__hint">Working…</div>
+        <div v-if="palette.loading" class="ai-cmdk__hint">{{ t("aiPalette.working") }}</div>
         <div v-else-if="palette.error" class="ai-cmdk__error">
           {{ palette.error }}
         </div>
         <div v-else-if="!aiStore.hasConfiguredProvider && !_disabled" class="ai-cmdk__hint">
-          No AI provider configured. Open Settings → AI to add a key.
+          {{ t("aiPalette.noProvider") }}
         </div>
         <div v-else class="ai-cmdk__hint">
-          Press <kbd>Enter</kbd> to run · <kbd>Esc</kbd> to close
+          {{ t("aiPalette.press") }} <kbd>Enter</kbd> {{ t("aiPalette.toRun") }} <kbd>Esc</kbd>
+          {{ t("aiPalette.toClose") }}
         </div>
         <div v-if="palette.refused.length > 0" class="ai-cmdk__refused">
-          <div class="ai-cmdk__refused-title">Some proposals were refused:</div>
+          <div class="ai-cmdk__refused-title">{{ t("aiPalette.refused") }}</div>
           <ul>
             <li v-for="(refusal, idx) in palette.refused" :key="idx">
               <code>{{ refusal.toolName }}</code>

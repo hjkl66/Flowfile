@@ -9,7 +9,7 @@
         <div class="file-upload-row">
           <label class="file-upload-label" @click="showFileSelectionModal = true">
             <i class="file-icon fas fa-upload"></i>
-            <span class="file-label-text">Folder</span>
+            <span class="file-label-text">{{ t("nodeUi.output.folder") }}</span>
           </label>
           <el-input
             v-if="nodeOutput.output_settings"
@@ -25,7 +25,7 @@
           v-if="relativeHint && nodeOutput.output_settings.directory === relativeHint.directory"
           class="directory-hint"
         >
-          <span>Writes to {{ relativeHint.location }}</span>
+          <span>{{ t("nodeUi.output.writesTo", { location: relativeHint.location }) }}</span>
           <el-button
             v-if="relativeHint.suggestion"
             link
@@ -33,7 +33,7 @@
             size="small"
             @click="useSuggestedDirectory"
           >
-            Use {{ relativeHint.suggestion }}
+            {{ t("nodeUi.output.useSuggestion", { suggestion: relativeHint.suggestion }) }}
           </el-button>
         </div>
 
@@ -42,7 +42,7 @@
           :fetch-suggestions="querySearch"
           clearable
           class="inline-input w-50"
-          placeholder="Select file or create file"
+          :placeholder="t('nodeUi.output.namePlaceholder')"
           :trigger-on-focus="false"
           @change="handleFileNameChange"
           @select="handleFileNameChange"
@@ -51,11 +51,11 @@
 
       <div class="main-part">
         <div class="file-type-row">
-          File type:
+          {{ t("nodeUi.output.fileType") }}
           <el-select
             v-model="nodeOutput.output_settings.file_type"
             class="m-2"
-            placeholder="Select"
+            :placeholder="t('nodeUi.output.select')"
             size="small"
             @change="handleFileTypeChange"
           >
@@ -68,18 +68,18 @@
           </el-select>
         </div>
 
-        Writing option:
+        {{ t("nodeUi.output.writingOption") }}
         <el-select
           v-model="nodeOutput.output_settings.write_mode"
           class="m-2"
-          placeholder="Select output option"
+          :placeholder="t('nodeUi.output.selectOption')"
           size="small"
           :disabled="!nodeOutput.output_settings.file_type"
         >
           <el-option
             v-for="option in getWriteOptions(nodeOutput.output_settings.file_type)"
             :key="option"
-            :label="option"
+            :label="t(`nodeUi.output.writeMode.${option.replace(' ', '_')}`)"
             :value="option"
           />
         </el-select>
@@ -93,10 +93,9 @@
         >
           <i class="fa-solid fa-info-circle"></i>
           <div>
-            <p>Writes only this sheet; every other sheet in the workbook is kept.</p>
+            <p>{{ t("nodeUi.output.excelUpdateInfo") }}</p>
             <p class="info-caveat">
-              Embedded images are dropped and formula results refresh when the file is next opened
-              in Excel.
+              {{ t("nodeUi.output.excelUpdateCaveat") }}
             </p>
           </div>
         </div>
@@ -129,7 +128,7 @@
 
       <el-dialog
         v-model="showFileSelectionModal"
-        title="Select directory or file to write to"
+        :title="t('nodeUi.output.selectTargetTitle')"
         width="70%"
         append-to-body
         :close-on-click-modal="false"
@@ -160,6 +159,7 @@
 </template>
 <script lang="ts" setup>
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import {
   NodeOutput,
   OutputSettings,
@@ -202,6 +202,7 @@ interface LocalFileInfo {
 }
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const fileBrowserStore = useFileBrowserStore();
 const nodeOutput = ref<NodeOutput | null>(null);
 const dataLoaded = ref(false);

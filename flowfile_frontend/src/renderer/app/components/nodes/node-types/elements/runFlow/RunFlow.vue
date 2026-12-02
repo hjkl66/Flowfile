@@ -13,7 +13,7 @@
             <el-select
               v-model="selectedNamespaceId"
               size="small"
-              placeholder="All namespaces"
+              :placeholder="t('runFlow.allNamespaces')"
               clearable
               class="namespace-select"
             >
@@ -22,7 +22,7 @@
             <el-select
               v-model="selectedRegistrationId"
               size="small"
-              placeholder="Select a flow"
+              :placeholder="t('runFlow.selectFlow')"
               filterable
               class="flow-picker-select"
               @change="handleFlowChange"
@@ -38,10 +38,10 @@
               size="small"
               :loading="interfaceLoading"
               :disabled="!selectedRegistrationId"
-              title="Re-read the flow's inputs, outputs and parameters"
+              :title="t('runFlow.refreshHint')"
               @click="refreshInterface"
             >
-              Refresh
+              {{ t("common.refresh") }}
             </el-button>
           </div>
         </div>
@@ -49,16 +49,16 @@
         <!-- Interface summary -->
         <div class="interface-summary">
           <div class="chip-row">
-            <span class="chip-row-label">Inputs:</span>
+            <span class="chip-row-label">{{ t("runFlow.inputs") }}</span>
             <template v-if="nodeRunFlow.input_slots.length > 0">
               <el-tag v-for="name in nodeRunFlow.input_slots" :key="name" size="small">
                 {{ name }}
               </el-tag>
             </template>
-            <span v-else class="chip-empty">no data inputs</span>
+            <span v-else class="chip-empty">{{ t("runFlow.noInputs") }}</span>
           </div>
           <div class="chip-row">
-            <span class="chip-row-label">Outputs:</span>
+            <span class="chip-row-label">{{ t("runFlow.outputs") }}</span>
             <template v-if="nodeRunFlow.output_slots.length > 0">
               <el-tag
                 v-for="name in nodeRunFlow.output_slots"
@@ -69,18 +69,18 @@
                 {{ name }}
               </el-tag>
             </template>
-            <span v-else class="chip-empty">no outputs</span>
+            <span v-else class="chip-empty">{{ t("runFlow.noOutputs") }}</span>
           </div>
         </div>
 
         <!-- Parameters -->
         <div class="run-flow-field">
-          <label class="run-flow-label">Parameters</label>
+          <label class="run-flow-label">{{ t("runFlow.parameters") }}</label>
           <div v-if="bindingRows.length > 0" class="param-table">
             <div class="param-table-header">
               <span class="param-col param-col--name">Name</span>
-              <span class="param-col param-col--source">Source</span>
-              <span class="param-col param-col--value">Value</span>
+              <span class="param-col param-col--source">{{ t("runFlow.source") }}</span>
+              <span class="param-col param-col--value">{{ t("runFlow.value") }}</span>
             </div>
             <div v-for="row in bindingRows" :key="row.spec.name" class="param-table-row">
               <span class="param-col param-col--name">
@@ -95,9 +95,9 @@
                   size="small"
                   @change="handleSourceChange(row)"
                 >
-                  <el-option label="Default" value="default" />
-                  <el-option label="Constant" value="constant" />
-                  <el-option label="Column" value="column" />
+                  <el-option :label="t('runFlow.colDefault')" value="default" />
+                  <el-option :label="t('runFlow.colConstant')" value="constant" />
+                  <el-option :label="t('runFlow.colColumn')" value="column" />
                 </el-select>
               </span>
               <span class="param-col param-col--value">
@@ -136,7 +136,7 @@
                     v-else-if="paramType(row.spec) === 'enum'"
                     :model-value="row.binding.constant_value ?? ''"
                     size="small"
-                    placeholder="Pick a value"
+                    :placeholder="t('runFlow.pickValue')"
                     @update:model-value="(v: string) => setConstant(row, v)"
                   >
                     <el-option
@@ -171,20 +171,20 @@
               </span>
             </div>
           </div>
-          <div v-else class="param-empty">This flow has no parameters.</div>
+          <div v-else class="param-empty">{{ t("runFlow.noParameters") }}</div>
         </div>
 
         <!-- Row handling mode (only relevant when a parameter is fed from a column) -->
         <div v-if="showParameterRows" class="run-flow-field">
-          <label class="run-flow-label">Parameter rows</label>
+          <label class="run-flow-label">{{ t("runFlow.parameterRows") }}</label>
           <el-radio-group v-model="nodeRunFlow.iteration_mode" size="small">
-            <el-radio label="first_value">Use first row only</el-radio>
-            <el-radio label="iterate">Run once per row</el-radio>
+            <el-radio label="first_value">{{ t("runFlow.useFirstRow") }}</el-radio>
+            <el-radio label="iterate">{{ t("runFlow.oncePerRow") }}</el-radio>
           </el-radio-group>
           <div v-if="nodeRunFlow.iteration_mode === 'iterate'" class="iterate-option">
             <el-checkbox
               v-model="nodeRunFlow.append_run_metadata"
-              label="Append run info columns"
+              :label="t('runFlow.appendRunInfo')"
               size="small"
             />
           </div>
@@ -224,13 +224,16 @@ import {
   type BindingRow,
 } from "./runFlowLogic";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
+import { useI18n } from "vue-i18n";
 
+const { t } = useI18n();
 const nodeStore = useNodeStore();
 const flowStore = useFlowStore();
 const catalogStore = useCatalogStore();
 
 const dataLoaded = ref(false);
 const nodeData = ref<null | NodeData>(null);
+
 const nodeRunFlow = ref<NodeRunFlow | null>(null);
 const selectedNamespaceId = ref<number | null>(null);
 const selectedRegistrationId = ref<number | null>(null);
@@ -404,10 +407,7 @@ const saveSettings = async (): Promise<boolean> => {
   if (!saved) return false;
   flowStore.requestReload();
   if (dangling.length > 0) {
-    ElMessage.warning(
-      `Removed ${plural(dangling.length, "connection")} that no longer match ` +
-        "the flow's inputs/outputs.",
-    );
+    ElMessage.warning(t("nodeToasts.danglingRemoved", { n: dangling.length }));
   }
   return true;
 };
@@ -423,26 +423,26 @@ const refreshInterface = async () => {
     const iface = await CatalogApi.getFlowInterface(registrationId);
     if (iface.inputs.length > MAX_RUN_FLOW_INPUTS || iface.outputs.length > MAX_RUN_FLOW_OUTPUTS) {
       ElMessage.error(
-        `This flow exposes too many ports (max ${MAX_RUN_FLOW_INPUTS} inputs / ` +
-          `${MAX_RUN_FLOW_OUTPUTS} outputs).`,
+        t("nodeToasts.tooManyPorts", {
+          inputs: MAX_RUN_FLOW_INPUTS,
+          outputs: MAX_RUN_FLOW_OUTPUTS,
+        }),
       );
       return;
     }
     if (!iface.file_exists) {
       // Applying the degraded (empty) interface would wipe the saved slots and
       // delete the node's connections; keep the last-known interface instead.
-      ElMessage.warning(
-        "The flow file for this registration is missing; keeping the saved interface.",
-      );
+      ElMessage.warning(t("nodeToasts.flowFileMissing"));
       return;
     }
     applyInterfaceDraft(iface);
     if (!(await saveSettings())) {
-      ElMessage.error("Could not save the updated interface; connections were left untouched.");
+      ElMessage.error(t("nodeToasts.interfaceSaveFailed"));
     }
   } catch (error) {
     console.error("Failed to load flow interface:", error);
-    ElMessage.error("Failed to load the flow's interface");
+    ElMessage.error(t("nodeToasts.interfaceLoadFailed"));
   } finally {
     interfaceLoading.value = false;
   }
@@ -480,7 +480,7 @@ const syncInterfaceOnOpen = async (nodeId: number) => {
       return;
     }
     applyInterfaceDraft(iface);
-    ElMessage.info("The subflow's interface changed. Apply to update this node.");
+    ElMessage.info(t("nodeToasts.interfaceChanged"));
   } catch (error) {
     console.error("Could not auto-sync the run_flow interface on open:", error);
   }

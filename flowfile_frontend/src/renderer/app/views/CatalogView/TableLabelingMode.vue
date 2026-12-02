@@ -12,27 +12,27 @@
       <div class="labeling-header">
         <div class="labeling-title">
           <i class="fa-solid fa-tags"></i>
-          <span>Label rows</span>
+          <span>{{ t("labeling.title") }}</span>
           <span v-if="phase === 'labeling'" class="progress-chip">
-            {{ progress.labelled }} / {{ progress.total }} labelled
+            {{ t("labeling.progress", { done: progress.labelled, total: progress.total }) }}
           </span>
           <span v-if="phase === 'labeling' && refreshNotice" class="refresh-badge">
-            suggestions updated
+            {{ t("labeling.suggestionsUpdated") }}
           </span>
         </div>
         <el-button size="small" @click="emit('close')">
-          {{ phase === "labeling" ? "Done" : "Cancel" }}
+          {{ phase === "labeling" ? t("labeling.done") : t("common.cancel") }}
         </el-button>
       </div>
     </template>
 
     <!-- Setup: pick target column + classes -->
     <div v-if="phase === 'setup'" class="labeling-setup">
-      <h3>Where do the labels go?</h3>
+      <h3>{{ t("labeling.whereLabels") }}</h3>
       <el-radio-group v-model="targetMode">
-        <el-radio value="new">Create a new label column</el-radio>
+        <el-radio value="new">{{ t("labeling.newColumn") }}</el-radio>
         <el-radio value="existing" :disabled="existingTargets.length === 0">
-          Use an existing column
+          {{ t("labeling.existingColumn") }}
         </el-radio>
       </el-radio-group>
       <el-input
@@ -41,23 +41,22 @@
         placeholder="label"
         class="target-input"
       >
-        <template #prepend>Column name</template>
+        <template #prepend>{{ t("labeling.columnName") }}</template>
       </el-input>
       <el-select
         v-else
         v-model="existingTarget"
         filterable
-        placeholder="Pick a column"
+        :placeholder="t('labeling.pickColumn')"
         class="target-input"
         @change="prefillClasses"
       >
         <el-option v-for="col in existingTargets" :key="col" :label="col" :value="col" />
       </el-select>
 
-      <h3>Label classes</h3>
+      <h3>{{ t("labeling.labelClasses") }}</h3>
       <p class="setup-hint">
-        Number keys 1–{{ Math.min(classes.length || 1, 9) }} assign a class and advance to the next
-        row. Space skips, ⌫ undoes, arrow keys navigate, Esc finishes.
+        {{ t("labeling.keysHint", { max: Math.min(classes.length || 1, 9) }) }}
       </p>
       <div class="class-chips">
         <el-tag
@@ -71,29 +70,27 @@
         </el-tag>
         <el-input
           v-model="newClass"
-          placeholder="Add a class + Enter"
+          :placeholder="t('labeling.addClassPlaceholder')"
           class="class-input"
           @keydown.enter="addClass"
         />
       </div>
       <p v-if="classNote" class="setup-note">{{ classNote }}</p>
       <p class="setup-hint">
-        Tip: include an explicit “can't tell” class — recording unlabelable rows is a real signal,
-        forcing a choice just manufactures noise.
+        {{ t("labeling.cantTellTip") }}
       </p>
 
-      <h3>Suggestions from a prediction table (optional)</h3>
+      <h3>{{ t("labeling.suggestionsTitle") }}</h3>
       <p class="setup-hint">
-        Join a table of model predictions on this session's key column(s) to pre-fill a suggested
-        class per row. Enter accepts the suggestion. Nothing here blocks labelling.
+        {{ t("labeling.suggestionsHint") }}
       </p>
       <div class="suggestion-row">
-        <span class="suggestion-label">Prediction table</span>
+        <span class="suggestion-label">{{ t("labeling.predictionTable") }}</span>
         <el-select
           v-model="predictionTableId"
           filterable
           clearable
-          placeholder="No suggestions"
+          :placeholder="t('labeling.noSuggestions')"
           class="suggestion-select"
           :loading="predLoading"
           @change="onPredictionTablePick"
@@ -111,7 +108,7 @@
       <div v-if="suggestionError" class="suggestion-warning">
         <i class="fa-solid fa-triangle-exclamation"></i>
         <span>{{ suggestionError }}</span>
-        <el-button size="small" @click="retryPredictionLoad">Retry</el-button>
+        <el-button size="small" @click="retryPredictionLoad">{{ t("common.retry") }}</el-button>
       </div>
       <p v-else-if="joinError" class="suggestion-warning">
         <i class="fa-solid fa-triangle-exclamation"></i>
@@ -119,24 +116,24 @@
       </p>
       <template v-else-if="predColumns.length > 0">
         <div class="suggestion-row">
-          <span class="suggestion-label">Class column</span>
+          <span class="suggestion-label">{{ t("labeling.classColumn") }}</span>
           <el-select
             v-model="classColumn"
             filterable
             clearable
-            placeholder="Pick a column"
+            :placeholder="t('labeling.pickColumn')"
             class="suggestion-select"
           >
             <el-option v-for="col in classColumnOptions" :key="col" :label="col" :value="col" />
           </el-select>
         </div>
         <div class="suggestion-row">
-          <span class="suggestion-label">Probability column</span>
+          <span class="suggestion-label">{{ t("labeling.probabilityColumn") }}</span>
           <el-select
             v-model="probabilityColumn"
             filterable
             clearable
-            placeholder="None"
+            :placeholder="t('common.none')"
             class="suggestion-select"
           >
             <el-option
@@ -149,9 +146,13 @@
         </div>
         <div v-if="discoveredClasses.length > 0" class="discovered-classes">
           <span class="setup-note">
-            Classes found in “{{ classColumn }}”: {{ discoveredClasses.join(", ") }} ({{
-              discoveredClasses.length
-            }})
+            {{
+              t("labeling.classesFound", {
+                column: classColumn,
+                list: discoveredClasses.join(", "),
+                count: discoveredClasses.length,
+              })
+            }}
           </span>
           <button
             v-if="!classesMatchDiscovered"
@@ -160,19 +161,21 @@
             @mousedown.prevent
             @click="adoptDiscoveredClasses"
           >
-            Use these as my classes
+            {{ t("labeling.useDiscovered") }}
           </button>
         </div>
         <el-checkbox v-if="probabilityColumn" v-model="leastConfidentFirst">
-          Least confident first
+          {{ t("labeling.leastConfidentFirst") }}
         </el-checkbox>
       </template>
 
       <div class="start-row">
         <el-button type="primary" :disabled="!canStart || startPending" @click="startLabeling">
-          Start labelling
+          {{ t("labeling.startLabelling") }}
         </el-button>
-        <span v-if="suggestionsResolving" class="setup-note">checking for predictions…</span>
+        <span v-if="suggestionsResolving" class="setup-note">{{
+          t("labeling.checkingPredictions")
+        }}</span>
       </div>
     </div>
 
@@ -180,18 +183,18 @@
     <div v-else-if="currentRow" class="labeling-main">
       <div class="labeling-card">
         <div class="row-position">
-          Row {{ pointer + 1 }} of {{ order.length }}
+          {{ t("labeling.rowOf", { row: pointer + 1, total: order.length }) }}
           <span v-if="currentLabel" class="current-label">
-            labelled: <b>{{ currentLabel }}</b>
+            {{ t("labeling.labelledLabel") }} <b>{{ currentLabel }}</b>
           </span>
         </div>
         <div class="fields-toolbar">
           <button type="button" class="text-btn" @mousedown.prevent @click="collapseAll">
-            Collapse all
+            {{ t("labeling.collapseAll") }}
           </button>
           <span class="text-btn-sep">·</span>
           <button type="button" class="text-btn" @mousedown.prevent @click="expandAll">
-            Expand all
+            {{ t("labeling.expandAll") }}
           </button>
         </div>
         <div class="row-fields">
@@ -226,19 +229,19 @@
           <i class="fa-solid fa-wand-magic-sparkles"></i>
           <template v-if="suggestedClassKnown">
             <span>
-              model: <b>{{ currentSuggestion.suggested }}</b>
+              {{ t("labeling.modelLabel") }} <b>{{ currentSuggestion.suggested }}</b>
               <template v-if="confidenceText"> ({{ confidenceText }})</template>
             </span>
-            <span class="enter-hint">Enter accepts</span>
+            <span class="enter-hint">{{ t("labeling.enterAccepts") }}</span>
           </template>
           <template v-else>
-            <span>model:</span>
+            <span>{{ t("labeling.modelLabel") }}</span>
             <span class="unknown-chip">{{ currentSuggestion.suggested }}</span>
             <span v-if="confidenceText" class="enter-hint">({{ confidenceText }})</span>
             <button type="button" class="mini-btn" @mousedown.prevent @click="addSuggestedClass">
-              + Add class
+              {{ t("labeling.addClass") }}
             </button>
-            <span class="enter-hint">not in your class list — Enter does nothing yet</span>
+            <span class="enter-hint">{{ t("labeling.unknownClassHint") }}</span>
           </template>
         </div>
       </div>
@@ -259,19 +262,19 @@
             {{ probabilityFor(cls.value) }}
           </span>
           <span v-if="suggestedValue === cls.value" class="suggested-chip">
-            suggested <kbd>⏎</kbd>
+            {{ t("labeling.suggested") }} <kbd>⏎</kbd>
           </span>
         </button>
       </div>
 
       <div class="labeling-controls">
         <el-button size="small" :disabled="pointer === 0" @click="goto(pointer - 1)">
-          ← Previous
+          {{ t("labeling.previous") }}
         </el-button>
         <el-button size="small" :disabled="undoStack.length === 0" @click="undo">
-          ⌫ Undo
+          {{ t("labeling.undo") }}
         </el-button>
-        <el-button size="small" @click="advance">Skip (space) →</el-button>
+        <el-button size="small" @click="advance">{{ t("labeling.skip") }}</el-button>
       </div>
 
       <div class="per-class-counts">
@@ -279,27 +282,27 @@
           {{ cls }}: {{ count }}
         </span>
         <span v-if="suggestionActive" class="count-chip">
-          {{ coverage.covered }} / {{ coverage.total }} with a suggestion
+          {{ t("labeling.coverage", { covered: coverage.covered, total: coverage.total }) }}
         </span>
         <span v-if="suggestionActive && disagreement > 0" class="count-chip">
-          {{ disagreement }} disagree with model
+          {{ t("labeling.disagreement", { count: disagreement }) }}
         </span>
         <span v-if="unknownClassRows > 0" class="count-chip">
-          {{ unknownClassRows }} row(s) ignored — class not in your list
+          {{ t("labeling.unknownRows", { count: unknownClassRows }) }}
         </span>
         <span v-if="outOfRangeRows > 0" class="count-chip">
-          {{ outOfRangeRows }} row(s) ignored — value outside 0–1
+          {{ t("labeling.outOfRangeRows", { count: outOfRangeRows }) }}
         </span>
         <span v-if="duplicateKeys > 0" class="count-chip">
-          {{ duplicateKeys }} repeated class row(s) ignored
+          {{ t("labeling.duplicateRows", { count: duplicateKeys }) }}
         </span>
       </div>
 
       <div v-if="suggestionNote || pollPaused" class="suggestion-status">
         <span v-if="suggestionNote" class="setup-note">{{ suggestionNote }}</span>
         <template v-if="pollPaused">
-          <span class="setup-note">Suggestion refresh paused after repeated failures.</span>
-          <el-button size="small" @click="resumePolling">Retry</el-button>
+          <span class="setup-note">{{ t("labeling.pollPaused") }}</span>
+          <el-button size="small" @click="resumePolling">{{ t("common.retry") }}</el-button>
         </template>
       </div>
     </div>
@@ -307,12 +310,12 @@
     <!-- Completion -->
     <div v-else class="labeling-done">
       <i class="fa-solid fa-circle-check"></i>
-      <h3>All rows visited</h3>
-      <p>{{ progress.labelled }} of {{ progress.total }} rows labelled.</p>
-      <p class="setup-hint">Close this view and hit “Save changes” to write the labels.</p>
+      <h3>{{ t("labeling.allVisited") }}</h3>
+      <p>{{ t("labeling.labelledSummary", { done: progress.labelled, total: progress.total }) }}</p>
+      <p class="setup-hint">{{ t("labeling.saveHint") }}</p>
       <div class="done-actions">
-        <el-button @click="restart">Review from start</el-button>
-        <el-button type="primary" @click="emit('close')">Done</el-button>
+        <el-button @click="restart">{{ t("labeling.reviewFromStart") }}</el-button>
+        <el-button type="primary" @click="emit('close')">{{ t("labeling.done") }}</el-button>
       </div>
     </div>
   </el-dialog>
@@ -320,6 +323,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import type { CatalogTable, NewColumnSpec, SqlQueryResult } from "../../types";
 import { CatalogApi } from "../../api/catalog.api";
@@ -367,6 +371,8 @@ const MAX_PREDICTION_ROWS = 500_000;
 const PREDICTION_PREVIEW_LIMIT = 10_000;
 
 const props = defineProps<{ session: EditSession; table: CatalogTable; rowLimit: number }>();
+
+const { t } = useI18n();
 
 const emit = defineEmits<{
   (e: "close"): void;

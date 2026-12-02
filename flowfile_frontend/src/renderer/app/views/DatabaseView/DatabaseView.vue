@@ -3,18 +3,19 @@
 <template>
   <div class="database-manager-container">
     <div class="mb-3">
-      <h2 class="page-title">Database Connections</h2>
+      <h2 class="page-title">{{ t("database.title") }}</h2>
       <p class="description-text">
-        Database connections allow you to connect to your databases for reading and writing data.
-        Create and manage your connections here to use them in your data workflows.
+        {{ t("database.description") }}
       </p>
     </div>
 
     <div class="card mb-3">
       <div class="card-header">
-        <h3 class="card-title">Your Connections ({{ connectionInterfaces.length }})</h3>
+        <h3 class="card-title">
+          {{ t("database.yourConnections", { count: connectionInterfaces.length }) }}
+        </h3>
         <button class="btn btn-primary" @click="showAddModal">
-          <i class="fa-solid fa-plus"></i> Add Connection
+          <i class="fa-solid fa-plus"></i> {{ t("database.addConnection") }}
         </button>
       </div>
       <div class="card-content">
@@ -22,11 +23,11 @@
         <div class="info-box mb-3">
           <i class="fa-solid fa-info-circle"></i>
           <div>
-            <p><strong>What are database connections?</strong></p>
             <p>
-              Database connections store the credentials and configuration needed to securely access
-              your databases. Once set up, you can reuse these connections throughout your workflows
-              without re-entering credentials.
+              <strong>{{ t("database.whatAre") }}</strong>
+            </p>
+            <p>
+              {{ t("database.whatAreBody") }}
             </p>
           </div>
         </div>
@@ -34,15 +35,15 @@
         <!-- Loading state -->
         <div v-if="isLoading" class="loading-state">
           <div class="loading-spinner"></div>
-          <p>Loading connections...</p>
+          <p>{{ t("database.loading") }}</p>
         </div>
 
         <!-- Empty state -->
         <div v-else-if="connectionInterfaces.length === 0" class="empty-state">
           <i class="fa-solid fa-database"></i>
-          <p>You haven't added any database connections yet</p>
+          <p>{{ t("database.empty") }}</p>
           <p class="hint-text">
-            Click the "Add Connection" button to create your first database connection.
+            {{ t("database.emptyHint") }}
           </p>
         </div>
 
@@ -62,10 +63,10 @@
               </div>
               <div class="connection-details">
                 <span>{{
-                  connection.database ? connection.database : "No database specified"
+                  connection.database ? connection.database : t("database.noDatabase")
                 }}</span>
                 <span class="separator">•</span>
-                <span>{{ connection.host ? connection.host : "Using connection URL" }}</span>
+                <span>{{ connection.host ? connection.host : t("database.usingUrl") }}</span>
               </div>
             </div>
             <div class="connection-actions">
@@ -76,7 +77,7 @@
                 @click="openShare(connection)"
               >
                 <i class="fa-solid fa-share-nodes"></i>
-                <span>Share</span>
+                <span>{{ t("database.share") }}</span>
               </button>
               <button
                 v-if="canManage(connection)"
@@ -85,7 +86,7 @@
                 @click="showEditModal(connection)"
               >
                 <i class="fa-solid fa-edit"></i>
-                <span>Modify</span>
+                <span>{{ t("database.modify") }}</span>
               </button>
               <button
                 v-if="canManage(connection)"
@@ -94,7 +95,7 @@
                 @click="showDeleteModal(connection.connectionName)"
               >
                 <i class="fa-solid fa-trash-alt"></i>
-                <span>Delete</span>
+                <span>{{ t("common.delete") }}</span>
               </button>
             </div>
           </div>
@@ -105,14 +106,13 @@
     <!-- Element Plus Modals -->
     <el-dialog
       v-model="dialogVisible"
-      :title="isEditing ? 'Edit Database Connection' : 'Add Database Connection'"
+      :title="isEditing ? t('database.editTitle') : t('database.addTitle')"
       width="500px"
       :before-close="handleCloseDialog"
     >
       <div class="modal-description mb-3">
         <p>
-          Configure your database connection details. You can connect using either host/port
-          information or a connection URL.
+          {{ t("database.formDescription") }}
         </p>
       </div>
       <DatabaseConnectionForm
@@ -135,22 +135,23 @@
 
     <el-dialog
       v-model="deleteDialogVisible"
-      title="Delete Connection"
+      :title="t('database.deleteTitle')"
       width="400px"
       :before-close="handleCloseDeleteDialog"
     >
       <p>
-        Are you sure you want to delete the connection <strong>{{ connectionToDelete }}</strong
-        >?
+        {{ t("database.deleteConfirmPrefix") }}
+        <strong>{{ connectionToDelete }}</strong
+        >{{ t("database.deleteConfirmSuffix") }}
       </p>
       <p class="warning-text">
-        This action cannot be undone and may affect any processes using this connection.
+        {{ t("database.deleteWarning") }}
       </p>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="deleteDialogVisible = false">Cancel</el-button>
+          <el-button @click="deleteDialogVisible = false">{{ t("common.cancel") }}</el-button>
           <el-button type="danger" :loading="isDeleting" @click="handleDeleteConnection">
-            Delete
+            {{ t("common.delete") }}
           </el-button>
         </div>
       </template>
@@ -160,6 +161,7 @@
 
 <script lang="ts" setup>
 import { ref, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElDialog, ElButton, ElMessage } from "element-plus";
 import {
   fetchDatabaseConnectionsInterfaces,
@@ -173,8 +175,10 @@ import { useDbDialects } from "../../composables/useDbDialects";
 import ShareDialog from "../../components/sharing/ShareDialog.vue";
 import SharedBadge from "../../components/sharing/SharedBadge.vue";
 import { useResourceSharing } from "../../composables/useResourceSharing";
+import { translateServerMessage } from "../../i18n/serverMessages";
 
 // State
+const { t } = useI18n();
 const connectionInterfaces = ref<FullDatabaseConnectionInterface[]>([]);
 const isLoading = ref(true);
 const dialogVisible = ref(false);
@@ -201,7 +205,7 @@ const fetchConnections = async () => {
     connectionInterfaces.value = await fetchDatabaseConnectionsInterfaces();
   } catch (error) {
     console.error("Error fetching connections:", error);
-    ElMessage.error("Failed to load database connections");
+    ElMessage.error(t("database.loadFailed"));
   } finally {
     isLoading.value = false;
   }
@@ -244,10 +248,12 @@ const handleFormSubmit = async (connection: FullDatabaseConnection) => {
     }
     await fetchConnections();
     dialogVisible.value = false;
-    ElMessage.success(`Connection ${isEditing.value ? "updated" : "created"} successfully`);
+    ElMessage.success(t(isEditing.value ? "toasts.connUpdated" : "toasts.connCreated"));
   } catch (error: any) {
     ElMessage.error(
-      `Failed to ${isEditing.value ? "update" : "create"} connection: ${error.message || "Unknown error"}`,
+      t(isEditing.value ? "toasts.connUpdateFailed" : "toasts.connCreateFailed", {
+        detail: translateServerMessage(error.message) || t("common.unknownError"),
+      }),
     );
   } finally {
     isSubmitting.value = false;
@@ -262,9 +268,9 @@ const handleDeleteConnection = async () => {
     await deleteDatabaseConnectionApi(connectionToDelete.value);
     await fetchConnections();
     deleteDialogVisible.value = false;
-    ElMessage.success("Connection deleted successfully");
+    ElMessage.success(t("toasts.connDeleted"));
   } catch (error) {
-    ElMessage.error("Failed to delete connection");
+    ElMessage.error(t("toasts.connDeleteFailed"));
   } finally {
     isDeleting.value = false;
     connectionToDelete.value = "";

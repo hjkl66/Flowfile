@@ -1,20 +1,17 @@
 <template>
   <div class="community-panel">
     <div class="panel-header">
-      <h2>Community Nodes</h2>
+      <h2>{{ t("community.title") }}</h2>
       <div class="header-actions">
         <span v-if="store.stale" class="status-badge status-badge--warning stale-badge">
-          <i class="fa-solid fa-clock-rotate-left"></i> Offline · cached
+          <i class="fa-solid fa-clock-rotate-left"></i> {{ t("community.offlineCached") }}
         </span>
         <el-button size="small" :loading="store.loading" @click="refresh">
-          <i class="fa-solid fa-arrows-rotate" /> Refresh
+          <i class="fa-solid fa-arrows-rotate" /> {{ t("common.refresh") }}
         </el-button>
       </div>
     </div>
-    <p class="panel-hint">
-      Install nodes shared by the community. Every node is reviewed and scanned, but runs as code on
-      your machine — read what it can do before you install.
-    </p>
+    <p class="panel-hint">{{ t("community.hint") }}</p>
 
     <!-- Registry alerts for installed nodes: blocked/yanked nodes are delisted
          from the browse grid, so this banner is the only place they surface. -->
@@ -22,12 +19,9 @@
       <i class="fa-solid fa-triangle-exclamation" />
       <span class="registry-alert__text">
         <strong>{{ alert.node_id }}</strong>
-        {{
-          alert.kind === "blocked"
-            ? "was blocked by the registry after you installed it"
-            : "had its installed version withdrawn by the registry"
+        {{ alert.kind === "blocked" ? t("community.alertBlocked") : t("community.alertWithdrawn")
         }}<template v-if="alert.reason">: {{ alert.reason }}</template
-        >. It stays on this machine and keeps running until you uninstall it.
+        >{{ t("community.alertTail") }}
       </span>
       <el-button
         type="danger"
@@ -36,7 +30,7 @@
         :disabled="store.isInstalling(alert.node_id)"
         @click="uninstallAlerted(alert)"
       >
-        Uninstall
+        {{ t("community.uninstall") }}
       </el-button>
     </div>
 
@@ -44,7 +38,7 @@
     <div class="filter-bar">
       <el-input
         v-model="store.filters.search"
-        placeholder="Search nodes"
+        :placeholder="t('community.searchPlaceholder')"
         clearable
         size="small"
         class="search-input"
@@ -53,7 +47,7 @@
       </el-input>
       <el-select
         v-model="store.filters.category"
-        placeholder="All categories"
+        :placeholder="t('community.allCategories')"
         clearable
         size="small"
         class="category-select"
@@ -66,9 +60,9 @@
         size="small"
         class="sort-select"
       >
-        <el-option label="Most popular" value="popularity" />
-        <el-option label="Name" value="name" />
-        <el-option label="Recently updated" value="updated" />
+        <el-option :label="t('community.sortPopular')" value="popularity" />
+        <el-option :label="t('community.sortName')" value="name" />
+        <el-option :label="t('community.sortUpdated')" value="updated" />
       </el-select>
     </div>
 
@@ -76,29 +70,29 @@
     <EmptyState
       v-if="store.loading && store.nodes.length === 0"
       icon="fa-solid fa-spinner fa-spin"
-      title="Loading community nodes…"
+      :title="t('community.loading')"
     />
     <EmptyState
       v-else-if="store.error && store.nodes.length === 0"
       icon="fa-solid fa-plug-circle-xmark"
-      title="Community registry unavailable"
+      :title="t('community.unavailable')"
       :description="errorMessage"
     >
       <template #actions>
         <button class="btn btn-primary btn-sm" @click="refresh">
-          <i class="fa-solid fa-arrows-rotate" /> Retry
+          <i class="fa-solid fa-arrows-rotate" /> {{ t("common.retry") }}
         </button>
       </template>
     </EmptyState>
     <EmptyState
       v-else-if="store.filteredNodes.length === 0"
       icon="fa-solid fa-store-slash"
-      title="No nodes match your filters"
-      description="Try a different search or category."
+      :title="t('community.noMatchTitle')"
+      :description="t('community.noMatchBody')"
     >
       <template #actions>
         <button class="btn btn-secondary btn-sm" @click="store.clearFilters()">
-          Clear filters
+          {{ t("community.clearFilters") }}
         </button>
       </template>
     </EmptyState>
@@ -120,8 +114,8 @@
           <span
             v-if="node.environment === 'kernel'"
             class="chip node-card__kernel"
-            title="Runs in an isolated Docker kernel"
-            >Kernel</span
+            :title="t('community.kernelBadgeHint')"
+            >{{ t("community.kernelBadge") }}</span
           >
         </div>
         <div class="node-card__body">
@@ -130,7 +124,7 @@
             <span class="node-card__name">{{ node.node_name }}</span>
           </div>
           <span v-if="node.category" class="node-card__category">{{ node.category }}</span>
-          <p class="node-card__desc">{{ node.description || "No description" }}</p>
+          <p class="node-card__desc">{{ node.description || t("community.noDescription") }}</p>
           <div class="node-card__meta">
             <span v-if="node.author.github">@{{ node.author.github }}</span>
             <span v-if="node.author.github" class="dot">·</span>
@@ -140,12 +134,12 @@
               <button
                 v-if="node.popularity.discussion_url"
                 class="node-card__upvotes node-card__upvotes--link"
-                title="Upvote on GitHub"
+                :title="t('community.upvote')"
                 @click.stop="openDiscussion(node)"
               >
                 <i class="fa-solid fa-arrow-up" /> {{ node.popularity.upvotes }}
               </button>
-              <span v-else class="node-card__upvotes" title="upvotes"
+              <span v-else class="node-card__upvotes" :title="t('community.upvotes')"
                 ><i class="fa-solid fa-arrow-up" /> {{ node.popularity.upvotes }}</span
               >
             </template>
@@ -159,24 +153,26 @@
             :disabled="store.isInstalling(node.id)"
             @click="openConsent(node)"
           >
-            <i class="fa-solid fa-download" /> Install
+            <i class="fa-solid fa-download" /> {{ t("community.install") }}
           </button>
 
           <!-- update available -->
           <template v-else-if="node.install_state === 'update_available'">
-            <span class="status-badge status-badge--info">Update available</span>
+            <span class="status-badge status-badge--info">{{
+              t("community.updateAvailable")
+            }}</span>
             <button
               class="btn btn-primary btn-sm"
               :disabled="store.isInstalling(node.id)"
               @click="openConsent(node)"
             >
-              Update
+              {{ t("community.update") }}
             </button>
           </template>
 
           <!-- installed -->
           <template v-else-if="node.install_state === 'installed'">
-            <span class="status-badge status-badge--success">Installed</span>
+            <span class="status-badge status-badge--success">{{ t("community.installed") }}</span>
             <button
               class="btn btn-ghost btn-sm"
               :disabled="store.isInstalling(node.id)"
@@ -188,11 +184,10 @@
 
           <!-- modified locally -->
           <template v-else-if="node.install_state === 'modified_locally'">
-            <el-tooltip
-              content="This node's file was edited after install; it no longer matches the registry version."
-              placement="top"
-            >
-              <span class="status-badge status-badge--warning">Modified locally</span>
+            <el-tooltip :content="t('community.modifiedHint')" placement="top">
+              <span class="status-badge status-badge--warning">{{
+                t("community.modifiedLocally")
+              }}</span>
             </el-tooltip>
             <button
               class="btn btn-ghost btn-sm"
@@ -206,11 +201,11 @@
           <!-- incompatible -->
           <el-tooltip
             v-else-if="node.install_state === 'incompatible'"
-            :content="`Requires Flowfile ${node.min_flowfile_version} or newer.`"
+            :content="t('community.incompatibleHint', { version: node.min_flowfile_version })"
             placement="top"
           >
             <span class="btn btn-sm btn-disabled" aria-disabled="true">
-              <i class="fa-solid fa-ban" /> Incompatible
+              <i class="fa-solid fa-ban" /> {{ t("community.incompatible") }}
             </span>
           </el-tooltip>
         </div>
@@ -242,6 +237,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import {
   ElButton,
   ElInput,
@@ -266,6 +262,7 @@ import CommunityConsentDialog from "./CommunityConsentDialog.vue";
 import CommunityNodeDetailModal from "./CommunityNodeDetailModal.vue";
 import { desktop } from "../../../lib/desktop";
 
+const { t } = useI18n();
 const store = useCommunityNodesStore();
 const defaultIcon = getDefaultIconUrl();
 
@@ -332,11 +329,13 @@ async function onConsentConfirm(acknowledgedCapabilities: string[]) {
     detailOpen.value = false;
     await loadMedia();
     if (res.load_error) {
-      ElMessage.warning(`Installed ${node.node_name}, but it failed to load: ${res.load_error}`);
+      ElMessage.warning(
+        t("community.installedLoadError", { name: node.node_name, error: res.load_error }),
+      );
     } else if (node.environment === "kernel" && node.dependencies?.length) {
       await offerKernelSetup(node);
     } else {
-      ElMessage.success(`Installed ${node.node_name}. It's now available in the flow editor.`);
+      ElMessage.success(t("community.installedOk", { name: node.node_name }));
     }
   } catch (e) {
     ElMessage.error(describeError(e));
@@ -354,11 +353,11 @@ async function offerKernelSetup(node: CommunityNodeSummary) {
   }
   if (fullKernelName) {
     ElMessage.success(
-      `Installed ${node.node_name}. Kernel "${fullKernelName}" already has its packages.`,
+      t("community.installedKernelReady", { name: node.node_name, kernel: fullKernelName }),
     );
     return;
   }
-  ElMessage.success(`Installed ${node.node_name}. It's now available in the flow editor.`);
+  ElMessage.success(t("community.installedOk", { name: node.node_name }));
   setupNode.value = node;
   setupOpen.value = true;
 }
@@ -375,16 +374,22 @@ async function onDetailUninstall(nodeId: string) {
 async function uninstallAlerted(alert: InstalledAlert) {
   try {
     await ElMessageBox.confirm(
-      `Remove "${alert.node_id}"? Its file is deleted from disk; flows that use it will show a missing-node error.`,
-      alert.kind === "blocked" ? "Uninstall blocked node" : "Uninstall withdrawn node",
-      { confirmButtonText: "Uninstall", cancelButtonText: "Cancel", type: "warning" },
+      t("community.uninstallConfirm", { name: alert.node_id }),
+      alert.kind === "blocked"
+        ? t("community.uninstallBlockedTitle")
+        : t("community.uninstallWithdrawnTitle"),
+      {
+        confirmButtonText: t("community.uninstall"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;
   }
   try {
     await store.uninstall(alert.node_id);
-    ElMessage.success(`Uninstalled ${alert.node_id}`);
+    ElMessage.success(t("community.uninstalled", { name: alert.node_id }));
   } catch (e) {
     ElMessage.error(describeError(e));
   }
@@ -393,9 +398,13 @@ async function uninstallAlerted(alert: InstalledAlert) {
 async function confirmUninstall(node: CommunityNodeSummary) {
   try {
     await ElMessageBox.confirm(
-      `Remove "${node.node_name}"? Its file is deleted from disk; flows that use it will show a missing-node error.`,
-      "Uninstall community node",
-      { confirmButtonText: "Uninstall", cancelButtonText: "Cancel", type: "warning" },
+      t("community.uninstallConfirm", { name: node.node_name }),
+      t("community.uninstallTitle"),
+      {
+        confirmButtonText: t("community.uninstall"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;
@@ -403,7 +412,7 @@ async function confirmUninstall(node: CommunityNodeSummary) {
   try {
     await store.uninstall(node.id);
     detailOpen.value = false;
-    ElMessage.success(`Uninstalled ${node.node_name}`);
+    ElMessage.success(t("community.uninstalled", { name: node.node_name }));
   } catch (e) {
     ElMessage.error(describeError(e));
   }

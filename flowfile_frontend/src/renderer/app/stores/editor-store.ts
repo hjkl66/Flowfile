@@ -1,6 +1,7 @@
 // Editor Store - Manages drawer, editor UI state, log viewer, and code generator
 import { defineStore } from "pinia";
 import { ElMessage } from "element-plus";
+import i18n from "../i18n";
 import { ref, shallowRef } from "vue";
 import type { Component } from "vue";
 import type { NodeTitleInfo } from "../types";
@@ -121,16 +122,16 @@ export const useEditorStore = defineStore("editor", {
           this.rememberRefusedSave(closeFunction);
           ElMessage.warning({
             message: this.isRunning
-              ? "The flow is running, so these settings can't be saved yet. Your changes are kept " +
-                "in the open panel: click Apply when the run finishes, or click away again to " +
-                "discard them."
-              : "The node settings could not be saved, so the panel stays open. " +
-                "Fix them, or click away again to discard the changes.",
+              ? i18n.global.t("nodeSave.runningCantSave")
+              : i18n.global.t("nodeSave.saveFailedKeepsOpen"),
             showClose: true,
           });
           return false;
         }
-        ElMessage.info({ message: "Unsaved node settings were discarded.", showClose: true });
+        ElMessage.info({
+          message: i18n.global.t("nodeSave.discarded"),
+          showClose: true,
+        });
       }
       this.clearCloseFunction();
       return true;

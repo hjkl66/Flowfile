@@ -1,25 +1,25 @@
-// Pure, framework-free helpers for the in-app "Publish on GitHub" flow: typed
-// error-code copy, device-poll cadence, fork-retry budget, and the Create-PR
-// gate. No Vue/axios imports so it unit-tests as a plain module.
+// Helpers for the in-app "Publish on GitHub" flow: error-code copy, device-poll
+// cadence, fork-retry budget, and the Create-PR gate. No axios import so it
+// unit-tests as a plain module; the copy itself lives in the i18n catalogue.
+
+import i18n from "../../i18n";
 
 export const GITHUB_ERROR_MESSAGES: Record<string, string> = {
-  GITHUB_NOT_CONFIGURED:
-    "One-click publishing isn't configured in this build yet — paste a personal access token below or download the bundle instead.",
-  GITHUB_NOT_CONNECTED: "Connect a GitHub account before publishing.",
-  GITHUB_TOKEN_INVALID:
-    "That GitHub token was rejected. Reconnect your account, or paste a valid personal access token.",
-  DEVICE_EXPIRED:
-    "The device code expired before it was authorized. Start over to get a fresh code.",
-  DEVICE_DENIED: "Authorization was denied on GitHub. Start over to try again.",
-  VERSION_NOT_INCREMENTED:
-    "This version is already published. Bump the version in the Publishing panel, then publish again.",
-  GITHUB_RATE_LIMITED: "GitHub's rate limit was reached. Wait a few minutes, then try again.",
-  GITHUB_API_ERROR: "GitHub returned an unexpected error. Try again in a moment.",
-  NODE_NOT_FOUND: "This node could not be found on disk. Save it, then try again.",
+  GITHUB_NOT_CONFIGURED: "publishGithub.errors.GITHUB_NOT_CONFIGURED",
+  GITHUB_NOT_CONNECTED: "publishGithub.errors.GITHUB_NOT_CONNECTED",
+  GITHUB_TOKEN_INVALID: "publishGithub.errors.GITHUB_TOKEN_INVALID",
+  DEVICE_EXPIRED: "publishGithub.errors.DEVICE_EXPIRED",
+  DEVICE_DENIED: "publishGithub.errors.DEVICE_DENIED",
+  VERSION_NOT_INCREMENTED: "publishGithub.errors.VERSION_NOT_INCREMENTED",
+  GITHUB_RATE_LIMITED: "publishGithub.errors.GITHUB_RATE_LIMITED",
+  GITHUB_API_ERROR: "publishGithub.errors.GITHUB_API_ERROR",
+  NODE_NOT_FOUND: "publishGithub.errors.NODE_NOT_FOUND",
 };
 
 export function describeGithubError(code: string, fallback = ""): string {
-  return GITHUB_ERROR_MESSAGES[code] ?? (fallback || "Something went wrong talking to GitHub.");
+  const key = GITHUB_ERROR_MESSAGES[code];
+  if (key) return i18n.global.t(key);
+  return fallback || i18n.global.t("publishGithub.errors.unknown");
 }
 
 export const DEVICE_POLL_MIN_INTERVAL_SEC = 5;
@@ -53,14 +53,14 @@ export function canCreatePr(state: CanCreatePrState): boolean {
 }
 
 export const PR_SUCCESS_MESSAGES: Record<string, string> = {
-  created: "Pull request created!",
-  updated: "Pull request updated with your latest files.",
+  created: "publishGithub.pr.created",
+  updated: "publishGithub.pr.updated",
   // Old-core skew: pre-"updated" backends still report already_open.
-  already_open: "A pull request for this version is already open.",
+  already_open: "publishGithub.pr.alreadyOpen",
 };
 
 export function prSuccessMessage(status: string): string {
-  return PR_SUCCESS_MESSAGES[status] ?? PR_SUCCESS_MESSAGES.created;
+  return i18n.global.t(PR_SUCCESS_MESSAGES[status] ?? PR_SUCCESS_MESSAGES.created);
 }
 
 // Strict semver only (the Publishing panel enforces X.Y.Z); non-semver input → null.
@@ -113,13 +113,20 @@ export function openPrNotice(
   const match = prs.find((p) => p.version === currentVersion);
   if (match) {
     return {
-      text: `Pull request #${match.number} for v${match.version} is already open — publishing updates it in place.`,
+      text: i18n.global.t("publishGithub.openPr.matchesCurrent", {
+        number: match.number,
+        version: match.version,
+      }),
       matchesCurrent: true,
     };
   }
   const other = prs[0];
   return {
-    text: `You have an open pull request for v${other.version} (#${other.number}). Publishing v${currentVersion} opens a separate one — close the old PR once it's superseded.`,
+    text: i18n.global.t("publishGithub.openPr.other", {
+      version: other.version,
+      number: other.number,
+      current: currentVersion,
+    }),
     matchesCurrent: false,
   };
 }

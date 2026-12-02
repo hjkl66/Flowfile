@@ -60,6 +60,14 @@ export const FALLBACK_DIALECTS: DbDialectInfo[] = [
     supports_ssl: true,
     available: true,
   },
+  {
+    name: "oracle",
+    display_name: "Oracle",
+    file_based: false,
+    default_port: 1521,
+    supports_ssl: false,
+    available: true,
+  },
 ];
 
 let dialectsPromise: Promise<DbDialectInfo[]> | null = null;

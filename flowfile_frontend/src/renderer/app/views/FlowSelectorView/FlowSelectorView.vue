@@ -23,7 +23,9 @@
       >
         <template #content>
           <div>{{ flow.display_name || flow.name }}</div>
-          <div v-if="isDirty(flow.flow_id)" class="tooltip-dirty-line">● Unsaved changes</div>
+          <div v-if="isDirty(flow.flow_id)" class="tooltip-dirty-line">
+            ● {{ t("home.unsavedChanges") }}
+          </div>
         </template>
         <div
           class="flow-tab"
@@ -54,7 +56,7 @@
             <span
               v-if="isDirty(flow.flow_id)"
               class="dirty-dot"
-              aria-label="Unsaved changes"
+              :aria-label="t('home.unsavedChanges')"
             ></span>
             <span class="material-icons close-icon" @click.stop="confirmCloseTab(flow.flow_id)">
               close
@@ -65,8 +67,8 @@
       <button
         type="button"
         class="new-flow-tab"
-        aria-label="New flow"
-        title="New flow"
+        :aria-label="t('designer.newFlow')"
+        :title="t('designer.newFlow')"
         @click="emit('create-flow')"
       >
         <span class="material-icons">add</span>
@@ -116,6 +118,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount, computed, nextTick } from "vue";
 import { ElMessage } from "element-plus";
+import { useI18n } from "vue-i18n";
 import { useNodeStore } from "../../stores/column-store";
 import { useEditorStore } from "../../stores/editor-store";
 import { useFlowSyncStore } from "../../stores/flow-sync-store";
@@ -153,6 +156,7 @@ const selectedFlowId = ref<number | null>(null);
 const nodeStore = useNodeStore();
 const editorStore = useEditorStore();
 const catalogStore = useCatalogStore();
+const { t } = useI18n();
 const { renameFlow: renameRecentFlow, reconcileWithCatalog } = useRecentFlows();
 const saveDialogVisible = ref(false);
 const pendingCloseFlowId = ref<number | null>(null);
@@ -383,6 +387,7 @@ const tabMenuOptionsComputed = computed(() =>
     ? tabMenuOptions(
         flows.value.map((f) => f.flow_id),
         tabMenu.value.flowId,
+        t,
       )
     : [],
 );

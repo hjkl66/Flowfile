@@ -3,7 +3,7 @@
        sidebar tab buttons. Same applies to SaveDialog/OpenDialog. -->
   <el-dialog
     v-model="isVisible"
-    title="Create Flow"
+    :title="t('createDialog.title')"
     width="70%"
     :close-on-click-modal="false"
     custom-class="high-z-index-dialog"
@@ -16,7 +16,7 @@
           @click="createMode = 'file'"
         >
           <i class="fa-solid fa-folder"></i>
-          <span>File System</span>
+          <span>{{ t("saveDialog.fileSystem") }}</span>
         </button>
         <button
           class="sidebar-btn"
@@ -24,7 +24,7 @@
           @click="createMode = 'catalog'"
         >
           <i class="fa-solid fa-book"></i>
-          <span>Catalog</span>
+          <span>{{ t("saveDialog.catalog") }}</span>
         </button>
       </aside>
 
@@ -51,18 +51,19 @@
         <div v-show="createMode === 'catalog'" class="create-panel">
           <div class="catalog-create-form">
             <div class="form-group">
-              <label>Flow name</label>
+              <label>{{ t("saveDialog.flowName") }}</label>
               <el-input
                 v-model="catalogFlowName"
                 placeholder="my_flow"
                 data-tutorial="create-catalog-name"
               />
-              <span class="form-hint"
-                >File will be created as <code>{{ catalogFilePath }}</code></span
-              >
+              <span class="form-hint">
+                {{ t("createDialog.fileWillBeCreated") }}
+                <code>{{ catalogFilePath }}</code>
+              </span>
             </div>
             <div class="form-group">
-              <label>Namespace</label>
+              <label>{{ t("openDialog.namespace") }}</label>
               <catalog-namespace-picker
                 ref="catalogPicker"
                 v-model="selectedNamespaceId"
@@ -76,14 +77,14 @@
     </div>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="isVisible = false">Cancel</el-button>
+        <el-button @click="isVisible = false">{{ t("common.cancel") }}</el-button>
         <el-button
           v-if="createMode === 'catalog'"
           type="primary"
           :disabled="!canCreateInCatalog"
           @click="handleCreateInCatalog"
         >
-          Create in Catalog
+          {{ t("createDialog.createInCatalog") }}
         </el-button>
       </div>
     </template>
@@ -92,6 +93,7 @@
 
 <script setup lang="ts">
 import { ref, watch, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import FileBrowser from "../../../components/common/FileBrowser/fileBrowser.vue";
 import { createFlow } from "../../../components/nodes/nodeLogic";
@@ -110,6 +112,7 @@ const props = defineProps({
 
 const emit = defineEmits(["create-complete", "create-cancelled", "update:visible"]);
 
+const { t } = useI18n();
 const isVisible = ref(props.visible);
 
 const createMode = ref<"file" | "catalog">("file");
@@ -160,14 +163,14 @@ const isValidSaveExtension = (filePath: string): boolean => {
 const handleCreateAtPath = async (flowPath: string) => {
   if (flowPath.toLowerCase().endsWith(".flowfile")) {
     ElMessage.error({
-      message: "The .flowfile format is deprecated. Please use .yaml or .yml instead.",
+      message: t("designerToasts.flowfileDeprecated"),
       duration: 5000,
     });
     return;
   }
   if (!isValidSaveExtension(flowPath)) {
     ElMessage.error({
-      message: "Invalid file extension. Please use .yaml or .yml",
+      message: t("designerToasts.invalidExtension"),
       duration: 5000,
     });
     return;
@@ -178,7 +181,7 @@ const handleCreateAtPath = async (flowPath: string) => {
     // into auto-registration on the backend.
     const namespaceId = registerInCatalog.value ? selectedNamespaceId.value : null;
     const newFlowId = await createFlow(flowPath, null, namespaceId, registerInCatalog.value);
-    ElMessage.success("Flow created");
+    ElMessage.success(t("toasts.flowCreated"));
     isVisible.value = false;
     const catalogRef =
       registerInCatalog.value && selectedNamespaceId.value !== null
@@ -210,7 +213,7 @@ const handleCreateInCatalog = async () => {
   if (!canCreateInCatalog.value) return;
   try {
     const newFlowId = await createFlow(catalogFilePath.value, null, selectedNamespaceId.value);
-    ElMessage.success("Flow created and registered in catalog");
+    ElMessage.success(t("designerToasts.flowCreatedRegistered"));
     isVisible.value = false;
     const catalogRef = catalogRefFor(basenameNoExt(catalogFlowName.value.trim()));
     // Reset catalog name so the next invocation starts clean

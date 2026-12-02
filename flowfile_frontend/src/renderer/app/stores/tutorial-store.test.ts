@@ -172,8 +172,7 @@ describe("wrong action hints", () => {
       step("drag-a", {
         advanceWhen: { event: "node-added", nodeItem: "manual_input" },
         isSatisfied: (ctx) => hasNodeOfItem(ctx, "manual_input"),
-        wrongActionHint: (ev) =>
-          ev.type === "node-added" ? `That's a ${ev.nodeItem} node` : null,
+        wrongActionHint: (ev) => (ev.type === "node-added" ? `That's a ${ev.nodeItem} node` : null),
       }),
       step("done"),
     ]);

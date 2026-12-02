@@ -6,15 +6,16 @@
       @request-save="saveSettings"
     >
       <p>
-        This node helps you quickly retrieve the total number of records from the selected table.
+        {{ t("nodeUi.recordCount.intro") }}
       </p>
-      <p>This node does not need a setup</p>
+      <p>{{ t("nodeUi.recordCount.noSetup") }}</p>
     </generic-node-settings>
   </div>
 </template>
 
 <script lang="ts" setup>
 import { ref, onMounted, nextTick } from "vue";
+import { useI18n } from "vue-i18n";
 import { NodeData } from "../../../baseNode/nodeInterfaces";
 import { NodeBase } from "../../../baseNode/nodeInput";
 import { useNodeStore } from "../../../../../stores/node-store";
@@ -22,6 +23,7 @@ import { useNodeSettings } from "../../../../../composables/useNodeSettings";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const dataLoaded = ref(false);
 const nodeData = ref<null | NodeData>(null);
 const nodeRecordCount = ref<NodeBase | null>(null);

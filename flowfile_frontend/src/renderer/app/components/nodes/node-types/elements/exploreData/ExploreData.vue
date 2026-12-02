@@ -19,6 +19,9 @@ import { useFlowExecution } from "../../../../../composables/useFlowExecution";
 import { useNodeSettings } from "../../../../../composables/useNodeSettings";
 import { useGraphicWalkerCompute } from "../../../../../composables/useGraphicWalkerCompute";
 import { useGraphicWalkerAppearance } from "../../../../../composables/useGraphicWalkerAppearance";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 type Status = "loading" | "not-run" | "fetching" | "failed" | "ready";
 
@@ -185,7 +188,7 @@ const getCurrentSpec = async (): Promise<IChart[] | null> => {
     const exportedCharts: IChart[] | null = await vueGraphicWalkerRef.value.exportCode();
     if (exportedCharts === null) {
       ElMessage.error({
-        message: "Failed to read the current chart configuration.",
+        message: t("exploreData.readConfigFailed"),
         duration: 5000,
       });
       return null;
@@ -194,7 +197,9 @@ const getCurrentSpec = async (): Promise<IChart[] | null> => {
   } catch (error: any) {
     console.error("Error exporting the Graphic Walker spec:", error);
     ElMessage.error({
-      message: `Failed to read the chart configuration: ${error?.message ?? "unknown error"}`,
+      message: t("exploreData.readConfigFailedDetail", {
+        detail: error?.message ?? t("common.unknownError"),
+      }),
       duration: 5000,
     });
     return null;

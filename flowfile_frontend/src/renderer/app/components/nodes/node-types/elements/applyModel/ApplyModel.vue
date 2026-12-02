@@ -6,13 +6,13 @@
       @request-save="saveSettings"
     >
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Model source</div>
+        <div class="listbox-subtitle">{{ t("applyModel.modelSource") }}</div>
         <el-switch
           v-model="nodeApplyModel.apply_input.source"
           active-value="catalog"
           inactive-value="upstream"
-          active-text="From catalog"
-          inactive-text="From upstream node"
+          :active-text="t('applyModel.fromCatalog')"
+          :inactive-text="t('applyModel.fromUpstream')"
           size="small"
         />
       </div>
@@ -20,16 +20,15 @@
       <!-- Upstream source -->
       <div v-if="nodeApplyModel.apply_input.source === 'upstream'" class="listbox-wrapper">
         <p class="hint">
-          Pick a Train Model node from this flow's upstream chain. The trained model is read
-          directly from the flow cache — no catalog lookup, and you can wire it up at design time.
+          {{ t("applyModel.upstreamHint") }}
         </p>
 
         <el-row class="setting-row">
-          <el-col :span="10" class="grid-content">Train Model node</el-col>
+          <el-col :span="10" class="grid-content">{{ t("applyModel.trainModelNode") }}</el-col>
           <el-col :span="14" class="grid-content">
             <el-select
               v-model="nodeApplyModel.apply_input.upstream_node_id"
-              placeholder="Select an upstream Train Model"
+              :placeholder="t('applyModel.selectUpstream')"
               :loading="loadingUpstream"
               filterable
             >
@@ -44,19 +43,18 @@
         </el-row>
 
         <div v-if="upstreamOptions.length === 0 && !loadingUpstream" class="info-banner">
-          No Train Model nodes found upstream. Add one and connect it (use a Wait For node if you
-          also need to enforce ordering on a parallel branch).
+          {{ t("applyModel.noUpstream") }}
         </div>
       </div>
 
       <!-- Catalog source -->
       <div v-else class="listbox-wrapper">
         <el-row class="setting-row">
-          <el-col :span="10" class="grid-content">Catalog namespace</el-col>
+          <el-col :span="10" class="grid-content">{{ t("trainModel.catalogNamespace") }}</el-col>
           <el-col :span="14" class="grid-content">
             <el-select
               v-model="nodeApplyModel.apply_input.namespace_id"
-              placeholder="Any namespace"
+              :placeholder="t('applyModel.anyNamespace')"
               clearable
               filterable
               :loading="loadingNamespaces"
@@ -73,12 +71,12 @@
         </el-row>
 
         <el-row class="setting-row">
-          <el-col :span="10" class="grid-content">Model</el-col>
+          <el-col :span="10" class="grid-content">{{ t("applyModel.model") }}</el-col>
           <el-col :span="14" class="grid-content">
             <el-select
               v-model="selectedModelKey"
               filterable
-              placeholder="Select a trained model"
+              :placeholder="t('applyModel.selectModel')"
               :loading="loadingModels"
               @change="onModelSelected"
             >
@@ -93,11 +91,11 @@
         </el-row>
 
         <el-row v-if="versionOptions.length > 1" class="setting-row">
-          <el-col :span="10" class="grid-content">Pin version</el-col>
+          <el-col :span="10" class="grid-content">{{ t("applyModel.pinVersion") }}</el-col>
           <el-col :span="14" class="grid-content">
             <el-select
               v-model="versionSelection"
-              placeholder="Latest (default)"
+              :placeholder="t('applyModel.latestDefault')"
               clearable
               @change="onVersionSelected"
             >
@@ -107,16 +105,15 @@
         </el-row>
 
         <div v-if="availableModels.length === 0 && !loadingModels" class="info-banner">
-          No trained ML models found in the catalog yet. Train one with "Save to catalog" enabled to
-          register it.
+          {{ t("applyModel.noModels") }}
         </div>
       </div>
 
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Output</div>
+        <div class="listbox-subtitle">{{ t("applyModel.output") }}</div>
 
         <el-row class="setting-row">
-          <el-col :span="10" class="grid-content">Output column</el-col>
+          <el-col :span="10" class="grid-content">{{ t("applyModel.outputColumn") }}</el-col>
           <el-col :span="14" class="grid-content">
             <input
               v-model="nodeApplyModel.apply_input.output_column"
@@ -132,6 +129,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import axios from "axios";
 import type {
   NodeApplyModel,
@@ -145,6 +143,7 @@ import { useNodeStore } from "../../../../../stores/node-store";
 import { useNodeSettings } from "../../../../../composables/useNodeSettings";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 
+const { t } = useI18n();
 const nodeStore = useNodeStore();
 const nodeApplyModel = ref<NodeApplyModel | null>(null);
 const dataLoaded = ref(false);

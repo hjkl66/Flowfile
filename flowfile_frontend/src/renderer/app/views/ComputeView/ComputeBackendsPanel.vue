@@ -5,28 +5,28 @@
         <i class="fa-solid fa-network-wired" aria-hidden="true"></i>
       </div>
       <div>
-        <h2 class="page-title">Compute backends</h2>
+        <h2 class="page-title">{{ t("compute.backendsTitle") }}</h2>
         <p class="page-description">
-          Data nodes run on the default worker unless a flow or node picks another. Python Script
-          and kernel nodes run in Python kernels instead.
+          {{ t("compute.backendsDesc") }}
         </p>
       </div>
     </header>
 
     <template v-if="isAdmin">
       <div class="backends-group" role="group" aria-labelledby="backends-group-workers">
-        <p id="backends-group-workers" class="backends-group__label">Workers</p>
+        <p id="backends-group-workers" class="backends-group__label">
+          {{ t("compute.workers") }}
+        </p>
 
         <ComputeCard
           card-id="default-worker"
-          title="Default worker"
+          :title="t('compute.defaultWorker')"
           icon="fa-solid fa-house-laptop"
           class="default-worker"
           data-testid="default-worker-card"
         >
           <template #description>
-            The built-in worker on this server. Flows set to Auto, and nodes that follow them, run
-            here.
+            {{ t("compute.defaultWorkerDesc") }}
           </template>
           <template #meta="{ open }">
             <span
@@ -35,20 +35,19 @@
               data-testid="default-worker-summary"
               >{{ poolSummary.label }}</span
             >
-            <span class="backends-count">Built in</span>
+            <span class="backends-count">{{ t("compute.builtIn") }}</span>
           </template>
           <WorkerPoolCard @summary="poolSummary = $event" />
         </ComputeCard>
 
         <ComputeCard
           card-id="configured-workers"
-          title="Other workers"
+          :title="t('compute.otherWorkers')"
           icon="fa-solid fa-server"
           data-testid="configured-workers-card"
         >
           <template #description>
-            Workers on other hosts that a flow or node can pick by id. Each keeps its own warm pool,
-            set on that worker.
+            {{ t("compute.otherWorkersDesc") }}
           </template>
           <template #meta="{ open }">
             <span
@@ -57,17 +56,23 @@
               data-testid="configured-workers-summary"
               >{{ summary.label }}</span
             >
-            <span v-if="!loading || backends.length" class="backends-count"
-              >{{ backends.length }} {{ backends.length === 1 ? "worker" : "workers" }}</span
-            >
+            <span v-if="!loading || backends.length" class="backends-count">{{
+              t("compute.workerCount", { n: backends.length })
+            }}</span>
           </template>
 
           <div v-if="loadError" class="backends-banner" role="alert">
             <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i
             ><span>{{ loadError }}</span>
           </div>
-          <p v-if="loading && !backends.length" class="backends-loading">Loading workers…</p>
-          <ul v-if="backends.length" class="backends-list" aria-label="Configured workers">
+          <p v-if="loading && !backends.length" class="backends-loading">
+            {{ t("compute.loadingWorkers") }}
+          </p>
+          <ul
+            v-if="backends.length"
+            class="backends-list"
+            :aria-label="t('compute.configuredWorkersAria')"
+          >
             <li
               v-for="backend in backends"
               :key="backend.id"
@@ -81,7 +86,11 @@
                   class="backend-worker__toggle"
                   :aria-expanded="!!openRows[backend.id]"
                   :aria-controls="rowDetailsId(backend.id)"
-                  :aria-label="`${openRows[backend.id] ? 'Hide' : 'Show'} details of ${backend.id}`"
+                  :aria-label="
+                    openRows[backend.id]
+                      ? t('compute.rowToggleHide', { id: backend.id })
+                      : t('compute.rowToggleShow', { id: backend.id })
+                  "
                   @click="toggleRow(backend.id)"
                 >
                   <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
@@ -102,19 +111,20 @@
                   <el-button
                     size="small"
                     :loading="busy[backend.id]"
-                    :aria-label="`Handshake ${backend.id}`"
+                    :aria-label="t('compute.handshakeAria', { id: backend.id })"
                     @click="onHandshake(backend.id)"
                   >
-                    <i class="fa-solid fa-rotate" aria-hidden="true"></i> Handshake
+                    <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                    {{ t("compute.handshake") }}
                   </el-button>
                   <el-button
                     size="small"
                     type="danger"
                     plain
                     :loading="busy[backend.id]"
-                    :aria-label="`Remove ${backend.id}`"
+                    :aria-label="t('compute.removeAria', { id: backend.id })"
                     @click="onRemove(backend.id)"
-                    >Remove</el-button
+                    >{{ t("compute.remove") }}</el-button
                   >
                 </div>
               </div>
@@ -126,7 +136,7 @@
                 >
                   <dl class="backend-worker__facts">
                     <div :data-testid="`backend-server-files-${backend.id}`">
-                      <dt>Sees this server's files</dt>
+                      <dt>{{ t("compute.seesServerFiles") }}</dt>
                       <dd>{{ serverFilesLabel(backend, verdicts[backend.id]) }}</dd>
                     </div>
                   </dl>
@@ -137,8 +147,8 @@
           </ul>
           <div v-else-if="!loading && !loadError" class="backends-empty">
             <i class="fa-solid fa-server" aria-hidden="true"></i>
-            <div class="backends-empty__title">No workers configured</div>
-            <p>Add your first worker below to make it available to your flows.</p>
+            <div class="backends-empty__title">{{ t("compute.noWorkersTitle") }}</div>
+            <p>{{ t("compute.noWorkersBody") }}</p>
           </div>
 
           <div class="backends-add" :class="{ 'is-open': addOpen }">
@@ -154,10 +164,10 @@
                 ><i class="fa-solid fa-plus" aria-hidden="true"></i
               ></span>
               <span class="backends-add__intro">
-                <span id="add-worker-title" class="backends-add__title">Add a worker</span>
-                <span class="backends-add__hint"
-                  >Connect a worker using its URL and bearer token.</span
-                >
+                <span id="add-worker-title" class="backends-add__title">{{
+                  t("compute.addWorker")
+                }}</span>
+                <span class="backends-add__hint">{{ t("compute.addWorkerHint") }}</span>
               </span>
               <i class="fa-solid fa-chevron-down backends-add__chevron" aria-hidden="true"></i>
             </button>
@@ -171,31 +181,30 @@
                 <div class="backends-add__body">
                   <div class="backends-add__fields">
                     <label class="compute-field">
-                      <span class="compute-field__label">Name</span>
+                      <span class="compute-field__label">{{ t("compute.name") }}</span>
                       <el-input v-model="form.name" v-bind="NO_AUTOFILL" placeholder="team"
                         ><template #prepend>worker:</template></el-input
                       >
                     </label>
                     <label class="compute-field">
-                      <span class="compute-field__label">Worker URL</span>
+                      <span class="compute-field__label">{{ t("compute.workerUrl") }}</span>
                       <el-input
                         v-model="form.url"
                         v-bind="NO_AUTOFILL"
                         placeholder="https://worker.example.com"
                       />
                       <span v-if="plainHttp" class="compute-field__hint backends-field__warning">
-                        Plain HTTP sends the token and plans unencrypted. Anyone with the token can
-                        run code on the worker. Outside a trusted network, use HTTPS.
+                        {{ t("compute.plainHttpWarning") }}
                       </span>
                     </label>
                     <label class="compute-field">
-                      <span class="compute-field__label">Bearer token</span>
+                      <span class="compute-field__label">{{ t("compute.bearerToken") }}</span>
                       <el-input
                         v-model="form.token"
                         v-bind="NO_AUTOFILL"
                         type="password"
                         show-password
-                        placeholder="Worker access token"
+                        :placeholder="t('compute.workerTokenPlaceholder')"
                       />
                     </label>
                   </div>
@@ -206,20 +215,14 @@
                         v-model="form.shares_core_disk"
                         data-testid="backend-server-files-input"
                         aria-describedby="backend-server-files-hint"
-                        >Sees this server's files</el-checkbox
+                        >{{ t("compute.seesServerFiles") }}</el-checkbox
                       >
                       <p id="backend-server-files-hint" class="compute-field__hint">
-                        Enable only when the worker can access this server's files at the same
-                        paths, on this host or through shared folders.
+                        {{ t("compute.seesServerFilesHint") }}
                       </p>
                       <details class="compute-disclosure">
-                        <summary>About shared file access</summary>
-                        <p class="compute-field__hint">
-                          Mount the server's data, flows and kernel shared folders at the same
-                          paths. Flows can then read and write local paths, and Python Script and
-                          kernel nodes may run there. Leave this off for a worker that sets
-                          <code>FLOWFILE_WORKER_LOCAL_FILES=1</code> itself.
-                        </p>
+                        <summary>{{ t("compute.aboutSharedFiles") }}</summary>
+                        <p class="compute-field__hint" v-html="t('compute.sharedFilesDetail')"></p>
                       </details>
                     </div>
                     <details
@@ -227,15 +230,13 @@
                       :open="form.ca_cert ? true : undefined"
                     >
                       <summary>
-                        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Private TLS
-                        certificate <span class="backends-optional">Optional</span>
+                        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                        {{ t("compute.privateTls") }}
+                        <span class="backends-optional">{{ t("compute.optional") }}</span>
                       </summary>
                       <label class="compute-field">
-                        <span class="compute-field__label">CA certificate (PEM)</span>
-                        <span class="compute-field__hint"
-                          >For a certificate that isn't publicly trusted, paste the CA certificate
-                          this server should trust.</span
-                        >
+                        <span class="compute-field__label">{{ t("compute.caCert") }}</span>
+                        <span class="compute-field__hint">{{ t("compute.caCertHint") }}</span>
                         <el-input
                           v-model="form.ca_cert"
                           v-bind="NO_AUTOFILL"
@@ -248,16 +249,17 @@
                   </div>
                 </div>
                 <div class="backends-add__footer">
-                  <p class="compute-field__hint">
-                    To change an existing worker, remove it and add it again.
-                  </p>
-                  <el-button v-if="backends.length" @click="onCancelAdd">Cancel</el-button>
+                  <p class="compute-field__hint">{{ t("compute.changeExistingHint") }}</p>
+                  <el-button v-if="backends.length" @click="onCancelAdd">{{
+                    t("common.cancel")
+                  }}</el-button>
                   <el-button
                     type="primary"
                     native-type="submit"
                     :loading="adding"
                     :disabled="!canAdd"
-                    ><i class="fa-solid fa-plus" aria-hidden="true"></i> Add worker</el-button
+                    ><i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    {{ t("compute.addWorkerAction") }}</el-button
                   >
                 </div>
               </form>
@@ -267,24 +269,24 @@
       </div>
 
       <div class="backends-group" role="group" aria-labelledby="backends-group-exchange">
-        <p id="backends-group-exchange" class="backends-group__label">Data exchange</p>
+        <p id="backends-group-exchange" class="backends-group__label">
+          {{ t("compute.dataExchange") }}
+        </p>
         <ExchangeStoreCard />
       </div>
     </template>
 
     <div v-else class="backends-locked">
       <i class="fa-solid fa-lock" aria-hidden="true"></i>
-      <h3>Administrator setting</h3>
-      <p>
-        The workers Flowfile can reach are server-wide and managed by administrators. Your flows use
-        the worker service automatically.
-      </p>
+      <h3>{{ t("compute.adminLockedTitle") }}</h3>
+      <p>{{ t("compute.adminLockedBody") }}</p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useAuthStore } from "../../stores/auth-store";
 import { NO_AUTOFILL } from "../../utils/noAutofill";
@@ -303,6 +305,7 @@ import {
 } from "./useComputeBackends";
 
 const isAdmin = computed(() => useAuthStore().isAdmin);
+const { t } = useI18n();
 
 const { backends, loading, loadError, adding, busy, verdicts, load, add, remove, handshake } =
   useComputeBackends();
@@ -334,7 +337,7 @@ const onAdd = async () => {
     Object.assign(form, emptyBackendForm());
     addOpen.value = false;
     openRows[row.id] = true;
-    ElMessage.success(`Added ${row.id}`);
+    ElMessage.success(t("compute.added", { id: row.id }));
   } catch (error) {
     ElMessage.error((error as Error).message);
   }
@@ -348,10 +351,13 @@ const onCancelAdd = () => {
 const onRemove = async (id: string) => {
   try {
     await ElMessageBox.confirm(
-      `Remove ${id}? Its token, CA certificate and "Sees this server's files" setting are not ` +
-        "kept; adding it again needs them, so tick the box again if it was ticked.",
-      "Remove worker",
-      { confirmButtonText: "Remove", cancelButtonText: "Keep", type: "warning" },
+      t("compute.removeConfirmBody", { id }),
+      t("compute.removeConfirmTitle"),
+      {
+        confirmButtonText: t("compute.removeOk"),
+        cancelButtonText: t("compute.keep"),
+        type: "warning",
+      },
     );
   } catch {
     return;
@@ -360,7 +366,7 @@ const onRemove = async (id: string) => {
     await remove(id);
     delete openRows[id];
     if (!backends.value.length) addOpen.value = true;
-    ElMessage.success(`Removed ${id}`);
+    ElMessage.success(t("compute.removed", { id }));
   } catch (error) {
     ElMessage.error((error as Error).message);
   }

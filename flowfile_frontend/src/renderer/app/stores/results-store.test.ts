@@ -28,9 +28,10 @@ describe("applySettingsValidation", () => {
 
   it("marks nodes from the backend response as invalid with joined messages", () => {
     const store = useResultsStore();
-    store.applySettingsValidation(1, backendResult([
-      { node_id: 3, issues: [issue("left is broken"), issue("right is broken")] },
-    ]));
+    store.applySettingsValidation(
+      1,
+      backendResult([{ node_id: 3, issues: [issue("left is broken"), issue("right is broken")] }]),
+    );
 
     const validation = store.getNodeValidation(1, 3);
     expect(validation.isValid).toBe(false);
@@ -75,7 +76,10 @@ describe("applySettingsValidation", () => {
 
   it("does not touch other flows", () => {
     const store = useResultsStore();
-    store.applySettingsValidation(2, backendResult([{ node_id: 5, issues: [issue("other flow")] }]));
+    store.applySettingsValidation(
+      2,
+      backendResult([{ node_id: 5, issues: [issue("other flow")] }]),
+    );
 
     store.applySettingsValidation(1, backendResult([]));
     expect(store.getNodeValidation(2, 5).isValid).toBe(false);

@@ -12,29 +12,28 @@
   >
     <div v-if="store.loading" class="picker-loading">
       <div class="loading-spinner"></div>
-      <p>Opening project… importing your flows, connections and schedules.</p>
+      <p>{{ t("projectPicker.opening") }}</p>
     </div>
 
     <template v-else>
       <div v-if="mode === 'create' && pickedFolder" class="picker-name-step">
         <p class="picker-folder">
-          <span class="picker-eyebrow">Location</span>
+          <span class="picker-eyebrow">{{ t("projectPicker.location") }}</span>
           <span><i class="fa-solid fa-folder"></i> {{ pickedFolder }}</span>
         </p>
-        <label class="form-label" for="project-name">Project name</label>
+        <label class="form-label" for="project-name">{{ t("projectPicker.name") }}</label>
         <el-input id="project-name" v-model="projectName" placeholder="my-project" />
         <p v-if="fullPath" class="picker-fullpath">
           <i class="fa-solid fa-folder-plus"></i>
-          A new folder will be created at <code>{{ fullPath }}</code>
+          <span
+            >{{ t("projectPicker.willCreateBefore") }} <code>{{ fullPath }}</code></span
+          >
         </p>
-        <p class="picker-hint">
-          Nothing is overwritten — your flows and connections are mirrored as files you can save
-          versions of.
-        </p>
+        <p class="picker-hint">{{ t("projectPicker.hint") }}</p>
         <div class="picker-actions">
-          <el-button @click="pickedFolder = null">Choose another folder</el-button>
+          <el-button @click="pickedFolder = null">{{ t("projectPicker.chooseAnother") }}</el-button>
           <el-button type="primary" :disabled="!fullPath" @click="handleCreate">
-            Create project
+            {{ t("projectIntro.createProject") }}
           </el-button>
         </div>
       </div>
@@ -42,12 +41,12 @@
       <div v-else-if="rootError" class="picker-loading">
         <i class="fa-solid fa-triangle-exclamation picker-error-icon"></i>
         <p>{{ rootError }}</p>
-        <el-button @click="ensureRoot">Try again</el-button>
+        <el-button @click="ensureRoot">{{ t("projectPicker.tryAgain") }}</el-button>
       </div>
 
       <div v-else-if="!browserReady" class="picker-loading">
         <div class="loading-spinner"></div>
-        <p>Preparing your project area…</p>
+        <p>{{ t("projectPicker.preparing") }}</p>
       </div>
 
       <file-browser
@@ -71,6 +70,9 @@ import { joinPath } from "../../components/common/FileBrowser/fileSystemApi";
 import { useProjectStore } from "../../stores/project-store";
 import { useMultiUser } from "../../composables/useMultiUser";
 import { ProjectApi } from "../../api/project.api";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps<{ modelValue: boolean; mode: "create" | "open" }>();
 const emit = defineEmits<{
@@ -134,11 +136,11 @@ const handleCreate = async () => {
   if (!fullPath.value) return;
   try {
     await store.initProject(fullPath.value, projectName.value.trim());
-    ElMessage.success("Project created");
+    ElMessage.success(t("projectToasts.created"));
     close();
     emit("done");
   } catch (e: any) {
-    ElMessage.error(e?.message || "Could not create project");
+    ElMessage.error(e?.message || t("projectToasts.createFailed"));
   }
 };
 

@@ -3,6 +3,8 @@
 // dialog. Extracted from the dialog component so it is unit-testable without a
 // DOM mount (@vue/test-utils is not a dependency).
 
+import i18n from "../../i18n";
+
 export interface CapabilityLine {
   flag: string;
   label: string;
@@ -11,60 +13,38 @@ export interface CapabilityLine {
 
 // Keyed by the scanner's risk_flag ids. Unknown flags fall through to a generic
 // line so a newly-added backend flag is still surfaced, never silently dropped.
-const CAPABILITY_COPY: Record<string, { label: string; description: string }> = {
-  network: {
-    label: "Network access",
-    description: "Can open network connections and send or receive data over the internet.",
-  },
-  fs_write: {
-    label: "Writes files",
-    description: "Can create or modify files on this machine's disk.",
-  },
-  fs_read: {
-    label: "Reads files",
-    description: "Can read files from this machine's disk.",
-  },
-  subprocess: {
-    label: "Runs programs",
-    description: "Can launch other programs or system commands.",
-  },
-  env_read: {
-    label: "Reads environment",
-    description: "Can read environment variables, which may hold configuration or secrets.",
-  },
-  dynamic_code: {
-    label: "Dynamic code",
-    description: "Builds and runs code at runtime, which the scanner cannot fully inspect.",
-  },
-  secrets: {
-    label: "Uses secrets",
-    description: "Requests a stored secret that is passed to the node when it runs.",
-  },
-  serialization: {
-    label: "Loads serialized data",
-    description: "Deserializes data (e.g. pickle), which can execute code while loading.",
-  },
+const CAPABILITY_KEYS: Record<string, string> = {
+  network: "network",
+  fs_write: "fsWrite",
+  fs_read: "fsRead",
+  subprocess: "subprocess",
+  env_read: "envRead",
+  dynamic_code: "dynamicCode",
+  secrets: "secrets",
+  serialization: "serialization",
 };
 
 export function capabilityLines(riskFlags: string[]): CapabilityLine[] {
   return riskFlags.map((flag) => {
-    const copy = CAPABILITY_COPY[flag];
+    const key = CAPABILITY_KEYS[flag];
     return {
       flag,
-      label: copy?.label ?? flag,
-      description:
-        copy?.description ?? "Uses an elevated capability flagged by the security scanner.",
+      label: key ? i18n.global.t(`communityCapabilities.${key}.label`) : flag,
+      description: key
+        ? i18n.global.t(`communityCapabilities.${key}.description`)
+        : i18n.global.t("communityCapabilities.generic"),
     };
   });
 }
 
-export const NO_CAPABILITIES_NOTE =
-  "No elevated capabilities detected — this is not a safety guarantee.";
+export function noCapabilitiesNote(): string {
+  return i18n.global.t("communityCapabilities.none");
+}
 
 export function environmentNote(environment: "local" | "kernel"): string {
-  return environment === "kernel"
-    ? "This node runs in an isolated Docker kernel; your secrets are not available there."
-    : "This node runs on this machine's worker with your data and any secrets you assign it.";
+  return i18n.global.t(
+    environment === "kernel" ? "communityCapabilities.envKernel" : "communityCapabilities.envLocal",
+  );
 }
 
 /** First 12 hex chars of the pinned node sha256, matching the receipt short form. */

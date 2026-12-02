@@ -11,24 +11,23 @@
             v-model="isAdvancedFilter"
             class="mb-2"
             size="small"
-            active-text="Advanced filter options"
-            inactive-text="Basic filter"
+            :active-text="t('nodeUi.filter.advancedOptions')"
+            :inactive-text="t('nodeUi.filter.basicOptions')"
           />
         </div>
         <div class="split-mode-row">
           <el-switch
             v-model="splitModeEnabled"
             size="small"
-            active-text="Split into pass/fail outputs"
-            inactive-text="Single output"
+            :active-text="t('nodeUi.filter.splitOutputs')"
+            :inactive-text="t('nodeUi.filter.singleOutput')"
           />
           <div class="split-mode-hint">
-            Emit matching rows on handle P (pass) and non-matching rows on handle F (fail). Rows
-            with a null predicate are dropped from both.
+            {{ t("nodeUi.filter.splitHint") }}
           </div>
         </div>
         <div v-if="isAdvancedFilter">
-          Advanced filter
+          {{ t("nodeUi.filter.advancedFilter") }}
           <mainEditorRef ref="editorChild" :editor-string="editorString" />
         </div>
         <div v-if="!isAdvancedFilter">
@@ -36,7 +35,7 @@
             <div v-if="nodeFilter?.filter_input.basic_filter" class="filter-row">
               <!-- Column Selector -->
               <div class="filter-field">
-                <label class="filter-label">Column</label>
+                <label class="filter-label">{{ t("nodeUi.filter.column") }}</label>
                 <column-selector
                   v-model="nodeFilter.filter_input.basic_filter.field"
                   :value="nodeFilter.filter_input.basic_filter.field"
@@ -47,7 +46,7 @@
 
               <!-- Operator Selector -->
               <div class="filter-field">
-                <label class="filter-label">Operator</label>
+                <label class="filter-label">{{ t("nodeUi.filter.operator") }}</label>
                 <column-selector
                   v-model="operatorDisplayValue"
                   :value="getOperatorLabel(nodeFilter.filter_input.basic_filter.operator)"
@@ -58,7 +57,7 @@
 
               <!-- Value Input (shown for most operators) -->
               <div v-if="showValueInput" class="filter-field">
-                <label class="filter-label">Value</label>
+                <label class="filter-label">{{ t("nodeUi.filter.value") }}</label>
                 <el-date-picker
                   v-if="useDatePicker"
                   v-model="nodeFilter.filter_input.basic_filter.value"
@@ -77,20 +76,20 @@
 
               <!-- Second Value Input (for BETWEEN) -->
               <div v-if="showValue2Input" class="filter-field">
-                <label class="filter-label">And</label>
+                <label class="filter-label">{{ t("nodeUi.filter.and") }}</label>
                 <el-date-picker
                   v-if="useDatePicker"
                   v-model="nodeFilter.filter_input.basic_filter.value2"
                   :type="datePickerType"
                   :value-format="datePickerValueFormat"
-                  placeholder="End value"
+                  :placeholder="t('nodeUi.filter.endValue')"
                 />
                 <input
                   v-else
                   v-model="nodeFilter.filter_input.basic_filter.value2"
                   type="text"
                   class="input-field"
-                  placeholder="End value"
+                  :placeholder="t('nodeUi.filter.endValue')"
                 />
               </div>
             </div>
@@ -109,6 +108,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, nextTick, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { CodeLoader } from "vue-content-loader";
 import { ElMessage } from "element-plus";
 
@@ -135,6 +135,7 @@ const isLoaded = ref<boolean>(false);
 const isAdvancedFilter = ref<boolean>(false);
 const splitModeEnabled = ref<boolean>(false);
 const nodeStore = useNodeStore();
+const { t, te } = useI18n();
 const flowStore = useFlowStore();
 const nodeFilter = ref<NodeFilter | null>(null);
 const nodeData = ref<NodeData | null>(null);
@@ -181,7 +182,20 @@ interface EditorChildType {
 }
 const editorChild = ref<EditorChildType | null>(null);
 
-const operatorLabels = Object.keys(FILTER_OPERATOR_LABELS);
+const operatorLabels = computed(() =>
+  Object.entries(FILTER_OPERATOR_LABELS).map(([english, op]) =>
+    te(`filterOperator.${op}`) ? t(`filterOperator.${op}`) : english,
+  ),
+);
+
+// Translated label back to the operator the backend stores.
+const operatorByLabel = computed<Record<string, FilterOperator>>(() => {
+  const map: Record<string, FilterOperator> = {};
+  Object.entries(FILTER_OPERATOR_LABELS).forEach(([english, op]) => {
+    map[te(`filterOperator.${op}`) ? t(`filterOperator.${op}`) : english] = op;
+  });
+  return map;
+});
 
 const currentOperator = computed((): FilterOperator => {
   const op = nodeFilter.value?.filter_input?.basic_filter?.operator;
@@ -229,9 +243,9 @@ function convertLegacyOperator(symbol: string): FilterOperator {
 }
 
 function getOperatorLabel(operator: FilterOperator | string | undefined): string {
-  if (!operator) return "Equals";
+  if (!operator) return te("filterOperator.equals") ? t("filterOperator.equals") : "Equals";
   const op = typeof operator === "string" ? convertLegacyOperator(operator) : operator;
-  return getFilterOperatorLabel(op);
+  return te(`filterOperator.${op}`) ? t(`filterOperator.${op}`) : getFilterOperatorLabel(op);
 }
 
 const showValueInput = computed((): boolean => {
@@ -282,11 +296,13 @@ const valuePlaceholder = computed((): string => {
   switch (currentOperator.value) {
     case "in":
     case "not_in":
-      return selectedColumnTemporalKind.value ? "2024-01-01, 2024-02-01" : "value1, value2, value3";
+      return selectedColumnTemporalKind.value
+        ? "2024-01-01, 2024-02-01"
+        : t("nodeUi.filter.placeholderList");
     case "between":
-      return useDatePicker.value ? "Start date" : "Start value";
+      return useDatePicker.value ? t("nodeUi.filter.startDate") : t("nodeUi.filter.startValue");
     default:
-      return useDatePicker.value ? "Select date" : "Enter value";
+      return useDatePicker.value ? t("nodeUi.filter.selectDate") : t("nodeUi.filter.enterValue");
   }
 });
 
@@ -295,14 +311,14 @@ const operatorHelpText = computed((): string => {
     case "in":
     case "not_in":
       return selectedColumnTemporalKind.value
-        ? "Enter comma-separated dates (YYYY-MM-DD)"
-        : "Enter comma-separated values";
+        ? t("nodeUi.filter.helpInDates")
+        : t("nodeUi.filter.helpIn");
     case "between":
-      return "Enter the range boundaries (inclusive)";
+      return t("nodeUi.filter.helpBetween");
     case "is_null":
-      return "Filters rows where the column value is null";
+      return t("nodeUi.filter.helpIsNull");
     case "is_not_null":
-      return "Filters rows where the column value is not null";
+      return t("nodeUi.filter.helpIsNotNull");
     default:
       return "";
   }
@@ -316,7 +332,7 @@ const handleFieldChange = (newValue: string) => {
 
 const handleOperatorChange = (newLabel: string) => {
   if (nodeFilter.value?.filter_input.basic_filter) {
-    const operator = FILTER_OPERATOR_LABELS[newLabel];
+    const operator = operatorByLabel.value[newLabel];
     if (operator) {
       nodeFilter.value.filter_input.basic_filter.operator = operator;
       if (!OPERATORS_WITH_VALUE2.includes(operator)) {

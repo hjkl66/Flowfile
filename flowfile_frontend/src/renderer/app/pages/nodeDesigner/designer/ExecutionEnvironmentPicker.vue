@@ -9,10 +9,10 @@
       >
         <div class="env-card-head">
           <i class="fa-solid fa-microchip"></i>
-          <span class="env-card-title">Local (Polars)</span>
+          <span class="env-card-title">{{ t("envPicker.localTitle") }}</span>
           <i v-if="environment.kind === 'local'" class="fa-solid fa-circle-check env-check"></i>
         </div>
-        <p class="env-card-desc">Runs in the Flowfile worker. Fast, no Docker needed.</p>
+        <p class="env-card-desc">{{ t("envPicker.localDesc") }}</p>
       </button>
 
       <button
@@ -23,10 +23,10 @@
       >
         <div class="env-card-head">
           <i class="fa-solid fa-box"></i>
-          <span class="env-card-title">Isolated kernel</span>
+          <span class="env-card-title">{{ t("envPicker.kernelTitle") }}</span>
           <i v-if="environment.kind === 'kernel'" class="fa-solid fa-circle-check env-check"></i>
         </div>
-        <p class="env-card-desc">Runs in a Docker container with your own dependencies.</p>
+        <p class="env-card-desc">{{ t("envPicker.kernelDesc") }}</p>
 
         <div v-if="!kernelsAvailable" class="env-card-status">
           <i class="fa-solid fa-triangle-exclamation"></i>
@@ -34,7 +34,7 @@
         </div>
         <div v-else class="env-card-status ok">
           <i class="fa-solid fa-circle-check"></i>
-          <span>{{ kernels.length }} kernel(s) available</span>
+          <span>{{ t("envPicker.kernelsAvailable", { n: kernels.length }) }}</span>
         </div>
       </button>
     </div>
@@ -42,16 +42,16 @@
     <div v-if="!kernelsAvailable" class="env-actions">
       <a class="env-link" href="#/main/compute?tab=kernels" @click.prevent="openPythonKernels">
         <i class="fa-solid fa-up-right-from-square"></i>
-        Open Python Kernels
+        {{ t("envPicker.openKernels") }}
       </a>
       <button class="env-retry" type="button" @click="fetchKernels">
         <i class="fa-solid fa-rotate-right"></i>
-        Retry
+        {{ t("common.retry") }}
       </button>
     </div>
 
     <div v-if="environment.kind === 'kernel'" class="deps-editor">
-      <label class="deps-label">Dependencies (pip)</label>
+      <label class="deps-label">{{ t("envPicker.deps") }}</label>
       <div class="deps-tags">
         <el-tag
           v-for="(dep, index) in environment.dependencies"
@@ -66,15 +66,12 @@
           v-model="depInput"
           class="deps-input"
           type="text"
-          placeholder="e.g. scikit-learn"
+          :placeholder="t('envPicker.depsPlaceholder')"
           @keydown.enter.prevent="addDep"
           @blur="addDep"
         />
       </div>
-      <p class="deps-hint">
-        Packages the node needs at run time — run it on a kernel whose image provides them (e.g. the
-        ML image for scikit-learn).
-      </p>
+      <p class="deps-hint">{{ t("envPicker.depsHint") }}</p>
     </div>
   </div>
 </template>
@@ -84,10 +81,12 @@ import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import axios from "axios";
 import { ElTag } from "element-plus";
+import { useI18n } from "vue-i18n";
 import { useNodeDesignerStore } from "@/stores/node-designer-store";
 import type { EnvironmentKind } from "../designerState";
 import type { KernelInfo } from "../types";
 
+const { t } = useI18n();
 const store = useNodeDesignerStore();
 const router = useRouter();
 
@@ -100,9 +99,7 @@ const depInput = ref("");
 const kernelsAvailable = computed(() => !dockerError.value);
 
 const statusMessage = computed(() =>
-  dockerError.value
-    ? "Docker is unavailable — start Docker and open the Python Kernels page to configure a kernel."
-    : "No kernels configured yet.",
+  dockerError.value ? t("envPicker.dockerUnavailable") : t("envPicker.noKernels"),
 );
 
 function setKind(kind: EnvironmentKind) {

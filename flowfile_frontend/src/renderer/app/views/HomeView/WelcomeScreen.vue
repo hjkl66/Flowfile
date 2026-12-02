@@ -1,36 +1,37 @@
 <template>
   <div class="welcome">
     <div class="welcome-inner">
-      <header class="welcome-hero">
-        <img src="/images/flowfile.png" alt="Flowfile logo" class="welcome-logo" />
-        <h1 class="welcome-title">Flowfile</h1>
-      </header>
-
-      <section v-if="showTutorialBanner" aria-label="Tutorial">
+      <section v-if="showTutorialBanner" :aria-label="t('home.tutorialAria')">
         <div class="tutorial-banner">
           <span class="banner-icon"><span class="material-icons">school</span></span>
           <div class="banner-text">
-            <span class="banner-title">New to Flowfile?</span>
-            <span class="banner-sub">
-              Build your first flow in about 3 minutes — guided, step by step.
-            </span>
+            <span class="banner-title">{{ t("home.newToFlowfile") }}</span>
+            <span class="banner-sub">{{ t("home.tutorialSub") }}</span>
           </div>
-          <button class="banner-cta" @click="emit('start-tutorial')">Start tutorial</button>
-          <button class="banner-dismiss" aria-label="Dismiss" @click="dismissTutorialBanner">
+          <button class="banner-cta" @click="emit('start-tutorial')">
+            {{ t("home.startTutorial") }}
+          </button>
+          <button
+            class="banner-dismiss"
+            :aria-label="t('home.dismiss')"
+            @click="dismissTutorialBanner"
+          >
             <span class="material-icons">close</span>
           </button>
         </div>
       </section>
 
-      <section aria-label="Start building">
-        <h2 class="welcome-section-title welcome-section-title--tight">Start building</h2>
-        <p class="welcome-section-sub">Design data transformations and visually</p>
+      <section :aria-label="t('home.startBuildingAria')">
+        <h2 class="welcome-section-title welcome-section-title--tight">
+          {{ t("home.startBuilding") }}
+        </h2>
+        <p class="welcome-section-sub">{{ t("home.startBuildingSub") }}</p>
         <div class="welcome-primary">
           <article class="welcome-tile welcome-tile--primary">
             <button class="tile-main" @click="emit('create')">
               <span class="tile-icon"><span class="material-icons">add</span></span>
-              <span class="tile-title">New flow</span>
-              <span class="tile-sub">Start building on a blank canvas</span>
+              <span class="tile-title">{{ t("home.newFlow") }}</span>
+              <span class="tile-sub">{{ t("home.newFlowSub") }}</span>
             </button>
             <div class="tile-footer">
               <!-- Cmd/Ctrl+N is reserved by the browser and can't be intercepted
@@ -41,7 +42,7 @@
               </span>
               <span v-else></span>
               <button class="tile-link" @click="emit('create-at-location')">
-                Choose location…
+                {{ t("home.chooseLocation") }}
               </button>
             </div>
           </article>
@@ -49,8 +50,8 @@
           <article class="welcome-tile">
             <button class="tile-main" @click="emit('open')">
               <span class="tile-icon"><span class="material-icons">folder_open</span></span>
-              <span class="tile-title">Open flow</span>
-              <span class="tile-sub">From the file system or catalog</span>
+              <span class="tile-title">{{ t("home.openFlow") }}</span>
+              <span class="tile-sub">{{ t("home.openFlowSub") }}</span>
             </button>
             <div class="tile-footer">
               <span class="tile-kbd">
@@ -58,7 +59,7 @@
                 <kbd>O</kbd>
               </span>
               <button class="tile-link" @click="emit('import-alteryx')">
-                Import Alteryx workflow…
+                {{ t("home.importAlteryx") }}
               </button>
             </div>
           </article>
@@ -66,16 +67,16 @@
           <article class="welcome-tile">
             <button class="tile-main" @click="emit('browse-templates')">
               <span class="tile-icon"><span class="material-icons">layers</span></span>
-              <span class="tile-title">Browse templates</span>
-              <span class="tile-sub">Start from a working example</span>
+              <span class="tile-title">{{ t("home.browseTemplates") }}</span>
+              <span class="tile-sub">{{ t("home.browseTemplatesSub") }}</span>
             </button>
             <div class="tile-footer"></div>
           </article>
         </div>
       </section>
 
-      <section v-if="openFlows.length" aria-label="Open flows">
-        <h2 class="welcome-section-title">Open flows</h2>
+      <section v-if="openFlows.length" :aria-label="t('home.openFlowsAria')">
+        <h2 class="welcome-section-title">{{ t("home.openFlows") }}</h2>
         <ul class="recent-list">
           <li v-for="flow in openFlows" :key="flow.flow_id">
             <el-tooltip placement="top" :show-after="400" :hide-after="0">
@@ -83,7 +84,7 @@
                 <div>{{ flow.display_name || flow.name }}</div>
                 <div v-if="flow.path">{{ flow.path }}</div>
                 <div v-if="flow.has_unsaved_changes" class="tooltip-dirty-line">
-                  ● Unsaved changes
+                  ● {{ t("home.unsavedChanges") }}
                 </div>
               </template>
               <div
@@ -96,14 +97,14 @@
               >
                 <span class="material-icons recent-icon open-icon">account_tree</span>
                 <span class="recent-name">{{ flow.display_name || flow.name }}</span>
-                <span v-if="flow.is_running" class="open-running" aria-label="Running">
-                  <span class="running-dot"></span>Running
+                <span v-if="flow.is_running" class="open-running" :aria-label="t('home.running')">
+                  <span class="running-dot"></span>{{ t("home.running") }}
                 </span>
                 <span
                   v-if="flow.has_unsaved_changes"
                   class="dirty-dot"
-                  aria-label="Unsaved changes"
-                  title="Unsaved changes"
+                  :aria-label="t('home.unsavedChanges')"
+                  :title="t('home.unsavedChanges')"
                 ></span>
               </div>
             </el-tooltip>
@@ -111,7 +112,7 @@
         </ul>
       </section>
 
-      <section aria-label="Recent flows">
+      <section :aria-label="t('home.recentFlowsAria')">
         <h2 class="welcome-section-title">
           <button
             class="section-toggle"
@@ -123,7 +124,7 @@
             <span class="material-icons section-chevron">
               {{ collapsed.recent ? "chevron_right" : "expand_more" }}
             </span>
-            Recent flows
+            {{ t("home.recentFlows") }}
             <span v-if="collapsed.recent && recentFlows.length" class="section-count">
               {{ recentFlows.length }}
             </span>
@@ -166,8 +167,8 @@
                   <button
                     class="recent-remove"
                     type="button"
-                    :aria-label="`Remove ${recentDisplayName(flow)} from recents`"
-                    title="Remove from recents"
+                    :aria-label="t('home.removeFromRecentsAria', { name: recentDisplayName(flow) })"
+                    :title="t('home.removeFromRecents')"
                     @click.stop="emit('remove-recent', flow.path)"
                     @keydown.enter.stop="emit('remove-recent', flow.path)"
                     @keydown.space.stop.prevent="emit('remove-recent', flow.path)"
@@ -179,18 +180,18 @@
                   <el-dropdown-menu>
                     <el-dropdown-item @click="emit('open-recent', flow.path)">
                       <span class="material-icons recent-menu-icon">open_in_new</span>
-                      Open flow
+                      {{ t("home.openFlowAction") }}
                     </el-dropdown-item>
                     <el-dropdown-item
                       :disabled="flow.catalogId === undefined"
                       @click="viewInCatalog(flow)"
                     >
                       <span class="material-icons recent-menu-icon">folder_open</span>
-                      View in catalog
+                      {{ t("home.viewInCatalog") }}
                     </el-dropdown-item>
                     <el-dropdown-item divided @click="emit('remove-recent', flow.path)">
                       <span class="material-icons recent-menu-icon">close</span>
-                      Remove from recents
+                      {{ t("home.removeFromRecents") }}
                     </el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
@@ -199,11 +200,11 @@
           </li>
         </ul>
         <p v-else v-show="!collapsed.recent" class="recent-empty">
-          Flows you create or open will show up here.
+          {{ t("home.recentEmpty") }}
         </p>
       </section>
 
-      <section aria-label="Explore">
+      <section :aria-label="t('home.exploreAria')">
         <h2 class="welcome-section-title">
           <button
             class="section-toggle"
@@ -215,116 +216,62 @@
             <span class="material-icons section-chevron">
               {{ collapsed.explore ? "chevron_right" : "expand_more" }}
             </span>
-            Explore
+            {{ t("home.explore") }}
           </button>
         </h2>
         <div v-show="!collapsed.explore" id="home-explore" class="explore-grid">
           <button class="explore-tile" @click="goCatalog">
             <span class="explore-icon"><i class="fa-solid fa-folder-tree"></i></span>
             <span class="explore-text">
-              <span class="explore-label">Data Catalog</span>
-              <span class="explore-desc">Tables, favorites &amp; run history</span>
+              <span class="explore-label">{{ t("home.dataCatalog") }}</span>
+              <span class="explore-desc">{{ t("home.dataCatalogDesc") }}</span>
             </span>
           </button>
           <button class="explore-tile" @click="goVisuals">
             <span class="explore-icon"><i class="fa-solid fa-chart-pie"></i></span>
             <span class="explore-text">
-              <span class="explore-label">Visuals</span>
-              <span class="explore-desc">Dashboards built on your data</span>
+              <span class="explore-label">{{ t("home.visuals") }}</span>
+              <span class="explore-desc">{{ t("home.visualsDesc") }}</span>
             </span>
           </button>
           <button class="explore-tile" @click="goSchedules">
             <span class="explore-icon"><i class="fa-solid fa-calendar-days"></i></span>
             <span class="explore-text">
-              <span class="explore-label">Schedules</span>
-              <span class="explore-desc">Run flows on a schedule</span>
+              <span class="explore-label">{{ t("home.schedules") }}</span>
+              <span class="explore-desc">{{ t("home.schedulesDesc") }}</span>
             </span>
           </button>
           <button class="explore-tile" @click="goSecrets">
             <span class="explore-icon"><i class="fa-solid fa-key"></i></span>
             <span class="explore-text">
-              <span class="explore-label">Connections &amp; Secrets</span>
-              <span class="explore-desc">Databases, cloud storage &amp; API keys</span>
+              <span class="explore-label">{{ t("home.connectionsSecrets") }}</span>
+              <span class="explore-desc">{{ t("home.connectionsSecretsDesc") }}</span>
             </span>
           </button>
           <button class="explore-tile" @click="goDocs">
             <span class="explore-icon"><i class="fa-solid fa-book"></i></span>
             <span class="explore-text">
-              <span class="explore-label">Documentation</span>
-              <span class="explore-desc">Guides and node reference</span>
+              <span class="explore-label">{{ t("home.documentation") }}</span>
+              <span class="explore-desc">{{ t("home.documentationDesc") }}</span>
             </span>
           </button>
           <button class="explore-tile" @click="emit('start-tutorial')">
             <span class="explore-icon"><span class="material-icons">school</span></span>
             <span class="explore-text">
-              <span class="explore-label">Interactive tutorial</span>
-              <span class="explore-desc">Build your first flow step by step</span>
+              <span class="explore-label">{{ t("home.interactiveTutorial") }}</span>
+              <span class="explore-desc">{{ t("home.interactiveTutorialDesc") }}</span>
             </span>
           </button>
         </div>
       </section>
-
-      <footer class="welcome-footer">
-        <button class="welcome-link" @click="aboutVisible = true">About</button>
-        <span class="footer-sep" aria-hidden="true">·</span>
-        <a
-          class="welcome-link"
-          href="https://github.com/edwardvaneechoud/Flowfile"
-          target="_blank"
-          rel="noopener"
-        >
-          GitHub
-        </a>
-        <span class="footer-sep" aria-hidden="true">·</span>
-        <a
-          class="welcome-link"
-          href="https://github.com/edwardvaneechoud/Flowfile/discussions"
-          target="_blank"
-          rel="noopener"
-        >
-          Discussions
-        </a>
-        <template v-if="version">
-          <span class="footer-sep" aria-hidden="true">·</span>
-          <el-popover
-            ref="versionPopover"
-            placement="top"
-            :width="200"
-            trigger="click"
-            popper-class="version-popover"
-            :show-arrow="true"
-          >
-            <template #reference>
-              <button class="welcome-link welcome-version" type="button">v{{ version }}</button>
-            </template>
-            <div class="version-menu">
-              <button class="version-menu-item" type="button" @click="openReleaseNotes">
-                <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                <span>Release notes</span>
-              </button>
-              <button
-                class="version-menu-item"
-                type="button"
-                :disabled="checking"
-                @click="handleCheckForUpdates"
-              >
-                <i class="fa-solid fa-rotate"></i>
-                <span>Check for updates</span>
-              </button>
-              <p v-if="updateStatus" class="version-menu-status">{{ updateStatus }}</p>
-            </div>
-          </el-popover>
-        </template>
-      </footer>
     </div>
-
-    <about-dialog v-model:visible="aboutVisible" :version="version" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import { MODIFIER_LABEL } from "../../utils/shortcuts";
 import { desktop, isDesktop } from "../../../lib/desktop";
 import { DOCS_BASE_URL } from "../../lib/docsLinks";
@@ -332,8 +279,6 @@ import { recentDisplayName, type RecentFlow } from "../../composables/useRecentF
 import type { FlowSettings } from "../../types";
 import { useTutorialStore } from "../../stores/tutorial-store";
 import { gettingStartedTutorial } from "../../components/tutorial/tutorials";
-import { useAppUpdate } from "../../composables/useAppUpdate";
-import AboutDialog from "./AboutDialog.vue";
 
 defineProps<{ recentFlows: RecentFlow[]; openFlows: FlowSettings[] }>();
 
@@ -350,22 +295,7 @@ const emit = defineEmits<{
 }>();
 
 const router = useRouter();
-const aboutVisible = ref(false);
-
-const {
-  version,
-  checking,
-  statusText: updateStatus,
-  checkForUpdates,
-  openReleaseNotes,
-} = useAppUpdate();
-
-const versionPopover = ref<{ hide: () => void } | null>(null);
-
-async function handleCheckForUpdates() {
-  // An offered release opens the prompt modal in AppLayout; get out of its way.
-  if (await checkForUpdates()) versionPopover.value?.hide();
-}
+const { t } = useI18n();
 
 const BANNER_DISMISSED_KEY = "flowfile-tutorial-banner-dismissed";
 const tutorialStore = useTutorialStore();
@@ -443,7 +373,7 @@ function relativeTime(timestamp: number): string {
   for (const [unit, ms] of RELATIVE_STEPS) {
     if (Math.abs(delta) >= ms) return relativeFormat.format(Math.round(delta / ms), unit);
   }
-  return "just now";
+  return t("home.justNow");
 }
 </script>
 
@@ -538,29 +468,6 @@ function relativeTime(timestamp: number): string {
 
 .banner-dismiss .material-icons {
   font-size: 18px;
-}
-
-/* Hero */
-.welcome-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: var(--spacing-1);
-}
-
-.welcome-logo {
-  width: 72px;
-  height: auto;
-  margin-bottom: var(--spacing-2);
-}
-
-.welcome-title {
-  margin: 0;
-  font-size: var(--font-size-4xl);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  letter-spacing: -0.01em;
 }
 
 /* Section labels */
@@ -1021,94 +928,5 @@ function relativeTime(timestamp: number): string {
 .explore-desc {
   font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
-}
-
-/* Footer */
-.welcome-footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-2);
-  padding-top: var(--spacing-2);
-}
-
-.welcome-link {
-  padding: 0;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-tertiary);
-  text-decoration: none;
-  transition: color var(--transition-fast);
-}
-
-.welcome-link:hover {
-  color: var(--color-accent);
-}
-
-.footer-sep {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.welcome-version {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-.welcome-version:hover {
-  color: var(--color-accent);
-}
-
-.version-menu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-1);
-}
-
-.version-menu-item {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-2);
-  width: 100%;
-  padding: var(--spacing-2) var(--spacing-3);
-  border: none;
-  border-radius: var(--border-radius-md);
-  background-color: transparent;
-  color: var(--color-text-primary);
-  font-family: inherit;
-  font-size: var(--font-size-sm);
-  text-align: left;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.version-menu-item:hover:not(:disabled) {
-  background-color: var(--color-accent-light, rgba(59, 130, 246, 0.1));
-  color: var(--color-accent);
-}
-
-.version-menu-item:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.version-menu-item i {
-  width: 16px;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-}
-
-.version-menu-item:hover:not(:disabled) i {
-  color: var(--color-accent);
-}
-
-.version-menu-status {
-  margin: 0;
-  padding: 0 var(--spacing-3) var(--spacing-1);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
 }
 </style>

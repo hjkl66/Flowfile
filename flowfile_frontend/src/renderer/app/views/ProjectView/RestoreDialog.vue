@@ -11,45 +11,42 @@
     <template #header>
       <div class="restore-head">
         <i class="fa-solid fa-clock-rotate-left"></i>
-        <span>Restore version</span>
+        <span>{{ t("restoreDialog.title") }}</span>
       </div>
     </template>
 
     <div v-if="version" class="restore-body">
       <p class="restore-target">
-        Restore to <strong>“{{ version.message }}”</strong>
+        {{ t("restoreDialog.restoreTo") }} <strong>“{{ version.message }}”</strong>
       </p>
 
-      <div v-if="loadingChanges" class="restore-loading">Checking what will change…</div>
+      <div v-if="loadingChanges" class="restore-loading">
+        {{ t("restoreDialog.checking") }}
+      </div>
 
       <template v-else>
         <div v-if="changes.length" class="restore-changes">
-          <p class="restore-changes__caption">
-            This will change the following, compared to your latest saved version:
-          </p>
+          <p class="restore-changes__caption">{{ t("restoreDialog.changesCaption") }}</p>
           <ChangeList :changes="changes" mode="restore" />
           <p class="restore-warning">
             <i class="fa-solid fa-triangle-exclamation"></i>
-            Anything added since then will be removed. A new “Restored” version is saved, so you can
-            always come back.
+            {{ t("restoreDialog.warning") }}
           </p>
         </div>
 
-        <p v-else class="restore-empty">
-          This version matches your current state — nothing would change.
-        </p>
+        <p v-else class="restore-empty">{{ t("restoreDialog.noChanges") }}</p>
       </template>
     </div>
 
     <template #footer>
-      <el-button :disabled="restoring" @click="close">Cancel</el-button>
+      <el-button :disabled="restoring" @click="close">{{ t("common.cancel") }}</el-button>
       <el-button
         type="primary"
         :loading="restoring"
         :disabled="loadingChanges || !version"
         @click="confirm"
       >
-        Restore
+        {{ t("restoreDialog.restore") }}
       </el-button>
     </template>
   </el-dialog>
@@ -61,6 +58,9 @@ import { ElMessage, ElNotification } from "element-plus";
 import ChangeList from "./ChangeList.vue";
 import { useProjectStore } from "../../stores/project-store";
 import type { ProjectVersion, ProjectVersionChange } from "../../types";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps<{ modelValue: boolean; version: ProjectVersion | null }>();
 const emit = defineEmits<{

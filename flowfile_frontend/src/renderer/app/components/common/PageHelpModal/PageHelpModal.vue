@@ -4,7 +4,7 @@
       <div class="modal-header">
         <h3 class="modal-title">
           <i :class="icon"></i>
-          {{ title }}
+          {{ tt(title) }}
         </h3>
         <button class="modal-close" @click="emit('close')">
           <i class="fa-solid fa-times"></i>
@@ -14,10 +14,10 @@
         <div v-for="(section, idx) in sections" :key="idx" class="help-section">
           <h4 class="section-title">
             <i v-if="section.icon" :class="section.icon"></i>
-            {{ section.title }}
+            {{ tt(section.title) }}
           </h4>
           <p v-if="section.description" class="section-description">
-            {{ section.description }}
+            {{ tt(section.description) }}
           </p>
 
           <!-- Feature cards -->
@@ -33,8 +33,8 @@
               <div class="feature-icon">
                 <i :class="feature.icon"></i>
               </div>
-              <h5>{{ feature.title }}</h5>
-              <p>{{ feature.description }}</p>
+              <h5>{{ tt(feature.title) }}</h5>
+              <p>{{ tt(feature.description) }}</p>
               <i v-if="feature.link" class="feature-card-arrow fa-solid fa-arrow-right"></i>
             </component>
           </div>
@@ -48,15 +48,15 @@
                 ></i>
               </div>
               <div class="tip-content">
-                <h5>{{ tip.title }}</h5>
-                <p>{{ tip.description }}</p>
+                <h5>{{ tt(tip.title) }}</h5>
+                <p>{{ tt(tip.description) }}</p>
               </div>
             </div>
           </div>
         </div>
       </div>
       <div class="modal-actions">
-        <button class="btn btn-primary" @click="emit('close')">Got it</button>
+        <button class="btn btn-primary" @click="emit('close')">{{ t("common.gotIt") }}</button>
       </div>
     </div>
   </div>
@@ -64,7 +64,14 @@
 
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
+import { useI18n } from "vue-i18n";
 import type { HelpSection } from "./types";
+
+const emit = defineEmits<{
+  (e: "close"): void;
+}>();
+
+const { t, te } = useI18n();
 
 defineProps<{
   show: boolean;
@@ -73,9 +80,15 @@ defineProps<{
   sections: HelpSection[];
 }>();
 
-const emit = defineEmits<{
-  (e: "close"): void;
-}>();
+/**
+ * Help content is authored as i18n keys; anything not yet keyed still renders
+ * verbatim, so a half-migrated help file degrades to English instead of a raw
+ * key path.
+ */
+const tt = (value: string | undefined): string => {
+  if (!value) return "";
+  return te(value) ? t(value) : value;
+};
 </script>
 
 <style scoped>

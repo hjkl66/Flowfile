@@ -127,8 +127,7 @@ export const deleteDatabaseConnectionApi = async (connectionName: string): Promi
 };
 
 /**
- * Tests a database connection via the API.
- * Note: Add this function if your backend provides a connection testing endpoint
+ * Tests a database connection's parameters without saving them.
  * @param connectionData - The database connection configuration to test.
  * @returns A promise that resolves to a success/failure message.
  */
@@ -137,11 +136,11 @@ export const testDatabaseConnectionApi = async (
 ): Promise<{ success: boolean; message: string }> => {
   try {
     const pythonFormattedData = toPythonFormat(connectionData);
-    const response = await axios.post<{ success: boolean; message: string }>(
-      `${API_BASE_URL}/test`,
+    const response = await axios.post<{ message: string }>(
+      "/db_connections/test",
       pythonFormattedData,
     );
-    return response.data;
+    return { success: true, message: response.data.message };
   } catch (error) {
     console.error("API Error: Failed to test database connection:", error);
     const errorMsg = (error as any).response?.data?.detail || "Connection test failed";

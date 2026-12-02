@@ -169,7 +169,10 @@ type PopoutWire = PopoutRef & { type: typeof POPOUT_MESSAGE_TYPE } & (
   );
 // Web mode's messages from the designer to one pop-out window (a selection to follow).
 const POPOUT_MESSAGE_TO_WINDOW = "flowfile:popout-message";
-type PopoutWindowWire = PopoutRef & { type: typeof POPOUT_MESSAGE_TO_WINDOW; message: PopoutMessage };
+type PopoutWindowWire = PopoutRef & {
+  type: typeof POPOUT_MESSAGE_TO_WINDOW;
+  message: PopoutMessage;
+};
 const popoutClosedHandlers = new Set<(popout: PopoutRef) => void>();
 const popoutReturnedHandlers = new Set<(popout: PopoutRef) => void>();
 const popoutRekeyedHandlers = new Set<(move: PopoutMove) => void>();
@@ -234,7 +237,9 @@ function rekeyWebPopout({ kind, from, to }: PopoutMove): boolean {
   if (!popout) return false;
   const occupant = webPopouts.get(popoutKey(kind, to));
   if (occupant && !occupant.handle.closed) {
-    console.warn(`[popout] flow ${to} already has a ${kind} window; keeping the rekeyed one on ${from}`);
+    console.warn(
+      `[popout] flow ${to} already has a ${kind} window; keeping the rekeyed one on ${from}`,
+    );
     return false;
   }
   webPopouts.delete(popoutKey(kind, from));
@@ -550,7 +555,8 @@ export const desktop = {
     // An empty URL hands back the named window as is (one forgotten over a reload), else a blank one.
     const handle = window.open("", target.name, "popup=yes,width=1100,height=800");
     if (!handle) throw new Error(`The browser blocked the ${POPOUT_TITLES[kind]} window`);
-    if (isBlankWindow(handle)) handle.location.assign(popoutWindowUrl(target.hash, window.location));
+    if (isBlankWindow(handle))
+      handle.location.assign(popoutWindowUrl(target.hash, window.location));
     else handle.focus();
     webPopouts.set(key, { ref: { kind, flowId }, handle });
     watchWebPopouts();
@@ -650,7 +656,13 @@ export const desktop = {
       return;
     }
     window.name = popoutWindowName(kind, to);
-    const wire: PopoutWire = { type: POPOUT_MESSAGE_TYPE, event: "rekeyed", kind, flowId: from, to };
+    const wire: PopoutWire = {
+      type: POPOUT_MESSAGE_TYPE,
+      event: "rekeyed",
+      kind,
+      flowId: from,
+      to,
+    };
     window.opener?.postMessage(wire, window.location.origin);
   },
 
@@ -659,7 +671,11 @@ export const desktop = {
    * the shell emits `popout-message` to the window its registry holds for the pair and refuses a pair
    * without one. Web: `postMessage` on the handle held here; nothing for a window not held or closed.
    */
-  async postToPopoutWindow(kind: PopoutKind, flowId: number, message: PopoutMessage): Promise<void> {
+  async postToPopoutWindow(
+    kind: PopoutKind,
+    flowId: number,
+    message: PopoutMessage,
+  ): Promise<void> {
     if (isDesktop) {
       await invoke<void>("post_to_popout_window", { kind, flowId, message });
       return;

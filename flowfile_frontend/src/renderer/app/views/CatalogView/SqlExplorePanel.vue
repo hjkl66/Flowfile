@@ -98,6 +98,9 @@ import { useCatalogStore } from "../../stores/catalog-store";
 import { useWritableNamespaces } from "../../composables/useWritableNamespaces";
 import { catalogSaveErrorMessage } from "../../composables/saveError";
 import { useGraphicWalkerCompute } from "../../composables/useGraphicWalkerCompute";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const catalogStore = useCatalogStore();
 
@@ -237,7 +240,7 @@ async function openSaveDialog() {
   if (!props.sourceQuery || !vueGraphicWalkerRef.value) return;
   const charts = await vueGraphicWalkerRef.value.exportCode();
   if (!charts || !charts.length) {
-    ElMessage.warning("Build a chart in the editor before saving.");
+    ElMessage.warning(t("catalogToasts.buildChartFirst"));
     return;
   }
   exportedCharts.value = charts as Record<string, any>[];
@@ -256,7 +259,7 @@ async function onConfirmSave() {
   if (!props.sourceQuery) return;
   const name = saveForm.name.trim();
   if (!name) {
-    ElMessage.warning("Enter a name to save the visualization.");
+    ElMessage.warning(t("catalogToasts.nameForVisualization"));
     return;
   }
   saving.value = true;
@@ -273,9 +276,10 @@ async function onConfirmSave() {
       ...(thumbnail_data_url ? { thumbnail_data_url } : {}),
     });
     const where = saveForm.namespaceId
-      ? (schemaNamespaces.value.find((n) => n.id === saveForm.namespaceId)?.label ?? "the catalog")
-      : "the Visualizations tab";
-    ElMessage.success(`Saved chart "${name}" to ${where}.`);
+      ? (schemaNamespaces.value.find((n) => n.id === saveForm.namespaceId)?.label ??
+        t("catalogToasts.theCatalog"))
+      : t("catalogToasts.visualizationsTab");
+    ElMessage.success(t("catalogToasts.chartSavedTo", { name, where }));
     saveDialogOpen.value = false;
     // Refresh the namespace tree so the new chart shows up under its
     // catalog/schema right away.

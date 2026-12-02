@@ -8,21 +8,21 @@
       <div class="main-part">
         <!-- Shared fields: table name, namespace, description -->
         <div class="catalog-field">
-          <label class="catalog-label">Table name</label>
+          <label class="catalog-label">{{ t("catalogWriter.tableName") }}</label>
           <el-input
             v-model="nodeData.catalog_write_settings.table_name"
             size="small"
-            placeholder="Enter table name"
+            :placeholder="t('catalogWriter.tableNamePlaceholder')"
           />
           <p v-if="tableNameError" class="field-error">{{ tableNameError }}</p>
         </div>
 
         <div class="catalog-field">
-          <label class="catalog-label">Catalog / Schema</label>
+          <label class="catalog-label">{{ t("createSync.catalogSchema") }}</label>
           <el-select
             v-model="nodeData.catalog_write_settings.namespace_id"
             size="small"
-            placeholder="Select namespace"
+            :placeholder="t('catalogReader.selectNamespace')"
             clearable
             @change="onNamespaceChange"
           >
@@ -62,18 +62,18 @@
 
         <!-- Tabs: Physical Write vs Virtual Table -->
         <el-tabs v-model="activeTab" class="writer-tabs" @tab-change="handleTabChange">
-          <el-tab-pane label="Write to Catalog" name="physical">
+          <el-tab-pane :label="t('catalogWriter.writeToCatalog')" name="physical">
             <div class="tab-content">
               <div class="catalog-field">
-                <label class="catalog-label">Write mode</label>
+                <label class="catalog-label">{{ t("catalogWriter.writeMode") }}</label>
                 <el-select v-model="physicalWriteMode" size="small" @change="handleWriteModeChange">
-                  <el-option label="Overwrite" value="overwrite" />
-                  <el-option label="Error if exists" value="error" />
-                  <el-option label="Append" value="append" />
-                  <el-option label="Upsert" value="upsert" />
-                  <el-option label="Update" value="update" />
-                  <el-option label="Delete" value="delete" />
-                  <el-option label="SCD2 (slowly changing dimension)" value="scd2" />
+                  <el-option :label="t('catalogWriter.overwrite')" value="overwrite" />
+                  <el-option :label="t('catalogWriter.errorIfExists')" value="error" />
+                  <el-option :label="t('catalogWriter.append')" value="append" />
+                  <el-option :label="t('catalogWriter.upsert')" value="upsert" />
+                  <el-option :label="t('catalogWriter.update')" value="update" />
+                  <el-option :label="t('catalogWriter.delete')" value="delete" />
+                  <el-option :label="t('catalogWriter.scd2')" value="scd2" />
                 </el-select>
               </div>
 
@@ -87,13 +87,13 @@
               </div>
 
               <div v-if="canPartition" class="catalog-field">
-                <label class="catalog-label">Partition by (optional)</label>
+                <label class="catalog-label">{{ t("catalogWriter.partitionBy") }}</label>
                 <el-select
                   v-model="nodeData.catalog_write_settings.partition_by"
                   size="small"
                   multiple
                   filterable
-                  placeholder="Select partition columns"
+                  :placeholder="t('cloudFile.selectPartitionColumns')"
                 >
                   <el-option
                     v-for="col in partitionColumnOptions"
@@ -107,8 +107,7 @@
                   empty to inherit, or select the same columns.
                 </p>
                 <p v-else class="partition-hint">
-                  Set at table creation; appends must match the existing partitioning. Use
-                  low-cardinality columns.
+                  {{ t("catalogWriter.partitionHint") }}
                 </p>
               </div>
 
@@ -122,18 +121,18 @@
                     Partition on {{ nodeData.catalog_write_settings.scd2.is_current_column }}
                   </label>
                   <p class="partition-hint">
-                    Speeds up "Active records" reads. Applied at table creation.
+                    {{ t("catalogWriter.scd2Hint") }}
                   </p>
                 </div>
                 <div class="catalog-field">
-                  <label class="catalog-label">Compare columns</label>
+                  <label class="catalog-label">{{ t("catalogWriter.compareColumns") }}</label>
                   <el-select
                     v-model="nodeData.catalog_write_settings.scd2.compare_columns"
                     size="small"
                     multiple
                     filterable
                     clearable
-                    placeholder="All non-key columns"
+                    :placeholder="t('catalogWriter.allNonKeyColumns')"
                   >
                     <el-option
                       v-for="col in comparableColumns"
@@ -143,7 +142,7 @@
                     />
                   </el-select>
                   <p class="partition-hint">
-                    Leave empty to detect a change on every non-key column.
+                    {{ t("catalogWriter.compareColumnsHint") }}
                   </p>
                 </div>
                 <div class="catalog-field catalog-field-inline">
@@ -151,26 +150,26 @@
                     v-model="nodeData.catalog_write_settings.scd2.full_snapshot"
                     size="small"
                   />
-                  <label class="catalog-label">Input is a full snapshot</label>
+                  <label class="catalog-label">{{ t("catalogWriter.fullSnapshot") }}</label>
                   <p class="partition-hint">
-                    End-date current rows whose business key is absent from this run's input.
+                    {{ t("catalogWriter.fullSnapshotHint") }}
                   </p>
                 </div>
                 <div class="catalog-field">
-                  <label class="catalog-label">Output</label>
+                  <label class="catalog-label">{{ t("catalogWriter.output") }}</label>
                   <el-select
                     v-model="nodeData.catalog_write_settings.scd2.output_mode"
                     size="small"
-                    placeholder="All records that are inputted"
+                    :placeholder="t('catalogWriter.allRecordsInputted')"
                   >
-                    <el-option label="All records that are inputted" value="input" />
-                    <el-option label="All changed records" value="changed" />
-                    <el-option label="All active records" value="current" />
+                    <el-option :label="t('catalogWriter.allRecordsInputted')" value="input" />
+                    <el-option :label="t('catalogWriter.allChangedRecords')" value="changed" />
+                    <el-option :label="t('catalogWriter.allActiveRecords')" value="current" />
                   </el-select>
                   <p class="partition-hint">{{ scd2OutputModeHint }}</p>
                 </div>
                 <CollapsibleSection
-                  title="Generated columns"
+                  :title="t('catalogWriter.generatedColumns')"
                   :default-open="false"
                   nested
                   persist-key="catalogWriter.scd2.columns"
@@ -201,13 +200,12 @@
                       size="small"
                       :disabled="trackChangesDisabledReason !== null"
                     >
-                      Track changes
+                      {{ t("cloudWriter.trackChanges") }}
                     </el-checkbox>
                   </span>
                 </el-tooltip>
                 <p class="partition-hint">
-                  Records every insert, update and delete so a catalog reader can read only what
-                  changed. Turning it on never turns it off again.
+                  {{ t("catalogWriter.trackChangesHint") }}
                 </p>
               </div>
 
@@ -217,35 +215,34 @@
             </div>
           </el-tab-pane>
 
-          <el-tab-pane label="Virtual Table" name="virtual">
+          <el-tab-pane :label="t('catalogWriter.virtualTable')" name="virtual">
             <div class="tab-content">
               <div class="virtual-info">
                 <i class="fa-solid fa-bolt"></i>
-                <span
-                  >No data is written to disk. When this table is queried, the flow will be
-                  re-executed on demand to produce results.</span
-                >
+                <span>{{ t("catalogWriter.virtualHint") }}</span>
               </div>
 
               <!-- Laziness check results -->
               <div v-if="lazinessLoading" class="laziness-loading">
                 <i class="fa-solid fa-spinner fa-spin"></i>
-                <span>Checking flow optimization...</span>
+                <span>{{ t("catalogWriter.checkingOptimization") }}</span>
               </div>
               <div v-else-if="lazinessCheck" class="laziness-result">
                 <div v-if="lazinessCheck.is_optimizable" class="laziness-ok">
                   <i class="fa-solid fa-circle-check"></i>
                   <span
-                    >This flow is fully lazy — the virtual table will be
-                    <strong>optimized</strong> with predicate and projection pushdown.</span
+                    >{{ t("catalogWriter.lazyBefore")
+                    }}<strong>{{ t("catalogWriter.optimized") }}</strong
+                    >{{ t("catalogWriter.lazyAfter") }}</span
                   >
                 </div>
                 <div v-else class="laziness-warn">
                   <div class="laziness-warn-header">
                     <i class="fa-solid fa-triangle-exclamation"></i>
                     <span
-                      >This flow has nodes that prevent full lazy execution. The virtual table will
-                      use <strong>standard</strong> (non-optimized) resolution.</span
+                      >{{ t("catalogWriter.notLazyBefore")
+                      }}<strong>{{ t("catalogWriter.standard") }}</strong
+                      >{{ t("catalogWriter.notLazyAfter") }}</span
                     >
                   </div>
                   <ul class="blocker-list">
@@ -258,13 +255,13 @@
         </el-tabs>
 
         <div class="catalog-field">
-          <label class="catalog-label">Description (optional)</label>
+          <label class="catalog-label">{{ t("catalogWriter.description") }}</label>
           <el-input
             v-model="nodeData.catalog_write_settings.description"
             size="small"
             type="textarea"
             :rows="2"
-            placeholder="Table description"
+            :placeholder="t('catalogWriter.descriptionPlaceholder')"
           />
         </div>
       </div>
@@ -296,9 +293,12 @@ import {
   type Scd2OutputMode,
   type Scd2Settings,
 } from "../../../../../types/node.types";
+import { useI18n } from "vue-i18n";
 
 const nodeStore = useNodeStore();
 const flowStore = useFlowStore();
+const { t } = useI18n();
+
 const nodeData = ref<NodeCatalogWriter | null>(null);
 const fullNodeData = ref<NodeData | null>(null);
 const dataLoaded = ref(false);
@@ -318,7 +318,7 @@ const { saveSettings, saveSettingsDroppingEdges, pushNodeData, handleGenericSett
       if (physicalWriteMode.value === "scd2") {
         const firstError = Object.values(scd2ColumnErrors.value).find((e) => e != null);
         if (firstError) {
-          ElMessage.error(`Generated columns: ${firstError}`);
+          ElMessage.error(t("nodeToasts.generatedColumns", { detail: firstError }));
           return false;
         }
         if (scd2KeyClashError.value) {
@@ -401,16 +401,14 @@ const removeStaleOutputEdges = async () => {
       edge.source === String(nodeId) && edge.sourceHandle === "output-0",
   );
   if (staleEdges.length === 0) return;
-  const plural = staleEdges.length === 1 ? "connection" : "connections";
   try {
     await ElMessageBox.confirm(
-      `This node still has ${staleEdges.length} outgoing ${plural} on the canvas. Only an SCD2 ` +
-        "write passes data downstream; every other write mode is an endpoint, so those " +
-        "connections carry nothing. Remove them?",
-      "Write mode has no output",
+      t("nodeToasts.writerDeadEdgesBody", { n: staleEdges.length }),
+      t("nodeToasts.writerDeadEdgesTitle"),
       {
-        confirmButtonText: staleEdges.length === 1 ? "Remove edge" : "Remove edges",
-        cancelButtonText: "Keep",
+        confirmButtonText:
+          staleEdges.length === 1 ? t("nodeToasts.removeEdge") : t("nodeToasts.removeEdges"),
+        cancelButtonText: t("compute.keep"),
         type: "warning",
       },
     );

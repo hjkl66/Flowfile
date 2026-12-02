@@ -75,7 +75,13 @@ describe("resolveNotebookKernelStatus", () => {
 
 describe("sameKernelList", () => {
   const full = (id: string, state: KernelState, extra: Partial<KernelInfo> = {}): KernelInfo =>
-    ({ ...kernel(id, state), error_message: null, custom_image: null, packages: ["polars"], ...extra }) as KernelInfo;
+    ({
+      ...kernel(id, state),
+      error_message: null,
+      custom_image: null,
+      packages: ["polars"],
+      ...extra,
+    }) as KernelInfo;
 
   it("is true for two polls that read the same", () => {
     expect(sameKernelList([full("k1", "idle")], [full("k1", "idle")])).toBe(true);
@@ -84,7 +90,9 @@ describe("sameKernelList", () => {
 
   it("is false when a kernel changed state, lost a package or the list changed length", () => {
     expect(sameKernelList([full("k1", "idle")], [full("k1", "stopped")])).toBe(false);
-    expect(sameKernelList([full("k1", "idle")], [full("k1", "idle", { packages: [] })])).toBe(false);
+    expect(sameKernelList([full("k1", "idle")], [full("k1", "idle", { packages: [] })])).toBe(
+      false,
+    );
     expect(sameKernelList([full("k1", "idle")], [])).toBe(false);
   });
 });

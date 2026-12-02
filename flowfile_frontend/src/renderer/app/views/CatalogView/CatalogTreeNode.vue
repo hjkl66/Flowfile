@@ -14,7 +14,7 @@
         :class="node.level === 0 ? 'fa-solid fa-box-archive' : 'fa-solid fa-layer-group'"
         class="ns-icon"
       ></i>
-      <span class="ns-name">{{ node.name }}</span>
+      <span class="ns-name">{{ namespaceLabel(node.name) }}</span>
       <SharedBadge :access="node.access" />
       <CatalogStorageBadge
         v-if="node.level === 0"
@@ -26,7 +26,7 @@
         <button
           v-if="isMultiUser && isOwned(node)"
           class="action-btn"
-          title="Share namespace"
+          :title="t('catalogTree.shareNamespace')"
           @click="$emit('namespaceShare', node)"
         >
           <i class="fa-solid fa-share-nodes"></i>
@@ -34,7 +34,7 @@
         <button
           v-if="node.level === 0"
           class="action-btn"
-          title="Add schema"
+          :title="t('catalogTree.addSchema')"
           @click="$emit('createSchema', node.id)"
         >
           <i class="fa-solid fa-plus"></i>
@@ -42,7 +42,7 @@
         <button
           v-if="node.level === 1"
           class="action-btn"
-          title="Register table"
+          :title="t('catalogTree.registerTable')"
           @click="$emit('registerTable', node.id)"
         >
           <i class="fa-solid fa-table"></i>
@@ -50,7 +50,7 @@
         <button
           v-if="node.level === 1"
           class="action-btn"
-          title="Register flow"
+          :title="t('catalogTree.registerFlow')"
           @click="$emit('registerFlow', node.id)"
         >
           <i class="fa-solid fa-file-circle-plus"></i>
@@ -58,7 +58,7 @@
         <button
           v-if="isScratchSchema && node.flows.length > 0"
           class="action-btn"
-          title="Clean up all flows in this schema"
+          :title="t('catalogTree.cleanupSchema')"
           @click="$emit('cleanupNamespace', node)"
         >
           <i class="fa-solid fa-broom"></i>
@@ -66,7 +66,7 @@
         <button
           v-if="canDeleteSchema"
           class="action-btn"
-          title="Delete empty schema"
+          :title="t('catalogTree.deleteEmptySchema')"
           data-testid="schema-delete"
           @click="$emit('deleteNamespace', node)"
         >
@@ -110,7 +110,7 @@
 
       <TreeSection
         v-if="showFlowsSection"
-        title="Flows"
+        :title="t('catalogTree.flows')"
         :count="visibleFlows.length"
         :storage-key="sectionKey('flows')"
         :default-expanded="sectionsDefaultExpanded"
@@ -130,7 +130,7 @@
           <span class="flow-name">{{ flow.name }}</span>
           <el-tooltip
             v-if="!flow.file_exists"
-            content="Flow file not found on disk"
+            :content="t('catalogTree.flowFileMissing')"
             placement="top"
             :show-after="300"
           >
@@ -140,14 +140,14 @@
             <button
               class="action-btn star-btn"
               :class="{ active: flow.is_favorite }"
-              :title="flow.is_favorite ? 'Unfavorite' : 'Favorite'"
+              :title="flow.is_favorite ? t('catalogTree.unfavorite') : t('catalogTree.favorite')"
               @click="$emit('toggleFavorite', flow.id)"
             >
               <i :class="flow.is_favorite ? 'fa-solid fa-star' : 'fa-regular fa-star'"></i>
             </button>
             <button
               class="action-btn delete-btn"
-              title="Delete flow"
+              :title="t('catalogTree.deleteFlow')"
               @click="$emit('deleteFlow', flow.id)"
             >
               <i class="fa-solid fa-trash"></i>
@@ -156,7 +156,11 @@
               v-if="flow.last_run_success !== null"
               class="run-indicator"
               :class="flow.last_run_success ? 'success' : 'failure'"
-              :title="flow.last_run_success ? 'Last run succeeded' : 'Last run failed'"
+              :title="
+                flow.last_run_success
+                  ? t('catalogTree.lastRunSucceeded')
+                  : t('catalogTree.lastRunFailed')
+              "
             ></span>
           </div>
         </div>
@@ -164,7 +168,7 @@
 
       <TreeSection
         v-if="showModelsSection"
-        title="Models"
+        :title="t('catalogTree.models')"
         :count="visibleArtifacts.length"
         :storage-key="sectionKey('models')"
         :default-expanded="sectionsDefaultExpanded"
@@ -190,12 +194,12 @@
           <i class="fa-solid fa-cube artifact-icon"></i>
           <span class="artifact-name">{{ group.name }}</span>
           <span v-if="group.versionCount > 1" class="artifact-versions-count">
-            {{ group.versionCount }} versions
+            {{ t("catalogTree.versionsCount", { count: group.versionCount }) }}
           </span>
           <span class="artifact-version">v{{ group.latest.version }}</span>
           <el-tooltip
             v-if="group.latest.blob_exists === false"
-            content="Model data file not found on disk"
+            :content="t('catalogTree.modelFileMissing')"
             placement="top"
             :show-after="300"
           >
@@ -206,7 +210,7 @@
 
       <TreeSection
         v-if="showTablesSection"
-        title="Tables"
+        :title="t('catalogTree.tables')"
         :count="visibleTables.length"
         :storage-key="sectionKey('tables')"
         :default-expanded="sectionsDefaultExpanded"
@@ -228,26 +232,28 @@
           <i
             v-if="table.table_type === 'virtual'"
             class="fa-solid fa-bolt table-icon virtual-icon"
-            title="Virtual Flow Table"
+            :title="t('catalogTree.virtualTable')"
           ></i>
           <i v-else class="fa-solid fa-table table-icon"></i>
           <span class="table-name">{{ table.name }}</span>
           <span
             v-if="table.table_type === 'virtual'"
             class="table-virtual-badge"
-            title="Virtual Flow Table"
-            >virtual</span
+            :title="t('catalogTree.virtualTable')"
+            >{{ t("catalogTree.virtualBadge") }}</span
           >
-          <span v-if="table.scd2" class="table-scd2-badge" title="SCD2 table">scd2</span>
+          <span v-if="table.scd2" class="table-scd2-badge" :title="t('catalogTree.scd2Table')">
+            scd2
+          </span>
           <span
             v-if="table.cdc_enabled"
             class="table-cdc-badge"
-            title="Change tracking is on for this table"
-            >changes</span
+            :title="t('catalogTree.changeTrackingOn')"
+            >{{ t("catalogTree.changesBadge") }}</span
           >
           <el-tooltip
             v-if="table.table_type !== 'virtual' && table.file_exists === false"
-            content="Table data file not found on disk"
+            :content="t('catalogTree.tableFileMissing')"
             placement="top"
             :show-after="300"
           >
@@ -257,14 +263,14 @@
             <button
               class="action-btn star-btn"
               :class="{ active: table.is_favorite }"
-              :title="table.is_favorite ? 'Unfavorite' : 'Favorite'"
+              :title="table.is_favorite ? t('catalogTree.unfavorite') : t('catalogTree.favorite')"
               @click="$emit('toggleTableFavorite', table.id)"
             >
               <i :class="table.is_favorite ? 'fa-solid fa-star' : 'fa-regular fa-star'"></i>
             </button>
             <button
               class="action-btn delete-btn"
-              title="Delete table"
+              :title="t('catalogTree.deleteTable')"
               @click="$emit('deleteTable', table.id)"
             >
               <i class="fa-solid fa-trash"></i>
@@ -275,7 +281,7 @@
 
       <TreeSection
         v-if="showVisualizationsSection"
-        title="Visualizations"
+        :title="t('catalogTree.visualizations')"
         :count="visibleVisualizations.length"
         :storage-key="sectionKey('visualizations')"
         :default-expanded="sectionsDefaultExpanded"
@@ -293,10 +299,18 @@
                 ? 'fa-solid fa-code table-icon viz-sql-icon'
                 : 'fa-solid fa-chart-column table-icon viz-icon'
             "
-            :title="viz.source_type === 'sql' ? 'SQL-source visualization' : 'Visualization'"
+            :title="
+              viz.source_type === 'sql'
+                ? t('catalogTree.sqlVisualization')
+                : t('catalogTree.visualization')
+            "
           ></i>
           <span class="table-name">{{ viz.name }}</span>
-          <span v-if="viz.source_type === 'sql'" class="table-virtual-badge" title="SQL source">
+          <span
+            v-if="viz.source_type === 'sql'"
+            class="table-virtual-badge"
+            :title="t('catalogTree.sqlSource')"
+          >
             sql
           </span>
         </div>
@@ -304,7 +318,7 @@
 
       <TreeSection
         v-if="showNotebooksSection"
-        title="Notebooks"
+        :title="t('catalogTree.notebooks')"
         :count="visibleNotebooks.length"
         :storage-key="sectionKey('notebooks')"
         :default-expanded="sectionsDefaultExpanded"
@@ -316,12 +330,15 @@
           class="tree-table"
           @click.stop="$emit('selectNotebook', nb.id)"
         >
-          <i class="fa-solid fa-book table-icon notebook-icon" title="Notebook"></i>
+          <i
+            class="fa-solid fa-book table-icon notebook-icon"
+            :title="t('catalogTree.notebook')"
+          ></i>
           <span class="table-name">{{ nb.name }}</span>
           <div class="flow-actions" @click.stop>
             <button
               class="action-btn delete-btn"
-              title="Delete notebook"
+              :title="t('catalogTree.deleteNotebook')"
               @click="$emit('deleteNotebook', nb)"
             >
               <i class="fa-solid fa-trash"></i>
@@ -335,6 +352,7 @@
 
 <script setup lang="ts">
 import { computed, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { SCRATCH_NAMESPACE_NAMES, SYSTEM_NAMESPACE_NAMES } from "../../types";
 import type { GlobalArtifact, NamespaceTree } from "../../types";
 import TreeSection from "./components/TreeSection.vue";
@@ -359,7 +377,9 @@ import {
 import SharedBadge from "../../components/sharing/SharedBadge.vue";
 import CatalogStorageBadge from "./CatalogStorageBadge.vue";
 import { useResourceSharing } from "../../composables/useResourceSharing";
+import { namespaceLabel } from "../../utils/namespaceLabels";
 
+const { t } = useI18n();
 const { isMultiUser, isOwned, canManage } = useResourceSharing();
 
 const props = withDefaults(

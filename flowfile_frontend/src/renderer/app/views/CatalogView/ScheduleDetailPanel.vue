@@ -1,7 +1,7 @@
 <template>
   <div class="schedule-detail">
     <button class="back-btn" @click="$emit('close')">
-      <i class="fa-solid fa-arrow-left"></i> Back
+      <i class="fa-solid fa-arrow-left"></i> {{ t("common.back") }}
     </button>
 
     <!-- Header -->
@@ -13,7 +13,7 @@
               ref="nameInput"
               v-model="editName"
               class="edit-name-input"
-              placeholder="Schedule name..."
+              :placeholder="t('scheduleDetail.scheduleNamePlaceholder')"
               @keydown.enter="saveName"
               @keydown.escape="cancelRename"
               @blur="saveName"
@@ -21,7 +21,11 @@
           </template>
           <template v-else>
             <h2>{{ displayName }}</h2>
-            <button class="btn-icon-inline" title="Rename" @click="startRename">
+            <button
+              class="btn-icon-inline"
+              :title="t('scheduleDetail.rename')"
+              @click="startRename"
+            >
               <i class="fa-solid fa-pen"></i>
             </button>
           </template>
@@ -38,7 +42,7 @@
           @click="$emit('cancelScheduleRun', schedule)"
         >
           <i class="fa-solid fa-stop"></i>
-          Cancel Run
+          {{ t("scheduleDetail.cancelRun") }}
         </button>
         <button
           v-else-if="!isFlowRunning"
@@ -46,22 +50,27 @@
           @click="$emit('runNow', schedule.id)"
         >
           <i class="fa-solid fa-play"></i>
-          Run Now
+          {{ t("scheduleDetail.runNow") }}
         </button>
-        <button v-else class="btn btn-success btn-sm" disabled title="Flow is already running">
+        <button
+          v-else
+          class="btn btn-success btn-sm"
+          disabled
+          :title="t('scheduleDetail.flowAlreadyRunning')"
+        >
           <i class="fa-solid fa-play"></i>
-          Run Now
+          {{ t("scheduleDetail.runNow") }}
         </button>
         <el-switch
           :model-value="schedule.enabled"
           size="default"
-          active-text="Enabled"
-          inactive-text="Disabled"
+          :active-text="t('scheduleDetail.enabled')"
+          :inactive-text="t('scheduleDetail.disabled')"
           @change="(val: boolean) => $emit('toggleSchedule', schedule.id, val)"
         />
         <button class="btn btn-danger btn-sm" @click="$emit('deleteSchedule', schedule.id)">
           <i class="fa-solid fa-trash"></i>
-          Delete
+          {{ t("common.delete") }}
         </button>
       </div>
     </div>
@@ -69,73 +78,82 @@
     <!-- Metadata Grid -->
     <div class="meta-grid">
       <div class="meta-card">
-        <span class="meta-label">Type</span>
+        <span class="meta-label">{{ t("scheduleDetail.type") }}</span>
         <span class="meta-value">
           <i :class="scheduleIcon(schedule)" class="type-icon"></i>
           {{ scheduleTypeName }}
         </span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">Flow</span>
+        <span class="meta-label">{{ t("runDetail.flow") }}</span>
         <span class="meta-value flow-link" @click="$emit('viewFlow', schedule.registration_id)">
           {{ flowName }}
         </span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">Last Triggered</span>
+        <span class="meta-label">{{ t("scheduleDetail.lastTriggered") }}</span>
         <span class="meta-value">{{
-          schedule.last_triggered_at ? formatDate(schedule.last_triggered_at) : "Never"
+          schedule.last_triggered_at
+            ? formatDate(schedule.last_triggered_at)
+            : t("scheduleDetail.never")
         }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">Created</span>
+        <span class="meta-label">{{ t("scheduleDetail.created") }}</span>
         <span class="meta-value">{{ formatDate(schedule.created_at) }}</span>
       </div>
       <div
         v-if="schedule.schedule_type === 'interval' && schedule.interval_seconds"
         class="meta-card"
       >
-        <span class="meta-label">Interval</span>
+        <span class="meta-label">{{ t("scheduleDetail.interval") }}</span>
         <span class="meta-value">{{ formatScheduleType(schedule) }}</span>
       </div>
       <div v-if="schedule.schedule_type === 'cron'" class="meta-card">
-        <span class="meta-label">Schedule</span>
+        <span class="meta-label">{{ t("scheduleDetail.schedule") }}</span>
         <span class="meta-value">
           {{ formatScheduleType(schedule) }}
-          <button class="btn-icon-inline" title="Edit schedule" @click="showEdit = true">
+          <button
+            class="btn-icon-inline"
+            :title="t('scheduleDetail.editSchedule')"
+            @click="showEdit = true"
+          >
             <i class="fa-solid fa-pen"></i>
           </button>
         </span>
       </div>
       <div v-if="schedule.schedule_type === 'table_trigger'" class="meta-card">
-        <span class="meta-label">Trigger Table</span>
+        <span class="meta-label">{{ t("scheduleDetail.triggerTable") }}</span>
         <span class="meta-value">{{
           schedule.trigger_full_table_name ??
           schedule.trigger_table_name ??
-          `Table #${schedule.trigger_table_id}`
+          t("scheduleDetail.tableFallback", { id: schedule.trigger_table_id })
         }}</span>
       </div>
       <div v-if="schedule.schedule_type === 'table_set_trigger'" class="meta-card">
-        <span class="meta-label">Trigger Tables</span>
+        <span class="meta-label">{{ t("scheduleDetail.triggerTables") }}</span>
         <span class="meta-value">{{
           (schedule.trigger_full_table_names?.length
             ? schedule.trigger_full_table_names
             : schedule.trigger_table_names
-          )?.join(", ") || `${schedule.trigger_table_ids?.length ?? 0} tables`
+          )?.join(", ") ||
+          t("scheduleDetail.tablesCount", { count: schedule.trigger_table_ids?.length ?? 0 })
         }}</span>
       </div>
     </div>
 
     <!-- Description -->
     <div class="section">
-      <h3><i class="fa-solid fa-align-left section-icon"></i> Description</h3>
+      <h3>
+        <i class="fa-solid fa-align-left section-icon"></i> {{ t("scheduleDetail.description") }}
+      </h3>
       <div class="description-block">
         <template v-if="isEditingDescription">
           <input
             ref="descriptionInput"
             v-model="editDescription"
             class="edit-description-input"
-            placeholder="Add description..."
+            :placeholder="t('scheduleDetail.addDescriptionPlaceholder')"
             maxlength="200"
             @keydown.enter="saveDescription"
             @keydown.escape="cancelEditDescription"
@@ -148,9 +166,13 @@
             :class="{ placeholder: !schedule.description }"
             @click="startEditDescription"
           >
-            {{ schedule.description || "Click to add a description..." }}
+            {{ schedule.description || t("scheduleDetail.addDescriptionHint") }}
           </span>
-          <button class="btn-icon-inline" title="Edit description" @click="startEditDescription">
+          <button
+            class="btn-icon-inline"
+            :title="t('scheduleDetail.editDescription')"
+            @click="startEditDescription"
+          >
             <i class="fa-solid fa-pen"></i>
           </button>
         </template>
@@ -159,21 +181,24 @@
 
     <!-- Notifications -->
     <div class="section">
-      <h3><i class="fa-solid fa-bell section-icon"></i> Notifications</h3>
+      <h3><i class="fa-solid fa-bell section-icon"></i> {{ t("scheduleDetail.notifications") }}</h3>
       <NotificationRules
         :rules="scheduleRules"
         :channels="notificationsStore.channels"
         :scope="{ scheduleId: schedule.id }"
         :empty-text="scheduleAlertsEmptyText"
-        no-channels-hint="No notification channels yet — set one up to be told when this schedule fails."
-        no-channels-action="Go to Alerts"
+        :no-channels-hint="t('scheduleDetail.noChannelsHint')"
+        :no-channels-action="t('scheduleDetail.goToAlerts')"
         @need-channel="goToAlerts"
       />
     </div>
 
     <!-- Run History -->
     <div class="section">
-      <h3><i class="fa-solid fa-clock-rotate-left section-icon"></i> Run History</h3>
+      <h3>
+        <i class="fa-solid fa-clock-rotate-left section-icon"></i>
+        {{ t("scheduleDetail.runHistory") }}
+      </h3>
       <RunHistoryTable
         :schedule-id="schedule.id"
         collapsible
@@ -199,6 +224,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { useCatalogStore } from "../../stores/catalog-store";
 import { useNotificationsStore } from "../../stores/notifications-store";
@@ -215,6 +241,7 @@ import CreateScheduleModal from "./CreateScheduleModal.vue";
 import NotificationRules from "./components/NotificationRules.vue";
 
 const router = useRouter();
+const { t } = useI18n();
 const catalogStore = useCatalogStore();
 const notificationsStore = useNotificationsStore();
 
@@ -248,14 +275,15 @@ const displayName = computed(() => getScheduleDisplayName(props.schedule, props.
 
 const flowName = computed(() => {
   const flow = catalogStore.allFlows.find((f) => f.id === props.schedule.registration_id);
-  return flow?.name ?? `Flow #${props.schedule.registration_id}`;
+  return flow?.name ?? t("scheduleDetail.flowFallback", { id: props.schedule.registration_id });
 });
 
 const scheduleTypeName = computed(() => {
-  if (props.schedule.schedule_type === "interval") return "Interval";
-  if (props.schedule.schedule_type === "cron") return "Schedule";
-  if (props.schedule.schedule_type === "table_trigger") return "Table Trigger";
-  if (props.schedule.schedule_type === "table_set_trigger") return "Table Set Trigger";
+  if (props.schedule.schedule_type === "interval") return t("scheduleDetail.typeInterval");
+  if (props.schedule.schedule_type === "cron") return t("scheduleDetail.typeCron");
+  if (props.schedule.schedule_type === "table_trigger") return t("scheduleDetail.typeTableTrigger");
+  if (props.schedule.schedule_type === "table_set_trigger")
+    return t("scheduleDetail.typeTableSetTrigger");
   return props.schedule.schedule_type;
 });
 
@@ -266,8 +294,8 @@ const scheduleRules = computed(() => notificationsStore.rulesForSchedule(props.s
 
 const scheduleAlertsEmptyText = computed(() =>
   notificationsStore.globalRules.length > 0
-    ? "No schedule-specific alerts — your account-wide alerts (Alerts tab) already cover this schedule's runs."
-    : "No alerts for this schedule yet.",
+    ? t("scheduleDetail.alertsCoveredByGlobal")
+    : t("scheduleDetail.alertsEmpty"),
 );
 
 watch(
@@ -317,7 +345,7 @@ async function saveName() {
         catalogStore.loadSchedules(),
       ]);
     } catch (e: any) {
-      ElMessage.error(e?.response?.data?.detail ?? "Failed to rename schedule");
+      ElMessage.error(e?.response?.data?.detail ?? t("scheduleDetail.renameFailed"));
     }
   }
 }
@@ -347,7 +375,7 @@ async function saveDescription() {
         catalogStore.loadSchedules(),
       ]);
     } catch (e: any) {
-      ElMessage.error(e?.response?.data?.detail ?? "Failed to update description");
+      ElMessage.error(e?.response?.data?.detail ?? t("scheduleDetail.updateDescriptionFailed"));
     }
   }
 }
@@ -361,7 +389,7 @@ async function handleUpdateSchedule(payload: FlowScheduleUpdate) {
       catalogStore.loadSchedules(),
     ]);
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail ?? "Failed to update schedule");
+    ElMessage.error(e?.response?.data?.detail ?? t("scheduleDetail.updateFailed"));
   }
 }
 </script>

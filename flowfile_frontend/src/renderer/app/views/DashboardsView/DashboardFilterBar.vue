@@ -1,7 +1,7 @@
 <template>
   <div v-if="filters.length || mode === 'edit'" class="filter-bar">
     <span class="filter-bar-label">
-      <el-icon><Filter /></el-icon> Filters
+      <el-icon><Filter /></el-icon> {{ t("dashFilter.filters") }}
     </span>
 
     <div class="filter-bar-chips">
@@ -20,7 +20,7 @@
           v-if="mode === 'edit'"
           class="filter-chip-grip"
           draggable="true"
-          title="Drag to reorder"
+          :title="t('dashFilter.dragToReorder')"
           @dragstart="onGripDragStart($event, f)"
           @dragend="dropTarget = null"
         >
@@ -30,9 +30,9 @@
         <span
           v-if="f.datasource_id == null"
           class="filter-chip-source-untied"
-          title="This filter is not bound to a datasource — click the pencil to bind one"
+          :title="t('dashFilter.untiedHint')"
         >
-          untied
+          {{ t("dashFilter.untied") }}
         </span>
         <span class="filter-chip-colon">:</span>
 
@@ -62,7 +62,7 @@
           <span
             v-if="statsFor(f)?.truncated"
             class="filter-chip-hint"
-            title="More distinct values exist; type to add custom values."
+            :title="t('dashFilter.moreValuesHint')"
           >
             +more
           </span>
@@ -100,7 +100,7 @@
           type="daterange"
           size="small"
           range-separator="–"
-          start-placeholder="Start"
+          :start-placeholder="t('dashFilter.start')"
           end-placeholder="End"
           class="filter-chip-date"
           :disabled="mode === 'view' && readonlyView"
@@ -120,7 +120,7 @@
           v-if="mode === 'edit'"
           type="button"
           class="filter-chip-icon-btn filter-chip-icon-btn-danger"
-          title="Remove filter"
+          :title="t('dashFilter.removeFilter')"
           @click="onRemove(f)"
         >
           <el-icon><Close /></el-icon>
@@ -137,22 +137,22 @@
         "
         @click="openAdd"
       >
-        <el-icon><Plus /></el-icon> Add filter
+        <el-icon><Plus /></el-icon> {{ t("dashFilter.addFilter") }}
       </el-button>
     </div>
 
     <el-dialog
       v-model="dialogOpen"
-      :title="dialogMode === 'add' ? 'Add filter' : 'Edit filter'"
+      :title="dialogMode === 'add' ? t('dashFilter.addFilter') : t('dashFilter.editFilter')"
       width="480px"
       append-to-body
       @closed="resetDraft"
     >
       <el-form label-width="100px" size="small">
-        <el-form-item label="Datasource">
+        <el-form-item :label="t('dashFilter.datasource')">
           <el-select
             v-model="draft.datasource_id"
-            placeholder="Select a catalog table"
+            :placeholder="t('dashFilter.selectTable')"
             :disabled="dialogMode === 'edit' && draft.datasource_id != null"
             @change="onDatasourceChange"
           >
@@ -164,11 +164,11 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="Field">
+        <el-form-item :label="t('kpi.field')">
           <el-select
             v-model="draft.field_name"
             :disabled="draft.datasource_id == null"
-            placeholder="Select a column"
+            :placeholder="t('kpi.selectColumn')"
             filterable
             @change="onFieldChange"
           >
@@ -190,13 +190,15 @@
             </el-option>
           </el-select>
         </el-form-item>
-        <el-form-item label="Label">
+        <el-form-item :label="t('kpi.label')">
           <el-input v-model="draft.label" placeholder="(optional)" />
         </el-form-item>
-        <el-form-item label="Scope">
+        <el-form-item :label="t('dashFilter.scope')">
           <el-radio-group v-model="draft.scope" :disabled="draft.datasource_id == null">
-            <el-radio-button value="datasource">This datasource</el-radio-button>
-            <el-radio-button value="all">All datasources</el-radio-button>
+            <el-radio-button value="datasource">{{
+              t("dashFilter.scopeDatasource")
+            }}</el-radio-button>
+            <el-radio-button value="all">{{ t("dashFilter.scopeAll") }}</el-radio-button>
           </el-radio-group>
           <div class="scope-hint">
             {{
@@ -206,7 +208,7 @@
             }}
           </div>
         </el-form-item>
-        <el-form-item v-if="reach.length" label="Reaches">
+        <el-form-item v-if="reach.length" :label="t('dashFilter.reaches')">
           <div class="reach">
             <div class="reach-summary">
               {{
@@ -228,20 +230,20 @@
             </ul>
           </div>
         </el-form-item>
-        <el-form-item v-if="modeOptionsVisible" label="Mode">
+        <el-form-item v-if="modeOptionsVisible" :label="t('dashFilter.mode')">
           <el-radio-group v-model="draft.kind">
             <el-radio-button v-if="modeOptions.includes('numeric_range')" value="numeric_range">
-              Range
+              {{ t("dashFilter.modeRange") }}
             </el-radio-button>
             <el-radio-button v-if="modeOptions.includes('categorical')" value="categorical">
-              Categorical
+              {{ t("dashFilter.modeCategorical") }}
             </el-radio-button>
             <el-radio-button v-if="modeOptions.includes('date_range')" value="date_range">
-              Date range
+              {{ t("dashFilter.modeDateRange") }}
             </el-radio-button>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="Apply to">
+        <el-form-item :label="t('dashFilter.applyTo')">
           <el-select
             v-model="draft.target_tile_ids"
             multiple
@@ -267,7 +269,7 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogOpen = false">Cancel</el-button>
+        <el-button @click="dialogOpen = false">{{ t("common.cancel") }}</el-button>
         <el-button type="primary" :disabled="!canSave" @click="confirmDialog">
           {{ dialogMode === "add" ? "Add" : "Save" }}
         </el-button>
@@ -278,6 +280,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { Check, Close, EditPen, Filter, Loading, Plus, Rank } from "@element-plus/icons-vue";
 import type {
   ColumnSchema,
@@ -392,15 +395,17 @@ watch(
 const statsFor = (f: DashboardFilter): ColumnStatsResponse | null =>
   statsByFilter.value[f.id] ?? null;
 
+const { t } = useI18n();
+
 const datasourceName = (id: number | null): string => {
-  if (id == null) return "Untied";
+  if (id == null) return t("dashFilter.untied");
   const ds = props.datasourcesInUse.find((d) => d.id === id);
-  return ds?.name ?? `Table #${id}`;
+  return ds?.name ?? t("dashFilter.tableNumber", { id });
 };
 
 const chipTooltip = (f: DashboardFilter): string => {
   const head = f.label ?? f.field_name;
-  if (f.datasource_id == null) return `${head} — untied (no datasource bound)`;
+  if (f.datasource_id == null) return t("dashFilter.chipUntied", { head });
   return `${head} · ${datasourceName(f.datasource_id)}`;
 };
 

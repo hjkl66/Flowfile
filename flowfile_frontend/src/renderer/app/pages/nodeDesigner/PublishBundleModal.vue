@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     :model-value="show"
-    title="Publish to community"
+    :title="t('publishModal.dialogTitle')"
     width="640px"
     :close-on-click-modal="false"
     append-to-body
@@ -11,10 +11,14 @@
       <!-- 1. Completeness checklist -->
       <section class="card checklist-card">
         <header class="checklist-head">
-          <span class="checklist-title">Readiness</span>
-          <span v-if="checking" class="checklist-hint">Checking…</span>
-          <span v-else-if="hasErrors" class="status-badge status-badge--danger">Not ready</span>
-          <span v-else class="status-badge status-badge--success">Ready</span>
+          <span class="checklist-title">{{ t("publishModal.readiness") }}</span>
+          <span v-if="checking" class="checklist-hint">{{ t("publishModal.checking") }}</span>
+          <span v-else-if="hasErrors" class="status-badge status-badge--danger">{{
+            t("publishModal.notReady")
+          }}</span>
+          <span v-else class="status-badge status-badge--success">{{
+            t("publishModal.ready")
+          }}</span>
         </header>
         <ul class="checklist">
           <li
@@ -41,7 +45,7 @@
           <span>{{ versionBanner }}</span>
         </div>
         <div v-if="publishedVersion !== null" class="version-bump-actions">
-          <span class="bump-label">Bump:</span>
+          <span class="bump-label">{{ t("publishModal.bump") }}</span>
           <button
             v-for="level in BUMP_LEVELS"
             :key="level"
@@ -53,46 +57,54 @@
           </button>
         </div>
         <p v-if="changelogNudge" class="changelog-nudge">
-          Tip: add a changelog line below — users see it when they update.
+          {{ t("publishModal.changelogNudge") }}
         </p>
       </div>
 
       <!-- 2. Distribution metadata -->
       <div class="form-grid">
         <div class="form-field">
-          <label>License</label>
-          <el-select v-model="license" data-testid="publish-license" placeholder="Choose a license">
+          <label>{{ t("publishModal.license") }}</label>
+          <el-select
+            v-model="license"
+            data-testid="publish-license"
+            :placeholder="t('publishModal.chooseLicense')"
+          >
             <el-option v-for="l in LICENSES" :key="l" :label="l" :value="l" />
           </el-select>
         </div>
         <div class="form-field">
-          <label>Category</label>
+          <label>{{ t("publishModal.category") }}</label>
           <el-select
             v-model="category"
             data-testid="publish-category"
-            placeholder="Choose a category"
+            :placeholder="t('publishModal.chooseCategory')"
           >
-            <el-option v-for="c in CATEGORIES" :key="c" :label="c" :value="c" />
+            <el-option v-for="c in CATEGORIES" :key="c" :label="categoryLabel(c)" :value="c" />
           </el-select>
         </div>
         <div class="form-field form-field--wide">
-          <label>Description</label>
+          <label>{{ t("publishModal.description") }}</label>
           <el-input
             v-model="description"
             type="textarea"
             :rows="2"
             maxlength="300"
             show-word-limit
-            placeholder="A short description shown in the community catalog"
+            :placeholder="t('publishModal.descriptionPlaceholder')"
           />
         </div>
         <div class="form-field form-field--wide">
-          <label>Repository <span class="optional">(optional)</span></label>
+          <label
+            >{{ t("publishModal.repository") }}
+            <span class="optional">{{ t("common.optional") }}</span></label
+          >
           <el-input v-model="repository" placeholder="https://github.com/you/your-node" />
         </div>
         <div class="form-field form-field--wide">
           <label>
-            Changelog <span class="optional">(optional — shown to users updating your node)</span>
+            {{ t("publishModal.changelog") }}
+            <span class="optional">{{ t("publishModal.changelogOptional") }}</span>
           </label>
           <el-input
             v-model="changelog"
@@ -100,21 +112,24 @@
             :rows="2"
             maxlength="1000"
             show-word-limit
-            placeholder="What changed in this version, e.g. 1.1.0 - faster matching, new theme option"
+            :placeholder="t('publishModal.changelogPlaceholder')"
           />
         </div>
         <div class="form-field form-field--wide">
           <label class="readme-label">
-            <span>README <span class="optional">(optional — stored with the node)</span></span>
+            <span
+              >{{ t("publishModal.readme") }}
+              <span class="optional">{{ t("publishModal.readmeOptional") }}</span></span
+            >
             <button class="link-btn" type="button" @click="insertReadmeTemplate">
-              Insert template
+              {{ t("publishModal.insertTemplate") }}
             </button>
           </label>
           <el-input
             v-model="readme"
             type="textarea"
             :rows="6"
-            placeholder="Markdown shown on your node's community page. Leave empty and a TODO stub ships for you to edit on GitHub."
+            :placeholder="t('publishModal.readmePlaceholder')"
           />
         </div>
       </div>
@@ -122,35 +137,41 @@
       <!-- 3. Screenshots -->
       <section class="screenshots-section">
         <div class="screenshots-head">
-          <span class="section-label">Screenshots</span>
+          <span class="section-label">{{ t("publishModal.screenshots") }}</span>
           <label class="btn btn-secondary btn-sm upload-btn">
             <i class="fa-solid fa-upload"></i>
-            Add PNG
+            {{ t("publishModal.addPng") }}
             <input type="file" accept=".png" hidden @change="handleUpload" />
           </label>
         </div>
         <div v-if="screenshots.length" class="thumb-grid">
           <div v-for="shot in screenshots" :key="shot.file_name" class="thumb">
             <img :src="screenshotUrls[shot.file_name]" :alt="shot.file_name" class="thumb-img" />
-            <button class="thumb-delete" title="Remove" @click="removeScreenshot(shot.file_name)">
+            <button
+              class="thumb-delete"
+              :title="t('common.remove')"
+              @click="removeScreenshot(shot.file_name)"
+            >
               <i class="fa-solid fa-times"></i>
             </button>
           </div>
         </div>
         <p v-else class="screenshots-empty">
-          No screenshots yet. Community media must be PNG (max 5).
+          {{ t("publishModal.noScreenshots") }}
         </p>
       </section>
 
       <!-- 4. Publish on GitHub -->
       <section class="card github-card">
         <header class="github-head">
-          <span class="section-label"><i class="fa-brands fa-github"></i> Publish on GitHub</span>
+          <span class="section-label"
+            ><i class="fa-brands fa-github"></i> {{ t("publishModal.publishOnGithub") }}</span
+          >
           <span v-if="connected" class="status-badge status-badge--success">
             <i class="fa-solid fa-check"></i> @{{ login }}
           </span>
         </header>
-        <p class="github-lede">Publishing requires a free GitHub account.</p>
+        <p class="github-lede">{{ t("publishModal.publishingRequiresAccount") }}</p>
 
         <el-skeleton v-if="githubLoading" :rows="2" animated />
 
@@ -163,27 +184,26 @@
           <div class="pr-success-actions">
             <button class="btn btn-primary btn-sm" @click="openPr">
               <i class="fa-solid fa-arrow-up-right-from-square"></i>
-              View pull request{{ prResult.pr_number ? ` #${prResult.pr_number}` : "" }}
+              {{ t("publishModal.viewPullRequest")
+              }}{{ prResult.pr_number ? ` #${prResult.pr_number}` : "" }}
             </button>
             <button class="btn btn-secondary btn-sm" @click="returnToPublish">
               <i class="fa-solid fa-rotate"></i>
-              Update pull request
+              {{ t("publishModal.updatePullRequest") }}
             </button>
           </div>
           <div class="whats-next">
-            <span class="whats-next-title">What happens next</span>
+            <span class="whats-next-title">{{ t("publishModal.whatsNext") }}</span>
             <ul>
-              <li>Automated checks validate your node and dry-run its test setup.</li>
+              <li>{{ t("publishModal.nextChecks") }}</li>
               <li>
-                First-time contributor? The checks wait until a maintainer approves the run — that's
-                expected, not stuck.
+                {{ t("publishModal.nextFirstTime") }}
               </li>
-              <li>A maintainer reviews your node.</li>
+              <li>{{ t("publishModal.nextReview") }}</li>
               <li>
-                Changed something meanwhile? Publish again with the same version — your open PR is
-                updated in place.
+                {{ t("publishModal.nextChanged") }}
               </li>
-              <li>Once merged, it appears in the community catalog on the next index refresh.</li>
+              <li>{{ t("publishModal.nextMerged") }}</li>
             </ul>
           </div>
         </div>
@@ -193,23 +213,25 @@
           <div v-if="openPrInfo" class="open-pr-note">
             <i class="fa-solid fa-code-pull-request"></i>
             <span>{{ openPrInfo.text }}</span>
-            <button class="link-btn" @click="openExistingPr">View PR</button>
+            <button class="link-btn" @click="openExistingPr">{{ t("publishModal.viewPr") }}</button>
           </div>
           <el-checkbox v-model="confirmed" class="confirm-check">
-            My node does what its description says — no hidden network calls or data collection.
+            {{ t("publishModal.confirmAccurate") }}
           </el-checkbox>
           <div class="connected-actions">
             <button class="btn btn-primary" :disabled="!canPublish" @click="createPr">
               <i class="fa-solid fa-code-pull-request"></i>
               {{
                 publishing
-                  ? "Publishing…"
+                  ? t("publishModal.publishing")
                   : prEverOpened
-                    ? "Update pull request"
-                    : "Create pull request"
+                    ? t("publishModal.updatePullRequest")
+                    : t("publishModal.createPullRequest")
               }}
             </button>
-            <button class="link-btn" :disabled="publishing" @click="disconnect">Disconnect</button>
+            <button class="link-btn" :disabled="publishing" @click="disconnect">
+              {{ t("publishModal.disconnect") }}
+            </button>
           </div>
           <p v-if="publishStatusText" class="publish-status">
             <i class="fa-solid fa-circle-notch fa-spin"></i> {{ publishStatusText }}
@@ -219,27 +241,30 @@
         <!-- Not connected: device flow + PAT fallback -->
         <div v-else class="github-connect">
           <div v-if="device" class="device-panel">
-            <p class="device-instructions">Enter this code at GitHub to authorize publishing:</p>
+            <p class="device-instructions">{{ t("publishModal.deviceInstructions") }}</p>
             <div class="device-code-row">
               <code class="device-code">{{ device.user_code }}</code>
               <button class="btn btn-secondary btn-sm" @click="copyUserCode">
-                <i class="fa-solid fa-copy"></i> Copy
+                <i class="fa-solid fa-copy"></i> {{ t("common.copy") }}
               </button>
             </div>
             <div class="device-actions">
               <button class="btn btn-primary btn-sm" @click="openDeviceUrl">
                 <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                Open github.com/login/device
+                {{ t("publishModal.openDeviceUrl") }}
               </button>
               <span v-if="polling" class="device-waiting">
-                <i class="fa-solid fa-circle-notch fa-spin"></i> Waiting for authorization…
+                <i class="fa-solid fa-circle-notch fa-spin"></i>
+                {{ t("publishModal.waitingAuth") }}
               </span>
             </div>
           </div>
 
           <div v-else-if="deviceError" class="device-error">
             <p>{{ deviceError }}</p>
-            <button class="btn btn-secondary btn-sm" @click="startOver">Start over</button>
+            <button class="btn btn-secondary btn-sm" @click="startOver">
+              {{ t("publishModal.startOver") }}
+            </button>
           </div>
 
           <template v-else>
@@ -252,12 +277,12 @@
             />
             <button v-else class="btn btn-primary" :disabled="connecting" @click="startConnect">
               <i class="fa-brands fa-github"></i>
-              {{ connecting ? "Starting…" : "Connect GitHub" }}
+              {{ connecting ? t("publishModal.starting") : t("publishModal.connectGithub") }}
             </button>
           </template>
 
           <CollapsibleSection
-            title="Use a personal access token instead"
+            :title="t('publishModal.usePat')"
             icon="fa-solid fa-key"
             :default-open="false"
             persist-key="publish-github-pat"
@@ -268,14 +293,14 @@
                 v-model="pat"
                 type="password"
                 show-password
-                placeholder="ghp_… (classic PAT with public_repo scope)"
+                :placeholder="t('publishModal.patPlaceholder')"
               />
               <button
                 class="btn btn-primary btn-sm"
                 :disabled="patSaving || !pat.trim()"
                 @click="savePat"
               >
-                {{ patSaving ? "Saving…" : "Save" }}
+                {{ patSaving ? t("common.saving") : t("common.save") }}
               </button>
             </div>
             <p v-if="patWarning" class="pat-warning">
@@ -298,10 +323,10 @@
     <template #footer>
       <div class="publish-footer">
         <p class="footer-hint">
-          No GitHub account? Download the bundle and share it with a maintainer.
+          {{ t("publishModal.noAccountHint") }}
         </p>
         <div class="footer-actions">
-          <button class="btn btn-secondary" @click="emit('close')">Close</button>
+          <button class="btn btn-secondary" @click="emit('close')">{{ t("common.close") }}</button>
           <button
             class="btn btn-secondary"
             data-testid="publish-download"
@@ -309,7 +334,7 @@
             @click="download"
           >
             <i class="fa-solid fa-download"></i>
-            {{ downloading ? "Preparing…" : "Download bundle" }}
+            {{ downloading ? t("publishModal.preparing") : t("publishModal.downloadBundle") }}
           </button>
         </div>
       </div>
@@ -319,6 +344,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
+import i18n from "../../i18n";
 import { ElMessage } from "element-plus";
 
 import CollapsibleSection from "../../components/common/CollapsibleSection/CollapsibleSection.vue";
@@ -350,6 +376,8 @@ import {
   uploadPublishScreenshot,
 } from "../../api/nodeDesigner";
 import { saveNode } from "./loadSave";
+import { useI18n } from "vue-i18n";
+import { translateServerMessage } from "../../i18n/serverMessages";
 import {
   type BumpLevel,
   FORK_RETRY_DELAY_MS,
@@ -396,21 +424,21 @@ const CATEGORIES = [
 
 // label ← which issue codes fail this requirement (first match wins).
 const REQUIREMENTS: { key: string; label: string; codes: string[] }[] = [
-  { key: "health", label: "Node builds without errors", codes: ["NODE_UNHEALTHY"] },
-  { key: "name", label: "Usable node name", codes: ["NODE_NAME_INVALID"] },
-  { key: "author", label: "Author set", codes: ["AUTHOR_MISSING"] },
-  { key: "version", label: "Semver version", codes: ["VERSION_INVALID"] },
+  { key: "health", label: "reqHealth", codes: ["NODE_UNHEALTHY"] },
+  { key: "name", label: "reqName", codes: ["NODE_NAME_INVALID"] },
+  { key: "author", label: "reqAuthor", codes: ["AUTHOR_MISSING"] },
+  { key: "version", label: "reqVersion", codes: ["VERSION_INVALID"] },
   {
     key: "description",
-    label: "Description (10+ characters)",
+    label: "reqDescription",
     codes: ["DESCRIPTION_MISSING", "DESCRIPTION_TOO_SHORT"],
   },
-  { key: "examples", label: "Test setup", codes: ["EXAMPLES_MISSING"] },
-  { key: "license", label: "License selected", codes: ["LICENSE_INVALID"] },
-  { key: "icon", label: "PNG icon", codes: ["ICON_NOT_PNG", "ICON_DEFAULT", "ICON_MISSING"] },
-  { key: "screenshots", label: "Screenshot added", codes: ["NO_SCREENSHOTS"] },
-  { key: "readme", label: "README", codes: ["README_TOO_LARGE", "README_STUB"] },
-  { key: "changelog", label: "Changelog", codes: ["CHANGELOG_TOO_LONG"] },
+  { key: "examples", label: "reqExamples", codes: ["EXAMPLES_MISSING"] },
+  { key: "license", label: "reqLicense", codes: ["LICENSE_INVALID"] },
+  { key: "icon", label: "reqIcon", codes: ["ICON_NOT_PNG", "ICON_DEFAULT", "ICON_MISSING"] },
+  { key: "screenshots", label: "reqScreenshots", codes: ["NO_SCREENSHOTS"] },
+  { key: "readme", label: "reqReadme", codes: ["README_TOO_LARGE", "README_STUB"] },
+  { key: "changelog", label: "reqChangelog", codes: ["CHANGELOG_TOO_LONG"] },
 ];
 
 const store = useNodeDesignerStore();
@@ -424,6 +452,7 @@ const changelog = ref("");
 
 const issues = ref<PublishIssue[]>([]);
 const checking = ref(false);
+const { t } = useI18n();
 const downloading = ref(false);
 
 const BUMP_LEVELS: BumpLevel[] = ["patch", "minor", "major"];
@@ -435,6 +464,11 @@ const screenshots = ref<PublishScreenshot[]>([]);
 const screenshotUrls = ref<Record<string, string>>({});
 
 const fileStem = computed(() => props.fileName.replace(/\.py$/, ""));
+
+const categoryLabel = (value: string) => {
+  const key = `nodeDesigner.categoryNames.${value}`;
+  return i18n.global.te(key) ? t(key) : value;
+};
 const hasErrors = computed(() => issues.value.some((i) => i.severity === "error"));
 
 // The modal never unmounts, so switching nodes is its only "mount". `hydrating` marks
@@ -462,7 +496,12 @@ const checklist = computed(() =>
   REQUIREMENTS.map((req) => {
     const match = issues.value.find((i) => req.codes.includes(i.code));
     const status: CheckStatus = match ? match.severity : "pass";
-    return { key: req.key, label: req.label, status, message: match?.message ?? "" };
+    return {
+      key: req.key,
+      label: t(`publishModal.${req.label}`),
+      status,
+      message: match?.message ?? "",
+    };
   }),
 );
 
@@ -478,11 +517,18 @@ const versionNotBumped = computed(
 
 const versionBanner = computed(() => {
   if (!currentVersion.value) return "";
-  if (publishedVersion.value === null) return `New node — will publish v${currentVersion.value}`;
+  if (publishedVersion.value === null)
+    return t("publishModal.newNode", { version: currentVersion.value });
   if (versionNotBumped.value) {
-    return `v${currentVersion.value} is not newer than the published v${publishedVersion.value} — bump the version to release an update`;
+    return t("publishModal.notNewer", {
+      current: currentVersion.value,
+      published: publishedVersion.value,
+    });
   }
-  return `Update — published v${publishedVersion.value} → publishing v${currentVersion.value}`;
+  return t("publishModal.updateLine", {
+    published: publishedVersion.value,
+    current: currentVersion.value,
+  });
 });
 
 const changelogNudge = computed(
@@ -493,7 +539,7 @@ const changelogNudge = computed(
 async function applyBump(level: BumpLevel) {
   const next = bumpSemver(store.nodeMetadata.version || currentVersion.value, level);
   if (!next) {
-    ElMessage.warning("Set a semver version (e.g. 1.0.0) in the Publishing panel first.");
+    ElMessage.warning(t("publishModal.setVersionFirst"));
     return;
   }
   bumping.value = true;
@@ -537,7 +583,12 @@ async function runCheck() {
     if (seq !== loadSeq) return;
     const err = e as { response?: { data?: { detail?: string } }; message?: string };
     ElMessage.error(
-      `Could not check readiness: ${err.response?.data?.detail || err.message || "error"}`,
+      t("publishModal.checkFailed", {
+        detail:
+          translateServerMessage(err.response?.data?.detail ?? "") ||
+          err.message ||
+          t("common.unknownError"),
+      }),
     );
   } finally {
     if (seq === loadSeq) checking.value = false;
@@ -578,7 +629,7 @@ async function handleUpload(event: Event) {
   const file = target.files?.[0];
   if (!file) return;
   if (!file.name.toLowerCase().endsWith(".png")) {
-    ElMessage.warning("Community screenshots must be PNG.");
+    ElMessage.warning(t("publishModal.pngOnly"));
     target.value = "";
     return;
   }
@@ -588,7 +639,14 @@ async function handleUpload(event: Event) {
     await runCheck();
   } catch (e: unknown) {
     const err = e as { response?: { data?: { detail?: string } }; message?: string };
-    ElMessage.error(`Upload failed: ${err.response?.data?.detail || err.message || "error"}`);
+    ElMessage.error(
+      t("publishModal.uploadFailed", {
+        detail:
+          translateServerMessage(err.response?.data?.detail ?? "") ||
+          err.message ||
+          t("common.unknownError"),
+      }),
+    );
   }
   target.value = "";
 }
@@ -600,7 +658,11 @@ async function removeScreenshot(fileName: string) {
     await runCheck();
   } catch (e: unknown) {
     const err = e as { message?: string };
-    ElMessage.error(`Could not remove screenshot: ${err.message || "error"}`);
+    ElMessage.error(
+      t("publishModal.removeScreenshotFailed", {
+        detail: err.message || t("common.unknownError"),
+      }),
+    );
   }
 }
 
@@ -616,14 +678,18 @@ async function download() {
     anchor.click();
     anchor.remove();
     URL.revokeObjectURL(url);
-    ElMessage.success("Bundle downloaded.");
+    ElMessage.success(t("publishModal.bundleDownloaded"));
   } catch (e: unknown) {
     if (e instanceof PublishIncompleteError) {
       issues.value = e.issues;
-      ElMessage.warning("Resolve the readiness items first.");
+      ElMessage.warning(t("publishModal.resolveIssuesFirst"));
     } else {
       const err = e as { message?: string };
-      ElMessage.error(`Download failed: ${err.message || "error"}`);
+      ElMessage.error(
+        t("publishModal.downloadFailed", {
+          detail: err.message || t("common.unknownError"),
+        }),
+      );
     }
   } finally {
     downloading.value = false;
@@ -811,7 +877,12 @@ async function persistReadme() {
     // Silently dropping this hid oversized-README rejections entirely.
     const err = e as { response?: { data?: { detail?: { message?: string } } }; message?: string };
     ElMessage.error(
-      `Could not save the README: ${err.response?.data?.detail?.message || err.message || "error"}`,
+      t("publishModal.readmeFailed", {
+        detail:
+          translateServerMessage(err.response?.data?.detail?.message ?? "") ||
+          err.message ||
+          t("common.unknownError"),
+      }),
     );
   }
 }
@@ -854,7 +925,7 @@ async function pollOnce() {
       polling.value = false;
       device.value = null;
       await loadGithubStatus();
-      ElMessage.success(`Connected as @${res.login ?? login.value}`);
+      ElMessage.success(t("publishModal.connectedAs", { login: res.login ?? login.value }));
       return;
     }
     pollIntervalSec = res.interval ?? pollIntervalSec;
@@ -901,9 +972,9 @@ async function copyUserCode() {
   if (!device.value) return;
   try {
     await navigator.clipboard.writeText(device.value.user_code);
-    ElMessage.success("Code copied to clipboard.");
+    ElMessage.success(t("publishModal.codeCopied"));
   } catch {
-    ElMessage.warning("Could not copy — enter the code manually.");
+    ElMessage.warning(t("publishModal.copyFailed"));
   }
 }
 
@@ -921,7 +992,7 @@ async function savePat() {
     patWarning.value = res.scopes_warning ?? "";
     pat.value = "";
     await loadGithubStatus();
-    ElMessage.success(`Connected as @${res.login}`);
+    ElMessage.success(t("publishModal.connectedAs", { login: res.login }));
   } catch (e) {
     githubError.value = githubErrorText(e);
   } finally {

@@ -54,12 +54,7 @@ vi.mock("../stores/drawer-store", () => ({ useDrawerStore: () => mocks.drawerSto
 vi.mock("../router", () => ({ default: mocks.router }));
 vi.mock("element-plus", () => ({ ElMessage: { error: mocks.messageError } }));
 
-import {
-  _resetForTests,
-  broadcastSelection,
-  installPopoutListeners,
-  usePopout,
-} from "./usePopout";
+import { _resetForTests, broadcastSelection, installPopoutListeners, usePopout } from "./usePopout";
 
 const settle = async () => {
   for (let i = 0; i < 5; i++) await Promise.resolve();
@@ -286,7 +281,11 @@ describe("usePopout", () => {
 
     onReturned!({ kind: "table", flowId: 4 });
     expect(mocks.flowStore.setFlowId).toHaveBeenCalledWith(4);
-    expect(mocks.drawerStore.requestDock).toHaveBeenCalledWith({ flowId: 4, tab: "data", nodeId: 3 });
+    expect(mocks.drawerStore.requestDock).toHaveBeenCalledWith({
+      flowId: 4,
+      tab: "data",
+      nodeId: 3,
+    });
     expect(mocks.drawerStore.forgetPopoutPreview).toHaveBeenCalledExactlyOnceWith(4);
 
     onReturned!({ kind: "logs", flowId: 4 });
@@ -302,7 +301,11 @@ describe("usePopout", () => {
 
     onReturned!({ kind: "table", flowId: 9 });
     expect(mocks.flowStore.setFlowId).toHaveBeenCalledWith(9);
-    expect(mocks.drawerStore.requestDock).toHaveBeenCalledWith({ flowId: 9, tab: "data", nodeId: 7 });
+    expect(mocks.drawerStore.requestDock).toHaveBeenCalledWith({
+      flowId: 9,
+      tab: "data",
+      nodeId: 7,
+    });
     expect(mocks.drawerStore.forgetPopoutPreview).toHaveBeenCalledExactlyOnceWith(9);
     expect(mocks.router.push).toHaveBeenCalledWith({ name: "designer" });
   });

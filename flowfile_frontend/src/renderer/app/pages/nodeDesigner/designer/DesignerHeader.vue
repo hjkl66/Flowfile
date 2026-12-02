@@ -1,32 +1,32 @@
 <template>
   <div class="page-header">
     <div class="header-left">
-      <span class="page-eyebrow">Node Designer</span>
+      <span class="page-eyebrow">{{ t("nodeDesigner.eyebrow") }}</span>
       <h2 class="working-title">
-        {{ nodeName || "Untitled node" }}
-        <span v-if="isDirty" class="status-badge status-badge--warning">Unsaved</span>
+        {{ nodeName || t("nodeDesigner.untitled") }}
+        <span v-if="isDirty" class="status-badge status-badge--warning">{{
+          t("nodeDesigner.unsaved")
+        }}</span>
       </h2>
-      <p class="page-purpose">
-        Build a reusable node for your palette — a settings form plus a Python transform.
-      </p>
+      <p class="page-purpose">{{ t("nodeDesigner.purpose") }}</p>
     </div>
     <div class="header-actions">
       <HelpButton />
       <button class="btn btn-secondary" data-testid="designer-browse" @click="emit('browse')">
         <i class="fa-solid fa-folder-open"></i>
-        Browse
+        {{ t("nodeDesigner.browse") }}
       </button>
       <button class="btn btn-secondary" data-testid="designer-new" @click="emit('new')">
         <i class="fa-solid fa-file"></i>
-        New
+        {{ t("nodeDesigner.new") }}
       </button>
       <button class="btn btn-secondary" data-testid="designer-view-code" @click="emit('view-code')">
         <i class="fa-solid fa-code"></i>
-        View code
+        {{ t("nodeDesigner.viewCode") }}
       </button>
       <button class="btn btn-secondary" data-testid="designer-publish" @click="emit('publish')">
         <i class="fa-solid fa-share-nodes"></i>
-        Publish
+        {{ t("nodeDesigner.publish") }}
       </button>
       <button
         class="btn btn-primary"
@@ -35,14 +35,17 @@
         @click="emit('save')"
       >
         <i class="fa-solid fa-save"></i>
-        {{ saving ? "Saving…" : "Save" }}
+        {{ saving ? t("nodeDesigner.saving") : t("common.save") }}
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import HelpButton from "./HelpButton.vue";
+
+const { t } = useI18n();
 
 withDefaults(
   defineProps<{

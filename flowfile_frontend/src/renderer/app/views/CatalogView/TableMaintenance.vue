@@ -2,38 +2,42 @@
   <span class="maintenance-actions">
     <button class="action-btn-lg" :disabled="!table.file_exists" @click="openOptimize">
       <i class="fa-solid fa-compress"></i>
-      Optimize
+      {{ t("tableMaint.optimize") }}
     </button>
     <button class="action-btn-lg" :disabled="!table.file_exists" @click="openVacuum">
       <i class="fa-solid fa-broom"></i>
-      Vacuum
+      {{ t("tableMaint.vacuum") }}
     </button>
     <button
       v-if="canEnableTracking"
       class="action-btn-lg"
       :disabled="!table.file_exists || enablingCdc"
-      title="Record inserts, updates and deletes so readers can read only what changed"
+      :title="t('tableMaint.trackHint')"
       @click="enableTracking"
     >
       <i class="fa-solid fa-clock-rotate-left"></i>
-      Track changes
+      {{ t("cloudWriter.trackChanges") }}
     </button>
 
     <!-- Optimize dialog -->
-    <el-dialog v-model="showOptimize" title="Optimize table" width="460px" append-to-body>
+    <el-dialog
+      v-model="showOptimize"
+      :title="t('tableMaint.optimizeTitle')"
+      width="460px"
+      append-to-body
+    >
       <p class="dialog-help">
-        Compacts small Delta files into larger ones. Optionally Z-order by columns to co-locate
-        related data for faster filtered reads.
+        {{ t("tableMaint.optimizeHint") }}
       </p>
       <div class="dialog-field">
-        <label class="dialog-label">Z-order columns (optional)</label>
+        <label class="dialog-label">{{ t("tableMaint.zorder") }}</label>
         <el-select
           v-model="zOrderColumns"
           multiple
           filterable
           clearable
           size="small"
-          placeholder="Compact only (no Z-order)"
+          :placeholder="t('tableMaint.compactOnly')"
         >
           <el-option v-for="col in columnNames" :key="col" :label="col" :value="col" />
         </el-select>
@@ -44,33 +48,36 @@
         <span v-if="optimizeFilesAdded !== null"> Files written: {{ optimizeFilesAdded }}.</span>
       </div>
       <template #footer>
-        <el-button size="small" @click="showOptimize = false">Close</el-button>
+        <el-button size="small" @click="showOptimize = false">{{ t("common.close") }}</el-button>
         <el-button size="small" type="primary" :loading="optimizing" @click="runOptimize">
-          Run optimize
+          {{ t("tableMaint.runOptimize") }}
         </el-button>
       </template>
     </el-dialog>
 
     <!-- Vacuum dialog -->
-    <el-dialog v-model="showVacuum" title="Vacuum table" width="460px" append-to-body>
+    <el-dialog
+      v-model="showVacuum"
+      :title="t('tableMaint.vacuumTitle')"
+      width="460px"
+      append-to-body
+    >
       <div class="dialog-warning">
         <i class="fa-solid fa-triangle-exclamation"></i>
         <span>
-          Vacuum permanently deletes data files from old versions. Time-travel reads
-          (<code>delta_version</code>) of vacuumed versions will no longer work. Run a dry run
-          first.
+          {{ t("tableMaint.vacuumHint") }}
         </span>
       </div>
       <div class="dialog-field">
-        <label class="dialog-label">Retention (hours)</label>
+        <label class="dialog-label">{{ t("tableMaint.retention") }}</label>
         <el-input-number v-model="retentionHours" :min="0" :step="24" size="small" />
         <p v-if="retentionHours < 168" class="dialog-hint">
-          Below Delta's 168h (7-day) minimum — the retention guard is relaxed for this run.
+          {{ t("tableMaint.retentionWarn") }}
         </p>
       </div>
       <div class="dialog-field">
         <el-checkbox v-model="dryRun" size="small">
-          Dry run (list files only, delete nothing)
+          {{ t("tableMaint.dryRun") }}
         </el-checkbox>
       </div>
       <div v-if="cursorsAtRisk" class="dialog-warning">
@@ -88,7 +95,7 @@
             </li>
           </ul>
           <el-button size="small" type="danger" :loading="vacuuming" @click="runVacuum(true)">
-            Vacuum anyway
+            {{ t("tableMaint.vacuumAnyway") }}
           </el-button>
         </div>
       </div>
@@ -101,7 +108,7 @@
         >
       </div>
       <template #footer>
-        <el-button size="small" @click="showVacuum = false">Close</el-button>
+        <el-button size="small" @click="showVacuum = false">{{ t("common.close") }}</el-button>
         <el-button
           size="small"
           :type="dryRun ? 'primary' : 'danger'"
@@ -127,6 +134,10 @@ import type {
 import { useCatalogStore } from "../../stores/catalog-store";
 import { useResourceSharing } from "../../composables/useResourceSharing";
 import { formatSize } from "./catalog-formatters";
+import { useI18n } from "vue-i18n";
+import { translateServerMessage } from "@/i18n/serverMessages";
+
+const { t } = useI18n();
 
 const props = defineProps<{ table: CatalogTable }>();
 const store = useCatalogStore();
@@ -158,7 +169,7 @@ async function runOptimize() {
       props.table.id,
       zOrderColumns.value.length ? zOrderColumns.value : null,
     );
-    ElMessage.success("Table optimized");
+    ElMessage.success(t("catalogToasts.tableOptimized"));
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.detail ?? e?.message ?? "Optimize failed");
   } finally {
@@ -219,11 +230,13 @@ const canEnableTracking = computed(
 async function enableTracking() {
   try {
     await ElMessageBox.confirm(
-      "Record every insert, update and delete on this table so readers can read only what " +
-        "changed? Only commits made from now on are tracked, and tracking cannot be turned off " +
-        "again.",
-      "Track changes",
-      { confirmButtonText: "Enable", cancelButtonText: "Cancel", type: "warning" },
+      t("catalogToasts.trackChangesBody"),
+      t("catalogToasts.trackChangesTitle"),
+      {
+        confirmButtonText: t("catalogToasts.enable"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;
@@ -231,9 +244,13 @@ async function enableTracking() {
   enablingCdc.value = true;
   try {
     await store.enableTableCdc(props.table.id);
-    ElMessage.success("Change tracking enabled");
+    ElMessage.success(t("nodeToasts.cdcEnabled"));
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail ?? e?.message ?? "Could not enable change tracking");
+    ElMessage.error(
+      translateServerMessage(e?.response?.data?.detail ?? "") ||
+        e?.message ||
+        t("nodeToasts.cdcEnableFailed"),
+    );
   } finally {
     enablingCdc.value = false;
   }

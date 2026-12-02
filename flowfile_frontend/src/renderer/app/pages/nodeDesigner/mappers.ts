@@ -77,7 +77,8 @@ function optionsFromSelect(comp: SelectState): SelectOptions {
   if (comp.options_source === "available_artifacts") {
     // Omit-when-default: byte-identical to the backend serializer (wire contract).
     const marker: AvailableArtifactsMarker = { __type__: "AvailableArtifacts" };
-    if (comp.artifact_scope && comp.artifact_scope !== "upstream") marker.scope = comp.artifact_scope;
+    if (comp.artifact_scope && comp.artifact_scope !== "upstream")
+      marker.scope = comp.artifact_scope;
     const filters = [...new Set(comp.artifact_type_filter ?? [])].sort();
     if (filters.length) marker.type_filter = filters;
     return marker;

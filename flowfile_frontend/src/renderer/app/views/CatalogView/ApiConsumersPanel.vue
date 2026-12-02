@@ -2,25 +2,30 @@
   <div class="consumers-panel">
     <div class="header">
       <div>
-        <h2>Consumers</h2>
+        <h2>{{ t("apiConsumers.title") }}</h2>
         <p class="panel-hint">
-          Service accounts that hold reusable API keys. Grant a consumer one or more published flows
-          and a single key it holds can call all of them.
+          {{ t("apiConsumers.intro") }}
         </p>
       </div>
       <el-button size="small" :loading="loading" @click="loadConsumers">
-        <i class="fa-solid fa-arrows-rotate" /> Refresh
+        <i class="fa-solid fa-arrows-rotate" /> {{ t("common.refresh") }}
       </el-button>
     </div>
 
     <!-- Create consumer -->
     <el-card class="create-card" shadow="never">
-      <template #header><span>New consumer</span></template>
+      <template #header
+        ><span>{{ t("apiConsumers.newConsumer") }}</span></template
+      >
       <div class="create-row">
-        <el-input v-model="newConsumer.name" placeholder="Name (e.g. partner-acme)" class="grow" />
+        <el-input
+          v-model="newConsumer.name"
+          :placeholder="t('apiConsumers.namePlaceholder')"
+          class="grow"
+        />
         <el-input
           v-model="newConsumer.description"
-          placeholder="Description (optional)"
+          :placeholder="t('apiConsumers.descriptionPlaceholder')"
           class="grow"
         />
         <el-button
@@ -29,20 +34,20 @@
           :disabled="!newConsumer.name.trim()"
           @click="createConsumer"
         >
-          <i class="fa-solid fa-plus btn-icon" /> Create
+          <i class="fa-solid fa-plus btn-icon" /> {{ t("apiConsumers.create") }}
         </el-button>
       </div>
     </el-card>
 
     <!-- Consumers table -->
     <el-table v-loading="loading" :data="consumers" class="consumers-table">
-      <el-table-column prop="name" label="Name" min-width="160">
+      <el-table-column prop="name" :label="t('apiConsumers.colName')" min-width="160">
         <template #default="{ row }">
           <strong>{{ row.name }}</strong>
           <div v-if="row.description" class="muted">{{ row.description }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="Enabled" width="100" align="center">
+      <el-table-column :label="t('apiConsumers.colEnabled')" width="100" align="center">
         <template #default="{ row }">
           <el-switch
             :model-value="row.enabled"
@@ -51,22 +56,24 @@
           />
         </template>
       </el-table-column>
-      <el-table-column label="Flows" width="80" align="center">
+      <el-table-column :label="t('apiConsumers.colFlows')" width="80" align="center">
         <template #default="{ row }">{{ row.endpoint_count }}</template>
       </el-table-column>
-      <el-table-column label="Keys" width="80" align="center">
+      <el-table-column :label="t('apiConsumers.colKeys')" width="80" align="center">
         <template #default="{ row }">{{ row.key_count }}</template>
       </el-table-column>
-      <el-table-column label="Actions" width="180" align="right">
+      <el-table-column :label="t('apiConsumers.colActions')" width="180" align="right">
         <template #default="{ row }">
-          <el-button size="small" @click="openManage(row)">Manage</el-button>
-          <el-button size="small" type="danger" plain @click="deleteConsumer(row)"
-            >Delete</el-button
-          >
+          <el-button size="small" @click="openManage(row)">{{
+            t("apiConsumers.manage")
+          }}</el-button>
+          <el-button size="small" type="danger" plain @click="deleteConsumer(row)">{{
+            t("common.delete")
+          }}</el-button>
         </template>
       </el-table-column>
       <template #empty>
-        <span class="muted">No consumers yet. Create one above to share keys across flows.</span>
+        <span class="muted">{{ t("apiConsumers.empty") }}</span>
       </template>
     </el-table>
 
@@ -80,13 +87,13 @@
       <div v-if="active" class="drawer-body">
         <!-- Granted flows -->
         <section class="drawer-section">
-          <h3>Granted flows</h3>
-          <p class="muted">The published flows this consumer's keys may call.</p>
+          <h3>{{ t("apiConsumers.grantedFlows") }}</h3>
+          <p class="muted">{{ t("apiConsumers.grantedHint") }}</p>
           <el-select
             v-model="grantedIds"
             multiple
             filterable
-            placeholder="Select flows to grant"
+            :placeholder="t('apiConsumers.selectFlows')"
             class="full"
             :loading="drawerBusy"
             @change="syncGrants"
@@ -99,37 +106,39 @@
             />
           </el-select>
           <p v-if="availableEndpoints.length === 0" class="muted">
-            No published flows yet — publish a flow's API first.
+            {{ t("apiConsumers.noPublishedFlows") }}
           </p>
         </section>
 
         <!-- Keys -->
         <section class="drawer-section">
           <div class="section-head">
-            <h3>API keys</h3>
+            <h3>{{ t("apiPanel.apiKeys") }}</h3>
             <el-button size="small" :loading="drawerBusy" @click="createKey">
-              <i class="fa-solid fa-key btn-icon" /> Create key
+              <i class="fa-solid fa-key btn-icon" /> {{ t("apiPanel.createKey") }}
             </el-button>
           </div>
 
           <div v-if="newKey" class="new-key-box">
             <p>
-              <strong>Copy this key now</strong> — it is shown only once. Send it in the
-              <code>X-API-Key</code> header.
+              <strong>{{ t("apiPanel.copyKeyNow") }}</strong> — it is shown only once. Send it in
+              the <code>X-API-Key</code> header.
             </p>
             <div class="row">
               <code class="code-chip">{{ newKey }}</code>
               <el-button size="small" @click="copy(newKey)"
                 ><i class="fa-solid fa-copy"
               /></el-button>
-              <el-button size="small" text @click="newKey = null">Dismiss</el-button>
+              <el-button size="small" text @click="newKey = null">{{
+                t("apiPanel.dismiss")
+              }}</el-button>
             </div>
           </div>
 
           <el-table :data="keys" size="small">
-            <el-table-column prop="name" label="Name" min-width="120" />
-            <el-table-column prop="key_prefix" label="Prefix" width="140" />
-            <el-table-column label="Enabled" width="90" align="center">
+            <el-table-column prop="name" :label="t('apiConsumers.colName')" min-width="120" />
+            <el-table-column prop="key_prefix" :label="t('apiConsumers.colPrefix')" width="140" />
+            <el-table-column :label="t('apiConsumers.colEnabled')" width="90" align="center">
               <template #default="{ row }">
                 <el-switch
                   :model-value="row.enabled"
@@ -138,19 +147,21 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column label="Last used" min-width="130">
+            <el-table-column :label="t('apiConsumers.colLastUsed')" min-width="130">
               <template #default="{ row }">{{
                 row.last_used_at ? formatDate(row.last_used_at) : "Never"
               }}</template>
             </el-table-column>
             <el-table-column width="90" align="center">
               <template #default="{ row }">
-                <el-button size="small" text type="danger" @click="revokeKey(row.id)"
-                  >Revoke</el-button
-                >
+                <el-button size="small" text type="danger" @click="revokeKey(row.id)">{{
+                  t("apiPanel.revoke")
+                }}</el-button>
               </template>
             </el-table-column>
-            <template #empty><span class="muted">No keys yet</span></template>
+            <template #empty
+              ><span class="muted">{{ t("apiConsumers.noKeys") }}</span></template
+            >
           </el-table>
         </section>
       </div>
@@ -164,6 +175,9 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { ApiConsumersApi, type ApiConsumer } from "../../api/apiConsumers.api";
 import type { ApiEndpoint, ApiKey } from "../../api/flowApi.api";
 import { formatDate } from "./catalog-formatters";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const loading = ref(false);
 const creating = ref(false);
@@ -201,7 +215,7 @@ async function createConsumer() {
       description: newConsumer.value.description.trim() || null,
     });
     newConsumer.value = { name: "", description: "" };
-    ElMessage.success("Consumer created");
+    ElMessage.success(t("catalogToasts.consumerCreated"));
     await loadConsumers();
   } catch (e) {
     ElMessage.error(detail(e, "Failed to create consumer"));
@@ -233,7 +247,7 @@ async function deleteConsumer(row: ApiConsumer) {
   }
   try {
     await ApiConsumersApi.deleteConsumer(row.id);
-    ElMessage.success("Consumer deleted");
+    ElMessage.success(t("catalogToasts.consumerDeleted"));
     await loadConsumers();
   } catch (e) {
     ElMessage.error(detail(e, "Failed to delete consumer"));
@@ -289,9 +303,13 @@ async function createKey() {
   if (!active.value) return;
   let name: string;
   try {
-    const res = await ElMessageBox.prompt("Name this key", "Create API key", {
-      inputPlaceholder: "e.g. production",
-    });
+    const res = await ElMessageBox.prompt(
+      t("apiConsumers.keyNamePrompt"),
+      t("apiConsumers.createKeyTitle"),
+      {
+        inputPlaceholder: "e.g. production",
+      },
+    );
     name = (res.value ?? "").trim() || "key";
   } catch {
     return;
@@ -323,9 +341,13 @@ async function toggleKey(row: ApiKey, enabled: boolean) {
 async function revokeKey(keyId: number) {
   if (!active.value) return;
   try {
-    await ElMessageBox.confirm("Revoke this key? It stops working immediately.", "Revoke key", {
-      type: "warning",
-    });
+    await ElMessageBox.confirm(
+      t("catalogToasts.revokeKeyBody"),
+      t("catalogToasts.revokeKeyTitle"),
+      {
+        type: "warning",
+      },
+    );
   } catch {
     return;
   }
@@ -333,7 +355,7 @@ async function revokeKey(keyId: number) {
     await ApiConsumersApi.deleteKey(active.value.id, keyId);
     keys.value = keys.value.filter((k) => k.id !== keyId);
     if (active.value) active.value.key_count = keys.value.length;
-    ElMessage.success("Key revoked");
+    ElMessage.success(t("catalogToasts.keyRevoked"));
   } catch (e) {
     ElMessage.error(detail(e, "Failed to revoke key"));
   }
@@ -344,7 +366,7 @@ async function copy(text: string) {
     await navigator.clipboard.writeText(text);
     ElMessage.success("Copied");
   } catch {
-    ElMessage.error("Copy failed");
+    ElMessage.error(t("catalogToasts.copyFailed"));
   }
 }
 

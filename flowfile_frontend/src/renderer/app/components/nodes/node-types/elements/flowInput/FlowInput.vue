@@ -6,23 +6,21 @@
       @request-save="saveSettings"
     >
       <p>
-        Placeholder for data coming from a parent flow. When this flow runs inside another flow via
-        a "Run flow" node, the input connected there replaces this node's data.
+        {{ t("nodeUi.flowInput.description") }}
       </p>
       <div class="flow-input-field">
-        <label class="flow-input-label">Input name</label>
+        <label class="flow-input-label">{{ t("nodeUi.flowInput.inputName") }}</label>
         <el-input
           v-model="nodeFlowInput.input_name"
           size="small"
-          placeholder="e.g. orders"
+          :placeholder="t('nodeUi.flowInput.inputNamePlaceholder')"
           @change="saveSettings"
         />
       </div>
       <div class="sample-section">
-        <div class="sample-heading">Sample data (optional)</div>
+        <div class="sample-heading">{{ t("nodeUi.flowInput.sampleData") }}</div>
         <p class="sample-hint">
-          Used when the flow runs standalone (e.g. while designing it); replaced by the real input
-          data when the flow runs inside another flow.
+          {{ t("nodeUi.flowInput.sampleHint") }}
         </p>
         <raw-data-editor v-model="sampleData" />
       </div>
@@ -32,6 +30,7 @@
 
 <script lang="ts" setup>
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import type { NodeData, NodeFlowInput, RawDataFormat } from "../../../../../types/node.types";
 import { useNodeStore } from "../../../../../stores/node-store";
 import { useNodeSettings } from "../../../../../composables/useNodeSettings";
@@ -39,6 +38,7 @@ import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 import RawDataEditor from "../manualInput/RawDataEditor.vue";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const dataLoaded = ref(false);
 const nodeData = ref<null | NodeData>(null);
 const nodeFlowInput = ref<NodeFlowInput | null>(null);

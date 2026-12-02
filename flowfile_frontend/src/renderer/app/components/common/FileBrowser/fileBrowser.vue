@@ -4,7 +4,7 @@
     <div class="browser-header">
       <div class="browser-title">
         <span class="material-icons">folder</span>
-        <span>File Browser</span>
+        <span>{{ t("fileBrowser.title") }}</span>
       </div>
     </div>
     <div class="browser-content">
@@ -13,12 +13,12 @@
         <div class="path-navigation">
           <button class="nav-button" :disabled="loading || isAtRoot" @click="navigateUpDirectory">
             <span class="material-icons">arrow_upward</span>
-            <span>Up</span>
+            <span>{{ t("fileBrowser.up") }}</span>
           </button>
           <button
             class="nav-button refresh-button"
             :disabled="loading"
-            title="Refresh"
+            :title="t('common.refresh')"
             @click="loadCurrentDirectory"
           >
             <span class="material-icons" :class="{ spin: loading }">refresh</span>
@@ -32,7 +32,7 @@
           <div class="search-container">
             <el-input
               v-model="searchTerm"
-              placeholder="Search files..."
+              :placeholder="t('fileBrowser.searchPlaceholder')"
               size="small"
               class="search-input"
             >
@@ -43,13 +43,18 @@
           </div>
 
           <div class="sort-controls">
-            <el-select v-model="sortBy" placeholder="Sort by" size="small" class="sort-select">
-              <el-option label="Name" value="name" />
-              <el-option label="Size" value="size" />
-              <el-option label="Modified" value="last_modified" />
+            <el-select
+              v-model="sortBy"
+              :placeholder="t('fileBrowser.sortBy')"
+              size="small"
+              class="sort-select"
+            >
+              <el-option :label="t('fileBrowser.sortName')" value="name" />
+              <el-option :label="t('fileBrowser.sortSize')" value="size" />
+              <el-option :label="t('fileBrowser.sortModified')" value="last_modified" />
               <el-option
                 v-if="provider.capabilities.createdDate"
-                label="Created"
+                :label="t('fileBrowser.sortCreated')"
                 value="created_date"
               />
             </el-select>
@@ -62,7 +67,7 @@
 
           <label v-if="provider.capabilities.hiddenFiles" class="show-hidden-toggle">
             <el-checkbox v-model="showHidden" @change="loadCurrentDirectory">
-              Show hidden files
+              {{ t("fileBrowser.showHidden") }}
             </el-checkbox>
           </label>
         </div>
@@ -79,7 +84,7 @@
             <span class="error-message">{{ error }}</span>
             <el-button type="primary" size="small" @click.stop="loadCurrentDirectory">
               <span class="material-icons">refresh</span>
-              Retry
+              {{ t("common.retry") }}
             </el-button>
           </div>
         </div>
@@ -87,12 +92,12 @@
         <!-- Credentials cannot enumerate containers; ask for one instead of dead-ending -->
         <div v-else-if="rootListingDenied" class="denied-state" @click.stop>
           <span class="material-icons">lock</span>
-          <span>This connection is not allowed to list buckets.</span>
+          <span>{{ t("fileBrowser.rootListingDenied") }}</span>
           <div class="bucket-entry">
             <el-input
               v-model="bucketInput"
               size="small"
-              placeholder="Enter a bucket name to open"
+              :placeholder="t('fileBrowser.enterBucket')"
               @keyup.enter="openTypedBucket"
             />
             <el-button
@@ -101,7 +106,7 @@
               :disabled="!bucketInput.trim()"
               @click="openTypedBucket"
             >
-              Open
+              {{ t("common.open") }}
             </el-button>
           </div>
         </div>
@@ -156,12 +161,9 @@
         <!-- Object stores return one page at a time -->
         <div v-if="!loading && !error && truncated" class="truncation-bar" @click.stop>
           <span class="material-icons">more_horiz</span>
-          <span
-            >Showing the first {{ files.length }} entries. Narrow the path or search to
-            refine.</span
-          >
+          <span>{{ t("fileBrowser.truncated", { count: files.length }) }}</span>
           <el-button v-if="nextToken" size="small" :loading="loadingMore" @click="loadMoreEntries">
-            Load more
+            {{ t("fileBrowser.loadMore") }}
           </el-button>
         </div>
 
@@ -171,7 +173,7 @@
           class="empty-state"
         >
           <span class="material-icons">folder_open</span>
-          <span>No files found</span>
+          <span>{{ t("fileBrowser.noFiles") }}</span>
         </div>
       </div>
       <!-- Bottom Action Bar -->
@@ -186,7 +188,7 @@
             @click="confirmOverwrite"
           >
             <span class="material-icons">save</span>
-            Overwrite File
+            {{ t("fileBrowser.overwriteFile") }}
           </el-button>
           <el-button
             v-else
@@ -197,7 +199,7 @@
             @click="showCreateDialog = true"
           >
             <span class="material-icons">add</span>
-            Create New File Here
+            {{ t("fileBrowser.createNewFileHere") }}
           </el-button>
         </template>
 
@@ -212,7 +214,11 @@
           @click="handleSelectDirectory"
         >
           <span class="material-icons">folder</span>
-          {{ currentIsDeltaTable ? "Select This Delta Table" : "Select This Directory" }}
+          {{
+            currentIsDeltaTable
+              ? t("fileBrowser.selectDeltaTable")
+              : t("fileBrowser.selectDirectory")
+          }}
         </el-button>
 
         <el-button
@@ -224,28 +230,28 @@
           @click="handleOpenFile"
         >
           <span class="material-icons">open_in_new</span>
-          Open File
+          {{ t("fileBrowser.openFile") }}
         </el-button>
       </div>
     </div>
 
     <el-dialog
       v-model="showCreateDialog"
-      title="Create New File"
+      :title="t('fileBrowser.createNewFile')"
       width="30%"
       :close-on-click-modal="false"
       @closed="handleDialogClosed"
     >
       <el-form @submit.prevent="handleCreateFile">
-        <el-form-item :error="fileNameError" label="File Name">
+        <el-form-item :error="fileNameError" :label="t('fileBrowser.fileName')">
           <el-input
             ref="fileNameInput"
             v-model="newFileName"
-            placeholder="Enter file name (e.g., my_flow)"
+            :placeholder="t('fileBrowser.fileNamePlaceholder')"
             @keyup.enter="handleCreateFile"
           />
           <div v-if="newFileName.trim()" class="form-hint">
-            <span class="preview-label">Will be saved as:</span>
+            <span class="preview-label">{{ t("fileBrowser.willBeSavedAs") }}</span>
             <code>{{ previewFileName }}</code>
             <span v-if="!hasValidExtension" class="auto-extension-hint"> </span>
           </div>
@@ -253,9 +259,9 @@
       </el-form>
       <template #footer>
         <span class="dialog-footer">
-          <el-button @click="showCreateDialog = false">Cancel</el-button>
+          <el-button @click="showCreateDialog = false">{{ t("common.cancel") }}</el-button>
           <el-button type="primary" :disabled="!newFileName.trim()" @click="handleCreateFile">
-            Create
+            {{ t("common.create") }}
           </el-button>
         </span>
       </template>
@@ -271,6 +277,7 @@
 // Storage is already abstracted behind the `location` prop -> ./storage providers;
 // the navigation composable should take the provider rather than reach for the API.
 import { ref, computed, onMounted, onActivated, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { FileInfo, StorageLocation } from "./types";
 import { useFileBrowserStore, type FileBrowserContext } from "../../../stores/fileBrowserStore";
 
@@ -281,6 +288,7 @@ import { basename, dirname, normalizePath } from "../../../utils/storagePath";
 import { FLOWFILE_EXTENSIONS, DATA_FILE_EXTENSIONS, ALLOWED_SAVE_EXTENSIONS } from "./constants";
 
 const fileBrowserStore = useFileBrowserStore();
+const { t } = useI18n();
 
 const sortBy = computed<"name" | "size" | "last_modified" | "created_date">({
   get: () => fileBrowserStore.sortBy,
@@ -490,7 +498,7 @@ const navigateToPath = async (directoryPath: string) => {
     files.value = previousFiles;
     fileBrowserStore.setCurrentPath(props.context, previousPath);
     error.value = null;
-    ElMessage.warning("Cannot navigate to this directory");
+    ElMessage.warning(t("toasts.fileBrowserNavFailed"));
     return;
   }
   searchTerm.value = "";
@@ -536,7 +544,7 @@ const handleInitialFileSelection = async (filePath?: string) => {
     }
   } catch (err: any) {
     error.value = err.message || "Failed to navigate to initial file";
-    ElMessage.error("Failed to navigate to initial file location");
+    ElMessage.error(t("toasts.fileBrowserInitFailed"));
   } finally {
     loading.value = false;
   }
@@ -667,11 +675,11 @@ const handleCreateFile = () => {
 const confirmOverwrite = () => {
   if (selectedFile.value && !selectedFile.value.is_directory) {
     ElMessageBox.confirm(
-      `Are you sure you want to overwrite "${selectedFile.value.name}"?`,
-      "Warning",
+      t("fileBrowser.overwriteConfirm", { name: selectedFile.value.name }),
+      t("common.warning"),
       {
-        confirmButtonText: "OK",
-        cancelButtonText: "Cancel",
+        confirmButtonText: t("common.ok"),
+        cancelButtonText: t("common.cancel"),
         type: "warning",
         customClass: "overwrite-confirm-dialog",
       },

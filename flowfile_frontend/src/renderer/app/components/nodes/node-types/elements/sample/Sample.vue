@@ -6,44 +6,47 @@
       @request-save="saveSettings"
     >
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Method</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.sample.method") }}</div>
         <el-radio-group v-model="sampleMethod" class="method-group">
-          <el-radio label="first">First rows</el-radio>
-          <el-radio label="random">Random rows</el-radio>
-          <el-radio label="random_fraction">Random %</el-radio>
+          <el-radio label="first">{{ t("nodeUi.sample.firstRows") }}</el-radio>
+          <el-radio label="random">{{ t("nodeUi.sample.randomRows") }}</el-radio>
+          <el-radio label="random_fraction">{{ t("nodeUi.sample.randomPercent") }}</el-radio>
         </el-radio-group>
         <div class="method-hint">{{ methodHint }}</div>
 
-        <div class="listbox-subtitle" style="margin-top: 12px">Size</div>
+        <div class="listbox-subtitle" style="margin-top: 12px">
+          {{ t("nodeUi.sample.size") }}
+        </div>
         <el-row v-if="sampleMethod === 'random_fraction'" align="middle">
-          <el-col :span="10" class="grid-content">Percentage</el-col>
+          <el-col :span="10" class="grid-content">{{ t("nodeUi.sample.percentage") }}</el-col>
           <el-col :span="8">
             <el-input v-model.number="fraction" size="small" type="number" :min="0" :max="100" />
           </el-col>
           <el-col :span="2" class="pct-suffix">%</el-col>
         </el-row>
         <el-row v-else align="middle">
-          <el-col :span="10" class="grid-content">Number of rows</el-col>
+          <el-col :span="10" class="grid-content">{{ t("nodeUi.sample.numberOfRows") }}</el-col>
           <el-col :span="8">
             <el-input v-model.number="sampleSize" size="small" type="number" :min="1" :step="1" />
           </el-col>
         </el-row>
 
         <template v-if="sampleMethod !== 'first'">
-          <div class="listbox-subtitle" style="margin-top: 12px">Seed (optional)</div>
+          <div class="listbox-subtitle" style="margin-top: 12px">
+            {{ t("nodeUi.sample.seed") }}
+          </div>
           <el-row>
             <el-col :span="12">
               <el-input
                 v-model.number="seedInput"
                 size="small"
                 type="number"
-                placeholder="leave blank for random"
+                :placeholder="t('nodeUi.sample.seedPlaceholder')"
               />
             </el-col>
           </el-row>
           <div class="seed-hint">
-            Leave blank to draw a fresh sample on every run. Set a fixed seed for a reproducible
-            sample across runs.
+            {{ t("nodeUi.sample.seedHint") }}
           </div>
         </template>
       </div>
@@ -53,6 +56,7 @@
 
 <script lang="ts" setup>
 import { ref, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import type { NodeSample, SampleMethod } from "@/types/node.types";
 import type { NodeData } from "@/components/nodes/baseNode/nodeInterfaces";
@@ -61,6 +65,7 @@ import { useNodeSettings } from "@/composables/useNodeSettings";
 import GenericNodeSettings from "@/components/nodes/baseNode/genericNodeSettings.vue";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const dataLoaded = ref(false);
 const nodeSample = ref<null | NodeSample>(null);
 const nodeData = ref<null | NodeData>(null);
@@ -71,9 +76,9 @@ const fraction = ref<number>(10);
 const seedInput = ref<number | null>(null);
 
 const methodHint = computed(() => {
-  if (sampleMethod.value === "random") return "A uniform random selection of rows.";
-  if (sampleMethod.value === "random_fraction") return "A uniform random share of all rows.";
-  return "The first rows, in their existing order.";
+  if (sampleMethod.value === "random") return t("nodeUi.sample.hintRandom");
+  if (sampleMethod.value === "random_fraction") return t("nodeUi.sample.hintRandomFraction");
+  return t("nodeUi.sample.hintFirst");
 });
 
 const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSettings({
@@ -83,14 +88,14 @@ const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSetti
     if (sampleMethod.value === "random_fraction") {
       const pct = Number(fraction.value);
       if (!Number.isFinite(pct) || pct <= 0 || pct > 100) {
-        ElMessage.error("Percentage must be greater than 0 and at most 100");
+        ElMessage.error(t("nodeToasts.samplePercent"));
         return false;
       }
       nodeSample.value.fraction = pct;
     } else {
       const n = Number(sampleSize.value);
       if (!Number.isFinite(n) || n < 1) {
-        ElMessage.error("Number of rows must be at least 1");
+        ElMessage.error(t("nodeToasts.sampleRows"));
         return false;
       }
       nodeSample.value.sample_size = n;

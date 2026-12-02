@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     :model-value="modelValue"
-    title="Create kernel"
+    :title="t('kernelCreate.title')"
     width="640px"
     align-center
     append-to-body
@@ -13,8 +13,8 @@
       type="warning"
       :closable="false"
       show-icon
-      title="Docker is not running"
-      description="Kernels require Docker. Start Docker, then reopen this dialog."
+      :title="t('kernelCreate.dockerDownTitle')"
+      :description="t('kernelCreate.dockerDownBody')"
     />
     <template v-else>
       <el-alert
@@ -23,8 +23,8 @@
         :closable="false"
         show-icon
         class="flavour-hint"
-        :title="`Kernel &quot;${pendingForSeed.name}&quot; is already being created`"
-        description="You'll get a notification when it's ready — pick a different kernel ID to create another one."
+        :title="t('kernelCreate.pendingTitle', { name: pendingForSeed.name })"
+        :description="t('kernelCreate.pendingBody')"
       />
       <KernelCreateForm
         :flavour-info="flavourInfo"
@@ -38,12 +38,15 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { useKernelCreationTracker } from "@/composables/useKernelCreationTracker";
 import { useKernelResources } from "@/composables/useKernelResources";
 import type { KernelConfig, KernelInfo, KernelSuggestion } from "@/types";
 
 import KernelCreateForm from "./KernelCreateForm.vue";
+
+const { t } = useI18n();
 
 const props = withDefaults(
   defineProps<{

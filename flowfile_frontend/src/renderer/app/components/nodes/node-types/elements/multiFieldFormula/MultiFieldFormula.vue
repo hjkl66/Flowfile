@@ -6,11 +6,15 @@
       @request-save="saveSettings"
     >
       <div class="section">
-        <div class="listbox-subtitle">Apply to</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.multiFieldFormula.applyTo") }}</div>
         <el-radio-group v-model="settings.selection_mode" size="small">
-          <el-radio-button value="all">All columns</el-radio-button>
-          <el-radio-button value="list">Specific columns</el-radio-button>
-          <el-radio-button value="data_type">By data type</el-radio-button>
+          <el-radio-button value="all">{{ t("nodeUi.dynamicRename.allColumns") }}</el-radio-button>
+          <el-radio-button value="list">{{
+            t("nodeUi.dynamicRename.specificColumns")
+          }}</el-radio-button>
+          <el-radio-button value="data_type">{{
+            t("nodeUi.dynamicRename.byDataType")
+          }}</el-radio-button>
         </el-radio-group>
 
         <div v-if="settings.selection_mode === 'list'" class="selection-body">
@@ -20,7 +24,7 @@
             filterable
             collapse-tags
             collapse-tags-tooltip
-            placeholder="Select columns..."
+            :placeholder="t('nodeUi.dynamicRename.selectColumns')"
             size="small"
             style="width: 100%"
           >
@@ -39,7 +43,7 @@
         <div v-else-if="settings.selection_mode === 'data_type'" class="selection-body">
           <el-select
             v-model="settings.selected_data_type"
-            placeholder="Select data type..."
+            :placeholder="t('nodeUi.dynamicRename.selectDataType')"
             size="small"
             clearable
             style="width: 100%"
@@ -50,7 +54,7 @@
       </div>
 
       <div class="section">
-        <div class="listbox-subtitle">Formula</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.dynamicRename.formula") }}</div>
         <div class="formula-editor">
           <FunctionEditor
             :editor-string="settings.formula"
@@ -59,26 +63,37 @@
           />
         </div>
         <div class="hint">
-          Use <code>[_CurrentField_]</code> for the value, <code>[_CurrentFieldName_]</code> for the
-          name and <code>[_CurrentFieldType_]</code> for the type of each selected column.
+          {{ t("nodeUi.multiFieldFormula.formulaHint") }}
         </div>
       </div>
 
       <div class="section">
-        <div class="listbox-subtitle">Output</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.multiFieldFormula.output") }}</div>
         <el-radio-group v-model="settings.output_mode" size="small">
-          <el-radio-button value="replace">Overwrite selected columns</el-radio-button>
-          <el-radio-button value="new">Write to new columns</el-radio-button>
+          <el-radio-button value="replace">{{
+            t("nodeUi.multiFieldFormula.overwrite")
+          }}</el-radio-button>
+          <el-radio-button value="new">{{
+            t("nodeUi.multiFieldFormula.newColumns")
+          }}</el-radio-button>
         </el-radio-group>
 
         <div v-if="settings.output_mode === 'new'" class="selection-body affix-row">
           <div class="affix-field">
-            <div class="listbox-subtitle">Prefix</div>
-            <el-input v-model="settings.output_prefix" placeholder="e.g. New_" size="small" />
+            <div class="listbox-subtitle">{{ t("nodeUi.dynamicRename.prefix") }}</div>
+            <el-input
+              v-model="settings.output_prefix"
+              :placeholder="t('nodeUi.multiFieldFormula.prefixPlaceholder')"
+              size="small"
+            />
           </div>
           <div class="affix-field">
-            <div class="listbox-subtitle">Suffix</div>
-            <el-input v-model="settings.output_suffix" placeholder="e.g. _pct" size="small" />
+            <div class="listbox-subtitle">{{ t("nodeUi.dynamicRename.suffix") }}</div>
+            <el-input
+              v-model="settings.output_suffix"
+              :placeholder="t('nodeUi.multiFieldFormula.suffixPlaceholder')"
+              size="small"
+            />
           </div>
         </div>
         <div v-if="missingAffix" class="affix-warning">
@@ -86,7 +101,7 @@
         </div>
 
         <div class="selection-body">
-          <div class="listbox-subtitle">Data type</div>
+          <div class="listbox-subtitle">{{ t("nodeUi.multiFieldFormula.dataType") }}</div>
           <el-select
             v-model="settings.output_data_type"
             placeholder="Select data type..."
@@ -95,7 +110,7 @@
           >
             <el-option v-for="dtype in dataTypes" :key="dtype" :label="dtype" :value="dtype" />
           </el-select>
-          <div class="hint">"Auto" keeps the type the expression produces.</div>
+          <div class="hint">{{ t("nodeUi.multiFieldFormula.autoHint") }}</div>
         </div>
       </div>
 
@@ -124,6 +139,7 @@
 
 <script lang="ts" setup>
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { CodeLoader } from "vue-content-loader";
 import { useNodeStore } from "../../../../../stores/node-store";
 import { useNodeSettings } from "../../../../../composables/useNodeSettings";
@@ -142,6 +158,8 @@ import {
   previewOutputColumns,
   resolveTargetColumns,
 } from "./multiFieldFormula";
+
+const { t } = useI18n();
 
 const nodeStore = useNodeStore();
 const dataLoaded = ref(false);

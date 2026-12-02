@@ -4,6 +4,7 @@ import { Position, useVueFlow, type XYPosition } from "@vue-flow/core";
 import { ElMessage, ElNotification } from "element-plus";
 import { computed, markRaw, onMounted, onUnmounted, ref } from "vue";
 
+import i18n from "../i18n";
 import { FlowApi } from "../api";
 import { FALLBACK_UPLOAD_LIMITS, FileManagerApi, type UploadLimits } from "../api/fileManager.api";
 import { useEditorStore } from "../stores/editor-store";
@@ -262,11 +263,11 @@ export function useFileDropImport() {
     const point = resolveDropPoint(event);
 
     if (editorStore.isRunning) {
-      ElMessage.warning("Wait for the run to finish before adding files.");
+      ElMessage.warning(i18n.global.t("toasts.waitForRun"));
       return true;
     }
     if (flowStore.flowId <= 0) {
-      ElMessage.warning("Open or create a flow before dropping files.");
+      ElMessage.warning(i18n.global.t("toasts.openFlowFirst"));
       return true;
     }
     if (files.length + directories.length === 0) return true;
@@ -290,7 +291,7 @@ export function useFileDropImport() {
       ElMessage.warning(`Skipped ${skipped.join(", ")} — unsupported file type.`);
     }
     if (phase.value !== "idle" || resolving) {
-      ElMessage.info("Finish the current file import first.");
+      ElMessage.info(i18n.global.t("toasts.finishCurrentImport"));
       return true;
     }
 
@@ -329,7 +330,7 @@ export function useFileDropImport() {
           ext: c.ext,
         }));
         const added = await createReadNodes(items, point);
-        if (added > 0) ElMessage.success(`Added ${plural(added, "Read node")}.`);
+        if (added > 0) ElMessage.success(i18n.global.t("toasts.readNodeAdded", { count: added }));
         return;
       }
 
@@ -401,7 +402,7 @@ export function useFileDropImport() {
     } catch (error) {
       // A throw here must not strand the dialog in the un-closable uploading phase.
       console.error("Failed to turn uploaded files into Read nodes", error);
-      ElMessage.error("The files were uploaded but adding Read nodes failed.");
+      ElMessage.error(i18n.global.t("toasts.uploadedButReadFailed"));
       phase.value = "error";
     } finally {
       activeController = null;
@@ -428,7 +429,7 @@ export function useFileDropImport() {
     const flowId = flowStore.flowId;
     const nodeTemplate = await getNodeTemplateByItem("read");
     if (!nodeTemplate) {
-      ElMessage.error("The Read node is not available.");
+      ElMessage.error(i18n.global.t("toasts.readNodeUnavailable"));
       return 0;
     }
     let component: Awaited<ReturnType<typeof getComponent>>;
@@ -436,7 +437,7 @@ export function useFileDropImport() {
       component = await getComponent(nodeTemplate);
     } catch (error) {
       console.error("Failed to load the Read node component", error);
-      ElMessage.error("The Read node is not available.");
+      ElMessage.error(i18n.global.t("toasts.readNodeUnavailable"));
       return 0;
     }
 

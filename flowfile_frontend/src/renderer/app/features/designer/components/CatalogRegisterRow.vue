@@ -1,23 +1,20 @@
 <template>
   <div class="register-row">
-    <el-checkbox
-      v-model="registered"
-      title="Registered flows show up in the catalog and keep run history"
-    >
-      Also register in catalog
+    <el-checkbox v-model="registered" :title="t('catalogRegister.registeredHint')">
+      {{ t("catalogRegister.alsoRegister") }}
     </el-checkbox>
     <template v-if="registered">
-      <span class="register-in">in</span>
+      <span class="register-in">{{ t("catalogRegister.in") }}</span>
       <el-popover ref="popoverRef" trigger="click" placement="top-start" :width="340">
         <template #reference>
-          <button type="button" class="ns-chip" title="Change the catalog namespace">
+          <button type="button" class="ns-chip" :title="t('catalogRegister.changeNamespace')">
             <i class="fa-solid fa-layer-group ns-chip-icon"></i>
             <span class="ns-chip-label">{{ chipLabel }}</span>
             <i class="fa-solid fa-chevron-down ns-chip-caret"></i>
           </button>
         </template>
         <div class="ns-popover-body">
-          <div v-if="loading" class="ns-status">Loading namespaces...</div>
+          <div v-if="loading" class="ns-status">{{ t("catalogRegister.loading") }}</div>
           <div v-else-if="error" class="ns-status ns-status-error">{{ error }}</div>
           <div v-else class="ns-tree">
             <namespace-tree-item
@@ -44,7 +41,9 @@
  * instead of permanently occupying the dialog.
  */
 import { computed, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import NamespaceTreeItem from "./NamespaceTreeItem.vue";
+import { namespaceLabel } from "../../../utils/namespaceLabels";
 import { CatalogApi } from "../../../api";
 import {
   filterSelectableNamespaces,
@@ -64,6 +63,7 @@ const emit = defineEmits<{
   (e: "update:namespaceId", value: number | null): void;
 }>();
 
+const { t } = useI18n();
 const { isWritableNamespace } = useWritableNamespaces();
 
 const registered = computed({
@@ -87,7 +87,7 @@ const loadTree = async () => {
     }
   } catch (err) {
     console.error("Failed to load namespace tree", err);
-    error.value = "Failed to load namespaces";
+    error.value = t("catalogRegister.loadFailed");
   } finally {
     loading.value = false;
   }
@@ -96,9 +96,9 @@ const loadTree = async () => {
 const chipLabel = computed(() => {
   if (props.namespaceId !== null) {
     const path = findNamespacePath(tree.value, props.namespaceId);
-    if (path.length) return path.join(" / ");
+    if (path.length) return path.map(namespaceLabel).join(" / ");
   }
-  return loading.value ? "Loading..." : "Choose namespace";
+  return loading.value ? t("common.loading") : t("catalogRegister.chooseNamespace");
 });
 
 const handleSelect = (namespaceId: number) => {

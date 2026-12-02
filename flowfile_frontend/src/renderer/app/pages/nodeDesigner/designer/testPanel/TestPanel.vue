@@ -17,10 +17,10 @@
       <div v-if="isKernelEnv" class="kernel-picker">
         <template v-if="kernelsAvailable && kernels.length">
           <div class="kernel-select-row">
-            <label class="kernel-label">Kernel</label>
+            <label class="kernel-label">{{ t("testPanel.kernel") }}</label>
             <el-select
               v-model="selectedKernelId"
-              placeholder="Select a kernel…"
+              :placeholder="t('customNodeView.selectKernel')"
               class="kernel-select-el"
             >
               <el-option v-for="k in sortedKernels" :key="k.id" :value="k.id" :label="k.name">
@@ -41,7 +41,7 @@
             <button
               class="btn btn-sm btn-icon btn-secondary"
               type="button"
-              title="Refresh kernels"
+              :title="t('testPanel.refreshKernels')"
               @click="refreshKernels"
             >
               <i class="fa-solid fa-rotate" :class="{ 'fa-spin': kernelsLoading }"></i>
@@ -51,7 +51,7 @@
             v-if="matchUnavailable && hasDeps"
             class="kernel-match-hint kernel-match-hint--muted"
           >
-            Package matching unavailable — showing all kernels.
+            {{ t("customNodeView.matchUnavailable") }}
           </div>
           <template v-else-if="hasDeps && !matchLoading">
             <div
@@ -71,9 +71,9 @@
               </button>
             </div>
             <div v-else-if="!hasFullMatch" class="kernel-match-hint">
-              <span>No kernel has all required packages.</span>
+              <span>{{ t("customNodeView.noFullMatch") }}</span>
               <button class="kernel-action-btn" type="button" @click="createDialogOpen = true">
-                Create kernel for this node
+                {{ t("customNodeView.createKernelForNode") }}
               </button>
             </div>
           </template>
@@ -81,17 +81,17 @@
         <span v-else class="kernel-empty">
           <i class="fa-solid fa-triangle-exclamation"></i>
           <span>
-            This node runs in an isolated kernel, but none are available —
-            <router-link :to="{ name: 'compute', query: { tab: 'kernels' } }"
-              >Open Python Kernels</router-link
-            >
+            {{ t("testPanel.noKernels") }}
+            <router-link :to="{ name: 'compute', query: { tab: 'kernels' } }">{{
+              t("customNodeView.openKernels")
+            }}</router-link>
           </span>
           <button
             class="kernel-action-btn kernel-action-btn--primary"
             type="button"
             @click="createDialogOpen = true"
           >
-            Create kernel for this node
+            {{ t("customNodeView.createKernelForNode") }}
           </button>
         </span>
       </div>
@@ -99,14 +99,12 @@
       <div class="save-toggle-group">
         <label class="save-toggle">
           <input v-model="saveWithNode" type="checkbox" />
-          Save test setup with node
+          {{ t("testPanel.saveSetup") }}
         </label>
         <el-tooltip placement="top" :show-after="150">
           <template #content>
             <div style="max-width: 15rem; line-height: 1.5">
-              Keeps the sample data and settings from this panel <strong>inside the node</strong>,
-              so they're ready the next time you open it — and travel with the node when you share
-              or export it. Uncheck to test without saving anything to the node.
+              {{ t("testPanel.saveSetupHint") }}
             </div>
           </template>
           <i class="fa-solid fa-circle-info help-icon" aria-hidden="true"></i>
@@ -118,14 +116,15 @@
       <div class="inputs-column">
         <CollapsibleSection
           v-if="hasParameters"
-          title="Parameters"
+          :title="t('testPanel.parameters')"
           icon="fa-solid fa-sliders"
           persist-key="nd-test-params"
           :default-open="true"
           class="test-section params-section"
         >
           <p class="block-hint">
-            Values passed to <code>self.settings_schema</code> for this test run.
+            {{ t("testPanel.paramsHintBefore") }} <code>self.settings_schema</code>
+            {{ t("testPanel.paramsHintAfter") }}
           </p>
           <CustomNodeForm
             :schema="store.frontendSchema"
@@ -137,13 +136,13 @@
         </CollapsibleSection>
 
         <CollapsibleSection
-          title="Sample input"
+          :title="t('testPanel.sampleInput')"
           icon="fa-solid fa-table-cells"
           persist-key="nd-test-sample"
           :default-open="true"
           class="test-section"
         >
-          <div v-if="inputCount === 0" class="no-inputs">This node takes no inputs.</div>
+          <div v-if="inputCount === 0" class="no-inputs">{{ t("testPanel.noInputs") }}</div>
           <div v-else class="input-tabs">
             <div v-if="inputCount > 1" class="input-tab-row">
               <button
@@ -170,13 +169,13 @@
         <EmptyState
           v-if="!store.dryRun.result && !store.dryRun.running"
           icon="fa-solid fa-flask"
-          title="No results yet"
-          description="Run the node against your sample data to see results."
+          :title="t('testPanel.noResults')"
+          :description="t('testPanel.noResultsHint')"
         />
         <EmptyState
           v-else-if="store.dryRun.running"
           icon="fa-solid fa-spinner fa-spin"
-          title="Running…"
+          :title="t('testPanel.running')"
         />
         <DryRunResults v-else-if="store.dryRun.result" :result="store.dryRun.result" />
       </div>
@@ -204,7 +203,9 @@ import CustomNodeForm from "../../../../components/nodes/node-types/elements/cus
 import CollapsibleSection from "../../../../components/common/CollapsibleSection/CollapsibleSection.vue";
 import EmptyState from "../../../../components/common/EmptyState/EmptyState.vue";
 import { useDryRunTest } from "../../composables/useDryRunTest";
+import { useI18n } from "vue-i18n";
 
+const { t } = useI18n();
 const store = useNodeDesignerStore();
 
 // Shared singleton state so the Test tab and the Code-tab test dock stay in sync.
@@ -283,11 +284,13 @@ async function onAddMissingPackages() {
   if (!match || !kernel) return;
   try {
     await ElMessageBox.confirm(
-      `This adds ${match.missing.join(", ")} to the kernel. The kernel will be stopped, ` +
-        "its image rebuilt with the new packages (~30 s), and started again. " +
-        "Any in-memory kernel state is lost.",
-      `Add packages to "${kernel.name}"?`,
-      { confirmButtonText: "Add packages", cancelButtonText: "Cancel", type: "warning" },
+      t("testPanel.addPackagesBody", { packages: match.missing.join(", ") }),
+      t("testPanel.addPackagesTitle", { name: kernel.name }),
+      {
+        confirmButtonText: t("kernelSetup.confirmOk"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;
@@ -296,11 +299,13 @@ async function onAddMissingPackages() {
     const updated = await addPackagesToKernel(kernel, match.missing, (phase) => {
       upgradePhase.value = phase;
     });
-    ElMessage.success(`Kernel "${updated.name}" now has all required packages.`);
+    ElMessage.success(t("testPanel.kernelReady", { name: updated.name }));
   } catch (error) {
     ElMessage.error(
-      `Rebuild failed — kernel "${kernel.name}" is stopped. ` +
-        `${(error as Error).message ?? ""} Retry or edit it on the Python Kernels page.`,
+      t("testPanel.rebuildFailed", {
+        name: kernel.name,
+        detail: (error as Error).message ?? "",
+      }),
     );
   } finally {
     upgradePhase.value = null;

@@ -24,7 +24,7 @@
           <div class="row">
             <el-row>
               <div class="input-wrapper">
-                <label>Column to split</label>
+                <label>{{ t("nodeUi.textToRows.columnToSplit") }}</label>
                 <column-selector
                   v-model="nodeTextToRows.text_to_rows_input.column_to_split"
                   :column-options="result?.main_input?.columns"
@@ -40,20 +40,20 @@
               v-model="nodeTextToRows.text_to_rows_input.split_by_fixed_value"
               size="large"
             >
-              <el-radio :label="true">Split by a fixed value</el-radio>
-              <el-radio :label="false">Split by a column</el-radio>
+              <el-radio :label="true">{{ t("nodeUi.textToRows.splitByValue") }}</el-radio>
+              <el-radio :label="false">{{ t("nodeUi.textToRows.splitByColumn") }}</el-radio>
             </el-radio-group>
           </div>
           <!-- Split by Fixed Value -->
           <div v-if="nodeTextToRows.text_to_rows_input.split_by_fixed_value" class="row">
             <el-col :span="10">
-              <label>Split by value</label>
+              <label>{{ t("nodeUi.textToRows.splitValue") }}</label>
             </el-col>
             <el-col :span="8">
               <input
                 v-model="nodeTextToRows.text_to_rows_input.split_fixed_value"
                 type="text"
-                placeholder="Enter split value"
+                :placeholder="t('nodeUi.textToRows.splitValuePlaceholder')"
               />
             </el-col>
           </div>
@@ -61,7 +61,7 @@
           <!-- Split by Column -->
           <div v-if="!nodeTextToRows.text_to_rows_input.split_by_fixed_value" class="row">
             <el-col :span="10">
-              <label>Column that contains the value to split</label>
+              <label>{{ t("nodeUi.textToRows.splitColumnLabel") }}</label>
             </el-col>
             <el-col :span="8">
               <column-selector
@@ -74,13 +74,15 @@
           </div>
           <!-- Output Column Name Input -->
           <div class="row">
-            <el-col :span="10"><label>Output column name</label></el-col>
+            <el-col :span="10"
+              ><label>{{ t("nodeUi.textToRows.outputColumn") }}</label></el-col
+            >
             <el-col :span="8">
               <column-selector
                 v-model="nodeTextToRows.text_to_rows_input.output_column_name"
                 :column-options="result?.main_input?.columns"
                 :allow-other="true"
-                placeholder="Enter output column name"
+                :placeholder="t('nodeUi.textToRows.outputColumnPlaceholder')"
               />
             </el-col>
           </div>
@@ -93,6 +95,7 @@
 
 <script lang="ts" setup>
 import { ref, onMounted, nextTick, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { useNodeStore } from "../../../../../stores/node-store";
 import { useNodeSettings } from "../../../../../composables/useNodeSettings";
 import { NodeData } from "../../../baseNode/nodeInterfaces";
@@ -108,6 +111,7 @@ const containsVal = (arr: string[], val: string) => {
 
 const result = ref<NodeData | null>(null);
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const isLoaded = ref(false);
 const nodeTextToRows = ref<NodeTextToRows | null>(null);
 

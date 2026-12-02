@@ -5,32 +5,32 @@
       <div class="button-group">
         <el-button type="primary" size="small" @click="addColumn">
           <template #icon><i class="fas fa-plus" /></template>
-          Add Column
+          {{ t("rawData.addColumn") }}
         </el-button>
         <el-button type="primary" size="small" @click="addRow">
           <template #icon><i class="fas fa-plus" /></template>
-          Add Row
+          {{ t("rawData.addRow") }}
         </el-button>
         <el-button size="small" @click="toggleRawData">
           <template #icon>
             <i :class="showRawData ? 'fas fa-eye-slash' : 'fas fa-code'" />
           </template>
-          {{ showRawData ? "Hide JSON" : "Edit JSON" }}
+          {{ showRawData ? t("rawData.hideJson") : t("rawData.editJson") }}
         </el-button>
         <el-button size="small" @click="toggleCsvPaste">
           <template #icon>
             <i :class="showCsvPaste ? 'fas fa-eye-slash' : 'fas fa-paste'" />
           </template>
-          {{ showCsvPaste ? "Hide Paste Area" : "Paste CSV/TSV" }}
+          {{ showCsvPaste ? t("rawData.hidePasteArea") : t("rawData.pasteCsv") }}
         </el-button>
         <el-button size="small" @click="copyAllData">
           <template #icon><i class="fas fa-copy" /></template>
-          Copy All
+          {{ t("rawData.copyAll") }}
         </el-button>
       </div>
       <div class="table-info">
-        <span class="info-badge">{{ columns.length }} columns</span>
-        <span class="info-badge">{{ rows.length }} rows</span>
+        <span class="info-badge">{{ t("rawData.columnCount", { count: columns.length }) }}</span>
+        <span class="info-badge">{{ t("rawData.rowCount", { count: rows.length }) }}</span>
       </div>
     </div>
 
@@ -46,12 +46,12 @@
                     v-model="col.name"
                     class="input-header"
                     type="text"
-                    :placeholder="`Column ${col.id}`"
+                    :placeholder="t('rawData.columnPlaceholder', { id: col.id })"
                     @focus="selectAll($event)"
                   />
                   <button
                     class="delete-column-btn"
-                    title="Delete column"
+                    :title="t('rawData.deleteColumn')"
                     @click="deleteColumn(col.id)"
                   >
                     <i class="fas fa-times" />
@@ -91,7 +91,11 @@
               />
             </td>
             <td class="row-actions">
-              <button class="delete-row-btn" title="Delete row" @click="deleteRow(row.id)">
+              <button
+                class="delete-row-btn"
+                :title="t('rawData.deleteRow')"
+                @click="deleteRow(row.id)"
+              >
                 <i class="fas fa-times" />
               </button>
             </td>
@@ -104,8 +108,8 @@
     <el-collapse-transition>
       <div v-if="showRawData" class="raw-data-section">
         <div class="raw-data-header">
-          <span class="raw-data-title">JSON Editor</span>
-          <span class="raw-data-hint">Edit the data as JSON array</span>
+          <span class="raw-data-title">{{ t("rawData.jsonEditor") }}</span>
+          <span class="raw-data-hint">{{ t("rawData.jsonEditorHint") }}</span>
         </div>
         <el-input
           v-model="rawDataString"
@@ -117,7 +121,7 @@
         <div class="raw-data-controls">
           <el-button type="primary" size="small" @click="updateTableFromRawData">
             <template #icon><i class="fas fa-sync" /></template>
-            Apply JSON to Table
+            {{ t("rawData.applyJsonToTable") }}
           </el-button>
         </div>
       </div>
@@ -127,19 +131,17 @@
     <el-collapse-transition>
       <div v-if="showCsvPaste" class="raw-data-section">
         <div class="raw-data-header">
-          <span class="raw-data-title">Paste CSV/TSV Data</span>
-          <span class="raw-data-hint">
-            Paste tab-separated (from Excel/Sheets) or comma-separated data
-          </span>
+          <span class="raw-data-title">{{ t("rawData.pasteCsvTitle") }}</span>
+          <span class="raw-data-hint">{{ t("rawData.pasteCsvHint") }}</span>
         </div>
         <div class="csv-options">
           <el-radio-group v-model="csvDelimiter" size="small">
-            <el-radio-button value="tab">Tab (TSV)</el-radio-button>
-            <el-radio-button value="comma">Comma (CSV)</el-radio-button>
-            <el-radio-button value="auto">Auto-detect</el-radio-button>
+            <el-radio-button value="tab">{{ t("rawData.tabTsv") }}</el-radio-button>
+            <el-radio-button value="comma">{{ t("rawData.commaCsv") }}</el-radio-button>
+            <el-radio-button value="auto">{{ t("rawData.autoDetect") }}</el-radio-button>
           </el-radio-group>
           <el-checkbox v-model="csvFirstRowHeaders" size="small">
-            First row is headers
+            {{ t("rawData.firstRowHeaders") }}
           </el-checkbox>
         </div>
         <el-input
@@ -152,7 +154,7 @@
         <div class="raw-data-controls">
           <el-button type="primary" size="small" @click="applyCsvData">
             <template #icon><i class="fas fa-sync" /></template>
-            Apply to Table
+            {{ t("rawData.applyToTable") }}
           </el-button>
         </div>
       </div>
@@ -165,6 +167,7 @@
 // FlowInput.vue. v-model carries the RawDataFormat-shaped value; an echo guard
 // keeps parent write-backs of our own emits from resetting the table.
 import { ref, computed, watch, nextTick } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElNotification } from "element-plus";
 import { useNodeStore } from "../../../../../stores/node-store";
 import { parseTabularText, parseCsvText } from "../../../../../utils/clipboardUtils";
@@ -193,6 +196,8 @@ const emit = defineEmits<{
 }>();
 
 const nodeStore = useNodeStore();
+
+const { t } = useI18n();
 
 const rootEl = ref<HTMLElement | null>(null);
 const columns = ref<Column[]>([]);
@@ -530,15 +535,15 @@ const copyAllData = async () => {
   try {
     await navigator.clipboard.writeText(tsv);
     ElNotification({
-      title: "Copied",
-      message: `${rows.value.length} rows copied to clipboard`,
+      title: t("rawData.copied"),
+      message: t("rawData.rowsCopied", { count: rows.value.length }),
       type: "success",
       duration: 2000,
     });
   } catch {
     ElNotification({
-      title: "Error",
-      message: "Failed to copy to clipboard",
+      title: t("rawData.error"),
+      message: t("rawData.copyFailed"),
       type: "error",
     });
   }
@@ -551,8 +556,8 @@ const toggleCsvPaste = () => {
 const applyCsvData = () => {
   if (!csvPasteString.value.trim()) {
     ElNotification({
-      title: "Error",
-      message: "Please paste some data first",
+      title: t("rawData.error"),
+      message: t("rawData.pasteFirst"),
       type: "error",
     });
     return;
@@ -562,8 +567,8 @@ const applyCsvData = () => {
     const parsed = parseCsvText(csvPasteString.value, csvDelimiter.value);
     if (parsed.length === 0) {
       ElNotification({
-        title: "Error",
-        message: "No data found in the pasted text",
+        title: t("rawData.error"),
+        message: t("rawData.noDataFound"),
         type: "error",
       });
       return;
@@ -593,14 +598,14 @@ const applyCsvData = () => {
 
     populateTableFromData(data);
     ElNotification({
-      title: "Success",
-      message: `Table updated with ${data.length} rows`,
+      title: t("rawData.success"),
+      message: t("rawData.tableUpdatedRows", { count: data.length }),
       type: "success",
     });
   } catch {
     ElNotification({
-      title: "Error",
-      message: "Failed to parse the pasted data. Please check the format.",
+      title: t("rawData.error"),
+      message: t("rawData.parseFailed"),
       type: "error",
     });
   }
@@ -611,22 +616,22 @@ const updateTableFromRawData = () => {
     const newData = JSON.parse(rawDataString.value);
     if (!Array.isArray(newData)) {
       ElNotification({
-        title: "Error",
-        message: "Data must be an array of objects",
+        title: t("rawData.error"),
+        message: t("rawData.arrayRequired"),
         type: "error",
       });
       return;
     }
     populateTableFromData(newData);
     ElNotification({
-      title: "Success",
-      message: "Table updated successfully",
+      title: t("rawData.success"),
+      message: t("rawData.tableUpdated"),
       type: "success",
     });
   } catch (error) {
     ElNotification({
-      title: "Error",
-      message: "Invalid JSON format. Please check your input.",
+      title: t("rawData.error"),
+      message: t("rawData.invalidJson"),
       type: "error",
     });
   }

@@ -11,7 +11,7 @@
           <el-collapse-item name="kernel">
             <template #title>
               <div class="ps-collapse__title">
-                <span class="ps-collapse__label">Kernel</span>
+                <span class="ps-collapse__label">{{ t("pyScript.kernel") }}</span>
                 <span
                   class="ps-collapse__summary"
                   :class="`ps-collapse__summary--${kernelSummaryLevel}`"
@@ -23,7 +23,7 @@
             <div class="kernel-row">
               <el-select
                 v-model="selectedKernelId"
-                placeholder="Select a kernel..."
+                :placeholder="t('pyScript.selectKernel')"
                 class="kernel-select"
                 size="small"
                 :loading="kernelsLoading"
@@ -49,7 +49,7 @@
                 :to="{ name: 'compute', query: { tab: 'kernels' } }"
                 class="manage-kernels-link"
               >
-                Manage Kernels
+                {{ t("pyScript.manageKernels") }}
               </router-link>
             </div>
 
@@ -67,7 +67,7 @@
             <!-- Kernel warnings -->
             <div v-if="!selectedKernelId" class="kernel-warning">
               <i class="fa-solid fa-triangle-exclamation"></i>
-              No kernel selected. A kernel is required to run Python code.
+              {{ t("pyScript.noKernelSelected") }}
             </div>
             <div
               v-else-if="selectedKernelState && selectedKernelState !== 'idle'"
@@ -75,18 +75,18 @@
             >
               <i class="fa-solid fa-triangle-exclamation"></i>
               Kernel is {{ selectedKernelState }}.
-              <template v-if="selectedKernelState === 'stopped'"
-                >Start it from the Python Kernels page to execute code.</template
-              >
-              <template v-else-if="selectedKernelState === 'error'"
-                >Check the Python Kernels page for details.</template
-              >
-              <template v-else-if="selectedKernelState === 'starting'"
-                >Please wait for it to become idle.</template
-              >
-              <template v-else-if="selectedKernelState === 'executing'"
-                >Please wait for the current execution to finish.</template
-              >
+              <template v-if="selectedKernelState === 'stopped'">{{
+                t("pyScript.startItHint")
+              }}</template>
+              <template v-else-if="selectedKernelState === 'error'">{{
+                t("pyScript.checkPageHint")
+              }}</template>
+              <template v-else-if="selectedKernelState === 'starting'">{{
+                t("pyScript.waitIdle")
+              }}</template>
+              <template v-else-if="selectedKernelState === 'executing'">{{
+                t("pyScript.waitExecution")
+              }}</template>
             </div>
           </el-collapse-item>
 
@@ -94,7 +94,7 @@
           <el-collapse-item name="outputs">
             <template #title>
               <div class="ps-collapse__title">
-                <span class="ps-collapse__label">Outputs</span>
+                <span class="ps-collapse__label">{{ t("pyScript.outputs") }}</span>
                 <span class="ps-collapse__summary">{{ outputsSummary }}</span>
               </div>
             </template>
@@ -109,14 +109,14 @@
                 <button
                   v-if="outputNames.length > 1"
                   class="icon-button icon-button--danger"
-                  title="Remove output"
+                  :title="t('pyScript.removeOutput')"
                   @click="removeOutputName(index)"
                 >
                   <i class="fa-solid fa-minus"></i>
                 </button>
               </div>
               <button class="add-output-button" @click="addOutputName">
-                <i class="fa-solid fa-plus"></i> Add Output
+                <i class="fa-solid fa-plus"></i> {{ t("pyScript.addOutput") }}
               </button>
             </div>
           </el-collapse-item>
@@ -125,17 +125,17 @@
           <el-collapse-item name="artifacts">
             <template #title>
               <div class="ps-collapse__title">
-                <span class="ps-collapse__label">Artifacts</span>
+                <span class="ps-collapse__label">{{ t("pyScript.artifacts") }}</span>
                 <span class="ps-collapse__summary">{{ artifactsSummary }}</span>
               </div>
             </template>
             <div class="artifacts-panel">
               <div v-if="artifactsLoading" class="artifacts-loading">
-                <i class="fas fa-spinner fa-spin"></i> Loading artifacts...
+                <i class="fas fa-spinner fa-spin"></i> {{ t("pyScript.loadingArtifacts") }}
               </div>
               <template v-else>
                 <div class="artifact-group">
-                  <span class="artifact-group-label">Available:</span>
+                  <span class="artifact-group-label">{{ t("pyScript.available") }}</span>
                   <template v-if="availableArtifacts.length > 0">
                     <span
                       v-for="artifact in availableArtifacts"
@@ -151,7 +151,7 @@
                   <span v-else class="artifacts-empty">None</span>
                 </div>
                 <div class="artifact-group">
-                  <span class="artifact-group-label">Published:</span>
+                  <span class="artifact-group-label">{{ t("pyScript.published") }}</span>
                   <template v-if="publishedArtifacts.length > 0">
                     <span
                       v-for="artifact in publishedArtifacts"
@@ -164,9 +164,7 @@
                       >
                     </span>
                   </template>
-                  <span v-else class="artifacts-empty"
-                    >Run the flow to see published artifacts</span
-                  >
+                  <span v-else class="artifacts-empty">{{ t("pyScript.runToSeeArtifacts") }}</span>
                 </div>
               </template>
             </div>
@@ -175,7 +173,7 @@
 
         <!-- Available Inputs (always visible — useful while coding) -->
         <div v-if="inputNames.length > 0" class="setting-block">
-          <label class="setting-label">Available Inputs</label>
+          <label class="setting-label">{{ t("pyScript.availableInputs") }}</label>
           <div class="input-names-display">
             <el-dropdown
               v-for="inp in inputNames"
@@ -195,13 +193,13 @@
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item @click="copyReadInput(inp.name)">
-                    <i class="fa-solid fa-copy input-menu-icon" /> Copy to use
+                    <i class="fa-solid fa-copy input-menu-icon" /> {{ t("pyScript.copyToUse") }}
                   </el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
             <span class="input-names-hint">
-              Click an input to copy its flowfile_ctx.read_input("…") snippet
+              {{ t("pyScript.clickInputHint") }}
             </span>
           </div>
         </div>
@@ -223,13 +221,13 @@
                 @command="loadFromNotebook"
                 @visible-change="onNotebookDropdown"
               >
-                <button class="icon-button" title="Load from catalog notebook">
+                <button class="icon-button" :title="t('pyScript.loadFromNotebook')">
                   <i class="fa-solid fa-book"></i>
                 </button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item v-if="!savedNotebooks.length" disabled>
-                      No saved notebooks
+                      {{ t("nbPanel.noSaved") }}
                     </el-dropdown-item>
                     <el-dropdown-item v-for="nb in savedNotebooks" :key="nb.id" :command="nb.id">
                       {{ nb.name }}
@@ -237,10 +235,18 @@
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
-              <button class="icon-button" title="Expand Editor" @click="showExpandedEditor = true">
+              <button
+                class="icon-button"
+                :title="t('pyScript.expandEditor')"
+                @click="showExpandedEditor = true"
+              >
                 <i class="fa-solid fa-expand"></i>
               </button>
-              <button class="icon-button" title="API Reference" @click="showHelp = true">
+              <button
+                class="icon-button"
+                :title="t('pyScript.apiReference')"
+                @click="showHelp = true"
+              >
                 <i class="fa-solid fa-circle-question"></i>
               </button>
             </div>
@@ -269,7 +275,7 @@
          lifts the teleported overlay above the draggable panels (_modals.css :has() rule). -->
     <el-dialog
       v-model="showExpandedEditor"
-      title="Python Script"
+      :title="t('pyScript.title')"
       fullscreen
       append-to-body
       :close-on-click-modal="false"
@@ -277,7 +283,7 @@
     >
       <template #header>
         <div class="expanded-dialog-header">
-          <span class="expanded-dialog-title">Python Script</span>
+          <span class="expanded-dialog-title">{{ t("pyScript.title") }}</span>
           <div class="expanded-dialog-actions">
             <span v-if="selectedKernelId" class="kernel-indicator">
               <span
@@ -293,7 +299,11 @@
                 {{ memoryDisplay }}
               </span>
             </span>
-            <button class="icon-button" title="API Reference" @click="showHelp = true">
+            <button
+              class="icon-button"
+              :title="t('pyScript.apiReference')"
+              @click="showHelp = true"
+            >
               <i class="fa-solid fa-circle-question"></i>
             </button>
           </div>
@@ -357,6 +367,7 @@ import NotebookEditor from "./NotebookEditor.vue";
 import { createPythonScriptNode, DEFAULT_PYTHON_SCRIPT_CODE } from "./utils";
 import { useCollapsedSections } from "./useCollapsedSections";
 import { useUpstreamColumns } from "./useUpstreamColumns";
+import { useI18n } from "vue-i18n";
 
 // ─── State ──────────────────────────────────────────────────────────────────
 
@@ -369,6 +380,8 @@ const showHelp = ref(false);
 const showExpandedEditor = ref(false);
 
 const nodePythonScript = ref<NodePythonScript | null>(null);
+const { t } = useI18n();
+
 const nodeData = ref<NodeData | null>(null);
 const cells = ref<NotebookCell[]>([]);
 
@@ -443,7 +456,7 @@ const memoryLevel = computed((): "normal" | "warning" | "critical" => {
 // ─── Section summaries (shown in collapse headers) ──────────────────────────
 
 const kernelSummary = computed(() => {
-  if (!selectedKernelId.value) return "No kernel selected";
+  if (!selectedKernelId.value) return t("pyScript.noKernelShort");
   const kernel = kernels.value.find((k) => k.id === selectedKernelId.value);
   const name = kernel?.name ?? "Unknown";
   const state = selectedKernelState.value ?? "?";
@@ -623,7 +636,7 @@ const copyReadInput = async (name: string) => {
     await navigator.clipboard.writeText(snippet);
     ElMessage.success({ message: `Copied ${snippet}`, duration: 2000 });
   } catch {
-    ElMessage.error("Couldn't copy to clipboard");
+    ElMessage.error(t("nodeToasts.copyFailed"));
   }
 };
 
@@ -747,15 +760,15 @@ const loadFromNotebook = async (notebookId: number) => {
       output: null,
     }));
     if (!mapped.length) {
-      ElMessage.warning("That notebook has no cells");
+      ElMessage.warning(t("nodeToasts.notebookEmpty"));
       return;
     }
     if (cells.value.some((c) => c.code.trim())) {
-      await ElMessageBox.confirm(
-        "Replace the current cells with this notebook's cells?",
-        "Load from notebook",
-        { confirmButtonText: "Replace", cancelButtonText: "Cancel", type: "warning" },
-      );
+      await ElMessageBox.confirm(t("nodeToasts.replaceCellsBody"), "Load from notebook", {
+        confirmButtonText: "Replace",
+        cancelButtonText: "Cancel",
+        type: "warning",
+      });
     }
   } catch (e: any) {
     // ElMessageBox.confirm rejects on cancel — swallow that; surface real errors.
@@ -766,7 +779,7 @@ const loadFromNotebook = async (notebookId: number) => {
   }
   cells.value = mapped;
   syncCellsToNode();
-  ElMessage.success("Loaded notebook cells");
+  ElMessage.success(t("nodeToasts.notebookLoaded"));
 };
 
 const syncCellsToNode = () => {
@@ -794,7 +807,7 @@ const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSetti
     syncCellsToNode();
     const combinedCode = nodePythonScript.value?.python_script_input.code;
     if (!combinedCode?.trim()) {
-      ElMessage.warning("Enter some Python code before saving.");
+      ElMessage.warning(t("nodeToasts.enterPythonCode"));
       return false;
     }
     return true;

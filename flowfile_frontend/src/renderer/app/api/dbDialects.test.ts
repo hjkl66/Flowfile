@@ -81,6 +81,7 @@ describe("getDbDialects", () => {
       "duckdb",
       "mssql",
       "denodo",
+      "oracle",
     ]);
   });
 });

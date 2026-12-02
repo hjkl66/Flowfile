@@ -16,14 +16,16 @@ export const FAVORITES_GROUP_KEY = "__favorites__";
 export const HIDDEN_GROUP_KEY = "__hidden__";
 
 // Fixed built-in order + today's labels (identical to the old CategoryKey map).
-export const BUILTIN_GROUPS: { key: string; label: string }[] = [
-  { key: "input", label: "Input Sources" },
-  { key: "transform", label: "Transformations" },
-  { key: "combine", label: "Combine Operations" },
-  { key: "aggregate", label: "Aggregations" },
-  { key: "ml", label: "Machine Learning" },
-  { key: "output", label: "Output Operations" },
-  { key: "custom", label: "User Defined Operations" },
+// `label` stays the English default (the unit tests and any caller without an
+// i18n instance read it); `labelKey` is what the palette renders.
+export const BUILTIN_GROUPS: { key: string; label: string; labelKey: string }[] = [
+  { key: "input", label: "Input Sources", labelKey: "palette.groups.input" },
+  { key: "transform", label: "Transformations", labelKey: "palette.groups.transform" },
+  { key: "combine", label: "Combine Operations", labelKey: "palette.groups.combine" },
+  { key: "aggregate", label: "Aggregations", labelKey: "palette.groups.aggregate" },
+  { key: "ml", label: "Machine Learning", labelKey: "palette.groups.ml" },
+  { key: "output", label: "Output Operations", labelKey: "palette.groups.output" },
+  { key: "custom", label: "User Defined Operations", labelKey: "palette.groups.custom" },
 ];
 
 const BUILTIN_KEYS = new Set(BUILTIN_GROUPS.map((g) => g.key));
@@ -31,6 +33,9 @@ const BUILTIN_KEYS = new Set(BUILTIN_GROUPS.map((g) => g.key));
 export interface PaletteGroup {
   key: string;
   label: string;
+  // i18n key for the label when the group is built-in or synthetic; absent for
+  // dynamic user categories, whose label comes from the node itself.
+  labelKey?: string;
   nodes: NodeTemplate[];
   // Dynamic groups are user-defined custom categories (not one of the fixed built-ins).
   isDynamic: boolean;
@@ -84,10 +89,10 @@ export function buildPaletteGroups(
 
   const groups: PaletteGroup[] = [];
 
-  for (const { key, label } of BUILTIN_GROUPS) {
+  for (const { key, label, labelKey } of BUILTIN_GROUPS) {
     const groupNodes = byKey.get(key);
     if (groupNodes && groupNodes.length) {
-      groups.push({ key, label, nodes: groupNodes, isDynamic: false });
+      groups.push({ key, label, labelKey, nodes: groupNodes, isDynamic: false });
     }
   }
 
@@ -114,6 +119,7 @@ export function buildPaletteGroups(
     result.push({
       key: FAVORITES_GROUP_KEY,
       label: "Favorites",
+      labelKey: "palette.favorites",
       nodes: favorites,
       isDynamic: false,
     });
@@ -123,6 +129,7 @@ export function buildPaletteGroups(
     result.push({
       key: HIDDEN_GROUP_KEY,
       label: "Hidden nodes",
+      labelKey: "palette.hiddenNodes",
       nodes: hiddenNodes,
       isDynamic: false,
     });

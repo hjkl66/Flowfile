@@ -1,15 +1,12 @@
 <template>
   <div class="panel workspace-panel">
     <el-tabs v-model="activeTab" class="workspace-tabs">
-      <el-tab-pane label="Form" name="form">
+      <el-tab-pane :label="t('workspaceTabs.form')" name="form">
         <div v-if="store.codeOnly" class="mode-banner">
           <i class="fa-solid fa-circle-info"></i>
           <div>
-            <p class="mode-banner-title">Visual editing unavailable</p>
-            <p class="mode-banner-body">
-              This file is written outside the visual subset. Edit it in the
-              <b>Code</b> tab, or click Re-check there once it fits the subset again.
-            </p>
+            <p class="mode-banner-title">{{ t("workspaceTabs.visualUnavailable") }}</p>
+            <p class="mode-banner-body" v-html="t('workspaceTabs.visualUnavailableBody')"></p>
           </div>
         </div>
         <div v-else class="form-tab-layout">
@@ -24,14 +21,14 @@
         </div>
       </el-tab-pane>
 
-      <el-tab-pane label="Code" name="code">
+      <el-tab-pane :label="t('workspaceTabs.code')" name="code">
         <div class="code-tab-layout" :class="{ 'code-only': store.codeOnly }">
           <FormFieldsOverview v-if="!store.codeOnly" @insert="handleInsertVariable" />
           <div class="code-editor-column">
             <div v-if="store.codeOnly" class="code-only-banner">
               <div class="code-only-head">
                 <i class="fa-solid fa-triangle-exclamation"></i>
-                <span>Written outside the visual subset — showing the full file.</span>
+                <span>{{ t("workspaceTabs.outsideSubset") }}</span>
                 <button
                   class="btn btn-sm btn-secondary recheck-btn"
                   type="button"
@@ -39,12 +36,13 @@
                   @click="recheck"
                 >
                   <i v-if="rechecking" class="fa-solid fa-spinner fa-spin"></i>
-                  Re-check
+                  {{ t("workspaceTabs.recheck") }}
                 </button>
               </div>
               <ul v-if="store.parseIssues.length" class="issue-list">
                 <li v-for="(issue, i) in store.parseIssues" :key="i" :class="issue.severity">
-                  {{ issue.message }}<span v-if="issue.line"> (line {{ issue.line }})</span>
+                  {{ issue.message
+                  }}<span v-if="issue.line">{{ t("workspaceTabs.line", { n: issue.line }) }}</span>
                 </li>
               </ul>
             </div>
@@ -60,7 +58,7 @@
             </div>
             <CollapsibleSection
               v-if="!store.codeOnly"
-              title="Schema prediction (optional)"
+              :title="t('workspaceTabs.schemaPrediction')"
               icon="fa-solid fa-table-columns"
               persist-key="nd-code-predict-schema"
               :default-open="store.predictSchemaEnabled || store.predictionRequiresRun"
@@ -68,7 +66,7 @@
             >
               <label class="predict-requires-data">
                 <input v-model="store.requiresDataForPrediction" type="checkbox" />
-                <span>Schema depends on data values</span>
+                <span>{{ t("workspaceTabs.schemaDependsOnData") }}</span>
               </label>
               <p v-if="requiresDataHint" class="predict-schema-hint predict-requires-data-hint">
                 {{ requiresDataHint }}
@@ -77,30 +75,20 @@
                 <i class="fa-solid fa-triangle-exclamation"></i>
                 <div>
                   <p class="mode-banner-title">
-                    Users must run this node to see its output columns
+                    {{ t("workspaceTabs.mustRunTitle") }}
                   </p>
-                  <p class="mode-banner-body">
-                    Without schema prediction, Flowfile won't guess this node's schema — downstream
-                    nodes show "run this node to resolve columns" until it has run. If the output
-                    columns can be derived without data, add schema prediction below so they resolve
-                    instantly.
-                  </p>
+                  <p class="mode-banner-body">{{ t("workspaceTabs.mustRunBody") }}</p>
                 </div>
               </div>
               <div v-if="!store.predictSchemaEnabled" class="predict-schema-empty">
-                <p class="predict-schema-hint">
-                  Declare the output schema so Flowfile can predict columns instantly, without
-                  running the node (or starting a kernel). Mirrors <code>process</code> on
-                  schema-only inputs — pure-polars nodes can just
-                  <code>return self.process(*inputs)</code>.
-                </p>
+                <p class="predict-schema-hint" v-html="t('workspaceTabs.schemaEmpty')"></p>
                 <button
                   class="btn btn-sm btn-secondary"
                   type="button"
                   @click="store.predictSchemaEnabled = true"
                 >
                   <i class="fa-solid fa-plus"></i>
-                  Add schema prediction
+                  {{ t("workspaceTabs.addSchemaPrediction") }}
                 </button>
               </div>
               <div v-else class="predict-schema-editor">
@@ -108,8 +96,8 @@
                   v-model="predictSchemaBody"
                   :extensions="extensions"
                   :signature="store.predictSchemaSignature"
-                  title="Schema Prediction"
-                  hint="Inputs mirror process: real upstream data once it has run, schema-only before. Return a frame with the output schema, or None to fall back to running the node."
+                  :title="t('workspaceTabs.schemaPredictionTitle')"
+                  :hint="t('workspaceTabs.schemaPredictionHint')"
                   hide-help
                   height="100%"
                   @insert="handleInsertPredictVariable"
@@ -119,12 +107,12 @@
                   type="button"
                   @click="store.predictSchemaEnabled = false"
                 >
-                  Remove schema prediction
+                  {{ t("workspaceTabs.removeSchemaPrediction") }}
                 </button>
               </div>
             </CollapsibleSection>
             <CollapsibleSection
-              title="Test"
+              :title="t('workspaceTabs.test')"
               icon="fa-solid fa-flask"
               persist-key="nd-code-test"
               :default-open="false"
@@ -136,7 +124,7 @@
         </div>
       </el-tab-pane>
 
-      <el-tab-pane label="Test" name="test">
+      <el-tab-pane :label="t('workspaceTabs.test')" name="test">
         <TestPanel />
       </el-tab-pane>
     </el-tabs>
@@ -156,11 +144,13 @@ import SectionInspector from "./SectionInspector.vue";
 import TestPanel from "./testPanel/TestPanel.vue";
 import CollapsibleSection from "../../../components/common/CollapsibleSection/CollapsibleSection.vue";
 import { recheckCode } from "../loadSave";
+import { useI18n } from "vue-i18n";
 
 defineProps<{
   extensions: Extension[];
 }>();
 
+const { t } = useI18n();
 const store = useNodeDesignerStore();
 const activeTab = ref("form");
 const rechecking = ref(false);
@@ -211,13 +201,13 @@ async function recheck() {
   try {
     const flipped = await recheckCode();
     if (flipped) {
-      ElMessage.success("This file now fits the visual editor — switched to Form view.");
+      ElMessage.success(t("workspaceTabs.recheckOk"));
       activeTab.value = "form";
     } else {
-      ElMessage.info("Still outside the visual subset. See the listed issues.");
+      ElMessage.info(t("workspaceTabs.recheckStillOutside"));
     }
   } catch {
-    ElMessage.error("Re-check failed.");
+    ElMessage.error(t("workspaceTabs.recheckFailed"));
   } finally {
     rechecking.value = false;
   }

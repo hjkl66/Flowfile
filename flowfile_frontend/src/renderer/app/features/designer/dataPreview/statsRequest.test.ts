@@ -15,8 +15,9 @@ describe("statsCacheKey", () => {
 
 describe("classifyStatsError", () => {
   it("maps 409 to not-run and keeps the server reason verbatim", () => {
-    expect(classifyStatsError(axiosError(409, "Node has no cached result. Run the flow first."))).
-      toEqual({ kind: "not-run", detail: "Node has no cached result. Run the flow first." });
+    expect(
+      classifyStatsError(axiosError(409, "Node has no cached result. Run the flow first.")),
+    ).toEqual({ kind: "not-run", detail: "Node has no cached result. Run the flow first." });
   });
 
   it("drops a non-string 409 detail so the panel falls back to its own copy", () => {

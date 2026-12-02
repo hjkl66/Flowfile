@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { ContextMenuAction } from "./types";
+
+const { t } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -87,19 +90,23 @@ const divider = (id: string): MenuEntry => ({ id, label: "", icon: "", divider: 
 const menuEntries = computed<MenuEntry[]>(() => {
   if (props.targetType === "node") {
     const entries: MenuEntry[] = [
-      { id: "open-node-settings", label: "Edit", icon: "settings" },
-      { id: "view-node-data", label: "View Data", icon: "table" },
+      { id: "open-node-settings", label: t("canvasMenu.edit"), icon: "settings" },
+      { id: "view-node-data", label: t("canvasMenu.viewData"), icon: "table" },
     ];
     if (props.isRunFlowNode) {
-      entries.push({ id: "open-target-flow", label: "Go to Flow", icon: "externalLink" });
+      entries.push({
+        id: "open-target-flow",
+        label: t("canvasMenu.goToFlow"),
+        icon: "externalLink",
+      });
     }
     entries.push(
-      { id: "suggest-next-node", label: "Suggest next node…", icon: "arrowRight" },
-      { id: "open-node-docs", label: "Read more", icon: "document" },
+      { id: "suggest-next-node", label: t("canvasMenu.suggestNext"), icon: "arrowRight" },
+      { id: "open-node-docs", label: t("canvasMenu.readMore"), icon: "document" },
       divider("d1"),
       {
         id: "run-node",
-        label: props.isRunning ? "Running…" : "Run Now",
+        label: props.isRunning ? t("canvasMenu.running") : t("canvasMenu.runNow"),
         icon: "play",
         disabled: props.isRunning,
       },
@@ -107,42 +114,42 @@ const menuEntries = computed<MenuEntry[]>(() => {
         id: "toggle-cache",
         label:
           props.cacheResults === null
-            ? "Cache results…"
+            ? t("canvasMenu.cacheHint")
             : props.cacheResults
-              ? "Disable Cache"
-              : "Enable Cache",
+              ? t("canvasMenu.disableCache")
+              : t("canvasMenu.enableCache"),
         icon: "refresh",
         disabled: props.cacheResults === null,
       },
       divider("d2"),
       props.targetInGroup
-        ? { id: "remove-from-group", label: "Remove from group", icon: "ungroup" }
-        : { id: "group-selection", label: "Group selected nodes", icon: "group" },
-      { id: "ask-lineage-node", label: "Ask about this node's lineage…", icon: "lineage" },
+        ? { id: "remove-from-group", label: t("canvasMenu.removeFromGroup"), icon: "ungroup" }
+        : { id: "group-selection", label: t("canvasMenu.groupSelection"), icon: "group" },
+      { id: "ask-lineage-node", label: t("canvasMenu.askLineageNode"), icon: "lineage" },
       divider("d3"),
-      { id: "copy-node", label: "Copy", icon: "copy" },
-      { id: "delete-node", label: "Delete", icon: "trash", danger: true },
+      { id: "copy-node", label: t("canvasMenu.copy"), icon: "copy" },
+      { id: "delete-node", label: t("canvasMenu.delete"), icon: "trash", danger: true },
     );
     return entries;
   }
 
   const entries: MenuEntry[] = [
-    { id: "fit-view", label: "Fit View", icon: "fitView" },
-    { id: "zoom-in", label: "Zoom In", icon: "zoomIn" },
-    { id: "zoom-out", label: "Zoom Out", icon: "zoomOut" },
+    { id: "fit-view", label: t("canvasMenu.fitView"), icon: "fitView" },
+    { id: "zoom-in", label: t("canvasMenu.zoomIn"), icon: "zoomIn" },
+    { id: "zoom-out", label: t("canvasMenu.zoomOut"), icon: "zoomOut" },
   ];
   if (props.canPasteNode) {
-    entries.push({ id: "paste-node", label: "Paste Node", icon: "paste" });
+    entries.push({ id: "paste-node", label: t("canvasMenu.pasteNode"), icon: "paste" });
   }
   if (props.targetType === "pane" || props.targetType === "selection") {
-    entries.push({ id: "group-selection", label: "Group selected nodes", icon: "group" });
+    entries.push({ id: "group-selection", label: t("canvasMenu.groupSelection"), icon: "group" });
   }
   if (props.targetType === "pane") {
     entries.push(
-      { id: "add-comment", label: "Add comment", icon: "comment" },
-      { id: "generate-documentation", label: "Generate documentation", icon: "document" },
-      { id: "add-descriptions-all", label: "Add description to all nodes", icon: "sparkles" },
-      { id: "ask-lineage", label: "Ask about lineage…", icon: "lineage" },
+      { id: "add-comment", label: t("canvasMenu.addComment"), icon: "comment" },
+      { id: "generate-documentation", label: t("canvasMenu.generateDocs"), icon: "document" },
+      { id: "add-descriptions-all", label: t("canvasMenu.addDescriptions"), icon: "sparkles" },
+      { id: "ask-lineage", label: t("canvasMenu.askLineage"), icon: "lineage" },
     );
   }
   return entries;
@@ -227,10 +234,10 @@ onUnmounted(() => {
     <div class="context-menu-header">
       <span>{{
         targetType === "node"
-          ? "Node Actions"
+          ? t("canvasMenu.nodeActions")
           : targetType === "edge"
-            ? "Edge Actions"
-            : "Canvas Actions"
+            ? t("canvasMenu.edgeActions")
+            : t("canvasMenu.canvasActions")
       }}</span>
     </div>
     <div class="context-menu-items">

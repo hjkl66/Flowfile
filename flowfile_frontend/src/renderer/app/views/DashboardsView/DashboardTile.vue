@@ -18,7 +18,7 @@
         <span v-if="lastError" class="tile-error" :title="lastError"
           ><el-icon><Warning /></el-icon
         ></span>
-        <el-icon v-if="mode === 'edit'" class="tile-drag-icon" title="Drag to move"
+        <el-icon v-if="mode === 'edit'" class="tile-drag-icon" :title="t('dashTile.dragToMove')"
           ><Rank
         /></el-icon>
         <el-dropdown v-if="mode === 'edit'" trigger="click" @click.stop>
@@ -26,11 +26,11 @@
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item :disabled="tile.viz_id == null" @click="emit('edit-viz')">
-                <el-icon><Edit /></el-icon> Edit chart
-              </el-dropdown-item>
+                <el-icon><Edit /></el-icon>{{ t("dashTile.editChart") }}</el-dropdown-item
+              >
               <el-dropdown-item divided @click="emit('remove')">
-                <el-icon><Delete /></el-icon> Remove from dashboard
-              </el-dropdown-item>
+                <el-icon><Delete /></el-icon>{{ t("dashTile.remove") }}</el-dropdown-item
+              >
             </el-dropdown-menu>
           </template>
         </el-dropdown>
@@ -43,14 +43,14 @@
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item v-if="isText" @click="toggleTextEdit">
-              <el-icon><EditPen /></el-icon> Edit text
-            </el-dropdown-item>
+              <el-icon><EditPen /></el-icon>{{ t("dashTile.editText") }}</el-dropdown-item
+            >
             <el-dropdown-item v-if="isKpi" @click="kpiRef?.openSettings()">
-              <el-icon><Odometer /></el-icon> Edit KPI
-            </el-dropdown-item>
+              <el-icon><Odometer /></el-icon>{{ t("dashTile.editKpi") }}</el-dropdown-item
+            >
             <el-dropdown-item v-if="isSeparator || isKpi" @click="openStyleMenu">
-              <el-icon><Brush /></el-icon> Style
-            </el-dropdown-item>
+              <el-icon><Brush /></el-icon>{{ t("dashTile.style") }}</el-dropdown-item
+            >
             <el-dropdown-item
               v-if="isSeparator"
               @click="setOrientation(isVertical ? 'horizontal' : 'vertical')"
@@ -58,8 +58,8 @@
               <el-icon><Switch /></el-icon> Make {{ isVertical ? "horizontal" : "vertical" }}
             </el-dropdown-item>
             <el-dropdown-item divided @click="emit('remove')">
-              <el-icon><Delete /></el-icon> Remove from dashboard
-            </el-dropdown-item>
+              <el-icon><Delete /></el-icon>{{ t("dashTile.remove") }}</el-dropdown-item
+            >
           </el-dropdown-menu>
         </template>
       </el-dropdown>
@@ -115,7 +115,7 @@
             v-if="vizClickable"
             class="tile-viz-edit-badge"
             type="button"
-            title="Edit chart"
+            :title="t('dashTile.editChart')"
             @click.stop="emit('edit-viz')"
           >
             <el-icon><Edit /></el-icon>
@@ -128,7 +128,7 @@
             <span>Visualization #{{ tile.viz_id }} no longer exists.</span>
           </div>
           <div v-else-if="!chart" class="tile-state">
-            <el-empty description="No chart spec at this index" :image-size="48" />
+            <el-empty :description="t('dashTile.noChartSpec')" :image-size="48" />
           </div>
           <VueGraphicRenderer
             v-else
@@ -167,7 +167,7 @@
             >
               <el-icon v-if="preset.value === null"><Close /></el-icon>
             </button>
-            <label class="tile-color-swatch tile-color-custom" title="Custom color">
+            <label class="tile-color-swatch tile-color-custom" :title="t('dashTile.customColor')">
               <input
                 type="color"
                 :value="tile.line_color || '#000000'"
@@ -175,7 +175,7 @@
               />
             </label>
           </div>
-          <div class="tile-color-menu-title">Thickness</div>
+          <div class="tile-color-menu-title">{{ t("dashTile.thickness") }}</div>
           <div class="tile-color-swatches">
             <button
               v-for="t in thicknessOptions"
@@ -189,26 +189,26 @@
               {{ t }}
             </button>
           </div>
-          <div class="tile-color-menu-title">Orientation</div>
+          <div class="tile-color-menu-title">{{ t("dashTile.orientation") }}</div>
           <div class="tile-color-swatches">
             <el-button
               size="small"
               :type="isVertical ? undefined : 'primary'"
               @click="setOrientation('horizontal')"
             >
-              Horizontal
+              {{ t("dashTile.horizontal") }}
             </el-button>
             <el-button
               size="small"
               :type="isVertical ? 'primary' : undefined"
               @click="setOrientation('vertical')"
             >
-              Vertical
+              {{ t("dashTile.vertical") }}
             </el-button>
           </div>
         </template>
         <template v-else>
-          <div class="tile-color-menu-title">Background</div>
+          <div class="tile-color-menu-title">{{ t("dashTile.background") }}</div>
           <div class="tile-color-swatches">
             <button
               v-for="preset in bgPresets"
@@ -225,7 +225,7 @@
             >
               <el-icon v-if="preset.value === null"><Close /></el-icon>
             </button>
-            <label class="tile-color-swatch tile-color-custom" title="Custom color">
+            <label class="tile-color-swatch tile-color-custom" :title="t('dashTile.customColor')">
               <input
                 type="color"
                 :value="tile.bg_color || '#ffffff'"
@@ -250,7 +250,7 @@
             >
               <el-icon v-if="preset.value === null"><Close /></el-icon>
             </button>
-            <label class="tile-color-swatch tile-color-custom" title="Custom color">
+            <label class="tile-color-swatch tile-color-custom" :title="t('dashTile.customColor')">
               <input
                 type="color"
                 :value="tile.text_color || '#000000'"
@@ -265,11 +265,13 @@
 </template>
 
 <script setup lang="ts">
+const { t } = useI18n();
 // TODO(refactor): ~484 LOC. Plan to extract:
 //   - Move :deep() markdown styles (~lines 399-484) to an external _markdown.css import
 //   - TextTile.vue (~62-88) and VizTile.vue (~91-108) child components
 //   - useDashboardTileViz composable: viz loading (~lines 155-234)
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import {

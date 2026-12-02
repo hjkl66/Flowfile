@@ -19,6 +19,7 @@ import PopoutWindowFrame from "./PopoutWindowFrame.vue";
 import { usePopoutWindowHost } from "./usePopoutWindowHost";
 import { useEditorStore } from "../../stores/editor-store";
 import { flowNeedsSync, useNotebookStore } from "../../stores/notebook-store";
+import { useI18n } from "vue-i18n";
 
 const editorStore = useEditorStore();
 const notebookStore = useNotebookStore();
@@ -39,14 +40,16 @@ function hasUnpushedEdits(): boolean {
   return !!nb && flowNeedsSync(nb);
 }
 
+const { t } = useI18n();
+
 async function confirmUnpushedEdits(): Promise<boolean> {
   if (!hasUnpushedEdits()) return true;
   try {
-    await ElMessageBox.confirm(
-      "Cells edited here were not pushed to the canvas yet; returning discards them.",
-      "Return to the designer?",
-      { confirmButtonText: "Return", cancelButtonText: "Keep open", type: "warning" },
-    );
+    await ElMessageBox.confirm(t("popout.unpushedBody"), t("popout.unpushedTitle"), {
+      confirmButtonText: t("popout.returnOk"),
+      cancelButtonText: t("popout.keepOpen"),
+      type: "warning",
+    });
     return true;
   } catch {
     return false;

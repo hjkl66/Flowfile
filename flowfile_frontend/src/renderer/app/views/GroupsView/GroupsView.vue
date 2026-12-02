@@ -1,46 +1,38 @@
 <template>
   <div class="groups-container">
     <div class="mb-3">
-      <h2 class="page-title">User Groups</h2>
+      <h2 class="page-title">{{ t("groups.title") }}</h2>
       <p class="page-description">
-        A group is a named set of users you share resources with — secrets, connections, tables,
-        flows, models, and visuals. Sharing a resource with a group grants it to every member at
-        once. Only administrators can create groups.
+        {{ t("groups.description") }}
       </p>
     </div>
 
     <!-- Roles explainer -->
     <button type="button" class="roles-toggle" @click="showRolesHelp = !showRolesHelp">
       <i :class="showRolesHelp ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-right'" />
-      What do the member roles mean?
+      {{ t("groups.rolesToggle") }}
     </button>
     <div v-if="showRolesHelp" class="roles-help">
       <p class="roles-help-intro">
-        A member's role controls <strong>group administration only</strong> — who can manage the
-        group itself. It is separate from the <em>use</em>/<em>manage</em> permission a resource is
-        shared at.
+        {{ t("groups.rolesIntro") }}
       </p>
       <ul class="roles-list">
         <li>
-          <span class="role-pill role-owner">Owner</span>
+          <span class="role-pill role-owner">{{ t("groups.roleOwner") }}</span>
           <span>
-            Full control of the group: rename or delete it, and add, remove, or change the role of
-            any member — including promoting or removing other owners. A group always keeps at least
-            one owner.
+            {{ t("groups.roleOwnerDesc") }}
           </span>
         </li>
         <li>
-          <span class="role-pill role-manager">Manager</span>
+          <span class="role-pill role-manager">{{ t("groups.roleManager") }}</span>
           <span>
-            Manages membership: add or remove members and set them to member or manager. Cannot
-            promote/remove owners, rename, or delete the group.
+            {{ t("groups.roleManagerDesc") }}
           </span>
         </li>
         <li>
-          <span class="role-pill role-member">Member</span>
+          <span class="role-pill role-member">{{ t("groups.roleMember") }}</span>
           <span>
-            Belongs to the group and can use everything shared with it. No group-administration
-            abilities.
+            {{ t("groups.roleMemberDesc") }}
           </span>
         </li>
       </ul>
@@ -49,13 +41,13 @@
     <!-- Add Group Card -->
     <div v-if="isAdmin" class="card mb-3">
       <div class="card-header">
-        <h3 class="card-title">Add New Group</h3>
+        <h3 class="card-title">{{ t("groups.addNewGroup") }}</h3>
       </div>
       <div class="card-content">
         <form class="form" @submit.prevent="createGroup">
           <div class="form-grid">
             <div class="form-field">
-              <label for="new-group-name" class="form-label">Name</label>
+              <label for="new-group-name" class="form-label">{{ t("groups.name") }}</label>
               <input
                 id="new-group-name"
                 v-model="newGroup.name"
@@ -66,13 +58,15 @@
               />
             </div>
             <div class="form-field">
-              <label for="new-group-description" class="form-label">Description (optional)</label>
+              <label for="new-group-description" class="form-label">
+                {{ t("groups.descriptionOptional") }}
+              </label>
               <input
                 id="new-group-description"
                 v-model="newGroup.description"
                 type="text"
                 class="form-input"
-                placeholder="What is this group for?"
+                :placeholder="t('groups.descriptionPlaceholder')"
               />
             </div>
           </div>
@@ -80,7 +74,7 @@
           <div class="form-actions">
             <button type="submit" class="btn btn-primary" :disabled="!newGroup.name || creating">
               <i class="fa-solid fa-plus"></i>
-              {{ creating ? "Creating..." : "Create Group" }}
+              {{ creating ? t("groups.creating") : t("groups.createGroup") }}
             </button>
           </div>
         </form>
@@ -90,17 +84,17 @@
     <!-- Groups List Card -->
     <div class="card mb-3">
       <div class="card-header">
-        <h3 class="card-title">Groups ({{ groups.length }})</h3>
+        <h3 class="card-title">{{ t("groups.groups", { count: groups.length }) }}</h3>
       </div>
       <div class="card-content">
         <div v-if="loading" class="loading-state">
           <div class="loading-spinner"></div>
-          <p>Loading groups...</p>
+          <p>{{ t("groups.loading") }}</p>
         </div>
 
         <div v-else-if="groups.length === 0" class="empty-state">
           <i class="fa-solid fa-users"></i>
-          <p class="empty-state__title">No groups yet</p>
+          <p class="empty-state__title">{{ t("groups.noGroups") }}</p>
           <p class="empty-state__subtitle">
             {{
               isAdmin
@@ -115,10 +109,10 @@
             <thead>
               <tr>
                 <th>Name</th>
-                <th>Description</th>
-                <th>Members</th>
-                <th>My role</th>
-                <th>Actions</th>
+                <th>{{ t("groups.colDescription") }}</th>
+                <th>{{ t("groups.colMembers") }}</th>
+                <th>{{ t("groups.colMyRole") }}</th>
+                <th>{{ t("common.actions") }}</th>
               </tr>
             </thead>
             <tbody>
@@ -150,7 +144,7 @@
                       v-if="canAdminister(group)"
                       type="button"
                       class="btn btn-sm btn-danger"
-                      title="Delete group"
+                      :title="t('groups.deleteGroup')"
                       @click="confirmDelete(group)"
                     >
                       <i class="fa-solid fa-trash-alt"></i>
@@ -172,11 +166,18 @@
     >
       <div v-if="detail" v-loading="detailLoading">
         <p class="detail-roles-note">
-          <strong>Owner</strong> runs the group, <strong>Manager</strong> manages members,
-          <strong>Member</strong> just gets access to what's shared with the group.
+          {{ t("groups.rolesLine1") }} <strong>{{ t("groups.roleOwner") }}</strong
+          >{{ t("groups.rolesLine2") }} <strong>{{ t("groups.roleManager") }}</strong
+          >{{ t("groups.rolesLine3") }} <strong>{{ t("groups.roleMember") }}</strong
+          >{{ t("groups.rolesLine4") }}
         </p>
         <div v-if="canManageMembers" class="add-member">
-          <el-select v-model="addUserId" placeholder="Add a user" filterable class="user-select">
+          <el-select
+            v-model="addUserId"
+            :placeholder="t('groups.addUser')"
+            filterable
+            class="user-select"
+          >
             <el-option
               v-for="user in addableUsers"
               :key="user.id"
@@ -185,17 +186,17 @@
             />
           </el-select>
           <el-select v-model="addRole" class="role-select">
-            <el-option label="Member" value="member" />
-            <el-option label="Manager" value="manager" />
-            <el-option v-if="canAdminister(detail)" label="Owner" value="owner" />
+            <el-option :label="t('groups.roleMember')" value="member" />
+            <el-option :label="t('groups.roleManager')" value="manager" />
+            <el-option v-if="canAdminister(detail)" :label="t('groups.roleOwner')" value="owner" />
           </el-select>
           <el-button type="primary" :disabled="!addUserId" @click="addMember">Add</el-button>
         </div>
         <p v-if="detailError" class="error-text">{{ detailError }}</p>
 
         <el-table :data="detail.members" class="members-table">
-          <el-table-column prop="username" label="User" min-width="140" />
-          <el-table-column label="Role" width="160">
+          <el-table-column prop="username" :label="t('groups.colUser')" min-width="140" />
+          <el-table-column :label="t('groups.colRole')" width="160">
             <template #default="{ row }">
               <el-select
                 v-if="canManageMembers"
@@ -203,11 +204,15 @@
                 size="small"
                 @change="(role: string) => changeRole(row, role)"
               >
-                <el-option label="Member" value="member" />
-                <el-option label="Manager" value="manager" />
-                <el-option v-if="canAdminister(detail)" label="Owner" value="owner" />
+                <el-option :label="t('groups.roleMember')" value="member" />
+                <el-option :label="t('groups.roleManager')" value="manager" />
+                <el-option
+                  v-if="canAdminister(detail)"
+                  :label="t('groups.roleOwner')"
+                  value="owner"
+                />
               </el-select>
-              <el-tag v-else size="small">{{ row.role }}</el-tag>
+              <el-tag v-else size="small">{{ roleLabel(row.role) }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column label="" width="90">
@@ -219,7 +224,7 @@
                 type="danger"
                 @click="removeMember(row)"
               >
-                Remove
+                {{ t("groups.remove") }}
               </el-button>
             </template>
           </el-table-column>
@@ -232,12 +237,15 @@
 <script setup lang="ts">
 import { ElMessage, ElMessageBox } from "element-plus";
 import { computed, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { UserGroupsApi } from "../../api/userGroups.api";
 import { useAuthStore } from "../../stores/auth-store";
 import type { GroupRole, UserGroup, UserGroupDetail } from "../../types/sharing.types";
 import userService, { type User } from "../../services/user.service";
+import { translateServerMessage } from "../../i18n/serverMessages";
 
 const authStore = useAuthStore();
+const { t } = useI18n();
 const isAdmin = computed(() => authStore.isAdmin);
 
 const showRolesHelp = ref(false);
@@ -279,7 +287,7 @@ async function loadGroups() {
   try {
     groups.value = await UserGroupsApi.list(isAdmin.value);
   } catch {
-    ElMessage.error("Failed to load groups.");
+    ElMessage.error(t("toasts.loadGroupsFailed"));
   } finally {
     loading.value = false;
   }
@@ -296,17 +304,25 @@ async function createGroup() {
     newGroup.value = { name: "", description: "" };
     await loadGroups();
   } catch (e: any) {
-    createError.value = e?.response?.data?.detail || "Failed to create group.";
+    createError.value =
+      translateServerMessage(e?.response?.data?.detail) || t("groups.createFailed");
   } finally {
     creating.value = false;
   }
 }
 
+const roleLabel = (role: string) =>
+  role === "owner"
+    ? t("groups.roleOwner")
+    : role === "manager"
+      ? t("groups.roleManager")
+      : t("groups.roleMember");
+
 async function confirmDelete(group: UserGroup) {
   try {
     await ElMessageBox.confirm(
-      `Delete group "${group.name}"? This revokes all its grants.`,
-      "Delete group",
+      t("groups.deleteConfirm", { name: group.name }),
+      t("groups.deleteGroup"),
       {
         type: "warning",
       },
@@ -318,7 +334,7 @@ async function confirmDelete(group: UserGroup) {
     await UserGroupsApi.remove(group.id);
     await loadGroups();
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail || "Failed to delete group.");
+    ElMessage.error(e?.response?.data?.detail || t("groups.deleteFailed"));
   }
 }
 

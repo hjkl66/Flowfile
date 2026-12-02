@@ -6,18 +6,15 @@
       @request-save="saveSettings"
     >
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Compare</div>
-        <p class="hint">
-          Pick the actual target column and the prediction column already on the input data. Connect
-          an Apply Model node upstream and keep the target column in its output.
-        </p>
+        <div class="listbox-subtitle">{{ t("evaluateModel.compare") }}</div>
+        <p class="hint">{{ t("evaluateModel.compareHint") }}</p>
 
         <el-row class="setting-row">
-          <el-col :span="10" class="grid-content">Actual column</el-col>
+          <el-col :span="10" class="grid-content">{{ t("evaluateModel.actualColumn") }}</el-col>
           <el-col :span="14" class="grid-content">
             <el-select
               v-model="nodeEvaluateModel.evaluate_input.actual_column"
-              placeholder="Select the true target column"
+              :placeholder="t('evaluateModel.actualPlaceholder')"
               filterable
             >
               <el-option v-for="c in inputColumns" :key="c" :label="c" :value="c" />
@@ -26,11 +23,11 @@
         </el-row>
 
         <el-row class="setting-row">
-          <el-col :span="10" class="grid-content">Predicted column</el-col>
+          <el-col :span="10" class="grid-content">{{ t("evaluateModel.predictedColumn") }}</el-col>
           <el-col :span="14" class="grid-content">
             <el-select
               v-model="nodeEvaluateModel.evaluate_input.predicted_column"
-              placeholder="prediction"
+              :placeholder="t('evaluateModel.predictedPlaceholder')"
               filterable
               allow-create
             >
@@ -41,29 +38,30 @@
       </div>
 
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Task type</div>
+        <div class="listbox-subtitle">{{ t("evaluateModel.taskType") }}</div>
         <el-row class="setting-row">
-          <el-col :span="10" class="grid-content">Task type</el-col>
+          <el-col :span="10" class="grid-content">{{ t("evaluateModel.taskType") }}</el-col>
           <el-col :span="14" class="grid-content">
             <el-select v-model="nodeEvaluateModel.evaluate_input.task_type">
-              <el-option label="Auto (from upstream)" value="auto" />
-              <el-option label="Regression" value="regression" />
-              <el-option label="Classification" value="classification" />
+              <el-option :label="t('evaluateModel.taskAuto')" value="auto" />
+              <el-option :label="t('evaluateModel.taskRegression')" value="regression" />
+              <el-option :label="t('evaluateModel.taskClassification')" value="classification" />
             </el-select>
           </el-col>
         </el-row>
 
         <p v-if="nodeEvaluateModel.evaluate_input.task_type === 'auto'" class="hint">
-          "Auto" reads the task type from a Train Model node upstream — leave the picker empty to
-          fall back to regression metrics.
+          {{ t("evaluateModel.autoHint") }}
         </p>
 
         <el-row v-if="nodeEvaluateModel.evaluate_input.task_type === 'auto'" class="setting-row">
-          <el-col :span="10" class="grid-content">Upstream train node</el-col>
+          <el-col :span="10" class="grid-content">{{
+            t("evaluateModel.upstreamTrainNode")
+          }}</el-col>
           <el-col :span="14" class="grid-content">
             <el-select
               v-model="nodeEvaluateModel.evaluate_input.upstream_train_node_id"
-              placeholder="Optional — pick a Train Model"
+              :placeholder="t('evaluateModel.upstreamPlaceholder')"
               :loading="loadingUpstream"
               clearable
               filterable
@@ -80,9 +78,12 @@
       </div>
 
       <div class="info-banner">
-        Output is a long-form table with two columns: <code>metric</code> and <code>value</code>.
-        Regression emits <code>mae, mse, rmse, r2, mape, n</code>; classification emits
-        <code>accuracy, precision, recall, f1, n_correct, n_total</code> (macro-averaged).
+        {{ t("evaluateModel.outputBannerBefore") }} <code>metric</code>
+        {{ t("evaluateModel.outputBannerAnd") }} <code>value</code>.
+        {{ t("evaluateModel.outputBannerRegression") }} <code>mae, mse, rmse, r2, mape, n</code
+        >{{ t("evaluateModel.outputBannerClassificationBefore") }}
+        <code>accuracy, precision, recall, f1, n_correct, n_total</code>
+        {{ t("evaluateModel.outputBannerMacro") }}
       </div>
     </generic-node-settings>
   </div>
@@ -90,6 +91,7 @@
 
 <script lang="ts" setup>
 import { ref, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import axios from "axios";
 import type { NodeEvaluateModel, UpstreamTrainModelOption } from "../../../../../types/node.types";
 import type { NodeData } from "../../../baseNode/nodeInterfaces";
@@ -97,6 +99,7 @@ import { useNodeStore } from "../../../../../stores/node-store";
 import { useNodeSettings } from "../../../../../composables/useNodeSettings";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 
+const { t } = useI18n();
 const nodeStore = useNodeStore();
 const nodeEvaluateModel = ref<NodeEvaluateModel | null>(null);
 const dataLoaded = ref(false);

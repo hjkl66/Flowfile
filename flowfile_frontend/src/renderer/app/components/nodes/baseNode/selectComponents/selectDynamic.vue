@@ -2,12 +2,12 @@
   <div ref="rootRef" class="select-dynamic-root">
     <div v-if="dataLoaded" class="select-dynamic-content">
       <div v-if="hasMissingFields" class="remove-missing-fields" @click="removeMissingFields">
-        <UnavailableField tooltip-text="Field not available click for removing them for memory" />
-        <span>Remove Missing Fields</span>
+        <UnavailableField :tooltip-text="t('columnPicker.unavailableTooltip')" />
+        <span>{{ t("columnPicker.removeMissingFields") }}</span>
       </div>
 
       <div v-if="props.showTitle" class="listbox-subtitle">
-        {{ props.title }}
+        {{ props.title || t("columnPicker.defaultTitle") }}
       </div>
 
       <div class="listbox-wrapper select-dynamic-listbox">
@@ -15,7 +15,7 @@
           <!-- Acts on the selection, so kept apart from the global controls -->
           <div v-if="canReorderSelection" class="column-list-selection">
             <span class="column-list-selection-count">
-              {{ selection.selectedIndices.length }} selected
+              {{ t("columnPicker.selectedCount", { count: selection.selectedIndices.length }) }}
             </span>
             <button
               v-for="action in reorderActions"
@@ -33,8 +33,8 @@
             <button
               class="btn btn-sm btn-ghost column-list-clear"
               type="button"
-              title="Clear selection"
-              aria-label="Clear selection"
+              :title="t('columnPicker.clearSelection')"
+              :aria-label="t('columnPicker.clearSelection')"
               @mousedown.prevent
               @click="clearSelection"
             >
@@ -42,7 +42,7 @@
             </button>
           </div>
           <span v-else class="column-list-count">
-            {{ keptCount }} of {{ localSelectInputs.length }} kept
+            {{ t("columnPicker.keptCount", { kept: keptCount, total: localSelectInputs.length }) }}
           </span>
 
           <div class="search-container column-list-search">
@@ -50,8 +50,8 @@
               v-model="filterText"
               class="search-input"
               type="search"
-              placeholder="Filter columns…"
-              aria-label="Filter columns"
+              :placeholder="t('columnPicker.filterPlaceholder')"
+              :aria-label="t('columnPicker.filterColumns')"
               v-bind="NO_AUTOFILL"
             />
           </div>
@@ -60,17 +60,17 @@
               v-if="props.showDataType && revertableColumns.length > 0"
               class="btn btn-sm btn-ghost"
               type="button"
-              :title="`Revert all ${revertableColumns.length} data type changes to the source types`"
+              :title="t('columnPicker.revertTypesTooltip', { count: revertableColumns.length })"
               @mousedown.prevent
               @click="revertAllTypes()"
             >
-              Revert types
+              {{ t("columnPicker.revertTypes") }}
             </button>
             <template v-if="props.showKeepOption">
               <button
                 class="btn btn-sm btn-ghost"
                 type="button"
-                title="Keep all columns"
+                :title="t('columnPicker.keepAll')"
                 @mousedown.prevent
                 @click="setKeepForAll(true)"
               >
@@ -79,7 +79,7 @@
               <button
                 class="btn btn-sm btn-ghost"
                 type="button"
-                title="Keep no columns"
+                :title="t('columnPicker.keepNone')"
                 @mousedown.prevent
                 @click="setKeepForAll(false)"
               >
@@ -100,7 +100,7 @@
             </colgroup>
             <thead>
               <tr v-if="props.showHeaders">
-                <th aria-label="Reorder" />
+                <th :aria-label="t('columnPicker.reorder')" />
                 <th
                   v-if="props.showOldColumns"
                   class="is-sortable"
@@ -109,15 +109,19 @@
                   @click="toggleSort"
                 >
                   <span class="th-inner">
-                    <span class="th-label">{{ originalColumnHeader }}</span>
+                    <span class="th-label">
+                      {{ originalColumnHeader || t("columnPicker.originalColumnName") }}
+                    </span>
                     <span class="sort-glyph">{{
                       sortDirection === "asc" ? "▲" : sortDirection === "desc" ? "▼" : "⇅"
                     }}</span>
                   </span>
                 </th>
-                <th v-if="props.showNewColumns">New column name</th>
-                <th v-if="props.showDataType">Data type</th>
-                <th v-if="props.showKeepOption" class="is-centered">Keep</th>
+                <th v-if="props.showNewColumns">{{ t("columnPicker.newColumnName") }}</th>
+                <th v-if="props.showDataType">{{ t("columnPicker.dataType") }}</th>
+                <th v-if="props.showKeepOption" class="is-centered">
+                  {{ t("columnPicker.keep") }}
+                </th>
               </tr>
             </thead>
             <tbody ref="selectableContainerRef" @dragend="handleDragEnd">
@@ -154,7 +158,7 @@
                     class="inline-input"
                     type="text"
                     :placeholder="column.old_name"
-                    :aria-label="`New name for ${column.old_name}`"
+                    :aria-label="t('columnPicker.newNameFor', { name: column.old_name })"
                     v-bind="NO_AUTOFILL"
                     @blur="restoreBlankName(column)"
                   />
@@ -193,7 +197,10 @@
                 </td>
 
                 <td v-if="props.showKeepOption" class="is-centered">
-                  <el-checkbox v-model="column.keep" :aria-label="`Keep ${column.old_name}`" />
+                  <el-checkbox
+                    v-model="column.keep"
+                    :aria-label="t('columnPicker.keepColumn', { name: column.old_name })"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -209,14 +216,20 @@
       :style="{ top: contextMenuPosition.y + 'px', left: contextMenuPosition.x + 'px' }"
       @click.stop
     >
-      <button @click="setKeepForSelected(true)">Select</button>
-      <button @click="setKeepForSelected(false)">Deselect</button>
+      <button @click="setKeepForSelected(true)">{{ t("columnPicker.select") }}</button>
+      <button @click="setKeepForSelected(false)">{{ t("columnPicker.deselect") }}</button>
       <div class="context-menu-divider" />
-      <button :disabled="!canMove('top')" @click="moveSelectedTo('top')">Move to top</button>
-      <button :disabled="!canMove('up')" @click="moveSelectedTo('up')">Move up</button>
-      <button :disabled="!canMove('down')" @click="moveSelectedTo('down')">Move down</button>
+      <button :disabled="!canMove('top')" @click="moveSelectedTo('top')">
+        {{ t("columnPicker.moveTop") }}
+      </button>
+      <button :disabled="!canMove('up')" @click="moveSelectedTo('up')">
+        {{ t("columnPicker.moveUp") }}
+      </button>
+      <button :disabled="!canMove('down')" @click="moveSelectedTo('down')">
+        {{ t("columnPicker.moveDown") }}
+      </button>
       <button :disabled="!canMove('bottom')" @click="moveSelectedTo('bottom')">
-        Move to bottom
+        {{ t("columnPicker.moveBottom") }}
       </button>
     </div>
 
@@ -229,13 +242,13 @@
     >
       <div class="type-card-title">{{ typeCard.column.old_name }}</div>
       <dl class="type-card-detail">
-        <dt>From</dt>
-        <dd>{{ originalTypeOf(typeCard.column) ?? "unknown source type" }}</dd>
-        <dt>To</dt>
+        <dt>{{ t("columnPicker.from") }}</dt>
+        <dd>{{ originalTypeOf(typeCard.column) ?? t("columnPicker.unknownSourceType") }}</dd>
+        <dt>{{ t("columnPicker.to") }}</dt>
         <dd>{{ typeCard.column.data_type }}</dd>
       </dl>
       <div v-if="originalTypeOf(typeCard.column) === undefined" class="type-card-hint">
-        Source type unknown until this node's input has a schema
+        {{ t("columnPicker.sourceTypeUnknownHint") }}
       </div>
       <button
         v-else
@@ -243,7 +256,7 @@
         class="type-card-revert"
         @click="revertColumnType(typeCard.column)"
       >
-        Click to revert
+        {{ t("columnPicker.clickToRevert") }}
       </button>
     </div>
   </div>
@@ -251,6 +264,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, onMounted, onUnmounted, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { SelectInput, SemanticType } from "../../../../types/node.types";
 import { useNodeStore } from "../../../../stores/column-store";
 import { NO_AUTOFILL } from "../../../../utils/noAutofill";
@@ -300,14 +314,16 @@ const props = withDefaults(
     showNewColumns: true,
     showKeepOption: false,
     showDataType: false,
-    title: "Select columns",
+    title: "",
     showHeaders: true,
     showTitle: true,
-    originalColumnHeader: "Original column name",
+    originalColumnHeader: "",
     sourceTypes: () => ({}),
     sourceSemanticTypes: () => ({}),
   },
 );
+
+const { t } = useI18n();
 
 /**
  * defineModel rather than a prop+emit pair: only the Select node binds
@@ -373,8 +389,8 @@ const isTypeChanged = (column: SelectInput) => {
 const markerLabel = (column: SelectInput) => {
   const source = originalTypeOf(column);
   return source === undefined
-    ? `Data type changed from the source type to ${column.data_type}`
-    : `Data type changed from ${source} to ${column.data_type}. Click to revert.`;
+    ? t("columnPicker.typeChangedNoSource", { type: column.data_type })
+    : t("columnPicker.typeChanged", { from: source, to: column.data_type });
 };
 
 /**
@@ -504,23 +520,23 @@ const canReorderSelection = computed(
   () => !isFiltered.value && selection.value.selectedIndices.length > 0,
 );
 
-const reorderActions: { command: ReorderCommand; glyph: string; title: string }[] = [
-  { command: "top", glyph: "⤒", title: "Move selected to top" },
-  { command: "up", glyph: "↑", title: "Move selected up" },
-  { command: "down", glyph: "↓", title: "Move selected down" },
-  { command: "bottom", glyph: "⤓", title: "Move selected to bottom" },
-];
+const reorderActions = computed<{ command: ReorderCommand; glyph: string; title: string }[]>(() => [
+  { command: "top", glyph: "⤒", title: t("columnPicker.moveSelectedTop") },
+  { command: "up", glyph: "↑", title: t("columnPicker.moveSelectedUp") },
+  { command: "down", glyph: "↓", title: t("columnPicker.moveSelectedDown") },
+  { command: "bottom", glyph: "⤓", title: t("columnPicker.moveSelectedBottom") },
+]);
 
 const dragHandleTitle = computed(() =>
-  isFiltered.value ? "Clear the filter to reorder columns" : "Drag to reorder",
+  isFiltered.value ? t("columnPicker.clearFilterToReorder") : t("columnPicker.dragToReorder"),
 );
 
 const sortHint = computed(() =>
   sortDirection.value === "none"
-    ? "Sort A→Z"
+    ? t("columnPicker.sortAscending")
     : sortDirection.value === "asc"
-      ? "Sort Z→A"
-      : "Restore original order",
+      ? t("columnPicker.sortDescending")
+      : t("columnPicker.restoreOrder"),
 );
 
 const ariaSort = computed(() =>

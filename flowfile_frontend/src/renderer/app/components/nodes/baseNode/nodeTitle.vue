@@ -9,7 +9,7 @@
         <div class="intro-content">{{ props.intro }}</div>
         <button v-if="props.docsUrl" type="button" class="node-docs-link" @click="openDocs">
           <i class="fa-solid fa-book"></i>
-          Read more
+          {{ t("nodeSettings.readMore") }}
         </button>
       </el-collapse-item>
     </el-collapse>
@@ -17,7 +17,7 @@
       <div class="title">{{ props.title }}</div>
       <button v-if="props.docsUrl" type="button" class="node-docs-link" @click="openDocs">
         <i class="fa-solid fa-book"></i>
-        Read more
+        {{ t("nodeSettings.readMore") }}
       </button>
     </div>
   </div>
@@ -25,7 +25,10 @@
 
 <script setup lang="ts">
 import { defineProps } from "vue";
+import { useI18n } from "vue-i18n";
 import { desktop } from "../../../../lib/desktop";
+
+const { t } = useI18n();
 
 const props = defineProps({
   title: {

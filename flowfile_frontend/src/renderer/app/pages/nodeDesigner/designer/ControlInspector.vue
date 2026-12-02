@@ -1,7 +1,7 @@
 <template>
   <div class="panel control-inspector">
     <div class="panel-header">
-      <h3>Control</h3>
+      <h3>{{ t("controlInspector.title") }}</h3>
     </div>
     <div class="panel-content">
       <div v-if="comp" class="inspector-form">
@@ -13,7 +13,7 @@
           <button
             class="type-help-btn"
             type="button"
-            title="What does this component do?"
+            :title="t('controlInspector.helpHint')"
             data-testid="control-help"
             @click="showHelp = true"
           >
@@ -23,31 +23,31 @@
 
         <!-- Common -->
         <div class="field-group">
-          <div class="field-group-title">Basic</div>
+          <div class="field-group-title">{{ t("controlInspector.basic") }}</div>
           <div class="field-row">
-            <label>Field Name <span class="req">*</span></label>
+            <label>{{ t("controlInspector.fieldName") }} <span class="req">*</span></label>
             <input
               :value="comp.name"
               type="text"
               class="ins-input"
-              placeholder="field_name"
+              :placeholder="t('controlInspector.fieldNamePlaceholder')"
               @focus="captureName"
               @input="updateName(($event.target as HTMLInputElement).value)"
               @change="commitName"
             />
           </div>
           <div class="field-row">
-            <label>Label</label>
+            <label>{{ t("controlInspector.label") }}</label>
             <input
               :value="comp.label ?? ''"
               type="text"
               class="ins-input"
-              placeholder="Display Label"
+              :placeholder="t('controlInspector.labelPlaceholder')"
               @input="update('label', ($event.target as HTMLInputElement).value)"
             />
           </div>
           <div v-if="store.sections.length > 1" class="field-row">
-            <label>Group</label>
+            <label>{{ t("controlInspector.group") }}</label>
             <select
               class="ins-input"
               :value="store.selectedSectionIndex ?? undefined"
@@ -58,15 +58,15 @@
                 {{ s.title || s.name }}
               </option>
             </select>
-            <span class="field-hint">Moves this control into another group.</span>
+            <span class="field-hint">{{ t("controlInspector.movesGroup") }}</span>
           </div>
         </div>
 
         <!-- TextInput -->
         <div v-if="comp.component_type === 'TextInput'" class="field-group">
-          <div class="field-group-title">Text</div>
+          <div class="field-group-title">{{ t("controlInspector.text") }}</div>
           <div class="field-row">
-            <label>Default Value</label>
+            <label>{{ t("controlInspector.defaultValue") }}</label>
             <input
               :value="comp.default ?? ''"
               type="text"
@@ -75,7 +75,7 @@
             />
           </div>
           <div class="field-row">
-            <label>Placeholder</label>
+            <label>{{ t("controlInspector.placeholder") }}</label>
             <input
               :value="comp.placeholder ?? ''"
               type="text"
@@ -87,9 +87,9 @@
 
         <!-- FilePicker -->
         <div v-else-if="comp.component_type === 'FilePicker'" class="field-group">
-          <div class="field-group-title">File</div>
+          <div class="field-group-title">{{ t("controlInspector.file") }}</div>
           <div class="field-row">
-            <label>Default Path</label>
+            <label>{{ t("controlInspector.defaultPath") }}</label>
             <input
               :value="comp.default ?? ''"
               type="text"
@@ -98,7 +98,7 @@
             />
           </div>
           <div class="field-row">
-            <label>Placeholder</label>
+            <label>{{ t("controlInspector.placeholder") }}</label>
             <input
               :value="comp.placeholder ?? ''"
               type="text"
@@ -107,26 +107,26 @@
             />
           </div>
           <div class="field-row">
-            <label>Mode</label>
+            <label>{{ t("controlInspector.mode") }}</label>
             <select
               class="ins-input"
               :value="comp.mode"
               @change="update('mode', ($event.target as HTMLSelectElement).value)"
             >
-              <option value="open">Pick an existing file</option>
-              <option value="create">Pick or name a new file</option>
+              <option value="open">{{ t("controlInspector.modeOpen") }}</option>
+              <option value="create">{{ t("controlInspector.modeCreate") }}</option>
             </select>
           </div>
           <div class="field-row">
-            <label>File Types (comma-separated)</label>
+            <label>{{ t("controlInspector.fileTypes") }}</label>
             <input
               :value="fileTypesCsv"
               type="text"
               class="ins-input"
-              placeholder="csv, parquet"
+              :placeholder="t('controlInspector.fileTypesPlaceholder')"
               @input="updateFileTypes(($event.target as HTMLInputElement).value)"
             />
-            <span class="field-hint">Leave empty to list every file.</span>
+            <span class="field-hint">{{ t("controlInspector.fileTypesHint") }}</span>
           </div>
           <div class="field-row">
             <label>
@@ -135,16 +135,16 @@
                 type="checkbox"
                 @change="update('allow_directory', ($event.target as HTMLInputElement).checked)"
               />
-              Allow selecting a folder
+              {{ t("controlInspector.allowFolder") }}
             </label>
           </div>
         </div>
 
         <!-- NumericInput -->
         <div v-else-if="comp.component_type === 'NumericInput'" class="field-group">
-          <div class="field-group-title">Number</div>
+          <div class="field-group-title">{{ t("controlInspector.number") }}</div>
           <div class="field-row">
-            <label>Default Value</label>
+            <label>{{ t("controlInspector.defaultValue") }}</label>
             <input
               :value="comp.default ?? ''"
               type="number"
@@ -153,7 +153,7 @@
             />
           </div>
           <div class="field-row">
-            <label>Min Value</label>
+            <label>{{ t("controlInspector.minValue") }}</label>
             <input
               :value="comp.min_value ?? ''"
               type="number"
@@ -162,7 +162,7 @@
             />
           </div>
           <div class="field-row">
-            <label>Max Value</label>
+            <label>{{ t("controlInspector.maxValue") }}</label>
             <input
               :value="comp.max_value ?? ''"
               type="number"
@@ -174,9 +174,9 @@
 
         <!-- SliderInput -->
         <div v-else-if="comp.component_type === 'SliderInput'" class="field-group">
-          <div class="field-group-title">Slider</div>
+          <div class="field-group-title">{{ t("controlInspector.slider") }}</div>
           <div class="field-row">
-            <label>Min Value <span class="req">*</span></label>
+            <label>{{ t("controlInspector.minValue") }} <span class="req">*</span></label>
             <input
               :value="comp.min_value"
               type="number"
@@ -185,7 +185,7 @@
             />
           </div>
           <div class="field-row">
-            <label>Max Value <span class="req">*</span></label>
+            <label>{{ t("controlInspector.maxValue") }} <span class="req">*</span></label>
             <input
               :value="comp.max_value"
               type="number"
@@ -194,7 +194,7 @@
             />
           </div>
           <div class="field-row">
-            <label>Step</label>
+            <label>{{ t("controlInspector.step") }}</label>
             <input
               :value="comp.step"
               type="number"
@@ -206,9 +206,9 @@
 
         <!-- ToggleSwitch -->
         <div v-else-if="comp.component_type === 'ToggleSwitch'" class="field-group">
-          <div class="field-group-title">Toggle</div>
+          <div class="field-group-title">{{ t("controlInspector.toggle") }}</div>
           <div class="field-row checkbox-row">
-            <label>Default On</label>
+            <label>{{ t("controlInspector.defaultOn") }}</label>
             <input
               :checked="comp.default"
               type="checkbox"
@@ -217,7 +217,7 @@
             />
           </div>
           <div class="field-row">
-            <label>Description</label>
+            <label>{{ t("controlInspector.description") }}</label>
             <input
               :value="comp.description ?? ''"
               type="text"
@@ -234,60 +234,60 @@
           "
           class="field-group"
         >
-          <div class="field-group-title">Options</div>
+          <div class="field-group-title">{{ t("controlInspector.options") }}</div>
           <div class="field-row">
-            <label>Options Source</label>
+            <label>{{ t("controlInspector.optionsSource") }}</label>
             <select
               :value="comp.options_source"
               class="ins-input"
               @change="update('options_source', ($event.target as HTMLSelectElement).value)"
             >
-              <option value="static">Static Options</option>
-              <option value="incoming_columns">Incoming Columns</option>
+              <option value="static">{{ t("controlInspector.sourceStatic") }}</option>
+              <option value="incoming_columns">{{ t("controlInspector.sourceIncoming") }}</option>
               <option
                 v-if="isKernel || comp.options_source === 'available_artifacts'"
                 value="available_artifacts"
               >
-                Available Artifacts
+                {{ t("controlInspector.sourceArtifacts") }}
               </option>
             </select>
             <span
               v-if="!isKernel && comp.options_source === 'available_artifacts'"
               class="field-hint"
             >
-              Artifact selectors only work for kernel nodes.
+              {{ t("controlInspector.artifactsKernelOnly") }}
             </span>
           </div>
           <div v-if="comp.options_source === 'static'" class="field-row">
-            <label>Options (comma-separated)</label>
+            <label>{{ t("controlInspector.optionsCsv") }}</label>
             <input
               :value="optionsCsv"
               type="text"
               class="ins-input"
-              placeholder="a, b, c"
+              :placeholder="t('controlInspector.optionsPlaceholder')"
               @input="updateOptions(($event.target as HTMLInputElement).value)"
             />
           </div>
           <template v-if="comp.options_source === 'available_artifacts'">
             <div class="field-row">
-              <label>Scope</label>
+              <label>{{ t("controlInspector.scope") }}</label>
               <select
                 :value="comp.artifact_scope"
                 class="ins-input"
                 @change="update('artifact_scope', ($event.target as HTMLSelectElement).value)"
               >
-                <option value="upstream">Upstream (lineage)</option>
-                <option value="global">Global (catalog)</option>
-                <option value="all">All (upstream + global)</option>
+                <option value="upstream">{{ t("controlInspector.scopeUpstream") }}</option>
+                <option value="global">{{ t("controlInspector.scopeGlobal") }}</option>
+                <option value="all">{{ t("controlInspector.scopeAll") }}</option>
               </select>
             </div>
             <div class="field-row">
-              <label>Type Filter (comma-separated)</label>
+              <label>{{ t("controlInspector.typeFilter") }}</label>
               <input
                 :value="artifactTypeFilterCsv"
                 type="text"
                 class="ins-input"
-                placeholder="e.g. xgboost.*, *.Booster"
+                :placeholder="t('controlInspector.scopePlaceholder')"
                 @input="updateArtifactTypeFilter(($event.target as HTMLInputElement).value)"
               />
             </div>
@@ -296,9 +296,9 @@
 
         <!-- ColumnSelector -->
         <div v-else-if="comp.component_type === 'ColumnSelector'" class="field-group">
-          <div class="field-group-title">Column</div>
+          <div class="field-group-title">{{ t("controlInspector.column") }}</div>
           <div class="field-row checkbox-row">
-            <label>Required</label>
+            <label>{{ t("controlInspector.required") }}</label>
             <input
               :checked="comp.required"
               type="checkbox"
@@ -307,7 +307,7 @@
             />
           </div>
           <div class="field-row checkbox-row">
-            <label>Multiple Selection</label>
+            <label>{{ t("controlInspector.multiple") }}</label>
             <input
               :checked="comp.multiple"
               type="checkbox"
@@ -316,22 +316,22 @@
             />
           </div>
           <div class="field-row">
-            <label>Data Types Filter</label>
+            <label>{{ t("controlInspector.dataTypesFilter") }}</label>
             <el-select
               :model-value="dataTypesValue"
               multiple
               filterable
               collapse-tags
               collapse-tags-tooltip
-              placeholder="All types"
+              :placeholder="t('controlInspector.allTypes')"
               size="small"
               style="width: 100%"
               @update:model-value="updateDataTypes"
             >
-              <el-option-group label="Groups">
+              <el-option-group :label="t('controlInspector.typeGroups')">
                 <el-option v-for="g in DATA_TYPE_GROUP_OPTIONS" :key="g" :label="g" :value="g" />
               </el-option-group>
-              <el-option-group label="Specific types">
+              <el-option-group :label="t('controlInspector.typeSpecific')">
                 <el-option v-for="t in DATA_TYPE_SPECIFIC_OPTIONS" :key="t" :label="t" :value="t" />
               </el-option-group>
             </el-select>
@@ -340,9 +340,9 @@
 
         <!-- SecretSelector -->
         <div v-else-if="comp.component_type === 'SecretSelector'" class="field-group">
-          <div class="field-group-title">Secret</div>
+          <div class="field-group-title">{{ t("controlInspector.secret") }}</div>
           <div class="field-row checkbox-row">
-            <label>Required</label>
+            <label>{{ t("controlInspector.required") }}</label>
             <input
               :checked="comp.required"
               type="checkbox"
@@ -351,7 +351,7 @@
             />
           </div>
           <div class="field-row">
-            <label>Description</label>
+            <label>{{ t("controlInspector.description") }}</label>
             <input
               :value="comp.description ?? ''"
               type="text"
@@ -360,12 +360,12 @@
             />
           </div>
           <div class="field-row">
-            <label>Name Prefix Filter</label>
+            <label>{{ t("controlInspector.namePrefix") }}</label>
             <input
               :value="comp.name_prefix ?? ''"
               type="text"
               class="ins-input"
-              placeholder="e.g. API_KEY_"
+              :placeholder="t('controlInspector.namePrefixPlaceholder')"
               @input="update('name_prefix', ($event.target as HTMLInputElement).value)"
             />
           </div>
@@ -373,29 +373,29 @@
 
         <!-- ColumnActionInput -->
         <div v-else-if="comp.component_type === 'ColumnActionInput'" class="field-group">
-          <div class="field-group-title">Column Action</div>
+          <div class="field-group-title">{{ t("controlInspector.columnAction") }}</div>
           <div class="field-row">
-            <label>Actions (comma-separated) <span class="req">*</span></label>
+            <label>{{ t("controlInspector.actions") }} <span class="req">*</span></label>
             <input
               :value="actionsCsv"
               type="text"
               class="ins-input"
-              placeholder="sum, mean, min, max"
+              :placeholder="t('controlInspector.actionsPlaceholder')"
               @input="updateActions(($event.target as HTMLInputElement).value)"
             />
           </div>
           <div class="field-row">
-            <label>Output Name Template</label>
+            <label>{{ t("controlInspector.outputTemplate") }}</label>
             <input
               :value="comp.output_name_template"
               type="text"
               class="ins-input"
-              placeholder="{column}_{action}"
+              :placeholder="t('controlInspector.outputTemplatePlaceholder')"
               @input="update('output_name_template', ($event.target as HTMLInputElement).value)"
             />
           </div>
           <div class="field-row">
-            <label>Data Types Filter</label>
+            <label>{{ t("controlInspector.dataTypesFilter") }}</label>
             <el-select
               :model-value="dataTypesValue"
               multiple
@@ -416,7 +416,7 @@
             </el-select>
           </div>
           <div class="field-row checkbox-row">
-            <label>Show Group By</label>
+            <label>{{ t("controlInspector.showGroupBy") }}</label>
             <input
               :checked="comp.show_group_by"
               type="checkbox"
@@ -425,7 +425,7 @@
             />
           </div>
           <div class="field-row checkbox-row">
-            <label>Show Order By</label>
+            <label>{{ t("controlInspector.showOrderBy") }}</label>
             <input
               :checked="comp.show_order_by"
               type="checkbox"
@@ -438,16 +438,16 @@
         <div class="action-section">
           <button class="btn btn-primary" type="button" @click="insertVariable">
             <i class="fa-solid fa-code"></i>
-            Insert Variable
+            {{ t("controlInspector.insertVariable") }}
           </button>
-          <span class="field-hint">Add a typed accessor to your process method</span>
+          <span class="field-hint">{{ t("controlInspector.insertVariableHint") }}</span>
         </div>
       </div>
 
       <EmptyState
         v-else
         icon="fa-solid fa-arrow-pointer"
-        description="Select a control in the form to edit it."
+        :description="t('controlInspector.emptyHint')"
       />
     </div>
 
@@ -474,9 +474,11 @@ import {
 import { pyValueType } from "../componentDocs";
 import EmptyState from "../../../components/common/EmptyState/EmptyState.vue";
 import ComponentReferenceModal from "../ComponentReferenceModal.vue";
+import { useI18n } from "vue-i18n";
 
 const emit = defineEmits<{ (e: "insert-variable", code: string): void }>();
 
+const { t } = useI18n();
 const store = useNodeDesignerStore();
 
 const comp = computed<ComponentState | null>(() => store.selectedComponent);

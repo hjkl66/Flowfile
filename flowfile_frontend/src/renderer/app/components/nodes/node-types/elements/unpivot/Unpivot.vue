@@ -14,7 +14,7 @@
         :drop-zones="dropZones"
         :row-count="rows.length"
         :settings-count="settingsCountLabel"
-        settings-label="Unpivot settings"
+        :settings-label="t('unpivot.settingsLabel')"
         @drop="assign"
         @column-action="onColumnAction"
         @remove-rows="removeRows"
@@ -24,21 +24,21 @@
           <button
             class="btn btn-sm btn-ghost"
             type="button"
-            title="Keep the selected columns on every row"
+            :title="t('unpivot.keepSelected')"
             @mousedown.prevent
             @click="assign(selectedNames, 'index')"
           >
-            Index
+            {{ t("unpivot.index") }}
           </button>
           <button
             v-if="byColumns"
             class="btn btn-sm btn-ghost"
             type="button"
-            title="Unpivot the selected columns into rows"
+            :title="t('unpivot.unpivotSelected')"
             @mousedown.prevent
             @click="assign(selectedNames, 'value')"
           >
-            Unpivot
+            {{ t("unpivot.unpivot") }}
           </button>
         </template>
 
@@ -46,8 +46,8 @@
           <button
             type="button"
             class="btn btn-sm btn-ghost btn-icon"
-            :title="`Keep ${column.name} on every row`"
-            :aria-label="`Index by ${column.name}`"
+            :title="t('unpivot.keepColumn', { name: column.name })"
+            :aria-label="t('pivot.indexBy', { name: column.name })"
             @mousedown.prevent
             @click.stop="assign([column.name], 'index')"
           >
@@ -57,8 +57,8 @@
             v-if="byColumns"
             type="button"
             class="btn btn-sm btn-ghost btn-icon"
-            :title="`Unpivot ${column.name} into rows`"
-            :aria-label="`Unpivot ${column.name}`"
+            :title="t('unpivot.unpivotColumn', { name: column.name })"
+            :aria-label="t('unpivot.unpivotColumn', { name: column.name })"
             @mousedown.prevent
             @click.stop="assign([column.name], 'value')"
           >
@@ -75,11 +75,11 @@
                 class="unpivot-group"
                 :class="{ 'is-active-zone': activeZone === 'index' }"
                 data-drop-zone="index"
-                aria-label="Index keys"
+                :aria-label="t('unpivot.indexKeys')"
               >
                 <div class="unpivot-group-header">
-                  <span class="unpivot-group-title">Index keys</span>
-                  <span class="unpivot-group-hint">kept on every row</span>
+                  <span class="unpivot-group-title">{{ t("unpivot.indexKeys") }}</span>
+                  <span class="unpivot-group-hint">{{ t("unpivot.keptOnEveryRow") }}</span>
                 </div>
                 <div class="unpivot-well" data-picker-scroll>
                   <table v-if="indexRows.length > 0" class="styled-table column-list unpivot-rows">
@@ -105,7 +105,7 @@
                           :title="
                             columnNames.has(row.name)
                               ? row.name
-                              : `${row.name} is no longer in the input`
+                              : t('pivot.staleColumn', { name: row.name })
                           "
                         >
                           {{ row.name }}
@@ -116,8 +116,8 @@
                               v-if="byColumns"
                               type="button"
                               class="btn btn-sm btn-ghost btn-icon"
-                              :title="`Unpivot ${row.name} instead`"
-                              :aria-label="`Unpivot ${row.name} instead`"
+                              :title="t('unpivot.unpivotInstead', { name: row.name })"
+                              :aria-label="t('unpivot.unpivotInstead', { name: row.name })"
                               @mousedown.prevent
                               @click="assign([row.name], 'value')"
                             >
@@ -126,8 +126,8 @@
                             <button
                               type="button"
                               class="btn btn-sm btn-ghost btn-icon row-remove"
-                              :title="`Remove ${row.name}`"
-                              :aria-label="`Remove ${row.name}`"
+                              :title="t('pivot.removeRow', { name: row.name })"
+                              :aria-label="t('pivot.removeRow', { name: row.name })"
                               @mousedown.prevent
                               @click="removeRow(index)"
                             >
@@ -139,7 +139,7 @@
                     </tbody>
                   </table>
                   <div v-else class="unpivot-well-empty">
-                    Drop columns here to keep them on every row
+                    {{ t("unpivot.dropToKeep") }}
                   </div>
                 </div>
               </section>
@@ -148,15 +148,11 @@
                 class="unpivot-group"
                 :class="{ 'is-active-zone': activeZone === 'value' }"
                 data-drop-zone="value"
-                aria-label="Columns to unpivot"
+                :aria-label="t('unpivot.columnsToUnpivot')"
               >
                 <div class="unpivot-group-header">
-                  <span class="unpivot-group-title">Columns to unpivot</span>
-                  <span
-                    class="seg-control"
-                    role="group"
-                    aria-label="How the columns to unpivot are chosen"
-                  >
+                  <span class="unpivot-group-title">{{ t("unpivot.columnsToUnpivot") }}</span>
+                  <span class="seg-control" role="group" :aria-label="t('unpivot.modeHint')">
                     <button
                       type="button"
                       class="seg-option"
@@ -165,7 +161,7 @@
                       @mousedown.prevent
                       @click="setMode('column')"
                     >
-                      Chosen
+                      {{ t("unpivot.chosen") }}
                     </button>
                     <button
                       type="button"
@@ -175,7 +171,7 @@
                       @mousedown.prevent
                       @click="setMode('data_type')"
                     >
-                      By type
+                      {{ t("unpivot.byType") }}
                     </button>
                   </span>
                 </div>
@@ -203,7 +199,7 @@
                           :title="
                             columnNames.has(row.name)
                               ? row.name
-                              : `${row.name} is no longer in the input`
+                              : t('pivot.staleColumn', { name: row.name })
                           "
                         >
                           {{ row.name }}
@@ -213,8 +209,8 @@
                             <button
                               type="button"
                               class="btn btn-sm btn-ghost btn-icon"
-                              :title="`Keep ${row.name} on every row instead`"
-                              :aria-label="`Keep ${row.name} on every row instead`"
+                              :title="t('unpivot.keepInstead', { name: row.name })"
+                              :aria-label="t('unpivot.keepInstead', { name: row.name })"
                               @mousedown.prevent
                               @click="assign([row.name], 'index')"
                             >
@@ -235,26 +231,26 @@
                       </tr>
                     </tbody>
                   </table>
-                  <div v-else class="unpivot-well-empty">Drop the columns to unpivot here</div>
+                  <div v-else class="unpivot-well-empty">
+                    {{ t("unpivot.dropToUnpivot") }}
+                  </div>
                 </div>
                 <div v-else class="unpivot-well unpivot-by-type">
                   <el-select
                     v-model="input.data_type_selector"
                     size="small"
                     class="unpivot-type-select"
-                    placeholder="Choose a data type"
-                    aria-label="Data type to unpivot"
+                    :placeholder="t('unpivot.chooseDataType')"
+                    :aria-label="t('unpivot.dataTypeToUnpivot')"
                   >
                     <el-option
                       v-for="option in DATA_TYPE_OPTIONS"
                       :key="option.value"
-                      :label="option.label"
+                      :label="t(`dataType.${option.value}`)"
                       :value="option.value"
                     />
                   </el-select>
-                  <span class="unpivot-group-hint"
-                    >every matching column that is not an index key</span
-                  >
+                  <span class="unpivot-group-hint">{{ t("unpivot.byTypeHint") }}</span>
                 </div>
               </section>
             </div>
@@ -268,6 +264,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, onUnmounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { CodeLoader } from "vue-content-loader";
 import type { DataSelectorMode, FileColumn, NodeUnpivot } from "../../../baseNode/nodeInput";
 import type { NodeData } from "../../../baseNode/nodeInterfaces";
@@ -293,6 +290,7 @@ import {
 } from "./unpivotLogic";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const nodeUnpivot = ref<NodeUnpivot | null>(null);
 const nodeData = ref<null | NodeData>(null);
 const dataLoaded = ref(false);
@@ -325,10 +323,16 @@ const usedCount = computed(
 
 const settingsCountLabel = computed(() => {
   if (!input.value) return "";
-  const keys = pluralize(input.value.index_columns.length, "index key");
+  const keys = t("pivot.indexKeyCount", { count: input.value.index_columns.length });
   return byColumns.value
-    ? `${keys} · ${valueColumnsLabel(input.value.value_columns)} to unpivot`
-    : `${keys} · unpivot ${dataTypeLabel(input.value.data_type_selector).toLowerCase()}`;
+    ? t("unpivot.settingsByColumns", {
+        keys,
+        count: input.value.value_columns.length,
+      })
+    : t("unpivot.settingsByType", {
+        keys,
+        type: t(`dataType.${input.value.data_type_selector ?? "all"}`),
+      });
 });
 
 const usageChips = (name: string): UsageChip[] => {
@@ -337,8 +341,8 @@ const usageChips = (name: string): UsageChip[] => {
   const role = rows.value[index].role;
   return [
     {
-      label: role === "index" ? "index" : "unpivot",
-      title: `Show ${role === "index" ? "the index key" : "the column to unpivot"}`,
+      label: role === "index" ? t("unpivot.chipIndex") : t("unpivot.chipUnpivot"),
+      title: role === "index" ? t("unpivot.showIndexKey") : t("unpivot.showUnpivotColumn"),
       isKey: role === "index",
       rows: [index],
     },
@@ -399,17 +403,17 @@ const setMode = (mode: DataSelectorMode) => {
 // ----- menus, drops -----
 
 const columnMenuOptions = (): ContextMenuOption[] => [
-  { label: "Keep as index key", action: "index" },
-  { label: "Unpivot into rows", action: "value", disabled: !byColumns.value },
+  { label: t("unpivot.menuKeepIndex"), action: "index" },
+  { label: t("unpivot.menuUnpivotRows"), action: "value", disabled: !byColumns.value },
 ];
 
 const dropZones = computed<DropZoneSpec[]>(() =>
   byColumns.value
     ? [
-        { value: "index", label: "Index" },
-        { value: "value", label: "Unpivot" },
+        { value: "index", label: t("unpivot.index") },
+        { value: "value", label: t("unpivot.unpivot") },
       ]
-    : [{ value: "index", label: "Index" }],
+    : [{ value: "index", label: t("unpivot.index") }],
 );
 
 // ----- lifecycle -----

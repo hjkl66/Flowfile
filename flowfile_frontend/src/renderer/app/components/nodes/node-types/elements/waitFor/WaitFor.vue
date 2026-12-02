@@ -6,15 +6,9 @@
       @request-save="saveSettings"
     >
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Wait For</div>
-        <p class="explainer">
-          The <strong>left</strong> input flows through unchanged. The <strong>right</strong> input
-          only enforces ordering — its data is discarded; we just wait for that node to complete.
-        </p>
-        <p class="explainer">
-          Use this to make Apply Model wait for Train Model, or to gate any downstream node on a
-          side-effect node finishing first.
-        </p>
+        <div class="listbox-subtitle">{{ t("nodeUi.waitFor.title") }}</div>
+        <p class="explainer">{{ t("nodeUi.waitFor.explainer1") }}</p>
+        <p class="explainer">{{ t("nodeUi.waitFor.explainer2") }}</p>
       </div>
     </generic-node-settings>
   </div>
@@ -22,6 +16,7 @@
 
 <script lang="ts" setup>
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import type { NodeMultiInput } from "../../../../../types/node.types";
 import type { NodeData } from "../../../baseNode/nodeInterfaces";
 import { useNodeStore } from "../../../../../stores/node-store";
@@ -29,6 +24,7 @@ import { useNodeSettings } from "../../../../../composables/useNodeSettings";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const nodeWaitFor = ref<NodeMultiInput | null>(null);
 const dataLoaded = ref(false);
 const nodeData = ref<NodeData | null>(null);

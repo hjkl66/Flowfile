@@ -4,8 +4,8 @@
       <EmptyState
         v-if="store.sections.length === 0"
         icon="fa-solid fa-puzzle-piece"
-        title="Build a custom node"
-        description="Design its settings form here, write the Python transform in the Code tab, then try it on sample data in Test. Saved nodes show up in your palette."
+        :title="t('formCanvas.emptyTitle')"
+        :description="t('formCanvas.emptyBody')"
       >
         <template #actions>
           <button
@@ -15,7 +15,7 @@
             @click="store.addSection()"
           >
             <i class="fa-solid fa-plus"></i>
-            Add group
+            {{ t("formCanvas.addGroup") }}
           </button>
         </template>
       </EmptyState>
@@ -41,7 +41,7 @@
               }"
               role="button"
               tabindex="0"
-              title="Edit this group"
+              :title="t('formCanvas.editGroup')"
               draggable="true"
               :data-testid="`group-header-${sectionKey}`"
               @click="selectSectionByKey(sectionKey)"
@@ -61,7 +61,7 @@
                 <button
                   class="chrome-btn"
                   type="button"
-                  title="Move group up"
+                  :title="t('formCanvas.moveGroupUp')"
                   :data-testid="`group-up-${sectionKey}`"
                   @click.stop="moveGroup(sectionKey, -1)"
                 >
@@ -70,7 +70,7 @@
                 <button
                   class="chrome-btn"
                   type="button"
-                  title="Move group down"
+                  :title="t('formCanvas.moveGroupDown')"
                   :data-testid="`group-down-${sectionKey}`"
                   @click.stop="moveGroup(sectionKey, 1)"
                 >
@@ -86,7 +86,7 @@
               <div class="control-chrome-actions">
                 <span
                   class="chrome-btn chrome-grip"
-                  title="Drag onto another group's header to move it there"
+                  :title="t('formCanvas.dragControlHint')"
                   draggable="true"
                   @dragstart.stop="onControlDragStart(sectionKey, componentKey, $event)"
                   @dragend="endDrag"
@@ -96,7 +96,7 @@
                 <button
                   class="chrome-btn"
                   type="button"
-                  title="Move up"
+                  :title="t('formCanvas.moveUp')"
                   @click.stop="move(sectionKey, componentKey, -1)"
                 >
                   <i class="fa-solid fa-chevron-up"></i>
@@ -104,7 +104,7 @@
                 <button
                   class="chrome-btn"
                   type="button"
-                  title="Move down"
+                  :title="t('formCanvas.moveDown')"
                   @click.stop="move(sectionKey, componentKey, 1)"
                 >
                   <i class="fa-solid fa-chevron-down"></i>
@@ -112,7 +112,7 @@
                 <button
                   class="chrome-btn chrome-btn-danger"
                   type="button"
-                  title="Remove control"
+                  :title="t('formCanvas.removeControl')"
                   @click.stop="remove(sectionKey, componentKey)"
                 >
                   <i class="fa-solid fa-xmark"></i>
@@ -128,11 +128,11 @@
                 v-if="store.sections.length > 1"
                 class="remove-group-btn"
                 type="button"
-                title="Remove group"
+                :title="t('formCanvas.removeGroup')"
                 @click="removeGroup(sectionKey)"
               >
                 <i class="fa-solid fa-trash"></i>
-                Remove group
+                {{ t("formCanvas.removeGroup") }}
               </button>
             </div>
           </template>
@@ -152,7 +152,7 @@
             @click="store.addSection()"
           >
             <i class="fa-solid fa-plus"></i>
-            Add group
+            {{ t("formCanvas.addGroup") }}
           </button>
         </div>
       </template>
@@ -169,7 +169,9 @@ import { columnDataToTable, sampleColumnsToFileColumns } from "../sampleData";
 import CustomNodeForm from "../../../components/nodes/node-types/elements/customNode/CustomNodeForm.vue";
 import EmptyState from "../../../components/common/EmptyState/EmptyState.vue";
 import AddControlMenu from "./AddControlMenu.vue";
+import { useI18n } from "vue-i18n";
 
+const { t } = useI18n();
 const store = useNodeDesignerStore();
 
 // Live preview has no upstream connection, so column-driven controls show samples

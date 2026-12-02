@@ -1,3 +1,4 @@
+import i18n from "../../i18n";
 import type { HandshakeVerdict } from "../../api/computeBackends.api";
 
 export type StatusTone = "neutral" | "success" | "warning" | "error";
@@ -15,13 +16,19 @@ export interface HandshakeStatus extends StatusSummary {
 /** A verdict's status pill: not checked, refused, accepted with limitations or differences, or a match. */
 export function handshakeStatus(verdict: HandshakeVerdict | null | undefined): HandshakeStatus {
   if (!verdict) {
-    return { tone: "neutral", icon: "fa-regular fa-circle", label: "Not checked" };
+    return {
+      tone: "neutral",
+      icon: "fa-regular fa-circle",
+      label: i18n.global.t("compute.hsNotChecked"),
+    };
   }
   if (!verdict.ok || !verdict.backend) {
     return {
       tone: "error",
       icon: "fa-solid fa-circle-xmark",
-      label: verdict.backend ? "Not accepted by this server" : "Handshake failed",
+      label: verdict.backend
+        ? i18n.global.t("compute.hsRefused")
+        : i18n.global.t("compute.hsFailed"),
     };
   }
   const unavailable = Object.keys(verdict.absent ?? {}).length > 0;
@@ -29,8 +36,14 @@ export function handshakeStatus(verdict: HandshakeVerdict | null | undefined): H
     return {
       tone: "warning",
       icon: "fa-solid fa-triangle-exclamation",
-      label: unavailable ? "Accepted with limitations" : "Accepted with differences",
+      label: unavailable
+        ? i18n.global.t("compute.hsWithLimitations")
+        : i18n.global.t("compute.hsWithDifferences"),
     };
   }
-  return { tone: "success", icon: "fa-solid fa-circle-check", label: "Matches this server" };
+  return {
+    tone: "success",
+    icon: "fa-solid fa-circle-check",
+    label: i18n.global.t("compute.hsMatches"),
+  };
 }

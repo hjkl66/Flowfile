@@ -19,7 +19,7 @@
         <img :src="iconUrl" :alt="node.name" class="node-image" />
         <span class="node-name">{{ node.name }}</span>
         <span class="node-trailing">
-          <span v-if="favorite" class="favorite-badge" title="Favorite">
+          <span v-if="favorite" class="favorite-badge" :title="t('catalogTree.favorite')">
             <el-icon><StarFilled /></el-icon>
           </span>
           <span
@@ -43,6 +43,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { StarFilled } from "@element-plus/icons-vue";
 import type { NodeTemplate } from "../../types";
 import { useNodeIconUrl } from "../../composables/useCustomNodeIcon";
@@ -72,9 +73,17 @@ const emit = defineEmits<{
 // directly. useNodeIconUrl routes both correctly (authed blob vs bundled asset).
 const iconUrl = useNodeIconUrl(() => props.node.image);
 
-const introHtml = computed(() =>
-  props.node.drawer_intro ? renderSafeMarkdown(props.node.drawer_intro) : "",
-);
+const { t, te } = useI18n();
+
+// The backend ships an English intro per node; a localized entry wins over it so
+// the palette tooltip follows the UI language without touching the API.
+const introText = computed(() => {
+  const key = `nodeIntro.${props.node.item}`;
+  if (te(key)) return t(key);
+  return props.node.drawer_intro ?? "";
+});
+
+const introHtml = computed(() => (introText.value ? renderSafeMarkdown(introText.value) : ""));
 
 const hasTooltip = computed(() => !!(props.node.drawer_title || introHtml.value));
 
@@ -93,16 +102,16 @@ const kernelBadgeClass = computed(() =>
 );
 
 const kernelBadgeTitle = computed(() => {
-  const base = "Runs in isolated kernel";
+  const base = t("nodeIntro.kernelBadgeBase");
   const summary = kernelReadiness.value;
   if (!summary) return base;
   if (summary.level === "full")
-    return `${base} — kernel "${summary.best_kernel_name}" has all required packages`;
+    return t("nodeIntro.kernelBadgeFull", { name: summary.best_kernel_name });
   if (summary.level === "partial")
-    return `${base} — kernel "${summary.best_kernel_name}" is missing some required packages`;
+    return t("nodeIntro.kernelBadgePartial", { name: summary.best_kernel_name });
   // Distinct from "none": we couldn't check, rather than checked and found nothing.
-  if (summary.level === "unknown") return `${base} — kernel packages could not be verified`;
-  return `${base} — no kernel has the required packages yet`;
+  if (summary.level === "unknown") return t("nodeIntro.kernelBadgeUnknown");
+  return t("nodeIntro.kernelBadgeNone");
 });
 </script>
 

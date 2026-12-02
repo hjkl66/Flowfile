@@ -19,11 +19,11 @@
       </div>
       <!-- File Path and Scan Settings -->
       <div class="listbox-wrapper">
-        <h4 class="section-subtitle">File Settings</h4>
+        <h4 class="section-subtitle">{{ t("cloudFile.fileSettings") }}</h4>
 
         <!-- File Path -->
         <div class="form-group">
-          <label for="file-path">File Path</label>
+          <label for="file-path">{{ t("cloudFile.filePath") }}</label>
           <div class="path-row">
             <input
               id="file-path"
@@ -36,26 +36,23 @@
             <el-button
               size="small"
               :disabled="!!browseDisabledReason"
-              :title="browseDisabledReason ?? 'Browse cloud storage'"
+              :title="browseDisabledReason ?? t('cloudFile.browseCloud')"
               @click="showBrowser = true"
             >
-              Browse
+              {{ t("common.browse") }}
             </el-button>
           </div>
           <p v-if="pathWarning" class="field-warning" data-testid="cloud-path-warning">
             {{ pathWarning }}
           </p>
-          <p class="field-hint">
-            Full URI including the scheme &mdash; <code>s3://</code>, <code>az://</code> or
-            <code>gs://</code>.
-          </p>
+          <p class="field-hint" v-html="t('cloudFile.pathHint')"></p>
           <p v-if="browseDisabledReason" class="field-hint">{{ browseDisabledReason }}</p>
           <p v-if="formatWarning" class="field-warning">{{ formatWarning }}</p>
         </div>
 
         <!-- File Format -->
         <div class="form-group">
-          <label for="file-format">File Format</label>
+          <label for="file-format">{{ t("cloudFile.fileFormat") }}</label>
           <select
             id="file-format"
             v-model="nodeCloudStorageReader.cloud_storage_settings.file_format"
@@ -74,14 +71,14 @@
           v-if="nodeCloudStorageReader.cloud_storage_settings.file_format !== 'delta'"
           class="form-group"
         >
-          <label for="scan-mode">Scan Mode</label>
+          <label for="scan-mode">{{ t("cloudReader.scanMode") }}</label>
           <select
             id="scan-mode"
             v-model="nodeCloudStorageReader.cloud_storage_settings.scan_mode"
             class="form-control"
           >
-            <option value="single_file">Single File</option>
-            <option value="directory">Directory</option>
+            <option value="single_file">{{ t("cloudReader.scanSingleFile") }}</option>
+            <option value="directory">{{ t("cloudReader.scanDirectory") }}</option>
           </select>
         </div>
 
@@ -90,7 +87,7 @@
           v-if="nodeCloudStorageReader.cloud_storage_settings.file_format === 'csv'"
           class="format-options"
         >
-          <h5 class="subsection-title">CSV Options</h5>
+          <h5 class="subsection-title">{{ t("cloudFile.csvOptions") }}</h5>
 
           <div class="form-group">
             <div class="checkbox-container">
@@ -100,13 +97,15 @@
                 type="checkbox"
                 class="checkbox-input"
               />
-              <label for="csv-has-header" class="checkbox-label">First row contains headers</label>
+              <label for="csv-has-header" class="checkbox-label">{{
+                t("cloudFile.firstRowHeaders")
+              }}</label>
             </div>
           </div>
 
           <div class="form-row">
             <div class="form-group half">
-              <label for="csv-delimiter">Delimiter</label>
+              <label for="csv-delimiter">{{ t("cloudFile.delimiter") }}</label>
               <input
                 id="csv-delimiter"
                 v-model="nodeCloudStorageReader.cloud_storage_settings.csv_delimiter"
@@ -118,7 +117,7 @@
             </div>
 
             <div class="form-group half">
-              <label for="csv-encoding">Encoding</label>
+              <label for="csv-encoding">{{ t("cloudFile.encoding") }}</label>
               <select
                 id="csv-encoding"
                 v-model="nodeCloudStorageReader.cloud_storage_settings.csv_encoding"
@@ -133,7 +132,7 @@
 
         <!-- Delta-specific options -->
         <div v-if="isDelta" class="format-options">
-          <h5 class="subsection-title">Delta Lake Options</h5>
+          <h5 class="subsection-title">{{ t("cloudReader.deltaOptions") }}</h5>
           <p v-if="probeHint" class="field-warning" data-testid="delta-probe-hint">
             {{ probeHint }}
           </p>
@@ -155,13 +154,13 @@
           </div>
 
           <div class="form-group">
-            <label for="delta-version">Version (optional)</label>
+            <label for="delta-version">{{ t("cloudReader.versionOptional") }}</label>
             <el-select
               v-if="versionOptions.length > 0"
               id="delta-version"
               v-model="nodeCloudStorageReader.cloud_storage_settings.delta_version"
               size="small"
-              placeholder="Latest"
+              :placeholder="t('cloudReader.latest')"
               clearable
             >
               <el-option
@@ -177,7 +176,7 @@
               v-model.number="nodeCloudStorageReader.cloud_storage_settings.delta_version"
               type="number"
               class="form-control"
-              placeholder="Latest version"
+              :placeholder="t('cloudReader.latestVersion')"
               min="0"
             />
           </div>
@@ -190,9 +189,7 @@
         >
           <i class="fa-solid fa-info-circle"></i>
           <div>
-            <p>
-              Directory scan will read all files matching the selected format in the specified path.
-            </p>
+            <p>{{ t("cloudReader.directoryHint") }}</p>
           </div>
         </div>
       </div>
@@ -205,13 +202,15 @@
       :initial-file-path="nodeCloudStorageReader.cloud_storage_settings.resource_path"
       context="cloudRead"
       allow-directory-selection
-      title="Select a cloud file or folder to read"
+      :title="t('cloudReader.pickerTitle')"
       @select="applyBrowsedPath"
     />
   </div>
   <div v-else-if="loadView === 'error'" class="load-error" data-testid="node-load-error">
     <p>{{ loadError }}</p>
-    <el-button size="small" @click="loadNodeData(requestedNodeId)">Retry</el-button>
+    <el-button size="small" @click="loadNodeData(requestedNodeId)">{{
+      t("common.retry")
+    }}</el-button>
   </div>
   <code-loader v-else />
 </template>
@@ -255,6 +254,7 @@ import {
   type CdcReaderSettings,
   type CloudStorageReadSettings,
 } from "../../../../../types/node.types";
+import { useI18n } from "vue-i18n";
 
 interface Props {
   nodeId: number;
@@ -270,6 +270,8 @@ const nodeCloudStorageReader = ref<NodeCloudStorageReader | null>(null);
 const loadView = computed(() =>
   settingsLoadView(dataLoaded.value && nodeCloudStorageReader.value !== null, loadError.value),
 );
+
+const { t } = useI18n();
 
 const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSettings({
   nodeRef: nodeCloudStorageReader,
@@ -435,7 +437,7 @@ async function enableTracking() {
     const info = await CloudDeltaApi.enableCdc(target);
     if (seq !== probeSeq) return;
     deltaInfo.value = info;
-    ElMessage.success("Change tracking enabled");
+    ElMessage.success(t("nodeToasts.cdcEnabled"));
     // Enabling is itself a commit, so the version list moved.
     const history = await CloudDeltaApi.getHistory(target, 100).catch(() => null);
     if (history && seq === probeSeq) deltaHistory.value = history;
@@ -566,7 +568,7 @@ const fetchConnections = async () => {
     connectionInterfaces.value = await fetchCloudStorageConnectionsInterfaces();
   } catch (error) {
     console.error("Error fetching connections:", error);
-    ElMessage.error("Failed to load cloud storage connections");
+    ElMessage.error(t("nodeToasts.loadCloudConnectionsFailed"));
   } finally {
     connectionsAreLoading.value = false;
   }

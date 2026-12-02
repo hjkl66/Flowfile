@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, watch, nextTick } from "vue";
+import { useI18n } from "vue-i18n";
 import DraggableItem from "../../components/common/DraggableItem/DraggableItem.vue";
 import { useItemStore } from "../../components/common/DraggableItem/stateStore";
 import { useEditorStore } from "../../stores/editor-store";
@@ -16,6 +17,7 @@ const props = defineProps<{
 }>();
 
 const itemStore = useItemStore();
+const { t } = useI18n();
 const ctx: DrawerCtx = {
   editor: useEditorStore(),
   node: useNodeStore(),
@@ -27,7 +29,9 @@ const visibleTabs = computed(() => props.def.tabs.filter((t) => t.visibleWhen(ct
 const visible = computed(() =>
   props.def.visibleWhen ? props.def.visibleWhen(ctx) : visibleTabs.value.length > 0,
 );
-const tabDefs = computed(() => visibleTabs.value.map((t) => ({ id: t.id, label: t.label })));
+const tabDefs = computed(() =>
+  visibleTabs.value.map((tab) => ({ id: tab.id, label: t(tab.label) })),
+);
 
 const activeTabId = computed<string>({
   get: () => ctx.drawer.activeTab[props.def.id] ?? visibleTabs.value[0]?.id ?? "",

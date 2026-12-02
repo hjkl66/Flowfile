@@ -2,11 +2,11 @@ import type { PageHelpContent } from "../../components/common/PageHelpModal/type
 import { connectionTypes } from "./connectionTypes";
 
 export const connectionsHelp: PageHelpContent = {
-  title: "Connections",
+  title: "help.connections.title",
   icon: "fa-solid fa-link",
   sections: [
     {
-      title: "Overview",
+      title: "help.connections.overview",
       icon: "fa-solid fa-info-circle",
       description:
         "Manage all your external connections in one place. Configure databases, cloud storage, streaming and analytics, and securely store credentials. Select a card to jump straight to it. LLM provider keys live under Settings → AI.",
@@ -20,24 +20,24 @@ export const connectionsHelp: PageHelpContent = {
       })),
     },
     {
-      title: "Quick Tips",
+      title: "help.connections.quickTips",
       icon: "fa-solid fa-lightbulb",
       tips: [
         {
           type: "success",
-          title: "Test connections before saving",
+          title: "help.connections.testFirstTitle",
           description:
             "Use the test button to verify credentials and network access before saving.",
         },
         {
           type: "success",
-          title: "Connections are available across all flows",
+          title: "help.connections.sharedTitle",
           description:
             "Once saved, a connection can be used by any node that supports external data sources.",
         },
         {
           type: "warning",
-          title: "Secrets are encrypted at rest",
+          title: "help.connections.encryptedTitle",
           description:
             "Credentials are encrypted using the master key. Make sure your master key is backed up safely.",
         },

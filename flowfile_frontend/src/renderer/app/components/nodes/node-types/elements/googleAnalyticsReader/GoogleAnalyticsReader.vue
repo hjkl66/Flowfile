@@ -9,21 +9,22 @@
       <div v-if="!nodeGaReader.cache_results" class="ga-reader-tip">
         <i class="fa-solid fa-lightbulb"></i>
         <span>
-          <strong>Tip:</strong> loading data from Google Analytics can be slow. Store the result in
-          the <strong>catalog</strong>, or
+          <strong>{{ t("gaReader.tipTitle") }}</strong
+          >{{ t("gaReader.tipBefore") }} <strong>{{ t("gaReader.catalog") }}</strong
+          >{{ t("gaReader.tipMiddle") }}
           <button type="button" class="ga-reader-tip-link" @click="openCacheSetting">
-            cache it
+            {{ t("gaReader.cacheIt") }}
           </button>
-          on this node, for instant access and a better developer experience.
+          {{ t("gaReader.tipAfter") }}
         </span>
       </div>
 
       <div class="listbox-wrapper">
         <div class="form-group">
-          <label for="ga-connection-select">Google Analytics Connection</label>
+          <label for="ga-connection-select">{{ t("gaReader.connection") }}</label>
           <div v-if="connectionsAreLoading" class="loading-state">
             <div class="loading-spinner"></div>
-            <p>Loading connections...</p>
+            <p>{{ t("gaReader.loadingConnections") }}</p>
           </div>
           <div v-else>
             <select
@@ -32,7 +33,7 @@
               class="form-control minimal-select"
               @change="handleConnectionChange"
             >
-              <option value="">Select a connection...</option>
+              <option value="">{{ t("gaReader.selectConnection") }}</option>
               <option
                 v-for="conn in gaConnections"
                 :key="conn.connectionName"
@@ -40,21 +41,21 @@
               >
                 {{ conn.connectionName }}
                 <template v-if="conn.defaultPropertyId">
-                  — default property {{ conn.defaultPropertyId }}
+                  {{ t("gaReader.defaultPropertySuffix", { id: conn.defaultPropertyId }) }}
                 </template>
               </option>
             </select>
             <div v-if="gaConnections.length === 0" class="connection-cta">
               <i class="fa-solid fa-circle-info"></i>
               <div class="connection-cta-body">
-                <span>No Google Analytics connections yet — set one up to use this node.</span>
+                <span>{{ t("gaReader.noConnections") }}</span>
                 <button
                   type="button"
                   class="btn btn-primary cta-button"
                   @click="goToConnectionSetup"
                 >
                   <i class="fa-solid fa-up-right-from-square"></i>
-                  Set up a connection
+                  {{ t("gaReader.setUpConnection") }}
                 </button>
               </div>
             </div>
@@ -64,90 +65,85 @@
             >
               <i class="fa-solid fa-info-circle"></i>
               <span>
-                Select a connection above, or
+                {{ t("gaReader.selectAbove") }}
                 <button type="button" class="link-button" @click="goToConnectionSetup">
-                  set up a new one</button
+                  {{ t("gaReader.setUpNewOne") }}</button
                 >.
               </span>
             </div>
             <div v-else-if="connectionDefaultPropertyId" class="helper-text">
               <i class="fa-solid fa-info-circle"></i>
               <span
-                >Reading from property <code>{{ connectionDefaultPropertyId }}</code
-                >.</span
+                >{{ t("gaReader.readingPropertyBefore")
+                }}<code>{{ connectionDefaultPropertyId }}</code
+                >{{ t("gaReader.readingPropertyAfter") }}</span
               >
             </div>
             <div v-else class="helper-text helper-text-warning">
               <i class="fa-solid fa-triangle-exclamation"></i>
-              <span>
-                This connection has no default property. Set one in the Connections manager, or
-                enter a property ID below.
-              </span>
+              <span>{{ t("gaReader.noDefaultProperty") }}</span>
             </div>
           </div>
         </div>
       </div>
 
       <div v-if="nodeGaReader.google_analytics_settings.ga_connection_name" class="listbox-wrapper">
-        <h4 class="section-subtitle">Report</h4>
+        <h4 class="section-subtitle">{{ t("gaReader.report") }}</h4>
 
         <div v-if="!connectionDefaultPropertyId" class="form-group">
-          <label for="ga-property-id">GA4 Property ID</label>
+          <label for="ga-property-id">{{ t("gaReader.propertyId") }}</label>
           <input
             id="ga-property-id"
             v-model="nodeGaReader.google_analytics_settings.property_id"
             type="text"
             class="form-control"
-            placeholder="e.g. 123456789"
+            :placeholder="t('gaReader.propertyIdPlaceholder')"
           />
         </div>
 
         <div class="form-group">
-          <label for="ga-range-preset">Quick Range</label>
+          <label for="ga-range-preset">{{ t("gaReader.quickRange") }}</label>
           <select
             id="ga-range-preset"
             v-model="rangePreset"
             class="form-control"
             @change="applyRangePreset"
           >
-            <option value="custom">Custom...</option>
-            <option value="yesterday">Yesterday only</option>
-            <option value="today">Today so far</option>
-            <option value="last_7">Last 7 days</option>
-            <option value="last_14">Last 14 days</option>
-            <option value="last_28">Last 28 days</option>
-            <option value="last_30">Last 30 days</option>
-            <option value="last_90">Last 90 days</option>
+            <option value="custom">{{ t("gaReader.rangeCustom") }}</option>
+            <option value="yesterday">{{ t("gaReader.rangeYesterday") }}</option>
+            <option value="today">{{ t("gaReader.rangeToday") }}</option>
+            <option value="last_7">{{ t("gaReader.rangeLast7") }}</option>
+            <option value="last_14">{{ t("gaReader.rangeLast14") }}</option>
+            <option value="last_28">{{ t("gaReader.rangeLast28") }}</option>
+            <option value="last_30">{{ t("gaReader.rangeLast30") }}</option>
+            <option value="last_90">{{ t("gaReader.rangeLast90") }}</option>
           </select>
           <div class="helper-text">
             <i class="fa-solid fa-info-circle"></i>
-            <span>
-              Presets use GA4's relative date tokens (e.g. <code>30daysAgo</code>) so every flow run
-              evaluates a rolling window against the current date.
-            </span>
+            <span v-html="t('gaReader.presetHint')"></span>
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group half">
-            <label for="ga-start-date">Start Date</label>
+            <label for="ga-start-date">{{ t("gaReader.startDate") }}</label>
             <input
               id="ga-start-date"
               v-model="nodeGaReader.google_analytics_settings.start_date"
               type="text"
               class="form-control"
-              placeholder="7daysAgo or YYYY-MM-DD"
+              :placeholder="t('gaReader.startDatePlaceholder')"
               @input="rangePreset = 'custom'"
             />
           </div>
           <div class="form-group half">
-            <label for="ga-end-date">End Date</label>
+            <label for="ga-end-date">{{ t("gaReader.endDate") }}</label>
             <input
               id="ga-end-date"
               v-model="nodeGaReader.google_analytics_settings.end_date"
               type="text"
               class="form-control"
-              placeholder="yesterday or YYYY-MM-DD"
+              :placeholder="t('gaReader.endDatePlaceholder')"
               @input="rangePreset = 'custom'"
             />
           </div>
@@ -155,7 +151,7 @@
 
         <div class="form-group" :class="{ 'has-error': metricsError }">
           <label for="ga-metrics">
-            Metrics <span class="required" aria-hidden="true">*</span>
+            {{ t("gaReader.metrics") }} <span class="required" aria-hidden="true">*</span>
           </label>
           <el-select
             id="ga-metrics"
@@ -164,7 +160,7 @@
             filterable
             allow-create
             default-first-option
-            placeholder="Pick metrics (e.g. sessions, totalUsers)"
+            :placeholder="t('gaReader.pickMetrics')"
             class="ga-multiselect"
           >
             <el-option-group v-for="group in metricGroups" :key="group.label" :label="group.label">
@@ -182,14 +178,14 @@
           <div class="helper-text">
             <i class="fa-solid fa-info-circle"></i>
             <span>
-              Type to filter, or enter a custom metric name (e.g.
-              <code>customEvent:my_param</code>). See the
+              {{ t("gaReader.metricsHintBefore") }}
+              <code>customEvent:my_param</code>{{ t("gaReader.metricsHintMiddle") }}
               <a
                 href="https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema"
                 target="_blank"
                 rel="noopener"
-                >API schema reference</a
-              >.
+                >{{ t("gaReader.apiSchemaReference") }}</a
+              >{{ t("gaReader.metricsHintAfter") }}
             </span>
           </div>
           <div v-if="metricsError" class="error-text">
@@ -199,7 +195,7 @@
         </div>
 
         <div class="form-group">
-          <label for="ga-dimensions">Dimensions</label>
+          <label for="ga-dimensions">{{ t("gaReader.dimensions") }}</label>
           <el-select
             id="ga-dimensions"
             v-model="nodeGaReader.google_analytics_settings.dimensions"
@@ -207,7 +203,7 @@
             filterable
             allow-create
             default-first-option
-            placeholder="Pick dimensions (e.g. date, pagePath, eventName)"
+            :placeholder="t('gaReader.pickDimensions')"
             class="ga-multiselect"
           >
             <el-option-group
@@ -228,35 +224,30 @@
           </el-select>
           <div class="helper-text">
             <i class="fa-solid fa-info-circle"></i>
-            <span>
-              For event details, pick from the <strong>Page / screen</strong>,
-              <strong>Event</strong> or <strong>Links &amp; files</strong> groups — e.g.
-              <code>pagePath</code>, <code>pageTitle</code>, <code>eventName</code>,
-              <code>linkUrl</code>.
-            </span>
+            <span v-html="t('gaReader.dimensionHint')"></span>
           </div>
         </div>
 
         <div class="form-group">
-          <label for="ga-limit">Row Limit (optional)</label>
+          <label for="ga-limit">{{ t("gaReader.rowLimit") }}</label>
           <input
             id="ga-limit"
             v-model.number="limitModel"
             type="number"
             class="form-control"
             min="1"
-            placeholder="Leave blank for all rows"
+            :placeholder="t('gaReader.rowLimitPlaceholder')"
           />
           <div class="helper-text">
             <i class="fa-solid fa-info-circle"></i>
-            <span>Leave blank to fetch every row GA returns (paginated in 100k-row chunks).</span>
+            <span>{{ t("gaReader.rowLimitHint") }}</span>
           </div>
         </div>
       </div>
 
       <!-- Filters -->
       <div v-if="nodeGaReader.google_analytics_settings.ga_connection_name" class="listbox-wrapper">
-        <h4 class="section-subtitle">Filters</h4>
+        <h4 class="section-subtitle">{{ t("gaReader.filters") }}</h4>
         <div
           v-if="
             nodeGaReader.google_analytics_settings.metrics.length === 0 &&
@@ -265,7 +256,7 @@
           class="helper-text"
         >
           <i class="fa-solid fa-info-circle"></i>
-          <span>Select at least one metric or dimension before adding filters.</span>
+          <span>{{ t("gaReader.selectMetricForFilters") }}</span>
         </div>
         <div v-else>
           <div
@@ -278,10 +269,10 @@
               class="form-control filter-field"
               @change="onFilterFieldChange(index, ($event.target as HTMLSelectElement).value)"
             >
-              <option value="">Field...</option>
+              <option value="">{{ t("gaReader.fieldPlaceholder") }}</option>
               <optgroup
                 v-if="nodeGaReader.google_analytics_settings.dimensions.length"
-                label="Dimensions"
+                :label="t('gaReader.dimensions')"
               >
                 <option
                   v-for="dim in nodeGaReader.google_analytics_settings.dimensions"
@@ -293,7 +284,7 @@
               </optgroup>
               <optgroup
                 v-if="nodeGaReader.google_analytics_settings.metrics.length"
-                label="Metrics"
+                :label="t('gaReader.metrics')"
               >
                 <option
                   v-for="met in nodeGaReader.google_analytics_settings.metrics"
@@ -318,7 +309,7 @@
                     type="number"
                     step="any"
                     class="form-control"
-                    placeholder="low"
+                    :placeholder="t('gaReader.low')"
                     :value="getBetweenLow(filter)"
                     @input="setBetweenLow(filter, ($event.target as HTMLInputElement).value)"
                   />
@@ -327,7 +318,7 @@
                     type="number"
                     step="any"
                     class="form-control"
-                    placeholder="high"
+                    :placeholder="t('gaReader.high')"
                     :value="getBetweenHigh(filter)"
                     @input="setBetweenHigh(filter, ($event.target as HTMLInputElement).value)"
                   />
@@ -340,7 +331,7 @@
                   filterable
                   allow-create
                   default-first-option
-                  placeholder="Add values…"
+                  :placeholder="t('gaReader.addValues')"
                   class="ga-multiselect"
                   @update:model-value="setListValue(filter, $event as string[])"
                 />
@@ -351,7 +342,7 @@
                   type="number"
                   step="any"
                   class="form-control"
-                  placeholder="value"
+                  :placeholder="t('gaReader.value')"
                 />
               </template>
               <template v-else>
@@ -367,7 +358,7 @@
             <button
               type="button"
               class="btn btn-icon"
-              title="Case-sensitive match"
+              :title="t('gaReader.caseSensitive')"
               :class="{ active: filter.case_sensitive }"
               :disabled="isMetricField(filter.field)"
               @click="filter.case_sensitive = !filter.case_sensitive"
@@ -378,7 +369,7 @@
             <button
               type="button"
               class="btn btn-icon btn-danger"
-              title="Remove filter"
+              :title="t('gaReader.removeFilter')"
               @click="removeFilter(index)"
             >
               <i class="fa-solid fa-trash-alt"></i>
@@ -386,18 +377,18 @@
           </div>
 
           <button type="button" class="btn btn-secondary btn-add-filter" @click="addFilter">
-            <i class="fa-solid fa-plus"></i> Add Filter
+            <i class="fa-solid fa-plus"></i> {{ t("gaReader.addFilter") }}
           </button>
           <div class="helper-text">
             <i class="fa-solid fa-info-circle"></i>
-            <span> Multiple filters on the same kind (dimension or metric) are AND-combined. </span>
+            <span>{{ t("gaReader.filterCombineHint") }}</span>
           </div>
         </div>
       </div>
 
       <!-- Sort By -->
       <div v-if="nodeGaReader.google_analytics_settings.ga_connection_name" class="listbox-wrapper">
-        <h4 class="section-subtitle">Sort By</h4>
+        <h4 class="section-subtitle">{{ t("gaReader.sortBy") }}</h4>
         <div
           v-if="
             nodeGaReader.google_analytics_settings.metrics.length === 0 &&
@@ -406,7 +397,7 @@
           class="helper-text"
         >
           <i class="fa-solid fa-info-circle"></i>
-          <span>Select at least one metric or dimension before adding a sort.</span>
+          <span>{{ t("gaReader.selectMetricForSort") }}</span>
         </div>
         <div v-else>
           <div
@@ -447,14 +438,14 @@
             </select>
 
             <select v-model="sort.descending" class="form-control sort-direction">
-              <option :value="false">Ascending</option>
-              <option :value="true">Descending</option>
+              <option :value="false">{{ t("gaReader.ascending") }}</option>
+              <option :value="true">{{ t("gaReader.descending") }}</option>
             </select>
 
             <button
               type="button"
               class="btn btn-icon btn-danger"
-              title="Remove sort"
+              :title="t('gaReader.removeSort')"
               @click="removeSort(index)"
             >
               <i class="fa-solid fa-trash-alt"></i>
@@ -462,13 +453,11 @@
           </div>
 
           <button type="button" class="btn btn-secondary btn-add-filter" @click="addSort">
-            <i class="fa-solid fa-plus"></i> Add Sort
+            <i class="fa-solid fa-plus"></i> {{ t("gaReader.addSort") }}
           </button>
           <div class="helper-text">
             <i class="fa-solid fa-info-circle"></i>
-            <span>
-              GA4 applies sort entries in order. Combine with Row Limit to fetch top-N reports.
-            </span>
+            <span>{{ t("gaReader.sortHint") }}</span>
           </div>
         </div>
       </div>
@@ -497,6 +486,7 @@ import type {
 } from "../../../../../types/node.types";
 import { fetchGoogleAnalyticsConnections } from "../../../../../views/GoogleAnalyticsConnectionView/api";
 import type { GoogleAnalyticsConnectionInterface } from "../../../../../views/GoogleAnalyticsConnectionView/GoogleAnalyticsConnectionTypes";
+import { useI18n } from "vue-i18n";
 
 const dimensionGroups = GA4_DIMENSION_GROUPS;
 const metricGroups = GA4_METRIC_GROUPS;
@@ -520,9 +510,11 @@ const metricsError = computed(() => {
   if (!nodeGaReader.value) return "";
   const settings = nodeGaReader.value.google_analytics_settings;
   if (!settings.ga_connection_name) return "";
-  if (settings.metrics.length === 0) return "At least one metric is required.";
+  if (settings.metrics.length === 0) return t("gaReader.metricsRequired");
   return "";
 });
+
+const { t } = useI18n();
 
 const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSettings({
   nodeRef: nodeGaReader,
@@ -735,7 +727,7 @@ const fetchConnections = async () => {
     gaConnections.value = await fetchGoogleAnalyticsConnections();
   } catch (error) {
     console.error("Error fetching GA connections:", error);
-    ElMessage.error("Failed to load Google Analytics connections");
+    ElMessage.error(t("nodeToasts.loadGaConnectionsFailed"));
   } finally {
     connectionsAreLoading.value = false;
   }

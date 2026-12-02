@@ -27,14 +27,17 @@
 <script setup lang="ts">
 import { ElPopover, ElMessage } from "element-plus";
 import { copyToClipboard } from "../../utils/clipboardUtils";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps<{ href: string }>();
 
 const copy = async () => {
   if (await copyToClipboard(props.href)) {
-    ElMessage.success("URL copied");
+    ElMessage.success(t("gaToasts.urlCopied"));
   } else {
-    ElMessage.error("Could not access clipboard — copy it manually");
+    ElMessage.error(t("gaToasts.clipboardCopyFailed"));
   }
 };
 </script>

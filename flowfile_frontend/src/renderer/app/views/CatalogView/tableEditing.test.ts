@@ -325,7 +325,12 @@ describe("predictionProjectionColumns", () => {
 
 describe("suggestionBlockReason", () => {
   const spec: JoinKeySpec[] = [{ column: "id", coerceNumeric: true }];
-  const ok = { truncated: false, joinSpec: spec, columns: ["id", "prediction"], classColumn: "prediction" };
+  const ok = {
+    truncated: false,
+    joinSpec: spec,
+    columns: ["id", "prediction"],
+    classColumn: "prediction",
+  };
 
   it("allows a complete read with a usable join key and class column", () => {
     expect(suggestionBlockReason(ok)).toBeNull();
@@ -522,7 +527,13 @@ describe("buildSuggestionMap", () => {
       [19, "sports", 0.2242],
     ];
     const forward = buildSuggestionMap(predColumns, rows, keySpec, "label", "value");
-    const reversed = buildSuggestionMap(predColumns, [...rows].reverse(), keySpec, "label", "value");
+    const reversed = buildSuggestionMap(
+      predColumns,
+      [...rows].reverse(),
+      keySpec,
+      "label",
+      "value",
+    );
     expect(forward.byKey.get("n:19")).toEqual(reversed.byKey.get("n:19"));
     expect(forward.byKey.get("n:19")?.suggested).toBe("business");
   });
@@ -548,7 +559,13 @@ describe("buildSuggestionMap", () => {
       [3, "sports", 0.62],
     ];
     const forward = buildSuggestionMap(predColumns, rows, keySpec, "label", "value");
-    const reversed = buildSuggestionMap(predColumns, [...rows].reverse(), keySpec, "label", "value");
+    const reversed = buildSuggestionMap(
+      predColumns,
+      [...rows].reverse(),
+      keySpec,
+      "label",
+      "value",
+    );
     expect(forward.byKey.get("n:3")).toEqual({
       suggested: "sports",
       confidence: 0.62,
@@ -584,7 +601,13 @@ describe("buildSuggestionMap", () => {
       [5, "business", 0.4],
     ];
     const forward = buildSuggestionMap(predColumns, rows, keySpec, "label", "value");
-    const reversed = buildSuggestionMap(predColumns, [...rows].reverse(), keySpec, "label", "value");
+    const reversed = buildSuggestionMap(
+      predColumns,
+      [...rows].reverse(),
+      keySpec,
+      "label",
+      "value",
+    );
     expect(forward.byKey.get("n:5")).toEqual({
       suggested: "business",
       confidence: 0.9,

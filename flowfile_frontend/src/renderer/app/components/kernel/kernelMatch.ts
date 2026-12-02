@@ -1,6 +1,10 @@
 // Pure helpers for kernel dependency matching UI. No Vue/axios imports so the
 // logic stays unit-testable in the node-env vitest setup.
+import i18n from "@/i18n";
 import type { KernelInfo, KernelMatch, KernelSuggestion } from "@/types";
+
+const t = (key: string, named?: Record<string, unknown>) =>
+  named ? i18n.global.t(key, named) : i18n.global.t(key);
 
 export interface MatchBadge {
   label: string;
@@ -13,36 +17,39 @@ export function describeMatch(match: KernelMatch | undefined, depCount: number):
   if (match.level === "full") {
     if (match.unverified.length) {
       return {
-        label: "✓ should have all packages",
+        label: t("kernelMatch.shouldHaveAll"),
         tone: "full",
-        title: `Unverified: ${match.unverified.join(", ")}`,
+        title: t("kernelMatch.unverified", { list: match.unverified.join(", ") }),
       };
     }
-    return { label: "✓ has all packages", tone: "full" };
+    return { label: t("kernelMatch.hasAll"), tone: "full" };
   }
   // We couldn't look inside the image, so we know neither way. Saying "has all
   // packages" here is the failure this state exists to prevent.
   if (match.level === "unknown") {
     return {
-      label: "? can't verify packages",
+      label: t("kernelMatch.cantVerify"),
       tone: "unknown",
       title:
         match.image_flavour === "custom"
-          ? `Custom image contents are unknown: ${match.unknown.join(", ")}`
-          : `No package list for this image: ${match.unknown.join(", ")}`,
+          ? t("kernelMatch.customUnknown", { list: match.unknown.join(", ") })
+          : t("kernelMatch.noPackageList", { list: match.unknown.join(", ") }),
     };
   }
   if (match.level === "partial") {
     const shown = match.missing.slice(0, 2).join(", ");
     const more = match.missing.length - 2;
     return {
-      label: `missing: ${shown}${more > 0 ? ` +${more}` : ""}`,
+      label: t("kernelMatch.missing", { list: shown + (more > 0 ? ` +${more}` : "") }),
       tone: "partial",
       title: match.missing.join(", "),
     };
   }
   return {
-    label: depCount > 0 ? `missing all ${depCount}` : "missing all",
+    label:
+      depCount > 0
+        ? t("kernelMatch.missingAllCount", { n: depCount })
+        : t("kernelMatch.missingAll"),
     tone: "none",
     title: match.missing.join(", "),
   };

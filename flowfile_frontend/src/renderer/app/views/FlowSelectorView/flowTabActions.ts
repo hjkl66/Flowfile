@@ -25,15 +25,38 @@ export function computeCloseTargets(
   }
 }
 
-export function tabMenuOptions(flowIds: number[], targetId: number): ContextMenuOption[] {
+// English fallbacks keep the pure function usable (and readable in tests) without
+// an i18n instance; the view passes vue-i18n's `t`.
+const DEFAULT_LABELS: Record<string, string> = {
+  "flowTab.rename": "Rename",
+  "flowTab.close": "Close",
+  "flowTab.closeOthers": "Close Others",
+  "flowTab.closeAll": "Close All",
+  "flowTab.closeLeft": "Close Tabs to the Left",
+  "flowTab.closeRight": "Close Tabs to the Right",
+};
+
+export function tabMenuOptions(
+  flowIds: number[],
+  targetId: number,
+  translate: (key: string) => string = (key) => DEFAULT_LABELS[key] ?? key,
+): ContextMenuOption[] {
   const index = flowIds.indexOf(targetId);
   const count = flowIds.length;
   return [
-    { label: "Rename", action: "rename" },
-    { label: "Close", action: "close" },
-    { label: "Close Others", action: "close-others", disabled: count <= 1 },
-    { label: "Close All", action: "close-all" },
-    { label: "Close Tabs to the Left", action: "close-left", disabled: index <= 0 },
-    { label: "Close Tabs to the Right", action: "close-right", disabled: index >= count - 1 },
+    { label: translate("flowTab.rename"), action: "rename" },
+    { label: translate("flowTab.close"), action: "close" },
+    { label: translate("flowTab.closeOthers"), action: "close-others", disabled: count <= 1 },
+    { label: translate("flowTab.closeAll"), action: "close-all" },
+    {
+      label: translate("flowTab.closeLeft"),
+      action: "close-left",
+      disabled: index <= 0,
+    },
+    {
+      label: translate("flowTab.closeRight"),
+      action: "close-right",
+      disabled: index >= count - 1,
+    },
   ];
 }

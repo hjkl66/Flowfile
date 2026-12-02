@@ -6,15 +6,15 @@
       @request-save="saveSettings"
     >
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Settings</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.recordId.settings") }}</div>
         <el-row>
-          <el-col :span="10" class="grid-content">Offset</el-col>
+          <el-col :span="10" class="grid-content">{{ t("nodeUi.recordId.offset") }}</el-col>
           <el-col :span="8" class="grid-content"
             ><input v-model="nodeRecordId.record_id_input.offset" type="number" min="0" step="1"
           /></el-col>
         </el-row>
         <el-row>
-          <el-col :span="10" class="grid-content">Output name</el-col>
+          <el-col :span="10" class="grid-content">{{ t("nodeUi.recordId.outputName") }}</el-col>
           <el-col :span="8" class="grid-content"
             ><input v-model="nodeRecordId.record_id_input.output_column_name" type="text"
           /></el-col>
@@ -23,11 +23,11 @@
       <div class="listbox-wrapper">
         <el-checkbox
           v-model="nodeRecordId.record_id_input.group_by"
-          label="Assign record id by group"
+          :label="t('nodeUi.recordId.byGroup')"
           size="large"
         />
         <div v-if="nodeRecordId.record_id_input.group_by">
-          <div class="listbox-subtitle">Optional Settings</div>
+          <div class="listbox-subtitle">{{ t("nodeUi.recordId.optionalSettings") }}</div>
           <ul class="listbox">
             <div class="column-options">
               <li
@@ -54,7 +54,7 @@
               @close="closeContextMenu"
             />
             <SettingsSection
-              title="Group by columns"
+              :title="t('nodeUi.recordId.groupByColumns')"
               :items="nodeRecordId.record_id_input.group_by_columns"
               droppable="true"
               @remove-item="removeColumn('add', $event)"
@@ -70,6 +70,7 @@
 
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted, nextTick } from "vue";
+import { useI18n } from "vue-i18n";
 import { NodeRecordId } from "../../../baseNode/nodeInput";
 import { NodeData } from "../../../baseNode/nodeInterfaces";
 import { useNodeStore } from "../../../../../stores/node-store";
@@ -79,6 +80,7 @@ import SettingsSection from "../pivot/SettingsSection.vue";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const nodeRecordId = ref<null | NodeRecordId>(null);
 
 const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSettings({

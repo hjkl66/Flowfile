@@ -3,8 +3,8 @@
     <div class="intro-header">
       <div class="intro-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
       <div>
-        <h2 class="page-title">Project Tracking</h2>
-        <p class="page-description">Versioned history of your flows, connections and schedules.</p>
+        <h2 class="page-title">{{ t("projectIntro.title") }}</h2>
+        <p class="page-description">{{ t("projectDisabled.description") }}</p>
       </div>
     </div>
 
@@ -13,11 +13,10 @@
         <div class="disabled-box">
           <i class="fa-solid fa-lock"></i>
           <div>
-            <p><strong>Restricted to administrators</strong></p>
             <p>
-              Project tracking is available to administrator accounts only on this server. Ask an
-              administrator if you need a versioned project.
+              <strong>{{ t("projectDisabled.adminTitle") }}</strong>
             </p>
+            <p>{{ t("projectDisabled.adminBody") }}</p>
           </div>
         </div>
       </div>
@@ -28,16 +27,11 @@
         <div class="disabled-box">
           <i class="fa-solid fa-circle-info"></i>
           <div>
-            <p><strong>Project tracking is turned off on this server</strong></p>
             <p>
-              An administrator can enable it by setting the environment variable
-              <code>FLOWFILE_ENABLE_PROJECTS=true</code> on the Flowfile core service and restarting
-              it (for example <code>docker compose up -d</code>).
+              <strong>{{ t("projectDisabled.offTitle") }}</strong>
             </p>
-            <p>
-              Once enabled, projects are created in your own private area and are available to
-              administrator accounts.
-            </p>
+            <p v-html="t('projectDisabled.offBody')"></p>
+            <p>{{ t("projectDisabled.offBody2") }}</p>
           </div>
         </div>
       </div>
@@ -46,6 +40,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 defineProps<{ adminOnly?: boolean }>();
 </script>
 

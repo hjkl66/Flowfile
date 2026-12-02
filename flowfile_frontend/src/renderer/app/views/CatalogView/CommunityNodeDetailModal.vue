@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     :model-value="modelValue"
-    :title="detail?.node_name || 'Community node'"
+    :title="detail?.node_name || t('communityDetail.title')"
     width="720px"
     top="6vh"
     append-to-body
@@ -11,7 +11,7 @@
       <EmptyState
         v-if="!loading && loadError"
         icon="fa-solid fa-triangle-exclamation"
-        title="Could not load node"
+        :title="t('communityDetail.loadFailed')"
         :description="loadError"
       />
 
@@ -25,7 +25,11 @@
               <span
                 :class="['chip', detail.environment === 'kernel' ? 'chip-kernel' : 'chip-local']"
               >
-                {{ detail.environment === "kernel" ? "Kernel" : "Local" }}
+                {{
+                  detail.environment === "kernel"
+                    ? t("community.kernelBadge")
+                    : t("communityDetail.local")
+                }}
               </span>
             </div>
             <div class="detail-sub">
@@ -41,18 +45,19 @@
                 <button
                   v-if="detail.popularity.discussion_url"
                   class="link-btn upvotes"
-                  title="Upvote on GitHub"
+                  :title="t('community.upvote')"
                   @click="openDiscussion"
                 >
                   <i class="fa-solid fa-arrow-up"></i> {{ detail.popularity.upvotes }}
                 </button>
-                <span v-else class="upvotes" title="upvotes"
+                <span v-else class="upvotes" :title="t('community.upvotes')"
                   ><i class="fa-solid fa-arrow-up"></i> {{ detail.popularity.upvotes }}</span
                 >
               </template>
               <span class="dot">·</span>
-              <button class="link-btn" title="View source on GitHub" @click="openSource">
-                <i class="fa-solid fa-arrow-up-right-from-square"></i> View source
+              <button class="link-btn" :title="t('consent.viewSource')" @click="openSource">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                {{ t("communityDetail.viewSource") }}
               </button>
             </div>
             <div v-if="detail.tags.length" class="detail-tags">
@@ -85,7 +90,9 @@
 
     <template #footer>
       <div class="footer-row">
-        <button class="btn btn-secondary" @click="emit('update:modelValue', false)">Close</button>
+        <button class="btn btn-secondary" @click="emit('update:modelValue', false)">
+          {{ t("common.close") }}
+        </button>
         <template v-if="detail">
           <button
             v-if="
@@ -95,7 +102,7 @@
             :disabled="busy"
             @click="emit('uninstall', detail.id)"
           >
-            <i class="fa-solid fa-trash"></i> Uninstall
+            <i class="fa-solid fa-trash"></i> {{ t("community.uninstall") }}
           </button>
           <button
             v-if="canInstall"
@@ -104,13 +111,17 @@
             @click="emit('install', detail)"
           >
             <i class="fa-solid fa-download"></i>
-            {{ detail.install_state === "update_available" ? "Update" : "Install" }}
+            {{
+              detail.install_state === "update_available"
+                ? t("community.update")
+                : t("community.install")
+            }}
           </button>
           <span
             v-else-if="detail.install_state === 'incompatible'"
             class="status-badge status-badge--warning"
           >
-            Requires Flowfile {{ detail.min_flowfile_version }}+
+            {{ t("communityDetail.requires", { version: detail.min_flowfile_version }) }}
           </span>
         </template>
       </div>
@@ -120,6 +131,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElDialog, ElImage } from "element-plus";
 import type { CommunityNodeDetail } from "../../api/communityNodes";
 import { communityNodeSourceUrl } from "../../api/communityNodes";
@@ -128,6 +140,8 @@ import { useCommunityMediaUrl, loadScreenshotUrls } from "../../composables/useC
 import { renderSafeMarkdown } from "../../lib/markdown";
 import { EmptyState } from "../../components/common";
 import { desktop } from "../../../lib/desktop";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   modelValue: boolean;

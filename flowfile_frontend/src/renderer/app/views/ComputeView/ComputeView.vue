@@ -19,29 +19,31 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import SettingsTabBar from "../../components/settings/SettingsTabBar.vue";
 import KernelManagerView from "../KernelManagerView/KernelManagerView.vue";
 import ComputeBackendsPanel from "./ComputeBackendsPanel.vue";
 import PrivacyPanel from "./PrivacyPanel.vue";
 import BackupsPanel from "./BackupsPanel.vue";
-import { computeTabs, COMPUTE_TAB_GROUP_LABELS, resolveComputeTab } from "./computeTabs";
+import { computeTabs, COMPUTE_TAB_GROUP_KEYS, resolveComputeTab } from "./computeTabs";
 import type { ComputeTabKey } from "./computeTabs";
 import { useAuthStore } from "../../stores/auth-store";
 
 const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
+const { t } = useI18n();
 
 // Captions derive from the visible list: hiding an admin tab must not strand one.
 const visibleTabs = computed(() => {
   const shown = computeTabs.filter((t) => !t.requiresAdmin || authStore.isAdmin);
   return shown.map((tab, i) => ({
     key: tab.key,
-    label: tab.label,
+    label: t(tab.sidebarKey),
     icon: tab.icon,
     groupStart: i > 0 && tab.group !== shown[i - 1].group,
     groupLabel:
-      i === 0 || tab.group !== shown[i - 1].group ? COMPUTE_TAB_GROUP_LABELS[tab.group] : null,
+      i === 0 || tab.group !== shown[i - 1].group ? t(COMPUTE_TAB_GROUP_KEYS[tab.group]) : null,
   }));
 });
 

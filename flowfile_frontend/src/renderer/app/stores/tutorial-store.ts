@@ -181,7 +181,11 @@ export const useTutorialStore = defineStore("tutorial", () => {
   // Called on resume/route-return: consume context accrued while suspended.
   function reevaluateCurrentStep() {
     if (!currentTutorial.value || isTransitioning.value) return;
-    const idx = computeEntryIndex(currentTutorial.value.steps, currentStepIndex.value, context.value);
+    const idx = computeEntryIndex(
+      currentTutorial.value.steps,
+      currentStepIndex.value,
+      context.value,
+    );
     if (idx !== currentStepIndex.value) void transitionTo(idx, 1);
   }
 

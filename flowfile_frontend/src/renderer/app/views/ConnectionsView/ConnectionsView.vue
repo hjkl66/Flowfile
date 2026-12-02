@@ -9,7 +9,7 @@
         @click="handleTabClick(tab.key)"
       >
         <i :class="tab.icon"></i>
-        <span>{{ tab.label }}</span>
+        <span>{{ t(tab.sidebarKey) }}</span>
       </button>
     </div>
 
@@ -31,6 +31,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import DatabaseView from "../DatabaseView/DatabaseView.vue";
 import CloudConnectionView from "../CloudConnectionView/CloudConnectionView.vue";
 import KafkaConnectionView from "../KafkaConnectionView/KafkaConnectionView.vue";
@@ -47,6 +48,7 @@ import { fetchSecretsApi } from "../../api/secrets.api";
 
 const route = useRoute();
 const router = useRouter();
+const { t } = useI18n();
 
 // The five real connection sections (also the persisted ?tab= values), plus the
 // synthetic "overview" landing which is never remembered.
@@ -56,9 +58,19 @@ const validTabs: ActiveTab[] = ["overview", ...sectionKeys];
 
 const STORAGE_KEY = "connections-active-tab";
 
-const tabs: { key: ActiveTab; label: string; icon: string }[] = [
-  { key: "overview", label: "Overview", icon: "fa-solid fa-grip" },
-  ...connectionTypes.map((t) => ({ key: t.key, label: t.label, icon: t.icon })),
+const tabs: { key: ActiveTab; label: string; sidebarKey: string; icon: string }[] = [
+  {
+    key: "overview",
+    label: "Overview",
+    sidebarKey: "menu.connectionsOverview",
+    icon: "fa-solid fa-grip",
+  },
+  ...connectionTypes.map((t) => ({
+    key: t.key,
+    label: t.label,
+    sidebarKey: t.sidebarKey,
+    icon: t.icon,
+  })),
 ];
 
 function getInitialTab(): ActiveTab {

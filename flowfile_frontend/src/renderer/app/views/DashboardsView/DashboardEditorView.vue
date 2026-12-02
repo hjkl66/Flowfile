@@ -190,6 +190,9 @@ import {
   type SeparatorOrientation,
   type VizSourceDescriptor,
 } from "../../types";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps<{ id?: string | number }>();
 const router = useRouter();
@@ -369,7 +372,7 @@ const onRefresh = async () => {
   try {
     await refreshAll();
   } catch {
-    ElMessage.error("Failed to refresh dashboard data");
+    ElMessage.error(t("dashToasts.refreshFailed"));
   }
 };
 
@@ -386,11 +389,11 @@ const onVizDialogBeforeClose = async (done: () => void) => {
     return;
   }
   try {
-    await ElMessageBox.confirm(
-      "Some chart changes couldn't be saved. Close anyway and lose them?",
-      "Unsaved changes",
-      { confirmButtonText: "Close", cancelButtonText: "Keep editing", type: "warning" },
-    );
+    await ElMessageBox.confirm(t("catalogToasts.vizUnsavedBody"), t("dialog.unsavedTitle"), {
+      confirmButtonText: t("dialog.close"),
+      cancelButtonText: t("dialog.keepEditing"),
+      type: "warning",
+    });
     done();
   } catch {
     // stay open
@@ -459,9 +462,13 @@ const onVizCreatorBeforeClose = async (done: () => void) => {
   await editor.flushDraft();
   try {
     await ElMessageBox.confirm(
-      "Close the chart builder? Your work is kept as a draft on this device.",
-      "Close chart builder",
-      { confirmButtonText: "Close", cancelButtonText: "Keep editing", type: "warning" },
+      t("catalogToasts.vizCloseDraftBody"),
+      t("catalogToasts.vizCloseTitle"),
+      {
+        confirmButtonText: t("dialog.close"),
+        cancelButtonText: t("dialog.keepEditing"),
+        type: "warning",
+      },
     );
     done();
   } catch {
@@ -657,11 +664,11 @@ onBeforeRouteLeave(async () => {
     if (!draftDirty.value) return true;
     draft?.writeNow();
     try {
-      await ElMessageBox.confirm(
-        "Leave without creating this dashboard? Your draft stays on this device.",
-        "Leave draft",
-        { confirmButtonText: "Leave", cancelButtonText: "Keep editing", type: "warning" },
-      );
+      await ElMessageBox.confirm(t("dashToasts.leaveDraftBody"), t("dashToasts.leaveDraftTitle"), {
+        confirmButtonText: t("nodeDesigner.leave"),
+        cancelButtonText: t("dialog.keepEditing"),
+        type: "warning",
+      });
       return true;
     } catch {
       return false;
@@ -673,11 +680,11 @@ onBeforeRouteLeave(async () => {
   const clean = (await engine.flush()) && viewerClean;
   if (clean) return true;
   try {
-    await ElMessageBox.confirm(
-      "Some changes couldn't be saved. Leave anyway and lose them?",
-      "Unsaved changes",
-      { confirmButtonText: "Leave", cancelButtonText: "Stay", type: "warning" },
-    );
+    await ElMessageBox.confirm(t("dashToasts.leaveUnsavedBody"), t("dialog.unsavedTitle"), {
+      confirmButtonText: t("nodeDesigner.leave"),
+      cancelButtonText: t("nodeDesigner.stay"),
+      type: "warning",
+    });
     return true;
   } catch {
     return false;
@@ -688,7 +695,7 @@ const onCreate = async () => {
   if (!store.current) return;
   const trimmed = nameDraft.value.trim();
   if (!trimmed) {
-    ElMessage.warning("Name is required");
+    ElMessage.warning(t("catalogToasts.nameRequired"));
     return;
   }
   try {
@@ -700,7 +707,7 @@ const onCreate = async () => {
     });
     draftDirty.value = false;
     draft?.discard();
-    ElMessage.success(`Created "${created.name}"`);
+    ElMessage.success(t("dashToasts.created", { name: created.name }));
     await router.replace({ name: "dashboard-edit", params: { id: created.id } });
     // Both routes share this instance; onMounted won't re-run after replace.
     startAutosaveSession(created);
@@ -721,11 +728,11 @@ const onBack = () => {
 const onRevert = async () => {
   if (!openSnapshot.value || !store.current) return;
   try {
-    await ElMessageBox.confirm(
-      "Take this dashboard back to how it was when you opened it? Changes from this session will be undone.",
-      "Revert dashboard",
-      { confirmButtonText: "Revert", cancelButtonText: "Keep editing", type: "warning" },
-    );
+    await ElMessageBox.confirm(t("dashToasts.revertBody"), t("dashToasts.revertTitle"), {
+      confirmButtonText: t("catalogToasts.revert"),
+      cancelButtonText: t("dialog.keepEditing"),
+      type: "warning",
+    });
   } catch {
     return;
   }

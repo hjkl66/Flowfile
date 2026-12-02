@@ -4,7 +4,7 @@
     <span class="node-row__name">{{ node.node_name || node.file_name }}</span>
 
     <span v-if="node.environment === 'kernel'" class="status-badge status-badge--warning">
-      Kernel
+      {{ t("community.kernelBadge") }}
     </span>
     <span
       v-if="node.environment === 'kernel' && readiness"
@@ -16,11 +16,12 @@
     </span>
     <el-tooltip
       v-if="community"
-      :content="`Installed from the community registry · v${community.version}`"
+      :content="t('customNodeRow.communitySource', { version: community.version })"
       placement="top"
     >
       <button class="status-badge status-badge--success community-chip" @click.stop="openSource">
-        Community <i class="fa-solid fa-arrow-up-right-from-square" />
+        {{ t("customNodeRow.community") }}
+        <i class="fa-solid fa-arrow-up-right-from-square" />
       </button>
     </el-tooltip>
     <el-tooltip v-if="node.source !== 'default'" :content="node.source" placement="top">
@@ -32,11 +33,11 @@
       <span class="node-row__broken"><i class="fa-solid fa-triangle-exclamation" /></span>
     </el-tooltip>
 
-    <span class="node-row__intro">{{ node.intro || "No description" }}</span>
+    <span class="node-row__intro">{{ node.intro || t("community.noDescription") }}</span>
 
     <div class="node-row__actions" @click.stop>
       <button class="btn btn-sm btn-secondary" @click="emit('open')">
-        <i class="fa-solid fa-pen" /> Open
+        <i class="fa-solid fa-pen" /> {{ t("common.open") }}
       </button>
     </div>
   </div>
@@ -47,12 +48,15 @@
 // useNodeIconUrl is a watchEffect composable and cannot be called in a v-for.
 // Shares .node-row* styling with the designer browser (_node-rows.css).
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElTooltip } from "element-plus";
 import { useNodeIconUrl } from "../../composables/useCustomNodeIcon";
 import { communityNodeSourceUrl, type InstallReceipt } from "../../api/communityNodes";
 import type { CatalogCustomNode } from "../../api/nodeDesigner";
 import type { KernelMatchBatchSummary } from "../../types";
 import { desktop } from "../../../lib/desktop";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   node: CatalogCustomNode;
@@ -74,20 +78,18 @@ const readinessChipClass = computed(() => {
 });
 
 const readinessLabel = computed(() => {
-  if (props.readiness?.level === "full") return "✓ kernel ready";
-  if (props.readiness?.level === "partial") return "kernel needs packages";
-  if (props.readiness?.level === "unknown") return "kernel unverified";
-  return "no matching kernel";
+  if (props.readiness?.level === "full") return t("customNodeRow.ready");
+  if (props.readiness?.level === "partial") return t("customNodeRow.needsPackages");
+  if (props.readiness?.level === "unknown") return t("customNodeRow.unverified");
+  return t("customNodeRow.noKernel");
 });
 
 const readinessTitle = computed(() => {
   const name = props.readiness?.best_kernel_name;
-  if (props.readiness?.level === "full") return `Kernel "${name}" has all required packages`;
-  if (props.readiness?.level === "partial")
-    return `Kernel "${name}" is missing some of the required packages`;
-  if (props.readiness?.level === "unknown")
-    return "This node's kernel packages could not be verified";
-  return "No kernel has this node's required packages yet";
+  if (props.readiness?.level === "full") return t("customNodeRow.readyHint", { name });
+  if (props.readiness?.level === "partial") return t("customNodeRow.needsPackagesHint", { name });
+  if (props.readiness?.level === "unknown") return t("customNodeRow.unverifiedHint");
+  return t("customNodeRow.noKernelHint");
 });
 
 function openSource() {

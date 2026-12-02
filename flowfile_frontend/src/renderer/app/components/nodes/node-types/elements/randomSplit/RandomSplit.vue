@@ -6,14 +6,14 @@
       @request-save="saveSettings"
     >
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Splits</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.randomSplit.splits") }}</div>
         <div class="splits-editor">
           <div v-for="(split, index) in splits" :key="index" class="split-row">
             <span class="split-letter">{{ outputLabel(index) }}</span>
             <el-input
               v-model="split.name"
               size="small"
-              placeholder="name"
+              :placeholder="t('nodeUi.randomSplit.namePlaceholder')"
               class="split-name"
               @input="syncOutputs"
             />
@@ -30,7 +30,7 @@
             <button
               class="icon-button icon-button--danger"
               :disabled="splits.length <= 1"
-              title="Remove split"
+              :title="t('nodeUi.randomSplit.removeSplit')"
               @click="removeSplit(index)"
             >
               <i class="fa-solid fa-minus"></i>
@@ -42,17 +42,19 @@
         </div>
         <div class="split-total" :class="{ 'split-total--bad': !totalIsValid }">
           Total: {{ totalPercentage.toFixed(2) }}%
-          <span v-if="!totalIsValid"> (must equal 100)</span>
+          <span v-if="!totalIsValid"> {{ t("nodeUi.randomSplit.mustEqual100") }}</span>
         </div>
 
-        <div class="listbox-subtitle" style="margin-top: 12px">Seed (optional)</div>
+        <div class="listbox-subtitle" style="margin-top: 12px">
+          {{ t("nodeUi.randomSplit.seedOptional") }}
+        </div>
         <el-row>
           <el-col :span="12">
             <el-input
               v-model.number="seedInput"
               size="small"
               type="number"
-              placeholder="leave blank for random"
+              :placeholder="t('nodeUi.randomSplit.seedPlaceholder')"
             />
           </el-col>
         </el-row>
@@ -67,6 +69,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, nextTick } from "vue";
+import { useI18n } from "vue-i18n";
 import { Position } from "@vue-flow/core";
 import { ElMessage } from "element-plus";
 import { outputHandle, outputLabel } from "@/utils/outputHandle";
@@ -78,6 +81,7 @@ import { useNodeSettings } from "@/composables/useNodeSettings";
 import GenericNodeSettings from "@/components/nodes/baseNode/genericNodeSettings.vue";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const flowStore = useFlowStore();
 const dataLoaded = ref(false);
 const nodeRandomSplit = ref<null | NodeRandomSplit>(null);
@@ -136,17 +140,15 @@ const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSetti
   onBeforeSave: () => {
     if (!nodeRandomSplit.value) return false;
     if (splits.value.length === 0) {
-      ElMessage.error("At least one split is required");
+      ElMessage.error(t("nodeToasts.splitRequired"));
       return false;
     }
     if (!totalIsValid.value) {
-      ElMessage.error("Split percentages must sum to 100");
+      ElMessage.error(t("nodeToasts.splitSum"));
       return false;
     }
     if (!namesAreValid.value) {
-      ElMessage.error(
-        "Split names must be unique and start with a letter (alphanumeric / underscore only)",
-      );
+      ElMessage.error(t("nodeToasts.splitNames"));
       return false;
     }
     nodeRandomSplit.value.splits = splits.value.map((s) => ({

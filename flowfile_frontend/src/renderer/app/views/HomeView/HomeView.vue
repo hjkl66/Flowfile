@@ -35,6 +35,9 @@ import { useFlowOpener } from "../../composables/useFlowOpener";
 import { isDesktop } from "../../../lib/desktop";
 import { useTutorialStore } from "../../stores/tutorial-store";
 import { gettingStartedTutorial } from "../../components/tutorial/tutorials";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const router = useRouter();
 const nodeStore = useNodeStore();
@@ -112,11 +115,11 @@ const handleQuickCreate = async () => {
     const flowId = await createFlow(null, null, null, false);
     nodeStore.setFlowId(flowId);
     await recordCreatedFlow(flowId);
-    ElMessage.success("Flow created");
+    ElMessage.success(t("toasts.flowCreated"));
     goToDesigner();
   } catch (error) {
     console.error("Failed to create flow:", error);
-    ElMessage.error("Failed to create flow");
+    ElMessage.error(t("toasts.createFlowFailed"));
   }
 };
 

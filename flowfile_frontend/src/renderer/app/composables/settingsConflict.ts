@@ -8,6 +8,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { useEditorStore } from "../stores/editor-store";
 import { useNodeStore } from "../stores/node-store";
 import { extractSaveErrorMessage } from "./saveError";
+import i18n from "../i18n";
 
 export const NODE_SETTINGS_CHANGED = "NODE_SETTINGS_CHANGED";
 
@@ -31,11 +32,11 @@ export function loadedSettingsFingerprint(nodeId: number | string): string | und
 export async function askSettingsConflict(error: unknown): Promise<ConflictChoice> {
   try {
     await ElMessageBox.confirm(
-      `${extractSaveErrorMessage(error)} Keep your changes and overwrite them, or discard yours?`,
-      "Settings changed in another window",
+      `${extractSaveErrorMessage(error)} ${i18n.global.t("toasts.settingsConflictSuffix")}`,
+      i18n.global.t("toasts.settingsConflictTitle"),
       {
-        confirmButtonText: "Keep mine",
-        cancelButtonText: "Discard mine",
+        confirmButtonText: i18n.global.t("toasts.settingsConflictKeep"),
+        cancelButtonText: i18n.global.t("toasts.settingsConflictDiscard"),
         distinguishCancelAndClose: true,
         type: "warning",
       },
@@ -56,7 +57,7 @@ export function discardDrawerDraft(): void {
   nodeStore.nodeId = -1;
   nodeStore.nodeData = null;
   ElMessage.info({
-    message: "Your changes were discarded. Open the node again to see its current settings.",
+    message: i18n.global.t("toasts.settingsConflictDiscarded"),
     showClose: true,
   });
 }

@@ -88,6 +88,9 @@ import { EditorView } from "@codemirror/view";
 import { ElMessage, ElMessageBox } from "element-plus";
 import FileBrowser from "../../../components/common/FileBrowser/fileBrowser.vue";
 import { useNodeStore } from "../../../stores/column-store";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 interface ProjectExportFile {
   path: string;
@@ -168,7 +171,7 @@ const downloadZip = async () => {
     URL.revokeObjectURL(url);
   } catch (error) {
     console.error("Failed to download project zip:", error);
-    ElMessage.error("Failed to download the project zip.");
+    ElMessage.error(t("projectExport.downloadFailed"));
   }
 };
 
@@ -180,14 +183,18 @@ const saveToDirectory = async (directory: string, overwrite = false) => {
       overwrite,
     });
     showSaveDialog.value = false;
-    ElMessage.success(`Project saved to ${response.data.saved_to}`);
+    ElMessage.success(t("projectExport.savedTo", { path: response.data.saved_to }));
   } catch (error: any) {
     if (error?.response?.status === 409 && !overwrite) {
       try {
         await ElMessageBox.confirm(
-          `'${projectName.value}' already exists in this folder. Overwrite its files?`,
-          "Warning",
-          { confirmButtonText: "Overwrite", cancelButtonText: "Cancel", type: "warning" },
+          t("projectExport.overwriteBody", { name: projectName.value }),
+          t("projectExport.warningTitle"),
+          {
+            confirmButtonText: t("nodeDesigner.overwrite"),
+            cancelButtonText: t("common.cancel"),
+            type: "warning",
+          },
         );
         await saveToDirectory(directory, true);
       } catch {

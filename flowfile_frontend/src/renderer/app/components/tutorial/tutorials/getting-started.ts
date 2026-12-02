@@ -9,6 +9,13 @@ import {
   type TutorialContext,
 } from "../tutorial-engine";
 import { useEditorStore, useFlowStore, useNodeStore } from "../../../stores/column-store";
+import i18n from "../../../i18n";
+import { translateServerMessage } from "../../../i18n/serverMessages";
+
+// Step copy lives in the locale catalogues; the getters below resolve it when
+// the step renders, so switching language applies immediately.
+const tc = (key: string, params: Record<string, unknown> = {}): string =>
+  translateServerMessage(i18n.global.t(key, params));
 
 // Apply pending settings before closing: unmounting the drawer in the same
 // tick kills the watcher that normally pushes settings on node deselect.
@@ -53,6 +60,10 @@ const SAMPLE_ROWS = [
 ];
 const SAMPLE_JSON = `[${SAMPLE_ROWS.map((row) => JSON.stringify(row)).join(",\n")}]`;
 const SAMPLE_JSON_HTML = `[${SAMPLE_ROWS.map((row) => JSON.stringify(row)).join(",<br>")}]`;
+const sampleParams = {
+  sampleHtml: SAMPLE_JSON_HTML,
+  sampleEncoded: encodeURIComponent(SAMPLE_JSON),
+};
 
 const nodeTarget = (item: string) => (ctx: TutorialContext) => {
   const id = firstNodeOfItem(ctx, item);
@@ -64,7 +75,10 @@ const settingsOpenFor = (ctx: TutorialContext, item: string) =>
 
 const wrongNodeHint = (wanted: string) => (ev: { type: string; nodeItem?: string }) =>
   ev.type === "node-added" && ev.nodeItem !== wanted
-    ? `That's a different node — you can keep it or select it and press Delete. This step needs ${wanted === "output" ? "Write data" : wanted === "group_by" ? "Group By" : "Manual Input"}.`
+    ? tc("tutorial.gettingStarted.wrongNode", {
+        node:
+          wanted === "output" ? "Write data" : wanted === "group_by" ? "Group By" : "Manual Input",
+      })
     : null;
 
 const wrongEdgeHint = (description: string) => (ev: { type: string }) =>
@@ -72,28 +86,26 @@ const wrongEdgeHint = (description: string) => (ev: { type: string }) =>
 
 const wrongSettingsHint = (wanted: string) => (ev: { type: string }) =>
   ev.type === "node-settings-opened"
-    ? `Those are another node's settings — click the highlighted ${wanted} node instead.`
+    ? tc("tutorial.gettingStarted.wrongSettings", { node: wanted })
     : null;
 
 export const gettingStartedTutorial: Tutorial = {
   id: "getting-started",
-  name: "Getting Started with Flowfile",
-  description: "Learn how to create your first data flow - from input to output",
+  get name() {
+    return tc("tutorial.gettingStarted.name");
+  },
+  get description() {
+    return tc("tutorial.gettingStarted.description");
+  },
   steps: [
     {
       id: "welcome",
-      title: "Welcome to Flowfile!",
-      content: `
-        <p>In this tutorial, you'll build your first data flow.</p>
-        <p>We'll cover:</p>
-        <ul style="margin: 12px 0; padding-left: 20px;">
-          <li>Creating a new flow</li>
-          <li>Adding data with Manual Input</li>
-          <li>Aggregating with Group By</li>
-          <li>Writing results to a CSV file</li>
-          <li>Running your flow and exporting it as Python code</li>
-        </ul>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.welcome.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.welcome.content", sampleParams);
+      },
       position: "center",
       interaction: "modal",
       centerInScreen: true,
@@ -102,34 +114,32 @@ export const gettingStartedTutorial: Tutorial = {
 
     {
       id: "create-flow",
-      title: "Create a New Flow",
-      content: `
-        <p>Click the <strong>Create</strong> button — it instantly makes a new flow you can start editing.</p>
-        <p style="font-size: 12px; color: var(--color-text-secondary);">The small chevron next to it opens a dialog if you want to pick a specific location instead.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.create-flow.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.create-flow.content", sampleParams);
+      },
       target: "[data-tutorial='quick-create-main-btn']",
       position: "bottom",
       interaction: "spotlight",
       advanceWhen: { event: "flow-created" },
       isSatisfied: (ctx) => (ctx.flowId ?? 0) > 0,
-      hint: "Click the highlighted Create button",
+      get hint() {
+        return tc("tutorial.gettingStarted.create-flow.hint");
+      },
       showNextButton: false,
       highlightPadding: 4,
     },
 
     {
       id: "orientation",
-      title: "Your Workspace",
-      content: `
-        <p>The big area is your <strong>flow canvas</strong>. You build pipelines by dragging nodes onto it and connecting them.</p>
-        <p>On the left is the <strong>node palette</strong> — every building block, grouped by what it does:</p>
-        <ul style="margin: 12px 0; padding-left: 20px;">
-          <li><strong>Input Sources</strong> - bring data in</li>
-          <li><strong>Transformations</strong> - filter, select, sort, calculate</li>
-          <li><strong>Combine / Aggregations</strong> - join and summarize</li>
-          <li><strong>Output Operations</strong> - write results out</li>
-        </ul>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.orientation.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.orientation.content", sampleParams);
+      },
       target: "[data-tutorial='node-list']",
       position: "right",
       interaction: "modal",
@@ -138,11 +148,12 @@ export const gettingStartedTutorial: Tutorial = {
 
     {
       id: "add-manual-input",
-      title: "Add Your Data",
-      content: `
-        <p>Find <strong>Manual Input</strong> under Input Sources and <strong>drag it onto the canvas</strong>.</p>
-        <p>It lets you type sample data straight into the flow — ideal for testing.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.add-manual-input.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.add-manual-input.content", sampleParams);
+      },
       target: "[data-tutorial-node='manual_input']",
       position: "right",
       interaction: "free",
@@ -150,17 +161,20 @@ export const gettingStartedTutorial: Tutorial = {
       advanceWhen: { event: "node-added", nodeItem: "manual_input" },
       isSatisfied: (ctx) => hasNodeOfItem(ctx, "manual_input"),
       wrongActionHint: wrongNodeHint("manual_input"),
-      hint: "Drag Manual Input onto the canvas",
+      get hint() {
+        return tc("tutorial.gettingStarted.add-manual-input.hint");
+      },
       highlightPadding: 4,
     },
 
     {
       id: "open-input-settings",
-      title: "Open the Node Settings",
-      content: `
-        <p><strong>Click the Manual Input node</strong> you just added.</p>
-        <p>Its settings panel opens on the right, where you can define columns and rows.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.open-input-settings.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.open-input-settings.content", sampleParams);
+      },
       target: nodeTarget("manual_input"),
       position: "left",
       interaction: "free",
@@ -168,21 +182,20 @@ export const gettingStartedTutorial: Tutorial = {
       advanceWhen: { event: "node-settings-opened", nodeOfItem: "manual_input" },
       isSatisfied: (ctx) => settingsOpenFor(ctx, "manual_input"),
       wrongActionHint: wrongSettingsHint("Manual Input"),
-      hint: "Click the highlighted node",
+      get hint() {
+        return tc("tutorial.gettingStarted.open-input-settings.hint");
+      },
       onEnter: fitCanvas,
     },
 
     {
       id: "enter-sample-data",
-      title: "Add Sample Data",
-      content: `
-        <p><strong>Copy</strong> the sample data below, click <strong>Edit JSON</strong>, paste it, then click <strong>Apply JSON to Table</strong>:</p>
-        <div style="background: var(--color-background-muted); padding: 8px; border-radius: 4px; margin: 8px 0 4px; font-family: monospace; font-size: 11px; max-height: 120px; overflow: auto;">${SAMPLE_JSON_HTML}</div>
-        <button class="tutorial-copy-btn" data-copy="${encodeURIComponent(SAMPLE_JSON)}">
-          <span class="material-icons">content_copy</span> Copy sample data
-        </button>
-        <p style="font-size: 12px; color: var(--color-text-secondary); margin-top: 10px;">Column types are detected automatically. If you type rows by hand instead, set each column's type in its header. Closed the panel? Click the node to reopen it.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.enter-sample-data.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.enter-sample-data.content", sampleParams);
+      },
       target: "#rightDrawer",
       position: "left",
       interaction: "free",
@@ -194,11 +207,12 @@ export const gettingStartedTutorial: Tutorial = {
 
     {
       id: "add-group-by",
-      title: "Add a Group By Node",
-      content: `
-        <p><strong>Grouping</strong> summarizes data by categories — like "total revenue per country".</p>
-        <p>Drag the <strong>Group By</strong> node from Aggregations onto the canvas.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.add-group-by.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.add-group-by.content", sampleParams);
+      },
       target: "[data-tutorial-node='group_by']",
       position: "right",
       interaction: "free",
@@ -206,18 +220,20 @@ export const gettingStartedTutorial: Tutorial = {
       advanceWhen: { event: "node-added", nodeItem: "group_by" },
       isSatisfied: (ctx) => hasNodeOfItem(ctx, "group_by"),
       wrongActionHint: wrongNodeHint("group_by"),
-      hint: "Drag Group By onto the canvas",
+      get hint() {
+        return tc("tutorial.gettingStarted.add-group-by.hint");
+      },
       highlightPadding: 4,
     },
 
     {
       id: "connect-input-to-groupby",
-      title: "Connect Your Nodes",
-      content: `
-        <p>Data flows between nodes through <strong>connections</strong>. Both nodes are highlighted on the canvas.</p>
-        <p>Drag from the small circle on Manual Input's <strong>right side</strong> to the circle on Group By's <strong>left side</strong>.</p>
-        <p style="font-size: 12px; color: var(--color-text-secondary);">Right-side handles send data out; left-side handles take data in.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.connect-input-to-groupby.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.connect-input-to-groupby.content", sampleParams);
+      },
       target: nodeTarget("manual_input"),
       secondaryTarget: nodeTarget("group_by"),
       tooltipCorner: true,
@@ -229,14 +245,20 @@ export const gettingStartedTutorial: Tutorial = {
       wrongActionHint: wrongEdgeHint(
         "Drag from Manual Input's right handle to Group By's left handle.",
       ),
-      hint: "Connect Manual Input to Group By",
+      get hint() {
+        return tc("tutorial.gettingStarted.connect-input-to-groupby.hint");
+      },
       onEnter: fitCanvas,
     },
 
     {
       id: "open-groupby-settings",
-      title: "Open Group By",
-      content: `<p><strong>Click the Group By node</strong> to configure the aggregation.</p>`,
+      get title() {
+        return tc("tutorial.gettingStarted.open-groupby-settings.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.open-groupby-settings.content", sampleParams);
+      },
       target: nodeTarget("group_by"),
       position: "left",
       interaction: "free",
@@ -244,17 +266,20 @@ export const gettingStartedTutorial: Tutorial = {
       advanceWhen: { event: "node-settings-opened", nodeOfItem: "group_by" },
       isSatisfied: (ctx) => settingsOpenFor(ctx, "group_by"),
       wrongActionHint: wrongSettingsHint("Group By"),
-      hint: "Click the highlighted node",
+      get hint() {
+        return tc("tutorial.gettingStarted.open-groupby-settings.hint");
+      },
       onEnter: fitCanvas,
     },
 
     {
       id: "configure-groupby",
-      title: "Configure the Aggregation",
-      content: `
-        <p>In the column list, <strong>right-click country</strong> and choose <strong>Group by</strong>. Then <strong>right-click revenue</strong> and choose <strong>Sum</strong>.</p>
-        <p style="font-size: 12px; color: var(--color-text-secondary);">You can also drag a column into the Settings table and pick its action there. Result: total revenue per country.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.configure-groupby.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.configure-groupby.content", sampleParams);
+      },
       target: "#rightDrawer",
       position: "left",
       interaction: "free",
@@ -266,11 +291,12 @@ export const gettingStartedTutorial: Tutorial = {
 
     {
       id: "add-write-data",
-      title: "Add a Write Data Node",
-      content: `
-        <p>Time to save your results somewhere.</p>
-        <p>Drag the <strong>Write data</strong> node from Output Operations onto the canvas.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.add-write-data.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.add-write-data.content", sampleParams);
+      },
       target: "[data-tutorial-node='output']",
       position: "right",
       interaction: "free",
@@ -278,16 +304,20 @@ export const gettingStartedTutorial: Tutorial = {
       advanceWhen: { event: "node-added", nodeItem: "output" },
       isSatisfied: (ctx) => hasNodeOfItem(ctx, "output"),
       wrongActionHint: wrongNodeHint("output"),
-      hint: "Drag Write data onto the canvas",
+      get hint() {
+        return tc("tutorial.gettingStarted.add-write-data.hint");
+      },
       highlightPadding: 4,
     },
 
     {
       id: "connect-groupby-to-write",
-      title: "Connect the Output",
-      content: `
-        <p>Connect <strong>Group By → Write data</strong> (both highlighted): drag from Group By's right handle to Write data's left handle.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.connect-groupby-to-write.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.connect-groupby-to-write.content", sampleParams);
+      },
       target: nodeTarget("group_by"),
       secondaryTarget: nodeTarget("output"),
       tooltipCorner: true,
@@ -299,14 +329,20 @@ export const gettingStartedTutorial: Tutorial = {
       wrongActionHint: wrongEdgeHint(
         "Drag from Group By's right handle to Write data's left handle.",
       ),
-      hint: "Connect Group By to Write data",
+      get hint() {
+        return tc("tutorial.gettingStarted.connect-groupby-to-write.hint");
+      },
       onEnter: fitCanvas,
     },
 
     {
       id: "open-write-settings",
-      title: "Open Write Data",
-      content: `<p><strong>Click the Write data node</strong> to choose where results go.</p>`,
+      get title() {
+        return tc("tutorial.gettingStarted.open-write-settings.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.open-write-settings.content", sampleParams);
+      },
       target: nodeTarget("output"),
       position: "left",
       interaction: "free",
@@ -314,16 +350,20 @@ export const gettingStartedTutorial: Tutorial = {
       advanceWhen: { event: "node-settings-opened", nodeOfItem: "output" },
       isSatisfied: (ctx) => settingsOpenFor(ctx, "output"),
       wrongActionHint: wrongSettingsHint("Write data"),
-      hint: "Click the highlighted node",
+      get hint() {
+        return tc("tutorial.gettingStarted.open-write-settings.hint");
+      },
       onEnter: fitCanvas,
     },
 
     {
       id: "configure-write-data",
-      title: "Set the Output File",
-      content: `
-        <p>Pick a <strong>file name and location</strong> for your CSV — for example <code>revenue_per_country.csv</code>.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.configure-write-data.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.configure-write-data.content", sampleParams);
+      },
       target: "#rightDrawer",
       position: "left",
       interaction: "free",
@@ -335,30 +375,33 @@ export const gettingStartedTutorial: Tutorial = {
 
     {
       id: "open-flow-settings",
-      title: "Check the Flow Settings",
-      content: `
-        <p>Before running, click the <strong>gear icon</strong> to open the Flow Settings.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.open-flow-settings.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.open-flow-settings.content", sampleParams);
+      },
       target: "[data-tutorial='settings-btn']",
       position: "bottom",
       interaction: "spotlight",
       requires: ["flow"],
       advanceWhen: { event: "flow-settings-opened" },
       isSatisfied: (ctx) => ctx.flowSettingsOpened,
-      hint: "Click the gear icon",
+      get hint() {
+        return tc("tutorial.gettingStarted.open-flow-settings.hint");
+      },
       showNextButton: false,
       highlightPadding: 4,
     },
 
     {
       id: "execution-settings",
-      title: "Execution Settings",
-      content: `
-        <p>Set <strong>Execution Mode</strong> to <strong>Development</strong> for this tutorial — it runs every node and keeps its result so you can inspect each step. <strong>Performance</strong> computes only what the outputs need: faster, but no previews.</p>
-        <p style="font-size: 12px; color: var(--color-text-secondary);"><strong>Execution location</strong> picks the worker the flow runs on (<strong>Auto</strong> is the default worker); <strong>Parallel workers</strong> caps how many independent nodes run at once. More in the
-        <a href="https://edwardvaneechoud.github.io/Flowfile/users/build-flows-visually.html?h=build+ship+performanc+development#4-build-in-development-ship-in-performance" target="_blank" rel="noopener" style="color: var(--color-accent); text-decoration: underline;">docs</a>.</p>
-        <p>Close the settings when you're done.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.execution-settings.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.execution-settings.content", sampleParams);
+      },
       position: "center",
       corner: "bottom-left",
       interaction: "free",
@@ -369,63 +412,62 @@ export const gettingStartedTutorial: Tutorial = {
 
     {
       id: "run-flow",
-      title: "Run Your Flow",
-      content: `
-        <p>Click <strong>Run</strong> to execute the flow.</p>
-        <p style="font-size: 12px; color: var(--color-text-secondary);">In Development mode every node's result is cached, so you can preview each step afterwards.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.run-flow.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.run-flow.content", sampleParams);
+      },
       target: "[data-tutorial='run-btn']",
       position: "bottom",
       interaction: "spotlight",
       requires: ["flow"],
       advanceWhen: { event: "flow-run-started" },
       isSatisfied: (ctx) => ctx.runStarted,
-      hint: "Click the Run button",
+      get hint() {
+        return tc("tutorial.gettingStarted.run-flow.hint");
+      },
       showNextButton: false,
       highlightPadding: 4,
     },
 
     {
       id: "watch-run",
-      title: "Watch It Execute",
-      content: `
-        <p>Flowfile processes your data node by node:</p>
-        <ul style="margin: 12px 0; padding-left: 20px;">
-          <li><strong>Blue</strong> - currently running</li>
-          <li><strong>Green</strong> - completed successfully</li>
-          <li><strong>Red</strong> - error occurred</li>
-        </ul>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.watch-run.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.watch-run.content", sampleParams);
+      },
       position: "center",
       interaction: "free",
       advanceWhen: { event: "flow-run-completed" },
       isSatisfied: (ctx) => ctx.runCompleted,
-      hint: "Waiting for the run to finish…",
+      get hint() {
+        return tc("tutorial.gettingStarted.watch-run.hint");
+      },
     },
 
     {
       id: "view-results",
-      title: "Explore Your Results",
-      content: `
-        <p><strong>Click any node</strong> to inspect its output in the data preview.</p>
-        <p>Compare Manual Input (raw rows) with Group By (one row per country).</p>
-        <p style="font-size: 12px; color: var(--color-text-secondary);">If a node turned red, open it, finish its settings, and Run again. No preview data? Make sure the flow runs in <strong>Development</strong> mode (gear icon → Execution Mode) — Performance mode skips caching previews.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.view-results.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.view-results.content", sampleParams);
+      },
       position: "center",
       interaction: "free",
     },
 
     {
       id: "layout-controls",
-      title: "Tidy Up with Layout Controls",
-      content: `
-        <p>Panels piling up? <strong>Click the highlighted button</strong> to open the <strong>Layout Controls</strong> and try them:</p>
-        <ul style="margin: 12px 0; padding-left: 20px;">
-          <li><strong>Reset Layout Graph</strong> - auto-arrange the nodes on your canvas</li>
-          <li><strong>Reset window Layout</strong> - put the panels back in their default spots</li>
-          <li><strong>Tile / Cascade</strong> - organize the open panels</li>
-        </ul>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.layout-controls.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.layout-controls.content", sampleParams);
+      },
       target: "[data-tutorial='layout-trigger-btn']",
       position: "beside",
       // clears the Layout Controls panel (60px offset + 238px wide, see
@@ -439,29 +481,33 @@ export const gettingStartedTutorial: Tutorial = {
 
     {
       id: "save-flow",
-      title: "Save Your Flow",
-      content: `
-        <p>Click the <strong>▼</strong> next to Save and choose <strong>Save As…</strong> to pick a name and folder yourself. (Plain <strong>Save</strong> stores it in Flowfile's default location.)</p>
-        <p>Flows are saved as <strong>YAML</strong> — human-readable, Git-friendly, and runnable from the command line.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.save-flow.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.save-flow.content", sampleParams);
+      },
       target: "[data-tutorial='save-btn']",
       position: "bottom",
       interaction: "free",
       requires: ["flow"],
       advanceWhen: [{ event: "save-dialog-opened" }, { event: "flow-saved" }],
       isSatisfied: (ctx) => ctx.flowSaved || ctx.saveDialogOpen,
-      hint: "Save your flow",
+      get hint() {
+        return tc("tutorial.gettingStarted.save-flow.hint");
+      },
       showNextButton: false,
       highlightPadding: 4,
     },
 
     {
       id: "save-location",
-      title: "Pick a Location",
-      content: `
-        <p>Choose a folder and file name, then click <strong>Create New File Here</strong>.</p>
-        <p style="font-size: 12px; color: var(--color-text-secondary);">The <strong>Catalog</strong> tab registers the flow in the Data Catalog instead — handy for tracking and managing flows from one central place. For now, just save it on your local machine. Closed the dialog? Use ▼ → Save As… again, or plain Save for the default location.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.save-location.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.save-location.content", sampleParams);
+      },
       position: "center",
       corner: "bottom-left",
       interaction: "free",
@@ -469,33 +515,40 @@ export const gettingStartedTutorial: Tutorial = {
       requires: ["flow"],
       advanceWhen: { event: "flow-saved" },
       isSatisfied: (ctx) => ctx.flowSaved,
-      hint: "Choose where to save, then create the file",
+      get hint() {
+        return tc("tutorial.gettingStarted.save-location.hint");
+      },
       showNextButton: false,
     },
 
     {
       id: "generate-code",
-      title: "Generate Python Code",
-      content: `
-        <p>Click <strong>Code</strong> to see your flow as Python/Polars code — great for Python projects, learning Polars, or production pipelines.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.generate-code.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.generate-code.content", sampleParams);
+      },
       target: "[data-tutorial='generate-code-btn']",
       position: "bottom",
       interaction: "spotlight",
       advanceWhen: { event: "code-generator-opened" },
       isSatisfied: (ctx) => ctx.codeGeneratorOpened,
-      hint: "Click the Code button",
+      get hint() {
+        return tc("tutorial.gettingStarted.generate-code.hint");
+      },
       showNextButton: false,
       highlightPadding: 4,
     },
 
     {
       id: "code-preview",
-      title: "Your Python Code",
-      content: `
-        <p>This is your flow as Python code, in a pane beside the canvas (drag its left edge to resize it). <strong>FlowFrame</strong> is Flowfile's Python API; <strong>Polars</strong> is pure Polars code with no Flowfile dependency; <strong>Project</strong> exports a runnable project; <strong>Notebook</strong> lets you edit the flow as Python cells.</p>
-        <p><strong>Export Code</strong> saves the FlowFrame or Polars code as a .py file; the pane remembers the mode you pick for next time.</p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.code-preview.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.code-preview.content", sampleParams);
+      },
       position: "center",
       interaction: "free",
       veil: false,
@@ -503,23 +556,12 @@ export const gettingStartedTutorial: Tutorial = {
 
     {
       id: "completion",
-      title: "Congratulations!",
-      content: `
-        <p>You've built, run, saved, and exported your first flow.</p>
-        <p>Handy shortcuts for next time:</p>
-        <ul style="margin: 12px 0; padding-left: 20px;">
-          <li><strong>Ctrl+S</strong> - save flow</li>
-          <li><strong>Ctrl+E</strong> - run flow</li>
-          <li><strong>Ctrl+G</strong> - show/hide the code pane</li>
-          <li><strong>Ctrl+C/V</strong> - copy/paste nodes</li>
-          <li><strong>Delete</strong> - remove selected node</li>
-        </ul>
-        <p style="margin-top: 16px;">
-          <strong>Learn more:</strong> Visit the
-          <a href="https://edwardvaneechoud.github.io/Flowfile/" target="_blank" style="color: var(--color-accent); text-decoration: underline;">documentation</a>
-          for advanced features and more tutorials.
-        </p>
-      `,
+      get title() {
+        return tc("tutorial.gettingStarted.completion.title");
+      },
+      get content() {
+        return tc("tutorial.gettingStarted.completion.content", sampleParams);
+      },
       position: "center",
       interaction: "modal",
       centerInScreen: true,

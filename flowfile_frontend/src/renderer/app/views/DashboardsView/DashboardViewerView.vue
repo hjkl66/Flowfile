@@ -62,6 +62,9 @@ import { useDashboardRefresh } from "../../composables/useDashboardRefresh";
 import DashboardCanvas from "./DashboardCanvas.vue";
 import DashboardFilterBar from "./DashboardFilterBar.vue";
 import { EMPTY_DASHBOARD_LAYOUT, type DashboardFilter, type DashboardLayout } from "../../types";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps<{ id: string | number }>();
 const router = useRouter();
@@ -101,7 +104,7 @@ const onRefresh = async () => {
   try {
     await refreshAll();
   } catch {
-    ElMessage.error("Failed to refresh dashboard data");
+    ElMessage.error(t("dashToasts.refreshFailed"));
   }
 };
 

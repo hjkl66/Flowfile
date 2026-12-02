@@ -13,20 +13,20 @@
         </span>
         <div class="dialog-header-text">
           <span :id="titleId" class="dialog-title">{{
-            isEdit ? "Edit schedule" : "Create schedule"
+            isEdit ? t("scheduleModal.editTitle") : t("scheduleModal.createTitle")
           }}</span>
           <span class="dialog-subtitle">{{
-            isEdit ? "Change when this flow runs" : "Run a flow automatically"
+            isEdit ? t("scheduleModal.editSubtitle") : t("scheduleModal.createSubtitle")
           }}</span>
         </div>
       </div>
     </template>
 
     <el-form label-position="top" class="schedule-form" @submit.prevent="handleCreate">
-      <el-form-item v-if="!isEdit" label="Flow">
+      <el-form-item v-if="!isEdit" :label="t('scheduleModal.flow')">
         <el-select
           v-model="form.registration_id"
-          placeholder="Select a flow"
+          :placeholder="t('scheduleModal.selectFlow')"
           filterable
           style="width: 100%"
         >
@@ -39,23 +39,23 @@
         </el-select>
       </el-form-item>
 
-      <el-form-item v-if="!isEdit" label="When should it run?">
+      <el-form-item v-if="!isEdit" :label="t('scheduleModal.whenShouldItRun')">
         <div class="type-cards">
           <button
-            v-for="t in SCHEDULE_TYPES"
-            :key="t.value"
+            v-for="st in SCHEDULE_TYPES"
+            :key="st.value"
             type="button"
             class="type-card"
-            :class="{ active: form.schedule_type === t.value }"
-            @click="form.schedule_type = t.value"
+            :class="{ active: form.schedule_type === st.value }"
+            @click="form.schedule_type = st.value"
           >
-            <span class="type-card-icon"><i :class="t.icon"></i></span>
+            <span class="type-card-icon"><i :class="st.icon"></i></span>
             <span class="type-card-text">
-              <span class="type-card-title">{{ t.title }}</span>
-              <span class="type-card-sub">{{ t.subtitle }}</span>
+              <span class="type-card-title">{{ t(st.titleKey) }}</span>
+              <span class="type-card-sub">{{ t(st.subtitleKey) }}</span>
             </span>
             <i
-              v-if="form.schedule_type === t.value"
+              v-if="form.schedule_type === st.value"
               class="fa-solid fa-circle-check type-card-check"
             ></i>
           </button>
@@ -63,27 +63,31 @@
       </el-form-item>
 
       <div v-if="form.schedule_type === 'cron'" class="options-panel">
-        <el-form-item label="Repeats">
+        <el-form-item :label="t('scheduleModal.repeats')">
           <el-select v-model="cron.frequency" style="width: 100%">
             <el-option
               v-for="opt in FREQUENCY_OPTIONS"
               :key="opt.value"
-              :label="opt.label"
+              :label="t(`cronFreq.${opt.value}`)"
               :value="opt.value"
             />
           </el-select>
         </el-form-item>
 
-        <el-form-item v-if="cron.frequency === 'weekly'" label="On these days">
+        <el-form-item v-if="cron.frequency === 'weekly'" :label="t('scheduleModal.onTheseDays')">
           <el-checkbox-group v-model="cron.weekdays" class="weekday-group">
             <el-checkbox-button v-for="d in WEEKDAYS" :key="d.value" :value="d.value">
-              {{ d.label }}
+              {{ t(`weekday.${d.value}`) }}
             </el-checkbox-button>
           </el-checkbox-group>
         </el-form-item>
 
         <div class="value-row">
-          <el-form-item v-if="cron.frequency === 'minutes'" label="Every" class="value-control">
+          <el-form-item
+            v-if="cron.frequency === 'minutes'"
+            :label="t('scheduleModal.every')"
+            class="value-control"
+          >
             <div class="inline-row">
               <el-input-number
                 v-model="cron.everyN"
@@ -111,7 +115,7 @@
 
           <el-form-item
             v-else-if="cron.frequency === 'monthly'"
-            label="On day"
+            :label="t('scheduleModal.onDay')"
             class="value-control"
           >
             <div class="inline-row">
@@ -127,7 +131,7 @@
                 v-model="cron.time"
                 format="HH:mm"
                 value-format="HH:mm"
-                placeholder="Time"
+                :placeholder="t('scheduleModal.time')"
                 style="width: 120px"
               />
             </div>
@@ -135,27 +139,27 @@
 
           <el-form-item
             v-else-if="cron.frequency === 'custom'"
-            label="Cron expression"
+            :label="t('scheduleModal.cronExpression')"
             class="value-control value-control--wide"
           >
-            <el-input v-model="cron.expression" placeholder="e.g. 0 9 * * 1-5" />
+            <el-input v-model="cron.expression" :placeholder="t('scheduleModal.cronExample')" />
           </el-form-item>
 
-          <el-form-item v-else label="At" class="value-control">
+          <el-form-item v-else :label="t('scheduleModal.at')" class="value-control">
             <el-time-picker
               v-model="cron.time"
               format="HH:mm"
               value-format="HH:mm"
-              placeholder="Select time"
+              :placeholder="t('scheduleModal.selectTime')"
               style="width: 150px"
             />
           </el-form-item>
 
           <div class="cron-preview" :class="{ invalid: !cronValid && !customCronChecking }">
             <i :class="cronPreviewIcon"></i>
-            <span v-if="isCustom && customCronChecking">Checking…</span>
+            <span v-if="isCustom && customCronChecking">{{ t("scheduleModal.checking") }}</span>
             <span v-else-if="cronPreviewText">{{ cronPreviewText }}</span>
-            <span v-else>{{ customCronError || "Enter a valid schedule." }}</span>
+            <span v-else>{{ customCronError || t("scheduleModal.enterValidSchedule") }}</span>
           </div>
         </div>
 
@@ -165,7 +169,7 @@
         >
           <el-input
             v-model="aiDescription"
-            placeholder="Describe it, e.g. every weekday at 9am"
+            :placeholder="t('scheduleModal.describeIt')"
             :disabled="aiGenerating"
             clearable
             @keyup.enter="generateCron"
@@ -180,7 +184,7 @@
             :disabled="!aiDescription.trim() || aiGenerating"
             @click="generateCron"
           >
-            Generate
+            {{ t("scheduleModal.generate") }}
           </el-button>
         </div>
 
@@ -189,19 +193,26 @@
           class="hint-text"
           :class="{ 'cron-ai-error': !!aiError }"
         >
-          {{ aiError || "Standard 5-field cron: minute, hour, day-of-month, month, day-of-week." }}
+          {{ aiError || t("scheduleModal.cronHint") }}
         </div>
       </div>
 
-      <el-form-item v-if="form.schedule_type === 'table_trigger'" label="Trigger table">
+      <el-form-item
+        v-if="form.schedule_type === 'table_trigger'"
+        :label="t('scheduleModal.triggerTable')"
+      >
         <el-select
           v-model="form.trigger_table_id"
-          :placeholder="tables.length === 0 ? 'No catalog tables available' : 'Select a table'"
+          :placeholder="
+            tables.length === 0
+              ? t('scheduleModal.noTablesAvailable')
+              : t('scheduleModal.selectTable')
+          "
           :disabled="tables.length === 0"
           filterable
           style="width: 100%"
         >
-          <el-option-group v-if="readTables.length > 0" label="Read by this flow">
+          <el-option-group v-if="readTables.length > 0" :label="t('scheduleModal.readByThisFlow')">
             <el-option
               v-for="table in readTables"
               :key="table.id"
@@ -214,13 +225,15 @@
                 size="small"
                 type="info"
                 style="margin-left: 8px"
-                >virtual</el-tag
+                >{{ t("catalogTree.virtualBadge") }}</el-tag
               >
             </el-option>
           </el-option-group>
           <el-option-group
             v-if="otherTables.length > 0"
-            :label="readTables.length > 0 ? 'Other tables' : 'All tables'"
+            :label="
+              readTables.length > 0 ? t('scheduleModal.otherTables') : t('scheduleModal.allTables')
+            "
           >
             <el-option
               v-for="table in otherTables"
@@ -234,27 +247,31 @@
                 size="small"
                 type="info"
                 style="margin-left: 8px"
-                >virtual</el-tag
+                >{{ t("catalogTree.virtualBadge") }}</el-tag
               >
             </el-option>
           </el-option-group>
         </el-select>
-        <div v-if="tables.length === 0" class="hint-text">No catalog tables registered yet.</div>
-        <div v-else class="hint-text">The flow will run when this table is refreshed.</div>
+        <div v-if="tables.length === 0" class="hint-text">
+          {{ t("scheduleModal.noTablesRegistered") }}
+        </div>
+        <div v-else class="hint-text">{{ t("scheduleModal.runWhenTableRefreshed") }}</div>
       </el-form-item>
 
       <el-form-item v-if="form.schedule_type === 'table_set_trigger'" label="Trigger tables">
         <el-select
           v-model="form.trigger_table_ids"
           :placeholder="
-            tables.length === 0 ? 'No catalog tables available' : 'Select tables (at least 2)'
+            tables.length === 0
+              ? t('scheduleModal.noTablesAvailable')
+              : t('scheduleModal.selectTablesAtLeastTwo')
           "
           :disabled="tables.length === 0"
           filterable
           multiple
           style="width: 100%"
         >
-          <el-option-group v-if="readTables.length > 0" label="Read by this flow">
+          <el-option-group v-if="readTables.length > 0" :label="t('scheduleModal.readByThisFlow')">
             <el-option
               v-for="table in readTables"
               :key="table.id"
@@ -267,13 +284,15 @@
                 size="small"
                 type="info"
                 style="margin-left: 8px"
-                >virtual</el-tag
+                >{{ t("catalogTree.virtualBadge") }}</el-tag
               >
             </el-option>
           </el-option-group>
           <el-option-group
             v-if="otherTables.length > 0"
-            :label="readTables.length > 0 ? 'Other tables' : 'All tables'"
+            :label="
+              readTables.length > 0 ? t('scheduleModal.otherTables') : t('scheduleModal.allTables')
+            "
           >
             <el-option
               v-for="table in otherTables"
@@ -287,42 +306,52 @@
                 size="small"
                 type="info"
                 style="margin-left: 8px"
-                >virtual</el-tag
+                >{{ t("catalogTree.virtualBadge") }}</el-tag
               >
             </el-option>
           </el-option-group>
         </el-select>
-        <div v-if="tables.length === 0" class="hint-text">No catalog tables registered yet.</div>
+        <div v-if="tables.length === 0" class="hint-text">
+          {{ t("scheduleModal.noTablesRegistered") }}
+        </div>
         <div v-else class="hint-text">
-          The flow will run when all selected tables have been refreshed.
+          {{ t("scheduleModal.runWhenAllTablesRefreshed") }}
         </div>
       </el-form-item>
 
       <template v-if="!isEdit">
-        <el-divider class="details-divider" content-position="left">Details (optional)</el-divider>
+        <el-divider class="details-divider" content-position="left">
+          {{ t("scheduleModal.detailsOptional") }}
+        </el-divider>
 
-        <el-form-item label="Name">
-          <el-input v-model="form.name" :maxlength="100" placeholder="e.g. Nightly sales refresh" />
+        <el-form-item :label="t('common.name')">
+          <el-input
+            v-model="form.name"
+            :maxlength="100"
+            :placeholder="t('scheduleModal.namePlaceholder')"
+          />
         </el-form-item>
 
-        <el-form-item label="Description">
+        <el-form-item :label="t('common.description')">
           <el-input
             v-model="form.description"
             type="textarea"
             :rows="2"
             :maxlength="200"
             show-word-limit
-            placeholder="e.g. Nightly sales data refresh"
+            :placeholder="t('scheduleModal.descriptionPlaceholder')"
           />
         </el-form-item>
 
         <!-- Optional alert. Never blocks creation: with no channels this is just a hint. -->
         <el-form-item class="notify-item">
-          <el-checkbox v-model="notifyOnFailure">Notify on failure</el-checkbox>
+          <el-checkbox v-model="notifyOnFailure">{{
+            t("scheduleModal.notifyOnFailure")
+          }}</el-checkbox>
           <div v-if="notifyOnFailure && notificationsStore.channels.length > 0" class="notify-row">
             <el-select
               v-model="notifyChannelId"
-              placeholder="Select a channel"
+              :placeholder="t('scheduleModal.selectChannel')"
               size="small"
               style="width: 100%"
             >
@@ -339,22 +368,22 @@
             <div class="hint-text">
               {{
                 notifyChannelId === null
-                  ? "Pick a channel — or untick the box to create without alerts."
-                  : "You'll be alerted when a run fails, and again when it recovers."
+                  ? t("scheduleModal.pickChannel")
+                  : t("scheduleModal.alertHint")
               }}
             </div>
           </div>
           <div v-else-if="notifyOnFailure" class="hint-text">
-            Create a notification channel in the Alerts tab first.
+            {{ t("scheduleModal.createChannelFirst") }}
           </div>
         </el-form-item>
       </template>
     </el-form>
 
     <template #footer>
-      <el-button @click="$emit('close')">Cancel</el-button>
+      <el-button @click="$emit('close')">{{ t("common.cancel") }}</el-button>
       <el-button type="primary" :disabled="!isValid" @click="handleCreate">
-        {{ isEdit ? "Save changes" : "Create schedule" }}
+        {{ isEdit ? t("scheduleModal.saveChanges") : t("schedulesOverview.createSchedule") }}
       </el-button>
     </template>
   </el-dialog>
@@ -362,6 +391,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount } from "vue";
+import { useI18n } from "vue-i18n";
 import type {
   CatalogTable,
   FlowRegistration,
@@ -400,24 +430,31 @@ const isEdit = computed(() => props.mode === "edit");
 
 type ScheduleKind = "cron" | "table_trigger" | "table_set_trigger";
 
-const SCHEDULE_TYPES: { value: ScheduleKind; icon: string; title: string; subtitle: string }[] = [
+const { t } = useI18n();
+
+const SCHEDULE_TYPES: {
+  value: ScheduleKind;
+  icon: string;
+  titleKey: string;
+  subtitleKey: string;
+}[] = [
   {
     value: "cron",
     icon: "fa-solid fa-calendar-day",
-    title: "On a schedule",
-    subtitle: "Run at times you choose",
+    titleKey: "scheduleModal.typeCronTitle",
+    subtitleKey: "scheduleModal.typeCronSubtitle",
   },
   {
     value: "table_trigger",
     icon: "fa-solid fa-table",
-    title: "When a table updates",
-    subtitle: "Run when a table is refreshed",
+    titleKey: "scheduleModal.typeTableTitle",
+    subtitleKey: "scheduleModal.typeTableSubtitle",
   },
   {
     value: "table_set_trigger",
     icon: "fa-solid fa-layer-group",
-    title: "When several tables update",
-    subtitle: "Run once all chosen tables refresh",
+    titleKey: "scheduleModal.typeTableSetTitle",
+    subtitleKey: "scheduleModal.typeTableSetSubtitle",
   },
 ];
 

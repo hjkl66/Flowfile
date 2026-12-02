@@ -14,7 +14,7 @@
         :drop-zones="dropZones"
         :row-count="rows.length"
         :settings-count="settingsCountLabel"
-        settings-label="Group by settings"
+        :settings-label="t('nodeUi.groupBy.settingsLabel')"
         @drop="onDrop"
         @column-action="onColumnAction"
         @remove-rows="removeRows"
@@ -25,20 +25,20 @@
           <button
             class="btn btn-sm btn-ghost"
             type="button"
-            title="Add the selected columns as group-by keys"
+            :title="t('nodeUi.groupBy.addSelectedKeys')"
             @mousedown.prevent
             @click="addRows(selectedNames, 'groupby')"
           >
-            Group by
+            {{ t("nodeUi.groupBy.groupBy") }}
           </button>
           <button
             class="btn btn-sm btn-ghost"
             type="button"
-            title="Aggregate the selected columns"
+            :title="t('nodeUi.groupBy.aggregateSelected')"
             @mousedown.prevent
             @click="openMenu(selectedNames, $event, 'aggregate')"
           >
-            Aggregate ▾
+            {{ t("nodeUi.groupBy.aggregate") }} ▾
           </button>
         </template>
 
@@ -46,8 +46,8 @@
           <button
             type="button"
             class="btn btn-sm btn-ghost btn-icon"
-            :title="`Group by ${column.name}`"
-            :aria-label="`Group by ${column.name}`"
+            :title="t('nodeUi.groupBy.groupByColumn', { name: column.name })"
+            :aria-label="t('nodeUi.groupBy.groupByColumn', { name: column.name })"
             @mousedown.prevent
             @click.stop="addRows([column.name], 'groupby')"
           >
@@ -56,8 +56,8 @@
           <button
             type="button"
             class="btn btn-sm btn-ghost btn-icon"
-            :title="`Aggregate ${column.name}…`"
-            :aria-label="`Aggregate ${column.name}`"
+            :title="t('nodeUi.groupBy.aggregateColumnTitle', { name: column.name })"
+            :aria-label="t('nodeUi.groupBy.aggregateColumnAria', { name: column.name })"
             @mousedown.prevent
             @click.stop="openMenu([column.name], $event, 'aggregate')"
           >
@@ -70,18 +70,20 @@
             v-if="duplicateNames.size > 0"
             type="button"
             class="picker-flag"
-            :title="`Output names must be unique: ${[...duplicateNames].join(', ')}`"
+            :title="t('nodeUi.groupBy.duplicateNames', { names: [...duplicateNames].join(', ') })"
             @mousedown.prevent
             @click="revealDuplicates"
           >
-            {{ pluralize(duplicateNames.size, "duplicate name") }}
+            {{ t("nodeUi.groupBy.duplicateCount", { count: duplicateNames.size }) }}
           </button>
         </template>
 
         <template #empty>
-          Drag columns here, or hover a column and use
-          <span class="material-icons" aria-label="add">add</span> /
-          <span class="material-icons" aria-label="aggregate">functions</span>
+          {{ t("nodeUi.groupBy.emptyHint") }}
+          <span class="material-icons" :aria-label="t('nodeUi.groupBy.add')">add</span> /
+          <span class="material-icons" :aria-label="t('nodeUi.groupBy.aggregate')">
+            functions
+          </span>
         </template>
 
         <template
@@ -96,10 +98,10 @@
             </colgroup>
             <thead>
               <tr>
-                <th>Field</th>
-                <th class="picker-control-header">Action</th>
-                <th class="picker-control-header">Output name</th>
-                <th aria-label="Remove" />
+                <th>{{ t("drawerCommon.field") }}</th>
+                <th class="picker-control-header">{{ t("drawerCommon.action") }}</th>
+                <th class="picker-control-header">{{ t("nodeUi.groupBy.outputName") }}</th>
+                <th :aria-label="t('drawerCommon.remove')" />
               </tr>
             </thead>
             <tbody>
@@ -121,7 +123,7 @@
                   :title="
                     columnNames.has(item.old_name)
                       ? item.old_name
-                      : `${item.old_name} is no longer in the input`
+                      : t('nodeUi.groupBy.staleColumn', { name: item.old_name })
                   "
                 >
                   {{ item.old_name }}
@@ -135,7 +137,7 @@
                     <el-option
                       v-for="aggOption in AGG_OPTIONS"
                       :key="aggOption"
-                      :label="aggLabel(aggOption)"
+                      :label="aggText(aggOption)"
                       :value="aggOption"
                     />
                   </el-select>
@@ -147,10 +149,10 @@
                     :class="{ 'is-duplicate': isDuplicateName(item) }"
                     type="text"
                     :placeholder="outputNameFor(item.old_name, item.agg)"
-                    :aria-label="`Output name for ${item.old_name}`"
+                    :aria-label="t('nodeUi.groupBy.outputNameFor', { name: item.old_name })"
                     :title="
                       isDuplicateName(item)
-                        ? 'Another row already uses this output name'
+                        ? t('nodeUi.groupBy.duplicateNameHint')
                         : item.new_name || undefined
                     "
                     v-bind="NO_AUTOFILL"
@@ -161,8 +163,13 @@
                     <button
                       type="button"
                       class="btn btn-sm btn-ghost btn-icon row-remove"
-                      :title="`Remove ${item.old_name}`"
-                      :aria-label="`Remove ${aggLabel(item.agg)} of ${item.old_name}`"
+                      :title="t('nodeUi.groupBy.removeColumn', { name: item.old_name })"
+                      :aria-label="
+                        t('nodeUi.groupBy.removeColumnAria', {
+                          agg: aggText(item.agg),
+                          name: item.old_name,
+                        })
+                      "
                       @mousedown.prevent
                       @click="removeRow(index)"
                     >
@@ -182,6 +189,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, onUnmounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { CodeLoader } from "vue-content-loader";
 import type { AggColl, FileColumn, NodeGroupBy } from "../../../baseNode/nodeInput";
 import type { NodeData } from "../../../baseNode/nodeInterfaces";
@@ -193,7 +201,6 @@ import ColumnPickerCard from "../../../baseNode/selectComponents/ColumnPickerCar
 import type { ContextMenuOption } from "../../../../common";
 import {
   capUsageChips,
-  pluralize,
   withoutRows,
   type DropZoneSpec,
   type UsageChip,
@@ -202,7 +209,6 @@ import {
   AGG_OPTIONS,
   AGGREGATE_OPTIONS,
   addAggRows,
-  aggLabel,
   defaultAggFor,
   duplicateOutputNames,
   effectiveOutputName,
@@ -214,6 +220,7 @@ import {
 } from "./groupByLogic";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const nodeGroupBy = ref<null | NodeGroupBy>(null);
 const nodeData = ref<null | NodeData>(null);
 const dataLoaded = ref(false);
@@ -247,14 +254,23 @@ const isDuplicateName = (item: AggColl) => duplicateNames.value.has(effectiveOut
 const settingsCountLabel = computed(() => {
   if (rows.value.length === 0) return "";
   const keys = rows.value.filter((row) => row.agg === "groupby").length;
-  return `${pluralize(keys, "key")} · ${pluralize(rows.value.length - keys, "aggregation")}`;
+  return t("nodeUi.groupBy.settingsCount", {
+    keys,
+    aggs: rows.value.length - keys,
+  });
 });
+
+/** Display label for an aggregation; the stored value never changes. */
+const aggText = (agg: string): string => t(`aggOption.${agg}`);
 
 const usageChips = (name: string): UsageChip[] =>
   capUsageChips(
     usesByAgg(usage.value.get(name) ?? []).map((use) => ({
-      label: use.agg === "groupby" ? "key" : use.agg,
-      title: `Show the ${aggLabel(use.agg)} ${use.rows.length === 1 ? "row" : "rows"}`,
+      label: use.agg === "groupby" ? t("aggOption.groupby") : aggText(use.agg),
+      title: t("nodeUi.groupBy.chipTitle", {
+        agg: aggText(use.agg),
+        count: use.rows.length,
+      }),
       isKey: use.agg === "groupby",
       rows: use.rows,
     })),
@@ -322,15 +338,17 @@ const removeRow = (index: number) => picker.value?.removeRows([index]);
 
 // ----- menus, drops -----
 
-const aggregateMenuOptions: ContextMenuOption[] = AGGREGATE_OPTIONS.map((option) => ({
-  label: option.label,
-  action: option.value,
-}));
+const aggregateMenuOptions = computed<ContextMenuOption[]>(() =>
+  AGGREGATE_OPTIONS.map((option) => ({
+    label: aggText(option.value),
+    action: option.value,
+  })),
+);
 
 const columnMenuOptions = (_names: string[], variant: string): ContextMenuOption[] =>
   variant === "aggregate"
-    ? aggregateMenuOptions
-    : [{ label: "Group by", action: "groupby" }, ...aggregateMenuOptions];
+    ? aggregateMenuOptions.value
+    : [{ label: t("aggOption.groupby"), action: "groupby" }, ...aggregateMenuOptions.value];
 
 const onColumnAction = (action: string, names: string[]) => addRows(names, action as AggKind);
 
@@ -342,12 +360,12 @@ const dragAggHint = computed(() => {
       defaultAggFor(columns.value.find((col) => col.name === name)?.data_type),
     ),
   );
-  return [...aggs].join(" / ");
+  return [...aggs].map(aggText).join(" / ");
 });
 
 const dropZones = computed<DropZoneSpec[]>(() => [
-  { value: "groupby", label: "Group by" },
-  { value: "aggregate", label: `Aggregate · ${dragAggHint.value}` },
+  { value: "groupby", label: t("aggOption.groupby") },
+  { value: "aggregate", label: `${t("nodeUi.groupBy.aggregate")} · ${dragAggHint.value}` },
 ]);
 
 const onDrop = (names: string[], zone: string) => {

@@ -6,37 +6,31 @@
       @request-save="saveSettings"
     >
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Remove null data</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.dataCleansing.removeNulls") }}</div>
         <el-checkbox
           v-model="cleansingInput.remove_null_rows"
-          label="Remove rows that are null in every field"
+          :label="t('nodeUi.dataCleansing.removeNullRows')"
           size="small"
         />
         <el-checkbox
           v-model="cleansingInput.remove_null_columns"
-          label="Remove columns that are null in every row"
+          :label="t('nodeUi.dataCleansing.removeNullColumns')"
           size="small"
         />
-        <div class="option-hint">
-          Only rows or columns that are null everywhere are removed. Empty text ("") is not null, so
-          a field holding "" keeps its row and its column.
-        </div>
+        <div class="option-hint">{{ t("nodeUi.dataCleansing.nullHint") }}</div>
       </div>
 
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Columns to cleanse</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.dataCleansing.columnsToCleanse") }}</div>
         <el-radio-group
           v-model="cleansingInput.selection_mode"
           class="mode-group"
           @change="onSelectionModeChange"
         >
-          <el-radio label="all">All columns</el-radio>
-          <el-radio label="list">Selected columns</el-radio>
+          <el-radio label="all">{{ t("nodeUi.dataCleansing.allColumns") }}</el-radio>
+          <el-radio label="list">{{ t("nodeUi.dataCleansing.selectedColumns") }}</el-radio>
         </el-radio-group>
-        <div class="option-hint">
-          The rules below apply to text columns, and null replacement also to numeric columns. Other
-          data types pass through unchanged.
-        </div>
+        <div class="option-hint">{{ t("nodeUi.dataCleansing.scopeHint") }}</div>
       </div>
 
       <select-dynamic
@@ -48,60 +42,69 @@
         :show-old-columns="true"
         :show-headers="true"
         :show-title="false"
-        title="Select data"
+        :title="t('nodeUi.select.title')"
         original-column-header="Column"
         @update-select-inputs="calculateSelects"
       />
 
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Replace nulls</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.dataCleansing.replaceNulls") }}</div>
         <el-checkbox
           v-model="cleansingInput.replace_nulls_with_blank"
-          label="With blank text, in text columns"
+          :label="t('nodeUi.dataCleansing.replaceNullsText')"
           size="small"
         />
         <el-checkbox
           v-model="cleansingInput.replace_nulls_with_zero"
-          label="With 0, in numeric columns"
+          :label="t('nodeUi.dataCleansing.replaceNullsNumeric')"
           size="small"
         />
       </div>
 
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Remove unwanted characters</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.dataCleansing.removeChars") }}</div>
         <el-checkbox
           v-model="cleansingInput.trim_whitespace"
           :disabled="cleansingInput.remove_all_whitespace"
-          label="Leading and trailing whitespace"
+          :label="t('nodeUi.dataCleansing.trimWhitespace')"
           size="small"
         />
         <el-checkbox
           v-model="cleansingInput.normalize_whitespace"
           :disabled="cleansingInput.remove_all_whitespace"
-          label="Tabs, line breaks and repeated spaces"
+          :label="t('nodeUi.dataCleansing.collapseWhitespace')"
           size="small"
         />
         <el-checkbox
           v-model="cleansingInput.remove_all_whitespace"
-          label="All whitespace"
+          :label="t('nodeUi.dataCleansing.allWhitespace')"
           size="small"
         />
-        <el-checkbox v-model="cleansingInput.remove_letters" label="Letters" size="small" />
-        <el-checkbox v-model="cleansingInput.remove_numbers" label="Numbers" size="small" />
-        <el-checkbox v-model="cleansingInput.remove_punctuation" label="Punctuation" size="small" />
-        <div class="option-hint">
-          Characters are removed first, then whitespace is cleaned up. Removing all whitespace
-          supersedes the two options above it.
-        </div>
+        <el-checkbox
+          v-model="cleansingInput.remove_letters"
+          :label="t('nodeUi.dataCleansing.letters')"
+          size="small"
+        />
+        <el-checkbox
+          v-model="cleansingInput.remove_numbers"
+          :label="t('nodeUi.dataCleansing.numbers')"
+          size="small"
+        />
+        <el-checkbox
+          v-model="cleansingInput.remove_punctuation"
+          :label="t('nodeUi.dataCleansing.punctuation')"
+          size="small"
+        />
+        <div class="option-hint">{{ t("nodeUi.dataCleansing.charsHint") }}</div>
       </div>
 
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Modify case</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.dataCleansing.modifyCase") }}</div>
         <el-select v-model="cleansingInput.case_mode" size="small" style="width: 100%">
           <el-option
             v-for="option in caseOptions"
             :key="option.value"
-            :label="option.label"
+            :label="t(`nodeUi.dataCleansing.case.${option.value}`)"
             :value="option.value"
           />
         </el-select>
@@ -112,7 +115,8 @@
 </template>
 
 <script lang="ts" setup>
-import { ref } from "vue";
+import { ref, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { CodeLoader } from "vue-content-loader";
 import type {
   CleansingCaseMode,
@@ -128,6 +132,7 @@ import selectDynamic from "@/components/nodes/baseNode/selectComponents/selectDy
 import GenericNodeSettings from "@/components/nodes/baseNode/genericNodeSettings.vue";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const dataLoaded = ref(false);
 const nodeDataCleansing = ref<null | NodeDataCleansing>(null);
 const nodeData = ref<null | NodeData>(null);
@@ -153,12 +158,10 @@ const createDefaultCleansingInput = (): DataCleansingInput => ({
 
 const cleansingInput = ref<DataCleansingInput>(createDefaultCleansingInput());
 
-const caseOptions: { value: CleansingCaseMode; label: string }[] = [
-  { value: "none", label: "Leave unchanged" },
-  { value: "uppercase", label: "UPPERCASE" },
-  { value: "lowercase", label: "lowercase" },
-  { value: "titlecase", label: "Title Case" },
-];
+const CASE_MODES: CleansingCaseMode[] = ["none", "uppercase", "lowercase", "titlecase"];
+const caseOptions = computed(() =>
+  CASE_MODES.map((value) => ({ value, label: t(`nodeUi.dataCleansing.case.${value}`) })),
+);
 
 const availableColumns = (): string[] => nodeData.value?.main_input?.columns ?? [];
 

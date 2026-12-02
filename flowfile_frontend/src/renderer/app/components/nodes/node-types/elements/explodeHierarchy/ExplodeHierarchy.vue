@@ -6,14 +6,16 @@
       @request-save="saveSettings"
     >
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Hierarchy</div>
+        <div class="listbox-subtitle">{{ t("explodeHierarchy.hierarchy") }}</div>
         <div class="field">
-          <label class="field-label" for="explode-hierarchy-parent">Parent column</label>
+          <label class="field-label" for="explode-hierarchy-parent">{{
+            t("explodeHierarchy.parentColumn")
+          }}</label>
           <el-select
             id="explode-hierarchy-parent"
             v-model="settings.parent_column"
             filterable
-            placeholder="Select a column"
+            :placeholder="t('explodeHierarchy.selectColumn')"
             size="small"
             class="full-width"
           >
@@ -27,16 +29,18 @@
               <span class="column-type">{{ col.data_type }}</span>
             </el-option>
           </el-select>
-          <div class="hint">The assembly or account that contains the child.</div>
+          <div class="hint">{{ t("explodeHierarchy.parentHint") }}</div>
         </div>
 
         <div class="field">
-          <label class="field-label" for="explode-hierarchy-child">Child column</label>
+          <label class="field-label" for="explode-hierarchy-child">{{
+            t("explodeHierarchy.childColumn")
+          }}</label>
           <el-select
             id="explode-hierarchy-child"
             v-model="settings.child_column"
             filterable
-            placeholder="Select a column"
+            :placeholder="t('explodeHierarchy.selectColumn')"
             size="small"
             class="full-width"
           >
@@ -50,22 +54,23 @@
               <span class="column-type">{{ col.data_type }}</span>
             </el-option>
           </el-select>
-          <div class="hint">The component or sub-account it contains.</div>
+          <div class="hint">{{ t("explodeHierarchy.childHint") }}</div>
           <div v-if="sameParentAndChild" class="field-warning">
-            Parent and child must be different columns.
+            {{ t("explodeHierarchy.sameColumnWarning") }}
           </div>
         </div>
 
         <div class="field">
           <label class="field-label" for="explode-hierarchy-quantity">
-            Quantity column <span class="field-optional">optional</span>
+            {{ t("explodeHierarchy.quantityColumn") }}
+            <span class="field-optional">{{ t("common.optional") }}</span>
           </label>
           <el-select
             id="explode-hierarchy-quantity"
             v-model="settings.quantity_column"
             filterable
             clearable
-            placeholder="Each edge counts 1"
+            :placeholder="t('explodeHierarchy.quantityPlaceholder')"
             size="small"
             class="full-width"
           >
@@ -79,15 +84,12 @@
               <span class="column-type">{{ col.data_type }}</span>
             </el-option>
           </el-select>
-          <div class="hint">
-            How many of the child one parent holds. Quantities multiply down a route and add up
-            across routes.
-          </div>
+          <div class="hint">{{ t("explodeHierarchy.quantityHint") }}</div>
         </div>
       </div>
 
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Output</div>
+        <div class="listbox-subtitle">{{ t("explodeHierarchy.output") }}</div>
         <div class="field">
           <el-radio-group v-model="settings.output_detail" size="small">
             <el-radio-button
@@ -95,43 +97,45 @@
               :key="option.value"
               :value="option.value"
             >
-              {{ option.label }}
+              {{ t(`explodeHierarchy.o_${option.value}`) }}
             </el-radio-button>
           </el-radio-group>
-          <div class="hint output-description">{{ selectedOutput.description }}</div>
-          <ul class="output-columns" aria-label="Output columns">
+          <div class="hint output-description">
+            {{ t(`explodeHierarchy.d_${selectedOutput.value}`) }}
+          </div>
+          <ul class="output-columns" :aria-label="t('explodeHierarchy.outputColumns')">
             <li v-for="col in outputColumns" :key="col.name" class="output-column">
               <code>{{ col.name }}</code>
-              <span class="output-column-description">{{ col.description }}</span>
+              <span class="output-column-description">{{
+                t(`explodeHierarchy.c_${selectedOutput.value}_${col.name}`)
+              }}</span>
             </li>
           </ul>
         </div>
       </div>
 
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Options</div>
+        <div class="listbox-subtitle">{{ t("explodeHierarchy.options") }}</div>
         <div class="field">
           <div class="switch-row">
-            <span class="field-label">Top-level items only</span>
+            <span class="field-label">{{ t("explodeHierarchy.topLevelOnly") }}</span>
             <el-switch v-model="settings.top_level_only" size="small" />
           </div>
-          <div class="hint">Only explode items that are never a component themselves.</div>
+          <div class="hint">{{ t("explodeHierarchy.topLevelOnlyHint") }}</div>
         </div>
 
         <div class="field">
           <div class="switch-row">
-            <span class="field-label">Include each item itself</span>
+            <span class="field-label">{{ t("explodeHierarchy.includeSelf") }}</span>
             <el-switch v-model="settings.include_self" size="small" />
           </div>
-          <div class="hint">
-            Adds a level-0 row from each exploded item to itself, with quantity 1: every item, or
-            only the top-level ones when Top-level items only is on.
-          </div>
+          <div class="hint">{{ t("explodeHierarchy.includeSelfHint") }}</div>
         </div>
 
         <div class="field">
           <label class="field-label" for="explode-hierarchy-max-depth">
-            Max depth <span class="field-optional">optional</span>
+            {{ t("explodeHierarchy.maxDepth") }}
+            <span class="field-optional">{{ t("common.optional") }}</span>
           </label>
           <el-input-number
             id="explode-hierarchy-max-depth"
@@ -142,15 +146,16 @@
             :step="1"
             size="small"
             controls-position="right"
-            placeholder="Unlimited"
+            :placeholder="t('explodeHierarchy.unlimited')"
           />
-          <div class="hint">Stop after this many levels. Leave empty to explode every level.</div>
+          <div class="hint">{{ t("explodeHierarchy.maxDepthHint") }}</div>
         </div>
       </div>
 
       <div class="info-banner">
-        The result is a new table: other input columns are not carried through. Join them back on
-        <code>ancestor</code> or <code>descendant</code> if you need them.
+        {{ t("explodeHierarchy.bannerBefore") }}
+        <code>ancestor</code> {{ t("explodeHierarchy.bannerOr") }} <code>descendant</code>
+        {{ t("explodeHierarchy.bannerAfter") }}
       </div>
     </generic-node-settings>
   </div>
@@ -159,6 +164,7 @@
 
 <script lang="ts" setup>
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { CodeLoader } from "vue-content-loader";
 import { useNodeStore } from "../../../../../stores/node-store";
@@ -180,6 +186,7 @@ import {
   normalizeExplodeHierarchyInput,
 } from "./explodeHierarchy";
 
+const { t } = useI18n();
 const nodeStore = useNodeStore();
 const dataLoaded = ref(false);
 const nodeExplodeHierarchy = ref<NodeExplodeHierarchy | null>(null);

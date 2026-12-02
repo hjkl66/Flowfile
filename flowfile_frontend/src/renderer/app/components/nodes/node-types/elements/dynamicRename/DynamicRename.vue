@@ -6,26 +6,38 @@
       @request-save="saveSettings"
     >
       <div class="section">
-        <div class="listbox-subtitle">Rename mode</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.dynamicRename.mode") }}</div>
         <el-radio-group v-model="settings.rename_mode" size="small">
-          <el-radio-button value="prefix">Prefix</el-radio-button>
-          <el-radio-button value="suffix">Suffix</el-radio-button>
-          <el-radio-button value="formula">Formula</el-radio-button>
-          <el-radio-button value="first_row">First row</el-radio-button>
+          <el-radio-button value="prefix">{{ t("nodeUi.dynamicRename.prefix") }}</el-radio-button>
+          <el-radio-button value="suffix">{{ t("nodeUi.dynamicRename.suffix") }}</el-radio-button>
+          <el-radio-button value="formula">{{ t("nodeUi.dynamicRename.formula") }}</el-radio-button>
+          <el-radio-button value="first_row">{{
+            t("nodeUi.dynamicRename.firstRow")
+          }}</el-radio-button>
         </el-radio-group>
       </div>
 
       <div class="section">
         <div v-if="settings.rename_mode === 'prefix'">
-          <div class="listbox-subtitle">Prefix</div>
-          <el-input v-model="settings.prefix" placeholder="e.g. src_" size="small" clearable />
+          <div class="listbox-subtitle">{{ t("nodeUi.dynamicRename.prefix") }}</div>
+          <el-input
+            v-model="settings.prefix"
+            :placeholder="t('nodeUi.dynamicRename.prefixPlaceholder')"
+            size="small"
+            clearable
+          />
         </div>
         <div v-else-if="settings.rename_mode === 'suffix'">
-          <div class="listbox-subtitle">Suffix</div>
-          <el-input v-model="settings.suffix" placeholder="e.g. _raw" size="small" clearable />
+          <div class="listbox-subtitle">{{ t("nodeUi.dynamicRename.suffix") }}</div>
+          <el-input
+            v-model="settings.suffix"
+            :placeholder="t('nodeUi.dynamicRename.suffixPlaceholder')"
+            size="small"
+            clearable
+          />
         </div>
         <div v-else-if="settings.rename_mode === 'formula'">
-          <div class="listbox-subtitle">Formula</div>
+          <div class="listbox-subtitle">{{ t("nodeUi.dynamicRename.formula") }}</div>
           <div class="formula-editor">
             <FunctionEditor
               :editor-string="settings.formula"
@@ -34,23 +46,26 @@
             />
           </div>
           <div class="hint">
-            Use <code>[column_name]</code> to reference the current column name.
+            {{ t("nodeUi.dynamicRename.formulaHintPrefix") }}
+            <code>[column_name]</code>
+            {{ t("nodeUi.dynamicRename.formulaHintSuffix") }}
           </div>
         </div>
         <div v-else>
-          <div class="hint">
-            The first row of the incoming table becomes the new column names. That row is then
-            removed from the data.
-          </div>
+          <div class="hint">{{ t("nodeUi.dynamicRename.firstRowHint") }}</div>
         </div>
       </div>
 
       <div class="section">
-        <div class="listbox-subtitle">Apply to</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.dynamicRename.applyTo") }}</div>
         <el-radio-group v-model="settings.selection_mode" size="small">
-          <el-radio-button value="all">All columns</el-radio-button>
-          <el-radio-button value="list">Specific columns</el-radio-button>
-          <el-radio-button value="data_type">By data type</el-radio-button>
+          <el-radio-button value="all">{{ t("nodeUi.dynamicRename.allColumns") }}</el-radio-button>
+          <el-radio-button value="list">{{
+            t("nodeUi.dynamicRename.specificColumns")
+          }}</el-radio-button>
+          <el-radio-button value="data_type">{{
+            t("nodeUi.dynamicRename.byDataType")
+          }}</el-radio-button>
         </el-radio-group>
 
         <div v-if="settings.selection_mode === 'list'" class="selection-body">
@@ -60,7 +75,7 @@
             filterable
             collapse-tags
             collapse-tags-tooltip
-            placeholder="Select columns..."
+            :placeholder="t('nodeUi.dynamicRename.selectColumns')"
             size="small"
             style="width: 100%"
           >
@@ -79,7 +94,7 @@
         <div v-else-if="settings.selection_mode === 'data_type'" class="selection-body">
           <el-select
             v-model="settings.selected_data_type"
-            placeholder="Select data type..."
+            :placeholder="t('nodeUi.dynamicRename.selectDataType')"
             size="small"
             clearable
             style="width: 100%"
@@ -90,20 +105,22 @@
       </div>
 
       <div class="section">
-        <div class="listbox-subtitle">Preview</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.dynamicRename.preview") }}</div>
         <div v-if="settings.rename_mode === 'first_row'" class="preview-empty">
           First row values are read at run time. Run the flow to see the resulting columns.
         </div>
         <div v-else-if="previewError" class="preview-error">{{ previewError }}</div>
-        <div v-else-if="previewLoading" class="preview-loading">Computing preview...</div>
+        <div v-else-if="previewLoading" class="preview-loading">
+          {{ t("nodeUi.dynamicRename.computingPreview") }}
+        </div>
         <div v-else-if="previewRows.length === 0" class="preview-empty">
           No columns will be renamed.
         </div>
         <div v-else class="preview-table">
           <div class="preview-header">
-            <span>Original</span>
+            <span>{{ t("nodeUi.dynamicRename.original") }}</span>
             <span>&rarr;</span>
-            <span>Renamed</span>
+            <span>{{ t("nodeUi.dynamicRename.renamed") }}</span>
           </div>
           <div v-for="row in previewRows" :key="row.oldName" class="preview-row">
             <span class="preview-old">{{ row.oldName }}</span>
@@ -119,6 +136,7 @@
 
 <script lang="ts" setup>
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { CodeLoader } from "vue-content-loader";
 import axios from "../../../../../services/axios.config";
 import { useNodeStore } from "../../../../../stores/node-store";
@@ -144,6 +162,7 @@ interface PreviewResponse {
 }
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const dataLoaded = ref(false);
 const nodeDynamicRename = ref<NodeDynamicRename | null>(null);
 const nodeData = ref<NodeData | null>(null);

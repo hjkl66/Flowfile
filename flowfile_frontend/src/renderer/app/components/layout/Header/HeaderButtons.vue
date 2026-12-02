@@ -16,35 +16,38 @@
             @click="openSaveModal"
           >
             <span class="material-icons btn-icon">save</span>
-            <span class="btn-text">Save</span>
+            <span class="btn-text">{{ t("common.save") }}</span>
           </button>
         </template>
         <div class="header-action-popover-body">
           <div class="header-action-popover-title">
             <span class="material-icons header-action-popover-icon">save</span>
-            <span>Save</span>
+            <span>{{ t("designerHeader.saveTitle") }}</span>
           </div>
           <p class="header-action-popover-desc">
-            Save changes to this flow. Use the ▼ for Save As…
+            {{ t("designerHeader.saveDesc") }}
           </p>
           <p class="header-action-popover-shortcut-hint">
             <span class="header-action-popover-shortcut">
               <kbd>{{ MODIFIER_LABEL }}</kbd>
               <kbd>S</kbd>
             </span>
-            to save.
+            {{ t("designerHeader.saveShortcutHint") }}
           </p>
         </div>
       </el-popover>
       <el-dropdown trigger="click" placement="bottom-end" :hide-on-click="true">
-        <button class="action-btn action-btn--split-caret" aria-label="More save options">
+        <button
+          class="action-btn action-btn--split-caret"
+          :aria-label="t('designerHeader.moreSaveOptions')"
+        >
           <span class="material-icons btn-icon">arrow_drop_down</span>
         </button>
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item data-tutorial="save-as-btn" @click="openSaveAsModal">
               <span class="material-icons save-as-icon">save_as</span>
-              Save As…
+              {{ t("common.saveAs") }}
             </el-dropdown-item>
           </el-dropdown-menu>
         </template>
@@ -61,21 +64,21 @@
       <template #reference>
         <button class="action-btn" data-tutorial="open-btn" @click="modalVisibleForOpen = true">
           <span class="material-icons btn-icon">folder_open</span>
-          <span class="btn-text">Open</span>
+          <span class="btn-text">{{ t("common.open") }}</span>
         </button>
       </template>
       <div class="header-action-popover-body">
         <div class="header-action-popover-title">
           <span class="material-icons header-action-popover-icon">folder_open</span>
-          <span>Open</span>
+          <span>{{ t("designerHeader.openTitle") }}</span>
         </div>
-        <p class="header-action-popover-desc">Open an existing flow.</p>
+        <p class="header-action-popover-desc">{{ t("designerHeader.openDesc") }}</p>
         <p class="header-action-popover-shortcut-hint">
           <span class="header-action-popover-shortcut">
             <kbd>{{ MODIFIER_LABEL }}</kbd>
             <kbd>O</kbd>
           </span>
-          to open the picker.
+          {{ t("designerHeader.openShortcutHint") }}
         </p>
       </div>
     </el-popover>
@@ -95,40 +98,43 @@
             @click="handleQuickCreate"
           >
             <span class="material-icons btn-icon">add_circle_outline</span>
-            <span class="btn-text">Create</span>
+            <span class="btn-text">{{ t("common.create") }}</span>
           </button>
         </template>
         <div class="header-action-popover-body">
           <div class="header-action-popover-title">
             <span class="material-icons header-action-popover-icon">add_circle_outline</span>
-            <span>Create</span>
+            <span>{{ t("designerHeader.createTitle") }}</span>
           </div>
           <p class="header-action-popover-desc">
-            Start a new flow at the default location. Use the ▼ to pick a folder.
+            {{ t("designerHeader.createDesc") }}
           </p>
           <p class="header-action-popover-shortcut-hint">
             <span class="header-action-popover-shortcut">
               <kbd>{{ MODIFIER_LABEL }}</kbd>
               <kbd>N</kbd>
             </span>
-            to create.
+            {{ t("designerHeader.createShortcutHint") }}
           </p>
         </div>
       </el-popover>
       <el-dropdown trigger="click" placement="bottom-end" :hide-on-click="true">
-        <button class="action-btn action-btn--split-caret" aria-label="More create options">
+        <button
+          class="action-btn action-btn--split-caret"
+          :aria-label="t('designerHeader.moreCreateOptions')"
+        >
           <span class="material-icons btn-icon">arrow_drop_down</span>
         </button>
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item data-tutorial="create-at-location-btn" @click="openCreateDialog">
               <span class="material-icons save-as-icon">folder_open</span>
-              Create at specific location…
+              {{ t("designerHeader.createAtLocation") }}
             </el-dropdown-item>
             <el-dropdown-item divided @click="openAlteryxDialog">
               <span class="material-icons save-as-icon">upload_file</span>
-              Import Alteryx workflow…
-              <span class="beta-badge alteryx-beta">Beta</span>
+              {{ t("designerHeader.importAlteryx") }}
+              <span class="beta-badge alteryx-beta">{{ t("designerHeader.beta") }}</span>
             </el-dropdown-item>
           </el-dropdown-menu>
         </template>
@@ -167,20 +173,20 @@
 
   <el-dialog
     v-model="modalVisibleForSettings"
-    title="Flow Settings"
+    :title="t('flowSettings.title')"
     width="min(640px, calc(100vw - 32px))"
     custom-class="high-z-index-dialog"
   >
     <div v-if="flowSettings">
       <div class="settings-modal-content">
         <div class="settings-section">
-          <h4 class="settings-section-title">Execution</h4>
+          <h4 class="settings-section-title">{{ t("flowSettings.execution") }}</h4>
           <div class="form-group">
-            <label>Execution Mode:</label>
+            <label>{{ t("flowSettings.executionMode") }}</label>
             <el-select
               v-model="flowSettings.execution_mode"
               size="small"
-              placeholder="Select run mode"
+              :placeholder="t('flowSettings.executionModePlaceholder')"
               style="width: 100%"
               @change="pushFlowSettings"
             >
@@ -188,13 +194,13 @@
             </el-select>
           </div>
           <div class="form-group">
-            <label>Execution location:</label>
+            <label>{{ t("flowSettings.executionLocation") }}</label>
             <el-select
               v-model="flowSettings.execution_location"
               fit-input-width
               size="small"
-              aria-label="Execution location"
-              placeholder="Select the execution location"
+              :aria-label="t('flowSettings.executionLocation')"
+              :placeholder="t('flowSettings.executionLocationPlaceholder')"
               style="width: 100%"
               @change="pushFlowSettings"
             >
@@ -215,13 +221,13 @@
           <div class="form-group">
             <el-checkbox
               v-model="flowSettings.show_detailed_progress"
-              label="Show details during execution"
+              :label="t('flowSettings.showDetails')"
               size="small"
               @change="pushFlowSettings"
             />
           </div>
           <div class="form-group">
-            <label>Parallel workers:</label>
+            <label>{{ t("flowSettings.parallelWorkers") }}</label>
             <el-input-number
               v-model="flowSettings.max_parallel_workers"
               :min="1"
@@ -231,41 +237,39 @@
               @change="pushFlowSettings"
             />
             <span class="form-hint">
-              Max threads for running independent nodes in parallel on a worker. A flow that runs
-              locally runs one node at a time.
+              {{ t("flowSettings.parallelWorkersHint") }}
             </span>
           </div>
         </div>
         <div class="settings-section">
-          <h4 class="settings-section-title">Display</h4>
+          <h4 class="settings-section-title">{{ t("flowSettings.display") }}</h4>
           <div class="form-group">
             <el-checkbox
               v-model="flowSettings.show_edge_labels"
-              label="Show edge labels"
+              :label="t('flowSettings.showEdgeLabels')"
               size="small"
               @change="pushFlowSettings"
             />
-            <span class="form-hint"> Display input names on connections between nodes. </span>
+            <span class="form-hint">{{ t("flowSettings.showEdgeLabelsHint") }}</span>
           </div>
           <div class="form-group">
             <el-checkbox
               v-model="flowSettings.validate_settings"
-              label="Warn about invalid node settings"
+              :label="t('flowSettings.validateSettings')"
               size="small"
               @change="pushFlowSettings"
             />
             <span class="form-hint">
-              Shows a warning on nodes that use columns no longer available from their input, and on
-              formula or filter expressions that cannot run against it. Only applies when the input
-              schema is known without running the flow.
+              {{ t("flowSettings.validateSettingsHint") }}
             </span>
           </div>
         </div>
         <div class="settings-section">
-          <h4 class="settings-section-title">Parameters</h4>
+          <h4 class="settings-section-title">{{ t("flowSettings.parameters") }}</h4>
           <span class="form-hint" style="display: block; margin-bottom: var(--spacing-3)">
-            Define flow-level parameters and reference them in node settings using
-            <code>${param_name}</code> syntax.
+            {{ t("flowSettings.parametersHintPrefix") }}
+            <code>{{ PARAM_EXAMPLE }}</code>
+            {{ t("flowSettings.parametersHintSuffix") }}
           </span>
           <parameter-settings v-model="flowSettings.parameters" @change="pushFlowSettings" />
         </div>
@@ -282,6 +286,7 @@
 //   - Parameter CRUD logic (~lines 431-448) goes with ParameterSettings
 import { ref, onMounted, watch, computed } from "vue";
 import { ElMessage } from "element-plus";
+import { useI18n } from "vue-i18n";
 
 import { saveFlowSilent } from "./utils";
 import RunButton from "./run.vue";
@@ -316,7 +321,11 @@ const editorStore = useEditorStore();
 const tutorialStore = useTutorialStore();
 const projectStore = useProjectStore();
 const catalogStore = useCatalogStore();
+const { t } = useI18n();
 const { recordFlow, recordFlowFromSettings, reconcileWithCatalog, removeFlow } = useRecentFlows();
+
+// Held as a plain string so the template needs no brace escaping.
+const PARAM_EXAMPLE = "${param_name}";
 
 const modalVisibleForOpen = ref(false);
 const modalVisibleForSave = ref(false);
@@ -342,11 +351,11 @@ const handleQuickCreate = async () => {
     nodeStore.setFlowId(createdFlowId);
     await recordCurrentFlowAsRecent();
     emit("refreshFlow");
-    ElMessage.success("Flow created");
+    ElMessage.success(t("headerMessages.flowCreated"));
     tutorialStore.notify({ type: "flow-created", flowId: createdFlowId });
   } catch (error) {
     console.error("Failed to create flow:", error);
-    ElMessage.error("Failed to create flow");
+    ElMessage.error(t("headerMessages.flowCreateFailed"));
   }
 };
 
@@ -552,11 +561,11 @@ const openSaveModal = async () => {
       await saveFlowSilent(nodeStore.flow_id);
       emit("flowSaved", nodeStore.flow_id);
       projectStore.onSourceChanged();
-      ElMessage.success("Flow saved");
+      ElMessage.success(t("headerMessages.flowSaved"));
       tutorialStore.notify({ type: "flow-saved", flowId: nodeStore.flow_id });
     } catch (error: any) {
       ElMessage.error({
-        message: error.message || "Failed to save flow",
+        message: error.message || t("headerMessages.flowSaveFailed"),
         duration: 5000,
       });
     }

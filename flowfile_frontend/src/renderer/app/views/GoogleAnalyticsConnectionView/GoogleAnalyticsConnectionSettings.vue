@@ -1,33 +1,33 @@
 <template>
   <el-form :model="form" label-position="top" @submit.prevent>
-    <el-form-item label="Connection Name" required>
+    <el-form-item :label="t('gaConn.connectionName')" required>
       <el-input
         v-model="form.connectionName"
-        placeholder="e.g. marketing-ga4"
+        :placeholder="t('gaConn.connectionNamePlaceholder')"
         :disabled="isEditing"
       />
-      <div class="hint-text">A unique name used to reference this connection from nodes.</div>
+      <div class="hint-text">{{ t("gaConn.connectionNameHint") }}</div>
     </el-form-item>
 
-    <el-form-item label="Authentication method">
+    <el-form-item :label="t('gaConn.authMethod')">
       <el-radio-group v-model="form.authMethod">
-        <el-radio-button value="service_account">Service account</el-radio-button>
-        <el-radio-button value="oauth">Sign in with Google</el-radio-button>
+        <el-radio-button value="service_account">{{ t("gaConn.serviceAccount") }}</el-radio-button>
+        <el-radio-button value="oauth">{{ t("gaConn.signInWithGoogle") }}</el-radio-button>
       </el-radio-group>
       <div class="hint-text">
-        <strong>Service account</strong> is recommended for unattended and scheduled flows — it runs
-        headless and never needs a token refresh. <strong>Sign in with Google</strong> (OAuth) links
-        a specific Google user for per-analyst access.
+        {{ t("gaConn.authHintBefore") }} <strong>{{ t("gaConn.serviceAccount") }}</strong>
+        {{ t("gaConn.authHintMiddle") }} <strong>{{ t("gaConn.signInWithGoogle") }}</strong>
+        {{ t("gaConn.authHintAfter") }}
       </div>
     </el-form-item>
 
-    <el-form-item label="Description">
-      <el-input v-model="form.description" placeholder="Optional description" />
+    <el-form-item :label="t('common.description')">
+      <el-input v-model="form.description" :placeholder="t('gaConn.descriptionPlaceholder')" />
     </el-form-item>
 
-    <el-form-item label="Default GA4 Property ID">
+    <el-form-item :label="t('gaConn.defaultPropertyId')">
       <el-input v-model="form.defaultPropertyId" placeholder="e.g. 123456789" />
-      <div class="hint-text">Optional default property ID. Nodes can override this value.</div>
+      <div class="hint-text">{{ t("gaConn.defaultPropertyHint") }}</div>
     </el-form-item>
 
     <el-form-item
@@ -36,7 +36,7 @@
     >
       <template #label>
         <span class="field-label-row">
-          <span>Service Account Key (JSON)</span>
+          <span>{{ t("gaConn.serviceAccountKey") }}</span>
           <el-popover
             placement="bottom-end"
             :width="468"
@@ -46,70 +46,54 @@
             <template #reference>
               <button type="button" class="field-help-trigger">
                 <i class="fa-solid fa-circle-question"></i>
-                How do I create one?
+                {{ t("gaConn.howToCreate") }}
               </button>
             </template>
             <div class="sa-help">
-              <p class="sa-help-title">How to create a service account key</p>
-              <p class="sa-help-intro">
-                A service account is a "robot" Google login that Flowfile uses to read your reports.
-                No coding — about 5 minutes in Google's websites.
-              </p>
+              <p class="sa-help-title">{{ t("gaConn.helpTitle") }}</p>
+              <p class="sa-help-intro">{{ t("gaConn.helpIntro") }}</p>
               <ol class="sa-help-steps">
                 <li>
-                  <strong>Create the robot account.</strong> Open
+                  <strong>{{ t("gaConn.step1Title") }}</strong> {{ t("gaConn.step1Open") }}
                   <SetupLink href="https://console.cloud.google.com/iam-admin/serviceaccounts">
                     Service Accounts
                   </SetupLink>
-                  and click <em>Create service account</em> (or reuse one). Give it a name and click
-                  <em>Done</em>. It gets its own email address.
+                  {{ t("gaConn.step1After") }}
                 </li>
                 <li>
-                  <strong>Let it read Analytics.</strong> Open the
+                  <strong>{{ t("gaConn.step2Title") }}</strong> {{ t("gaConn.step2Open") }}
                   <SetupLink
                     href="https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com"
                   >
                     Analytics Data API
                   </SetupLink>
-                  page and click <em>Enable</em>.
+                  {{ t("gaConn.step2After") }}
                   <span class="sa-help-note">
                     <i class="fa-solid fa-circle-check"></i>
-                    How to tell it's on: the blue <em>Enable</em> button turns into a
-                    <em>Manage</em> button (the page header reads "API enabled"). If you still see
-                    <em>Enable</em>, click it and wait a few seconds.
+                    {{ t("gaConn.step2Note") }}
                   </span>
                 </li>
                 <li>
-                  <strong>Download the key file.</strong> Open the service account you made, go to
-                  its <em>Keys</em> tab, and choose <em>Add key → Create new key → JSON</em>. A
-                  small <code>.json</code> file downloads — keep it safe, it works like a password.
+                  <strong>{{ t("gaConn.step3Title") }}</strong> {{ t("gaConn.step3Body") }}
                 </li>
                 <li>
-                  <strong>Give it access to your data.</strong> In
+                  <strong>{{ t("gaConn.step4Title") }}</strong> {{ t("gaConn.step4In") }}
                   <SetupLink href="https://analytics.google.com/analytics/web/">
                     Google Analytics → Admin → Property access management
                   </SetupLink>
-                  , click <em>+ → Add users</em>, paste the robot account's email address, and pick
-                  the <strong>Viewer</strong> role — exactly like inviting a colleague.
+                  {{ t("gaConn.step4After") }}
                 </li>
                 <li>
-                  <strong>Paste the key here.</strong> Open the downloaded <code>.json</code> file
-                  in any text editor (Notepad, TextEdit…), select all, copy, and paste it into the
-                  box below.
+                  <strong>{{ t("gaConn.step5Title") }}</strong> {{ t("gaConn.step5Body") }}
                 </li>
               </ol>
               <p class="sa-help-tip">
                 <i class="fa-solid fa-lightbulb"></i>
-                <span>
-                  <strong>Which email do I add in step 4?</strong> Open the downloaded file — one
-                  line reads <code>"client_email": "…@….iam.gserviceaccount.com"</code>. That
-                  address is the robot account's identity; copy it and give <em>that</em> Viewer
-                  access in Google Analytics.
-                </span>
+                <span>{{ t("gaConn.helpTip") }}</span>
               </p>
               <button type="button" class="sa-help-wizard-link" @click="emit('open-wizard')">
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
-                Prefer step-by-step? Use guided setup
+                {{ t("gaConn.useGuidedSetup") }}
               </button>
             </div>
           </el-popover>
@@ -121,14 +105,13 @@
         :rows="5"
         :placeholder="
           isEditing && initialConnection?.authMethod === 'service_account'
-            ? 'Leave blank to keep the existing key'
-            : 'Paste your service account JSON key here'
+            ? t('gaConn.keepExistingKey')
+            : t('gaConn.pasteKeyHere')
         "
       />
       <div class="hint-text">
-        Grant the service account's email <strong>Viewer</strong> on your GA4 property, then paste
-        its JSON key. The key is encrypted at rest with your user-derived key and is never returned
-        to the browser.
+        {{ t("gaConn.keyHintBefore") }} <strong>{{ t("gaConn.viewer") }}</strong>
+        {{ t("gaConn.keyHintAfter") }}
         <span
           v-if="
             isEditing &&
@@ -136,37 +119,36 @@
             initialConnection?.oauthUserEmail
           "
         >
-          Current service account: {{ initialConnection.oauthUserEmail }}
+          {{ t("gaConn.currentServiceAccount", { email: initialConnection.oauthUserEmail }) }}
         </span>
       </div>
     </el-form-item>
 
-    <el-form-item v-else label="Google Account">
+    <el-form-item v-else :label="t('gaConn.googleAccount')">
       <!-- OAuth isn't set up on this instance: block the connect and point the
            user to where they can fix it (or to the zero-setup alternative). -->
       <div v-if="!oauthConfigured" class="oauth-warning">
         <div class="oauth-warning-head">
           <i class="fa-solid fa-triangle-exclamation"></i>
-          <span>Google sign-in isn't set up on this instance yet</span>
+          <span>{{ t("gaConn.oauthNotSetUp") }}</span>
         </div>
         <p class="oauth-warning-body">
           <template v-if="isEditing && initialConnection?.oauthUserEmail">
-            This connection is currently linked as
+            {{ t("gaConn.oauthLinkedBefore") }}
             <strong>{{ initialConnection.oauthUserEmail }}</strong
-            >, but reconnecting needs a Google OAuth client.
+            >{{ t("gaConn.oauthLinkedAfter") }}
           </template>
-          <template v-else>
-            The <em>Sign in with Google</em> method needs a one-time Google OAuth client.
-          </template>
-          Add yours in the <strong>Google OAuth</strong> panel on this page — or switch to a
-          <strong>service account</strong>, which needs no setup at all.
+          <template v-else>{{ t("gaConn.oauthNeedsClient") }}</template>
+          {{ t("gaConn.oauthFixBefore") }} <strong>{{ t("gaConn.googleOAuthPanel") }}</strong>
+          {{ t("gaConn.oauthFixMiddle") }} <strong>{{ t("gaConn.serviceAccount") }}</strong
+          >{{ t("gaConn.oauthFixAfter") }}
         </p>
         <div class="oauth-warning-actions">
           <el-button size="small" type="primary" @click="emit('setup-oauth')">
-            <i class="fa-brands fa-google"></i>&nbsp;Set up Google OAuth
+            <i class="fa-brands fa-google"></i>&nbsp;{{ t("gaConn.setUpGoogleOAuth") }}
           </el-button>
           <el-button size="small" @click="form.authMethod = 'service_account'">
-            Use a service account instead
+            {{ t("gaConn.useServiceAccountInstead") }}
           </el-button>
         </div>
       </div>
@@ -182,10 +164,10 @@
         >
           <span class="connected-pill">
             <i class="fa-solid fa-circle-check"></i>
-            Connected as {{ initialConnection.oauthUserEmail }}
+            {{ t("gaConn.connectedAs", { email: initialConnection.oauthUserEmail }) }}
           </span>
           <el-button size="small" :loading="isConnecting" @click="handleConnect">
-            <i class="fa-solid fa-rotate-right"></i>&nbsp;Reconnect
+            <i class="fa-solid fa-rotate-right"></i>&nbsp;{{ t("gaConn.reconnect") }}
           </el-button>
         </div>
         <div v-else>
@@ -195,18 +177,15 @@
             :disabled="!form.connectionName.trim()"
             @click="handleConnect"
           >
-            <i class="fa-brands fa-google"></i>&nbsp;Connect Google Account
+            <i class="fa-brands fa-google"></i>&nbsp;{{ t("gaConn.connectGoogleAccount") }}
           </el-button>
-          <div class="hint-text">
-            Opens Google sign-in in a new window. Flowfile stores a refresh token (encrypted at
-            rest) so it can read GA4 data on your behalf.
-          </div>
+          <div class="hint-text">{{ t("gaConn.connectHint") }}</div>
         </div>
       </template>
     </el-form-item>
 
     <div class="form-actions">
-      <el-button @click="$emit('cancel')">Cancel</el-button>
+      <el-button @click="$emit('cancel')">{{ t("common.cancel") }}</el-button>
       <el-button
         v-if="form.authMethod === 'service_account'"
         type="primary"
@@ -214,7 +193,7 @@
         :disabled="!form.connectionName.trim()"
         @click="handleSaveServiceAccount"
       >
-        Save connection
+        {{ t("gaConn.saveConnection") }}
       </el-button>
       <el-button
         v-else-if="isEditing && initialConnection?.authMethod === 'oauth'"
@@ -222,7 +201,7 @@
         :loading="isSubmitting"
         @click="handleSaveMetadata"
       >
-        Save
+        {{ t("common.save") }}
       </el-button>
     </div>
   </el-form>
@@ -247,6 +226,9 @@ import type {
   GoogleAnalyticsConnectionMetadata,
   GoogleAnalyticsServiceAccountInput,
 } from "./GoogleAnalyticsConnectionTypes";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   initialConnection?: GoogleAnalyticsConnectionInterface;
@@ -304,7 +286,7 @@ watch(
 
 function handleConnect() {
   if (!form.connectionName.trim()) {
-    ElMessage.error("Connection name is required");
+    ElMessage.error(t("gaToasts.nameRequired"));
     return;
   }
   emit("connect-oauth", metadata());
@@ -312,7 +294,7 @@ function handleConnect() {
 
 function handleSaveMetadata() {
   if (!form.connectionName.trim()) {
-    ElMessage.error("Connection name is required");
+    ElMessage.error(t("gaToasts.nameRequired"));
     return;
   }
   emit("save-metadata", metadata());
@@ -320,7 +302,7 @@ function handleSaveMetadata() {
 
 function handleSaveServiceAccount() {
   if (!form.connectionName.trim()) {
-    ElMessage.error("Connection name is required");
+    ElMessage.error(t("gaToasts.nameRequired"));
     return;
   }
   const key = form.serviceAccountKey.trim();
@@ -333,7 +315,7 @@ function handleSaveServiceAccount() {
       emit("save-metadata", metadata());
       return;
     }
-    ElMessage.error("Paste the service account JSON key");
+    ElMessage.error(t("gaToasts.pasteJson"));
     return;
   }
   emit("save-service-account", { ...metadata(), serviceAccountKey: key });

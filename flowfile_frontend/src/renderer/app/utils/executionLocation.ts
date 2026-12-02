@@ -1,5 +1,6 @@
 // Execution locations as the Flow Settings dialog and node drawer offer them, with backend verdicts.
 
+import i18n from "../i18n";
 import type { ComputeBackend, HandshakeVerdict } from "../api/computeBackends.api";
 import type { ExecutionLocation } from "../types";
 
@@ -13,26 +14,30 @@ export interface ExecutionLocationOption {
 const LEGACY_LOCATIONS: ExecutionLocation[] = ["local", "remote"];
 
 export function executionLocationLabel(location: ExecutionLocation): string {
-  if (location === "local") return "Local";
-  if (location === "remote") return "Remote";
-  if (location === "auto") return "Auto (default worker)";
+  if (location === "local") return i18n.global.t("executionLocation.local");
+  if (location === "remote") return i18n.global.t("executionLocation.remote");
+  if (location === "auto") return i18n.global.t("executionLocation.auto");
   return location;
 }
 
 /** A name a verdict's `absent` holds, in words: a plugin as it is, "python" as core's Python functions. */
 export function absentLabel(name: string): string {
-  return name === "python" ? "Python functions" : name;
+  return name === "python" ? i18n.global.t("executionLocation.pythonFunctions") : name;
 }
 
 /** A bounded picker label; capability names and diagnostics belong in the selected backend's details. */
 export function verdictSummary(verdict: HandshakeVerdict | null): string {
-  if (!verdict) return "Not checked";
+  if (!verdict) return i18n.global.t("executionLocation.notChecked");
   if (!verdict.ok || !verdict.backend) {
-    return verdict.backend ? "Not accepted" : "Handshake failed";
+    return verdict.backend
+      ? i18n.global.t("executionLocation.notAccepted")
+      : i18n.global.t("compute.hsFailed");
   }
   const unavailable = Object.keys(verdict.absent).length;
-  if (unavailable) return `Limited · ${unavailable} unavailable`;
-  return verdict.differences.length ? "Accepted with differences" : "Compatible";
+  if (unavailable) return i18n.global.t("executionLocation.limited", { n: unavailable });
+  return verdict.differences.length
+    ? i18n.global.t("compute.hsWithDifferences")
+    : i18n.global.t("executionLocation.compatible");
 }
 
 function withVerdicts(
@@ -66,20 +71,22 @@ export function executionLocationOptions(
 }
 
 export function nodeExecutionLocationLabel(location: ExecutionLocation): string {
-  if (location === "auto") return "Auto (the flow's backend)";
-  if (location === "worker") return "Default worker";
-  if (location === "local") return "Local";
+  if (location === "auto") return i18n.global.t("executionLocation.autoNode");
+  if (location === "worker") return i18n.global.t("executionLocation.defaultWorker");
+  if (location === "local") return i18n.global.t("executionLocation.local");
   return location;
 }
 
 /** A backend id as a badge names it: the built-in worker as "default worker", any other as it is. */
 export function backendName(id: string): string {
-  return id === "worker" ? "default worker" : id;
+  return id === "worker" ? i18n.global.t("executionLocation.backendWorkerName") : id;
 }
 
 /** A backend id inside a sentence: "the default worker", or `backend "<id>"` for any other. */
 export function backendInSentence(id: string): string {
-  return id === "worker" ? "the default worker" : `backend "${id}"`;
+  return id === "worker"
+    ? i18n.global.t("executionLocation.backendWorkerSentence")
+    : i18n.global.t("executionLocation.backendOther", { id });
 }
 
 /** "auto", "worker" and the configured backends, then the node's own value ("local" only as that). */

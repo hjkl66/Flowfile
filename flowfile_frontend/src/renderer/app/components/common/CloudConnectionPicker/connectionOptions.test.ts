@@ -67,9 +67,7 @@ describe("unavailableConnectionName", () => {
   });
 
   it("reports a saved connection that was deleted or unshared", () => {
-    expect(unavailableConnectionName(connections, "deleted-connection")).toBe(
-      "deleted-connection",
-    );
+    expect(unavailableConnectionName(connections, "deleted-connection")).toBe("deleted-connection");
   });
 
   // A failed fetch leaves the list empty; the saved name must still surface

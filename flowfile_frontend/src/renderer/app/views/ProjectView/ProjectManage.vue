@@ -5,13 +5,13 @@
       <div class="manage-header__main">
         <div class="manage-header__text">
           <div class="manage-header__title-row">
-            <h2 class="page-title">Project Tracking</h2>
-            <span class="beta-badge">Beta</span>
+            <h2 class="page-title">{{ t("projectIntro.title") }}</h2>
+            <span class="beta-badge">{{ t("projectIntro.beta") }}</span>
             <span class="status-pill" :class="`status-pill--${store.status}`">
               <span class="status-pill__dot"></span>{{ statusLabel }}
             </span>
           </div>
-          <p class="page-description">Store and version your complete environment.</p>
+          <p class="page-description">{{ t("projectIntro.description") }}</p>
           <p class="folder-path">
             <i class="fa-solid fa-folder"></i>
             {{ store.activeProject?.folder_path }}
@@ -20,7 +20,7 @@
       </div>
       <button type="button" class="ghost-btn" @click="settingsVisible = true">
         <i class="fa-solid fa-gear"></i>
-        <span>Settings</span>
+        <span>{{ t("projectManage.settings") }}</span>
       </button>
     </header>
 
@@ -28,11 +28,8 @@
     <div v-if="!gitAvailable" class="banner banner--warning mb-3">
       <i class="fa-solid fa-code-branch"></i>
       <div class="banner__body">
-        <p class="banner__title">Version history is unavailable</p>
-        <p class="banner__text">
-          Git is not installed on the server, so versions can't be saved or listed. Install git on
-          the Flowfile server to enable version history.
-        </p>
+        <p class="banner__title">{{ t("projectManage.noGitTitle") }}</p>
+        <p class="banner__text">{{ t("projectManage.noGitBody") }}</p>
       </div>
     </div>
 
@@ -40,11 +37,8 @@
     <div v-if="store.hasExternalChanges" class="banner banner--warning mb-3">
       <i class="fa-solid fa-triangle-exclamation"></i>
       <div class="banner__body">
-        <p class="banner__title">Files changed outside Flowfile</p>
-        <p class="banner__text">
-          Some of this project's files were changed by something other than Flowfile. Reload to
-          bring those changes in.
-        </p>
+        <p class="banner__title">{{ t("projectManage.externalTitle") }}</p>
+        <p class="banner__text">{{ t("projectManage.externalBody") }}</p>
       </div>
       <el-button
         v-if="store.reloadAvailable"
@@ -53,7 +47,7 @@
         :loading="reloading"
         @click="handleReload"
       >
-        Reload
+        {{ t("catalogToasts.reload") }}
       </el-button>
     </div>
 
@@ -62,16 +56,17 @@
       <i class="fa-solid fa-key"></i>
       <div class="banner__body">
         <p class="banner__title">
-          {{ store.placeholderSecrets.length }} secret(s) need values on this computer
+          {{ t("projectManage.secretsTitle", { n: store.placeholderSecrets.length }) }}
         </p>
         <p class="banner__text">
-          Flows that use these won't run until you add their values:
+          {{ t("projectManage.secretsBefore") }}
           <span class="secret-names">{{ store.placeholderSecrets.join(", ") }}</span
-          >. Add a standalone secret's value under Secrets; for a connection, open it and re-enter
-          its credentials.
+          >{{ t("projectManage.secretsAfter") }}
         </p>
       </div>
-      <el-button type="primary" size="small" @click="goToSecrets">Add secret values</el-button>
+      <el-button type="primary" size="small" @click="goToSecrets">{{
+        t("projectManage.addSecrets")
+      }}</el-button>
     </div>
 
     <!-- Stats overview -->
@@ -80,9 +75,7 @@
         <div class="pm-stat__icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
         <div class="pm-stat__body">
           <div class="pm-stat__value">{{ store.versions.length }}</div>
-          <div class="pm-stat__label">
-            {{ store.versions.length === 1 ? "Version" : "Versions" }}
-          </div>
+          <div class="pm-stat__label">{{ t("projectManage.versionsLabel") }}</div>
         </div>
       </div>
 
@@ -90,7 +83,7 @@
         <div class="pm-stat__icon"><i class="fa-solid fa-clock"></i></div>
         <div class="pm-stat__body">
           <div class="pm-stat__value">{{ lastSavedLabel }}</div>
-          <div class="pm-stat__label">Last saved</div>
+          <div class="pm-stat__label">{{ t("projectManage.lastSaved") }}</div>
         </div>
       </div>
 
@@ -98,7 +91,7 @@
         <div class="pm-stat__icon"><i class="fa-solid fa-pen-to-square"></i></div>
         <div class="pm-stat__body">
           <div class="pm-stat__value">{{ unsavedCount }}</div>
-          <div class="pm-stat__label">Unsaved changes</div>
+          <div class="pm-stat__label">{{ t("projectManage.unsavedChanges") }}</div>
         </div>
       </div>
 
@@ -106,9 +99,9 @@
         <div class="pm-stat__icon"><i class="fa-solid fa-code-branch"></i></div>
         <div class="pm-stat__body">
           <div class="pm-stat__value">
-            {{ store.activeProject?.track_data_artifacts ? "On" : "Off" }}
+            {{ store.activeProject?.track_data_artifacts ? t("common.on") : t("common.off") }}
           </div>
-          <div class="pm-stat__label">Data artifacts</div>
+          <div class="pm-stat__label">{{ t("projectManage.dataArtifacts") }}</div>
         </div>
       </div>
     </div>
@@ -121,13 +114,17 @@
           <div class="card-header">
             <h3 class="card-title">
               <i class="fa-solid fa-camera card-title__icon"></i>
-              Save a version
+              {{ t("projectManage.saveVersion") }}
               <el-tooltip
                 effect="dark"
                 placement="top"
-                content="A version is a named snapshot of your whole project. Save one whenever you reach a point you might want to return to."
+                :content="t('projectManage.versionTooltip')"
               >
-                <button type="button" class="help-hint" aria-label="What is a version?">
+                <button
+                  type="button"
+                  class="help-hint"
+                  :aria-label="t('projectManage.versionTooltip')"
+                >
                   <i class="fa-solid fa-circle-info"></i>
                 </button>
               </el-tooltip>
@@ -137,21 +134,22 @@
             <div v-if="store.status === 'clean'" class="saved-state">
               <span class="saved-state__check"><i class="fa-solid fa-check"></i></span>
               <div class="saved-state__text">
-                <p class="saved-state__title">All changes saved</p>
+                <p class="saved-state__title">{{ t("projectManage.allSaved") }}</p>
                 <p v-if="latestVersion" class="saved-state__sub">
-                  Latest version: <strong>“{{ latestVersion.message }}”</strong>
+                  {{ t("projectManage.latestVersion") }}
+                  <strong>“{{ latestVersion.message }}”</strong>
                 </p>
-                <p v-else class="saved-state__sub">Your work is mirrored to the project folder.</p>
+                <p v-else class="saved-state__sub">{{ t("projectManage.mirrored") }}</p>
               </div>
             </div>
             <template v-else>
               <p class="save-prompt">
                 <i class="fa-solid fa-pen-to-square"></i>
-                Describe what changed, then save a snapshot you can return to.
+                {{ t("projectManage.savePrompt") }}
               </p>
               <SaveVersionForm :rows="3" @saved="loadUnsaved" />
               <div v-if="unsavedChanges.length" class="unsaved-changes">
-                <p class="unsaved-changes__caption">This version will include:</p>
+                <p class="unsaved-changes__caption">{{ t("projectManage.willInclude") }}</p>
                 <ChangeList :changes="unsavedChanges" />
               </div>
             </template>
@@ -163,11 +161,9 @@
           <div class="card-content close-row">
             <div class="close-row__text">
               <p class="close-title">
-                <i class="fa-solid fa-link-slash"></i> Stop using this project
+                <i class="fa-solid fa-link-slash"></i> {{ t("projectManage.stopUsing") }}
               </p>
-              <p class="close-text">
-                Your files stay on disk — Flowfile just stops tracking this folder.
-              </p>
+              <p class="close-text">{{ t("projectManage.stopBody") }}</p>
             </div>
             <el-button
               v-if="store.closeAvailable"
@@ -176,7 +172,7 @@
               :loading="closing"
               @click="handleClose"
             >
-              Stop tracking
+              {{ t("projectToasts.stopTitle") }}
             </el-button>
           </div>
         </section>
@@ -203,6 +199,9 @@ import { useProjectStore } from "../../stores/project-store";
 import { useMultiUser } from "../../composables/useMultiUser";
 import { timeAgoShort } from "../../utils/time";
 import type { ProjectVersionChange } from "../../types";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const store = useProjectStore();
 const { gitAvailable } = useMultiUser();
@@ -221,9 +220,9 @@ const unsavedCount = computed(() => (store.status === "clean" ? 0 : unsavedChang
 const statusLabel = computed(
   () =>
     ({
-      clean: "All saved",
-      unsaved: "Unsaved changes",
-      external: "Changed outside",
+      clean: t("projectManage.statusClean"),
+      unsaved: t("projectManage.statusUnsaved"),
+      external: t("projectManage.statusExternal"),
       none: "",
     })[store.status],
 );
@@ -248,11 +247,11 @@ const goToSecrets = () => router.push({ name: "connections", query: { tab: "secr
 const handleReload = async () => {
   if (store.status === "unsaved") {
     try {
-      await ElMessageBox.confirm(
-        "Reloading replaces your current unsaved changes with what's on disk. Continue?",
-        "Reload project",
-        { confirmButtonText: "Reload", cancelButtonText: "Cancel", type: "warning" },
-      );
+      await ElMessageBox.confirm(t("projectToasts.reloadBody"), t("projectToasts.reloadTitle"), {
+        confirmButtonText: t("catalogToasts.reload"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      });
     } catch {
       return;
     }
@@ -260,9 +259,9 @@ const handleReload = async () => {
   reloading.value = true;
   try {
     await store.reloadFromDisk();
-    ElMessage.success("Project reloaded from disk");
+    ElMessage.success(t("projectToasts.reloaded"));
   } catch (e: any) {
-    ElMessage.error(e?.message || "Could not reload project");
+    ElMessage.error(e?.message || t("projectToasts.reloadFailed"));
   } finally {
     reloading.value = false;
   }
@@ -270,20 +269,20 @@ const handleReload = async () => {
 
 const handleClose = async () => {
   try {
-    await ElMessageBox.confirm(
-      "Stop tracking this project? Your files stay on disk; Flowfile just stops mirroring and versioning this folder.",
-      "Stop tracking",
-      { confirmButtonText: "Stop tracking", cancelButtonText: "Cancel", type: "info" },
-    );
+    await ElMessageBox.confirm(t("projectToasts.stopBody"), t("projectToasts.stopTitle"), {
+      confirmButtonText: t("projectToasts.stopTitle"),
+      cancelButtonText: t("common.cancel"),
+      type: "info",
+    });
   } catch {
     return;
   }
   closing.value = true;
   try {
     await store.closeProject();
-    ElMessage.success("Stopped tracking the project");
+    ElMessage.success(t("projectToasts.stopped"));
   } catch (e: any) {
-    ElMessage.error(e?.message || "Could not close project");
+    ElMessage.error(e?.message || t("projectToasts.stopFailed"));
   } finally {
     closing.value = false;
   }

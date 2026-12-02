@@ -27,12 +27,12 @@ describe("bottomDockOpen", () => {
   it("ignores the trigger of a tab that is in its own window", () => {
     expect(bottomDockOpen(state({ previewNodeId: 3, tableOut: true }))).toBe(false);
     expect(bottomDockOpen(state({ isShowingLogViewer: true, logsOut: true }))).toBe(false);
-    expect(bottomDockOpen(state({ previewNodeId: 3, isShowingLogViewer: true, tableOut: true }))).toBe(
-      true,
-    );
-    expect(bottomDockOpen(state({ previewNodeId: 3, isShowingLogViewer: true, logsOut: true }))).toBe(
-      true,
-    );
+    expect(
+      bottomDockOpen(state({ previewNodeId: 3, isShowingLogViewer: true, tableOut: true })),
+    ).toBe(true);
+    expect(
+      bottomDockOpen(state({ previewNodeId: 3, isShowingLogViewer: true, logsOut: true })),
+    ).toBe(true);
     expect(
       bottomDockOpen(
         state({ previewNodeId: 3, isShowingLogViewer: true, tableOut: true, logsOut: true }),

@@ -3,6 +3,7 @@ import { desktop, isDesktop } from "../../lib/desktop";
 import { formatCount } from "../features/designer/dataPreview/columnQuality";
 import { formatCellValue } from "./cellFormat";
 import { copyTextEverywhere } from "./clipboardUtils";
+import i18n from "../i18n";
 
 export const COPY_MAX_CELLS = 100_000;
 export const DOWNLOAD_DEFAULT_ROWS = 10_000;
@@ -41,11 +42,11 @@ export const copyRows = async (
   format: (n: number) => string = formatCount,
 ): Promise<void> => {
   if (!(await copyTextEverywhere(buildDelimited(columns, rows, "\t")))) {
-    ElMessage.error("Couldn't copy to the clipboard. Use Download CSV instead.");
+    ElMessage.error(i18n.global.t("toasts.clipboardCopyFailed"));
     return;
   }
   const of = total > rows.length ? ` of ${format(total)}` : "";
-  ElMessage.success(`Copied ${format(rows.length)}${of} rows`);
+  ElMessage.success(i18n.global.t("toasts.rowsCopied", { count: format(rows.length) }));
 };
 
 export interface SaveFilter {
@@ -74,7 +75,7 @@ export const saveFile = async (data: Blob, fileName: string, filter: SaveFilter)
     }
     ElMessage.success(`Saved ${fileName}`);
   } catch {
-    ElMessage.error("Could not save the file.");
+    ElMessage.error(i18n.global.t("toasts.saveFileFailed"));
   }
 };
 

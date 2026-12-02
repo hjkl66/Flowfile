@@ -2,22 +2,16 @@
   <div class="setup-container">
     <div class="setup-card">
       <div class="setup-header">
-        <div class="logo-container">
-          <img src="/images/flowfile.png" alt="Flowfile" class="logo" />
-        </div>
-        <h1 class="setup-title">Initial Setup Required</h1>
-        <p class="setup-subtitle">Configure your master encryption key to get started</p>
+        <h1 class="setup-title">{{ t("setup.title") }}</h1>
+        <p class="setup-subtitle">{{ t("setup.subtitle") }}</p>
       </div>
 
       <div class="setup-content">
         <div class="info-box">
           <i class="fa-solid fa-shield-halved info-icon"></i>
           <div class="info-text">
-            <h3>What is the Master Key?</h3>
-            <p>
-              The master key encrypts all secrets stored in Flowfile (API keys, passwords, tokens).
-              It must be configured before the application can be used.
-            </p>
+            <h3>{{ t("setup.whatIsMasterKey") }}</h3>
+            <p>{{ t("setup.whatIsMasterKeyBody") }}</p>
           </div>
         </div>
 
@@ -34,25 +28,27 @@
           >
             <span v-if="isGenerating" class="loading-spinner"></span>
             <i v-else class="fa-solid fa-key"></i>
-            <span>{{ isGenerating ? "Generating..." : "Generate Master Key" }}</span>
+            <span>
+              {{ isGenerating ? t("setup.generating") : t("setup.generateMasterKey") }}
+            </span>
           </button>
         </div>
 
         <div v-else class="key-result">
           <div class="key-display">
-            <label class="key-label">Your Generated Master Key:</label>
+            <label class="key-label">{{ t("setup.yourKey") }}</label>
             <div class="key-value-wrapper">
               <code class="key-value">{{ generatedKey.key }}</code>
-              <button class="copy-button" title="Copy to clipboard" @click="copyKey">
+              <button class="copy-button" :title="t('setup.copyToClipboard')" @click="copyKey">
                 <i :class="copied ? 'fa-solid fa-check' : 'fa-solid fa-copy'"></i>
               </button>
             </div>
           </div>
 
           <div class="instructions-box">
-            <h4>Configuration Instructions:</h4>
+            <h4>{{ t("setup.configurationInstructions") }}</h4>
             <div class="instruction-content">
-              <p>Add this line to a <code>.env</code> file in your project root:</p>
+              <p>{{ t("setup.addLineToEnv") }}</p>
               <div class="code-block">
                 <code>FLOWFILE_MASTER_KEY="{{ generatedKey.key }}"</code>
                 <button class="copy-button small" @click="copyEnvVar">
@@ -60,7 +56,8 @@
                 </button>
               </div>
               <p class="hint">
-                Then restart: <code>docker-compose down && docker-compose up</code>
+                {{ t("setup.thenRestart") }}
+                <code>docker-compose down && docker-compose up</code>
               </p>
             </div>
           </div>
@@ -68,15 +65,15 @@
           <div class="warning-box">
             <i class="fa-solid fa-triangle-exclamation"></i>
             <div>
-              <strong>Important:</strong> Back up this key securely. If lost, all stored secrets
-              become unrecoverable.
+              <strong>{{ t("setup.importantLabel") }}</strong>
+              {{ t("setup.backupWarning") }}
             </div>
           </div>
         </div>
       </div>
 
       <div class="setup-footer">
-        <p class="footer-text">Flowfile - Visual Data Processing</p>
+        <p class="footer-text">{{ t("setup.footer") }}</p>
       </div>
     </div>
   </div>
@@ -84,8 +81,10 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import setupService, { type GeneratedKey } from "../../services/setup.service";
 
+const { t } = useI18n();
 const isGenerating = ref(false);
 const error = ref("");
 const generatedKey = ref<GeneratedKey | null>(null);
@@ -99,7 +98,7 @@ const handleGenerateKey = async () => {
   try {
     generatedKey.value = await setupService.generateKey();
   } catch (err) {
-    error.value = "Failed to generate key. Please check if the backend is running.";
+    error.value = t("setup.generateFailed");
     console.error("Generate key error:", err);
   } finally {
     isGenerating.value = false;

@@ -96,6 +96,7 @@ import layoutControls from "../../components/common/DraggableItem/layoutControls
 import { useItemStore } from "../../components/common/DraggableItem/stateStore";
 import TabbedDrawer from "./TabbedDrawer.vue";
 import { drawers } from "./drawerRegistry";
+import { useI18n } from "vue-i18n";
 import type { DrawerDef } from "../../types/drawer.types";
 import ContextMenu from "./ContextMenu.vue";
 import FileDropOverlay from "./FileDropOverlay.vue";
@@ -132,6 +133,7 @@ const editorStore = useEditorStore();
 const flowStore = useFlowStore();
 const drawerStore = useDrawerStore();
 const aiStore = useAiStore();
+const { t } = useI18n();
 const rawCustomNode = markRaw(CustomNode);
 const rawGroupNode = markRaw(GroupNode);
 const rawCommentNode = markRaw(CommentNode);
@@ -1040,16 +1042,16 @@ const handleContextMenuAction = async (actionData: ContextMenuAction) => {
     if (flowStore.flowId <= 0) return;
     const allNodes = instance.getNodes.value;
     if (allNodes.length === 0) {
-      ElMessage.info("No nodes on the canvas.");
+      ElMessage.info(t("toasts.noNodesOnCanvas"));
       return;
     }
     try {
       await ElMessageBox.confirm(
-        `Generate AI descriptions for all ${allNodes.length} node${allNodes.length === 1 ? "" : "s"}? Existing descriptions will be replaced.`,
-        "Add description to all nodes",
+        t("canvas.bulkDescriptionsBody", { n: allNodes.length }),
+        t("canvas.bulkDescriptionsTitle"),
         {
-          confirmButtonText: "Generate",
-          cancelButtonText: "Cancel",
+          confirmButtonText: t("canvas.generate"),
+          cancelButtonText: t("common.cancel"),
           type: "warning",
         },
       );
@@ -1057,24 +1059,22 @@ const handleContextMenuAction = async (actionData: ContextMenuAction) => {
       return;
     }
     const nodeIds = allNodes.map((n) => Number(n.id)).filter((id) => Number.isFinite(id));
-    ElMessage.info(
-      `Generating descriptions for ${nodeIds.length} node${nodeIds.length === 1 ? "" : "s"}…`,
-    );
+    ElMessage.info(t("canvas.generatingDescriptions", { n: nodeIds.length }));
     const { succeeded, failed, aborted } = await aiStore.runBulkAddDescriptions(
       flowStore.flowId,
       nodeIds,
     );
     if (aborted) {
-      ElMessage.warning(`Aborted. Updated ${succeeded} of ${nodeIds.length}.`);
+      ElMessage.warning(t("canvas.bulkAborted", { ok: succeeded, total: nodeIds.length }));
     } else if (failed === 0) {
-      ElMessage.success(`Updated ${succeeded} description${succeeded === 1 ? "" : "s"}.`);
+      ElMessage.success(t("canvas.bulkUpdated", { ok: succeeded }));
     } else {
-      ElMessage.warning(`Updated ${succeeded} of ${nodeIds.length} (${failed} failed).`);
+      ElMessage.warning(t("canvas.bulkPartial", { ok: succeeded, total: nodeIds.length, failed }));
     }
   } else if (actionId === "ask-lineage") {
     // — whole-flow lineage Q&A.
     if (flowStore.flowId <= 0) return;
-    const question = await promptLineageQuestion("this flow");
+    const question = await promptLineageQuestion(t("canvas.thisFlow"));
     if (!question) return;
     await aiStore.askLineageQuestion(flowStore.flowId, question);
   } else if (actionId === "ask-lineage-node") {
@@ -1143,7 +1143,7 @@ const toggleNodeCache = async (nodeId: number) => {
     if (contextMenuTarget.value.id === String(nodeId)) {
       targetCacheResults.value = !next;
     }
-    ElMessage.error("Could not update the node's cache setting.");
+    ElMessage.error(t("toasts.cacheToggleFailed"));
   }
 };
 
@@ -1197,7 +1197,7 @@ const openTargetFlow = async (nodeId: number) => {
       }
     }
     if (!flowPath) {
-      ElMessage.warning("No target flow is selected for this node.");
+      ElMessage.warning(t("toasts.noTargetFlow"));
       return;
     }
     editorStore.requestOpenFlow(flowPath, name);
@@ -1361,7 +1361,7 @@ onMounted(() => {
             sessionStorage.removeItem(FLOW_ID_STORAGE_KEY);
             flowStore.flowId = -1;
           }
-          ElMessage.error("Failed to load flow");
+          ElMessage.error(t("toasts.loadFlowFailed"));
         }
       } else {
         // No active flow — visually clear the canvas (previously handled by
@@ -1554,7 +1554,7 @@ defineExpose({
         :initial-width="DATA_ACTIONS_WIDTH"
         initial-position="left"
         height-behaviour="scale"
-        title="Data actions"
+        :title="t('designer.panelTitle')"
         :allow-free-move="true"
       >
         <NodeList @dragstart="onDragStart" />

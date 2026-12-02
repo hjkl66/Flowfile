@@ -3,48 +3,32 @@
     <!-- Rules table -->
     <div v-if="rules.length > 0" class="rules-table">
       <div class="table-header">
-        <span class="col-channel">Channel</span>
+        <span class="col-channel">{{ t("alerts.channel") }}</span>
         <span class="col-toggle">
-          On failure
-          <el-tooltip
-            content="Posts when a run fails — including runs closed as orphaned after a crash."
-            placement="top"
-            :show-after="200"
-          >
+          {{ t("alerts.onFailure") }}
+          <el-tooltip :content="t('alerts.onFailureHelp')" placement="top" :show-after="200">
             <i class="fa-regular fa-circle-question header-help" tabindex="0" />
           </el-tooltip>
         </span>
         <span class="col-toggle">
-          On success
-          <el-tooltip
-            content="Posts every time a run finishes successfully."
-            placement="top"
-            :show-after="200"
-          >
+          {{ t("alerts.onSuccess") }}
+          <el-tooltip :content="t('alerts.onSuccessHelp')" placement="top" :show-after="200">
             <i class="fa-regular fa-circle-question header-help" tabindex="0" />
           </el-tooltip>
         </span>
         <span class="col-toggle">
-          On recovery
-          <el-tooltip
-            content="Posts on the first successful run after a failure — the all-clear ping."
-            placement="top"
-            :show-after="200"
-          >
+          {{ t("alerts.onRecovery") }}
+          <el-tooltip :content="t('alerts.onRecoveryHelp')" placement="top" :show-after="200">
             <i class="fa-regular fa-circle-question header-help" tabindex="0" />
           </el-tooltip>
         </span>
         <span class="col-enabled">
-          Active
-          <el-tooltip
-            content="Pause this alert without deleting it — switched off, nothing is sent."
-            placement="top"
-            :show-after="200"
-          >
+          {{ t("alerts.active") }}
+          <el-tooltip :content="t('alerts.activeHelp')" placement="top" :show-after="200">
             <i class="fa-regular fa-circle-question header-help" tabindex="0" />
           </el-tooltip>
         </span>
-        <span class="col-actions">Actions</span>
+        <span class="col-actions">{{ t("common.actions") }}</span>
       </div>
       <div
         v-for="rule in rules"
@@ -57,15 +41,17 @@
             <i :class="channelTypeIcon(rule.channel_type)" />
             {{ channelTypeLabel(rule.channel_type) }}
           </span>
-          <span class="channel-name">{{ rule.channel_name ?? `Channel #${rule.channel_id}` }}</span>
+          <span class="channel-name">{{
+            rule.channel_name ?? t("alerts.channelNumber", { id: rule.channel_id })
+          }}</span>
           <el-tooltip
             v-if="isChannelDisabled(rule)"
-            content="This alert's channel is switched off — nothing is sent until the channel is re-enabled."
+            :content="t('alerts.channelOffHelp')"
             placement="top"
             :show-after="200"
           >
             <span class="status-badge skipped channel-off" tabindex="0">
-              <i class="fa-solid fa-bell-slash" /> channel off
+              <i class="fa-solid fa-bell-slash" /> {{ t("alerts.channelOff") }}
             </span>
           </el-tooltip>
         </div>
@@ -74,7 +60,7 @@
             :model-value="rule.on_failure"
             size="small"
             :disabled="busyIds.has(rule.id)"
-            :aria-label="`Alert ${ruleChannelName(rule)} on failure`"
+            :aria-label="t('alerts.switchFailureAria', { channel: ruleChannelName(rule) })"
             @change="(val: boolean) => patch(rule, { on_failure: val })"
           />
         </div>
@@ -83,7 +69,7 @@
             :model-value="rule.on_success"
             size="small"
             :disabled="busyIds.has(rule.id)"
-            :aria-label="`Alert ${ruleChannelName(rule)} on success`"
+            :aria-label="t('alerts.switchSuccessAria', { channel: ruleChannelName(rule) })"
             @change="(val: boolean) => patch(rule, { on_success: val })"
           />
         </div>
@@ -92,7 +78,7 @@
             :model-value="rule.on_recovery"
             size="small"
             :disabled="busyIds.has(rule.id)"
-            :aria-label="`Alert ${ruleChannelName(rule)} on recovery`"
+            :aria-label="t('alerts.switchRecoveryAria', { channel: ruleChannelName(rule) })"
             @change="(val: boolean) => patch(rule, { on_recovery: val })"
           />
         </div>
@@ -101,21 +87,17 @@
             :model-value="rule.enabled"
             size="small"
             :disabled="busyIds.has(rule.id)"
-            :aria-label="`Alerts to ${ruleChannelName(rule)} active`"
+            :aria-label="t('alerts.switchActiveAria', { channel: ruleChannelName(rule) })"
             @change="(val: boolean) => patch(rule, { enabled: val })"
           />
         </div>
         <div class="col-actions">
-          <el-tooltip
-            content="Remove this alert (the channel itself is kept)"
-            placement="top"
-            :show-after="400"
-          >
+          <el-tooltip :content="t('alerts.removeHelp')" placement="top" :show-after="400">
             <el-button
               size="small"
               type="danger"
               text
-              aria-label="Remove alert"
+              :aria-label="t('alerts.removeAlert')"
               :disabled="busyIds.has(rule.id)"
               @click="removeRule(rule)"
             >
@@ -141,7 +123,7 @@
     <div v-else class="rules-add">
       <el-select
         v-model="newChannelId"
-        placeholder="Select a channel"
+        :placeholder="t('alerts.selectChannel')"
         size="small"
         class="add-channel-select"
       >
@@ -156,9 +138,11 @@
           <span class="option-type">{{ channelTypeLabel(channel.channel_type) }}</span>
         </el-option>
       </el-select>
-      <el-checkbox v-model="newRule.on_failure" size="small">Failure</el-checkbox>
-      <el-checkbox v-model="newRule.on_success" size="small">Success</el-checkbox>
-      <el-checkbox v-model="newRule.on_recovery" size="small">Recovery</el-checkbox>
+      <el-checkbox v-model="newRule.on_failure" size="small">{{ t("alerts.failure") }}</el-checkbox>
+      <el-checkbox v-model="newRule.on_success" size="small">{{ t("alerts.success") }}</el-checkbox>
+      <el-checkbox v-model="newRule.on_recovery" size="small">{{
+        t("alerts.recovery")
+      }}</el-checkbox>
       <el-button
         size="small"
         type="primary"
@@ -166,7 +150,7 @@
         :disabled="newChannelId === null || creating"
         @click="addRule"
       >
-        <i class="fa-solid fa-plus" /> Add alert
+        <i class="fa-solid fa-plus" /> {{ t("alerts.addAlert") }}
       </el-button>
     </div>
 
@@ -185,6 +169,9 @@ import { useNotificationsStore } from "../../../stores/notifications-store";
 import type { NotificationChannel, NotificationRule, NotificationRuleUpdate } from "../../../types";
 import { channelTypeClass, channelTypeIcon, channelTypeLabel } from "../catalog-formatters";
 import { detailMessage } from "../../../composables/saveError";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -198,15 +185,19 @@ const props = withDefaults(
   }>(),
   {
     scope: () => ({}),
-    emptyText: "No alerts yet.",
-    noChannelsHint: "You need a notification channel before you can be alerted.",
-    noChannelsAction: "Add a channel",
+    emptyText: undefined,
+    noChannelsHint: undefined,
+    noChannelsAction: undefined,
   },
 );
 
 // "changed": any successful create/update/delete, so the parent can refresh derived
 // counts. "needChannel": the user asked to create a channel from the empty prompt.
 const emit = defineEmits(["changed", "needChannel"]);
+
+const emptyText = computed(() => props.emptyText ?? t("alerts.empty"));
+const noChannelsHint = computed(() => props.noChannelsHint ?? t("alerts.noChannelsHint"));
+const noChannelsAction = computed(() => props.noChannelsAction ?? t("alerts.noChannelsAction"));
 
 const notificationsStore = useNotificationsStore();
 
@@ -237,10 +228,9 @@ const overlapWarning = computed(() => {
   const overlapping = notificationsStore.overlappingRules(newChannelId.value, props.scope);
   if (overlapping.length === 0) return null;
   if (scopeIsGlobal.value) {
-    const plural = overlapping.length > 1;
-    return `${overlapping.length} schedule- or flow-specific alert${plural ? "s" : ""} already send${plural ? "" : "s"} to this channel — those runs would be posted twice.`;
+    return t("alerts.overlapScoped", { count: overlapping.length });
   }
-  return "Your account-wide alert already sends to this channel — these runs would be posted twice.";
+  return t("alerts.overlapGlobal");
 });
 
 const channelById = computed(() => new Map(props.channels.map((c) => [c.id, c])));
@@ -251,7 +241,7 @@ function isChannelDisabled(rule: NotificationRule): boolean {
 }
 
 function ruleChannelName(rule: NotificationRule): string {
-  return rule.channel_name ?? `channel #${rule.channel_id}`;
+  return rule.channel_name ?? t("alerts.channelNumber", { id: rule.channel_id });
 }
 
 async function patch(rule: NotificationRule, body: NotificationRuleUpdate) {
@@ -282,7 +272,7 @@ async function addRule() {
     newRule.on_failure = true;
     newRule.on_success = false;
     newRule.on_recovery = true;
-    ElMessage.success("Alert added");
+    ElMessage.success(t("catalogToasts.alertAdded"));
     emit("changed");
   } catch (e) {
     ElMessage.error(detailMessage(e, "Failed to add alert"));
@@ -304,7 +294,7 @@ async function removeRule(rule: NotificationRule) {
   setBusy(rule.id, true);
   try {
     await notificationsStore.deleteRule(rule.id);
-    ElMessage.success("Alert removed");
+    ElMessage.success(t("catalogToasts.alertRemoved"));
     emit("changed");
   } catch (e) {
     ElMessage.error(detailMessage(e, "Failed to remove alert"));

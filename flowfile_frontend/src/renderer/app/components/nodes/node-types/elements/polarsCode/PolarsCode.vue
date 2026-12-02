@@ -39,6 +39,7 @@ import { createPolarsCodeNode } from "./utils";
 
 import { NodePolarsCode } from "../../../baseNode/nodeInput";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
+import { useI18n } from "vue-i18n";
 
 const showEditor = ref<boolean>(false);
 const nodeStore = useNodeStore();
@@ -52,13 +53,15 @@ interface EditorChildType {
 
 const editorChild = ref<EditorChildType | null>(null);
 const nodePolarsCode = ref<NodePolarsCode | null>(null);
+const { t } = useI18n();
+
 const nodeData = ref<null | NodeData>(null);
 
 const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSettings({
   nodeRef: nodePolarsCode,
   onBeforeSave: () => {
     if (!nodePolarsCode.value || !nodePolarsCode.value.polars_code_input.polars_code) {
-      if (nodePolarsCode.value) ElMessage.warning("Enter some Polars code before saving.");
+      if (nodePolarsCode.value) ElMessage.warning(t("nodeToasts.enterPolarsCode"));
       return false;
     }
     return true;

@@ -148,7 +148,11 @@ describe("leaf filters", () => {
 
 describe("groupArtifacts", () => {
   it("groups by name, picking the highest version as latest", () => {
-    const groups = groupArtifacts([artifact("model", 1), artifact("model", 3), artifact("other", 1)]);
+    const groups = groupArtifacts([
+      artifact("model", 1),
+      artifact("model", 3),
+      artifact("other", 1),
+    ]);
     const model = groups.find((g) => g.name === "model")!;
     expect(model.latest.version).toBe(3);
     expect(model.versionCount).toBe(2);

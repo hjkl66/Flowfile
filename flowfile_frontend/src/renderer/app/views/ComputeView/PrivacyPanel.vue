@@ -1,10 +1,9 @@
 <template>
   <div class="privacy-container">
     <div class="mb-3">
-      <h2 class="page-title">Privacy</h2>
+      <h2 class="page-title">{{ t("compute.privacyTitle") }}</h2>
       <p class="page-description">
-        Control what Flowfile shares. Anonymous usage telemetry is turned off by default — nothing
-        is ever sent without consent.
+        {{ t("compute.privacyDesc") }}
       </p>
     </div>
 
@@ -13,7 +12,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import TelemetryCard from "../../components/settings/TelemetryCard.vue";
+
+const { t } = useI18n();
 </script>
 
 <style scoped>

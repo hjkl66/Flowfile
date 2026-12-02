@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import i18n from "../../i18n";
+
 import {
   bumpSemver,
   canCreatePr,
@@ -45,19 +47,23 @@ describe("GITHUB_ERROR_MESSAGES", () => {
   });
 
   it("NOT_CONFIGURED copy points at the PAT / bundle fallbacks", () => {
-    const msg = GITHUB_ERROR_MESSAGES.GITHUB_NOT_CONFIGURED.toLowerCase();
+    const msg = i18n.global.t(GITHUB_ERROR_MESSAGES.GITHUB_NOT_CONFIGURED).toLowerCase();
     expect(msg).toContain("personal access token");
     expect(msg).toContain("bundle");
   });
 
   it("VERSION_NOT_INCREMENTED copy mentions bumping the version", () => {
-    expect(GITHUB_ERROR_MESSAGES.VERSION_NOT_INCREMENTED.toLowerCase()).toContain("version");
+    expect(i18n.global.t(GITHUB_ERROR_MESSAGES.VERSION_NOT_INCREMENTED).toLowerCase()).toContain(
+      "version",
+    );
   });
 });
 
 describe("describeGithubError", () => {
   it("returns the mapped message for a known code", () => {
-    expect(describeGithubError("DEVICE_EXPIRED")).toBe(GITHUB_ERROR_MESSAGES.DEVICE_EXPIRED);
+    expect(describeGithubError("DEVICE_EXPIRED")).toBe(
+      i18n.global.t(GITHUB_ERROR_MESSAGES.DEVICE_EXPIRED),
+    );
   });
 
   it("uses the fallback for an unknown code", () => {
@@ -138,7 +144,7 @@ describe("prSuccessMessage", () => {
   });
 
   it("falls back to the created copy for unknown statuses", () => {
-    expect(prSuccessMessage("mystery")).toBe(PR_SUCCESS_MESSAGES.created);
+    expect(prSuccessMessage("mystery")).toBe(i18n.global.t(PR_SUCCESS_MESSAGES.created));
   });
 });
 

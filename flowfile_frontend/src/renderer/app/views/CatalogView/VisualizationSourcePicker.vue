@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="open"
-    title="New chart"
+    :title="t('vizSource.newChart')"
     width="520px"
     append-to-body
     destroy-on-close
@@ -9,56 +9,61 @@
   >
     <div class="picker-body">
       <el-radio-group v-model="mode" size="default" class="picker-mode">
-        <el-radio-button value="table">From a catalog table</el-radio-button>
-        <el-radio-button value="sql">From SQL query</el-radio-button>
+        <el-radio-button value="table">{{ t("vizSource.fromTable") }}</el-radio-button>
+        <el-radio-button value="sql">{{ t("vizSource.fromSql") }}</el-radio-button>
       </el-radio-group>
 
       <div v-if="mode === 'table'" class="picker-section">
-        <label class="picker-label">Catalog → schema → table</label>
+        <label class="picker-label">{{ t("vizSource.catalogBreadcrumb") }}</label>
         <el-cascader
           v-model="selectedTablePath"
           :options="tableOptions"
           :props="cascaderProps"
-          placeholder="Select a table"
+          :placeholder="t('vizSource.selectTable')"
           filterable
           clearable
           class="picker-cascader"
         />
-        <p v-if="loadingTree" class="picker-hint">Loading catalog…</p>
+        <p v-if="loadingTree" class="picker-hint">{{ t("vizSource.loadingCatalog") }}</p>
         <p v-else-if="!tableOptions.length" class="picker-hint">
-          No catalog tables yet. Register a flow output, or switch to "From SQL query".
+          {{ t("vizSource.noTables") }}
         </p>
         <p v-else class="picker-hint">
-          Charts read from the table directly — pick the source you want to chart.
+          {{ t("vizSource.tableHint") }}
         </p>
       </div>
 
       <div v-else class="picker-section">
-        <label class="picker-label">SQL query</label>
+        <label class="picker-label">{{ t("vizSource.sqlQuery") }}</label>
         <el-input
           v-model="sql"
           type="textarea"
           :rows="6"
-          placeholder="SELECT region, SUM(revenue) AS revenue FROM orders GROUP BY region"
+          :placeholder="t('vizSource.sqlPlaceholder')"
           class="picker-sql"
         />
         <p class="picker-hint">
-          Runs as an ad-hoc query. You can save the chart to a catalog after building it.
+          {{ t("vizSource.sqlHint") }}
         </p>
       </div>
     </div>
 
     <template #footer>
-      <el-button @click="open = false">Cancel</el-button>
-      <el-button type="primary" :disabled="!canContinue" @click="onContinue"> Continue </el-button>
+      <el-button @click="open = false">{{ t("common.cancel") }}</el-button>
+      <el-button type="primary" :disabled="!canContinue" @click="onContinue">
+        {{ t("common.next") }}
+      </el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useCatalogStore } from "../../stores/catalog-store";
 import type { NamespaceTree, VizSourceDescriptor } from "../../types";
+
+const { t } = useI18n();
 
 const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{

@@ -6,21 +6,21 @@
       @request-save="saveSettings"
     >
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Folder</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.listFiles.folder") }}</div>
         <FilePathInput
           v-model="nodeListFiles.path"
           mode="open"
           allow-directory-selection
-          dialog-title="Select a folder to list"
-          placeholder="Folder path or ${param_name}/subfolder"
+          :dialog-title="t('nodeUi.listFiles.dialogTitle')"
+          :placeholder="t('nodeUi.listFiles.pathPlaceholder')"
           @update:model-value="saveSettings"
         />
       </div>
 
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Filter</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.listFiles.filter") }}</div>
         <el-row align="middle" class="setting-row">
-          <el-col :span="10" class="grid-content">File types</el-col>
+          <el-col :span="10" class="grid-content">{{ t("nodeUi.listFiles.fileTypes") }}</el-col>
           <el-col :span="14">
             <el-select
               v-model="nodeListFiles.file_types"
@@ -30,36 +30,34 @@
               default-first-option
               size="small"
               class="full-width"
-              placeholder="All types"
+              :placeholder="t('nodeUi.listFiles.allTypes')"
               @change="saveSettings"
             >
               <el-option v-for="t in commonFileTypes" :key="t" :label="t" :value="t" />
             </el-select>
           </el-col>
         </el-row>
-        <div class="hint">
-          Leave empty to list every file. Extensions are matched without the dot.
-        </div>
+        <div class="hint">{{ t("nodeUi.listFiles.fileTypesHint") }}</div>
 
         <el-row align="middle" class="setting-row">
-          <el-col :span="10" class="grid-content">Include</el-col>
+          <el-col :span="10" class="grid-content">{{ t("nodeUi.listFiles.include") }}</el-col>
           <el-col :span="14">
             <el-checkbox
               v-model="nodeListFiles.include_files"
-              label="Files"
+              :label="t('nodeUi.listFiles.files')"
               size="small"
               @change="saveSettings"
             />
             <el-checkbox
               v-model="nodeListFiles.include_directories"
-              label="Folders"
+              :label="t('nodeUi.listFiles.folders')"
               size="small"
               @change="saveSettings"
             />
           </el-col>
         </el-row>
         <el-row align="middle" class="setting-row">
-          <el-col :span="10" class="grid-content">Hidden files</el-col>
+          <el-col :span="10" class="grid-content">{{ t("nodeUi.listFiles.hiddenFiles") }}</el-col>
           <el-col :span="14">
             <el-switch v-model="nodeListFiles.include_hidden" size="small" @change="saveSettings" />
           </el-col>
@@ -67,15 +65,17 @@
       </div>
 
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Subfolders</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.listFiles.subfolders") }}</div>
         <el-row align="middle" class="setting-row">
-          <el-col :span="10" class="grid-content">Search subfolders</el-col>
+          <el-col :span="10" class="grid-content">{{
+            t("nodeUi.listFiles.searchSubfolders")
+          }}</el-col>
           <el-col :span="14">
             <el-switch v-model="nodeListFiles.recursive" size="small" @change="saveSettings" />
           </el-col>
         </el-row>
         <el-row v-if="nodeListFiles.recursive" align="middle" class="setting-row">
-          <el-col :span="10" class="grid-content">Max depth</el-col>
+          <el-col :span="10" class="grid-content">{{ t("nodeUi.listFiles.maxDepth") }}</el-col>
           <el-col :span="8">
             <el-input
               v-model.number="nodeListFiles.max_depth"
@@ -88,14 +88,14 @@
           </el-col>
         </el-row>
         <el-row align="middle" class="setting-row">
-          <el-col :span="10" class="grid-content">Max rows</el-col>
+          <el-col :span="10" class="grid-content">{{ t("nodeUi.listFiles.maxRows") }}</el-col>
           <el-col :span="8">
             <el-input
               v-model.number="maxFilesInput"
               size="small"
               type="number"
               :min="1"
-              placeholder="no limit"
+              :placeholder="t('nodeUi.listFiles.noLimit')"
               @change="saveSettings"
             />
           </el-col>
@@ -108,6 +108,7 @@
 
 <script lang="ts" setup>
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { CodeLoader } from "vue-content-loader";
 import { ElMessage } from "element-plus";
 import type { NodeListFiles } from "@/types/node.types";
@@ -118,6 +119,7 @@ import GenericNodeSettings from "@/components/nodes/baseNode/genericNodeSettings
 import FilePathInput from "@/components/common/FileBrowser/FilePathInput.vue";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const dataLoaded = ref(false);
 const nodeListFiles = ref<null | NodeListFiles>(null);
 const nodeData = ref<null | NodeData>(null);
@@ -130,7 +132,7 @@ const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSetti
   onBeforeSave: () => {
     if (!nodeListFiles.value) return false;
     if (!nodeListFiles.value.include_files && !nodeListFiles.value.include_directories) {
-      ElMessage.error("Select at least files or folders");
+      ElMessage.error(t("nodeToasts.selectFilesOrFolders"));
       return false;
     }
     const n = Number(maxFilesInput.value);

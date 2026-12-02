@@ -5,117 +5,95 @@
     <div class="modal-overlay" @click="$emit('close')">
       <div class="modal-container" @click.stop>
         <div class="modal-header">
-          <h3 class="modal-title">FlowFile Python API Reference</h3>
-          <button class="modal-close" aria-label="Close" @click="$emit('close')">
+          <h3 class="modal-title">{{ t("pyApi.title") }}</h3>
+          <button class="modal-close" :aria-label="t('pyApi.close')" @click="$emit('close')">
             <i class="fa-solid fa-times"></i>
           </button>
         </div>
         <div class="modal-content">
           <section class="api-section">
-            <h4>Data I/O</h4>
+            <h4>{{ t("pyApi.dataIo") }}</h4>
             <div class="api-item">
               <code>flowfile_ctx.read_input()</code>
-              <p>
-                Read all inputs concatenated as a single Polars LazyFrame (backward compatible).
-              </p>
+              <p>{{ t("pyApi.readInputAll") }}</p>
             </div>
             <div class="api-item">
               <code>flowfile_ctx.read_input("orders")</code>
               <p>
-                Read a specific named input. Names are derived from the source node's
-                <em>node_reference</em> (visible in the "Available Inputs" panel above).
+                {{ t("pyApi.readInputNamedBefore") }} <em>node_reference</em>
+                {{ t("pyApi.readInputNamedAfter") }}
               </p>
             </div>
             <div class="api-item">
               <code>flowfile_ctx.read_inputs()</code>
-              <p>Read all inputs as a dict of LazyFrame lists keyed by name.</p>
+              <p>{{ t("pyApi.readInputsDict") }}</p>
             </div>
             <div class="api-item">
               <code>flowfile_ctx.publish_output(df)</code>
-              <p>Write the main output DataFrame (mapped to the first output handle).</p>
+              <p>{{ t("pyApi.publishOutput") }}</p>
             </div>
             <div class="api-item">
               <code>flowfile_ctx.publish_output(df, "rejected")</code>
-              <p>
-                Write to a named output handle. Configure output names in the "Output Names" section
-                above.
-              </p>
+              <p>{{ t("pyApi.publishNamed") }}</p>
             </div>
           </section>
 
           <section class="api-section">
-            <h4>Artifacts</h4>
-            <p class="section-description">
-              Artifacts are Python objects stored in kernel memory that persist between node
-              executions. Use them to share models, encoders, or any Python object between nodes on
-              the same kernel.
-            </p>
+            <h4>{{ t("pyApi.artifacts") }}</h4>
+            <p class="section-description">{{ t("pyApi.artifactsDesc") }}</p>
             <div class="api-item">
               <code>flowfile_ctx.publish_artifact("model", obj)</code>
-              <p>Store a Python object as a named artifact.</p>
+              <p>{{ t("pyApi.storeArtifact") }}</p>
             </div>
             <div class="api-item">
               <code>flowfile_ctx.read_artifact("model")</code>
-              <p>Retrieve a previously published artifact.</p>
+              <p>{{ t("pyApi.readArtifact") }}</p>
             </div>
             <div class="api-item">
               <code>flowfile_ctx.delete_artifact("model")</code>
-              <p>Remove an artifact from kernel memory.</p>
+              <p>{{ t("pyApi.deleteArtifact") }}</p>
             </div>
             <div class="api-item">
               <code>flowfile_ctx.list_artifacts() -> list[ArtifactInfo]</code>
-              <p>
-                List all available artifacts in the kernel. Each item has: <code>.name</code>,
-                <code>.type_name</code>, <code>.module</code>, <code>.node_id</code>,
-                <code>.flow_id</code>, <code>.created_at</code>, <code>.size_bytes</code>,
-                <code>.persisted</code>.
-              </p>
+              <p v-html="t('pyApi.listArtifacts')"></p>
             </div>
           </section>
 
           <section class="api-section">
-            <h4>Display</h4>
-            <p class="section-description">
-              Render rich objects (Polars frames, matplotlib figures, plotly figures, PIL images,
-              HTML strings) in the output panel. <code>display</code> and <code>explore</code> are
-              available as bare names; <code>flowfile_ctx.display</code> is the same function.
-            </p>
+            <h4>{{ t("pyApi.display") }}</h4>
+            <p class="section-description" v-html="t('pyApi.displayDesc')"></p>
             <div class="api-item">
               <code>display(obj)</code>
-              <p>Display a rich object in the output panel.</p>
+              <p>{{ t("pyApi.displayObj") }}</p>
             </div>
             <div class="api-item">
               <code>display(fig, "My Chart")</code>
-              <p>Display with an optional title.</p>
+              <p>{{ t("pyApi.displayTitle") }}</p>
             </div>
             <div class="api-item">
               <code>explore(df)</code>
-              <p>Open the Graphic Walker explorer for a Polars DataFrame/LazyFrame.</p>
+              <p>{{ t("pyApi.explore") }}</p>
             </div>
           </section>
 
           <section class="api-section">
-            <h4>Global Artifacts</h4>
-            <p class="section-description">
-              Global artifacts persist across sessions in the catalog. Use them to share models,
-              datasets, or any Python object between flows. The flow must be registered in the
-              catalog to use global artifacts.
-            </p>
+            <h4>{{ t("pyApi.globalArtifacts") }}</h4>
+            <p class="section-description">{{ t("pyApi.globalArtifactsDesc") }}</p>
             <div class="api-item">
               <code>flowfile_ctx.publish_global("model", obj)</code>
-              <p>Persist a Python object to the global artifact store.</p>
+              <p>{{ t("pyApi.publishGlobal") }}</p>
             </div>
             <div class="api-item">
               <code>flowfile_ctx.publish_global("model", obj, description="...", tags=["ml"])</code>
-              <p>Publish with optional description, tags, namespace, and format.</p>
+              <p>{{ t("pyApi.publishGlobalDesc") }}</p>
             </div>
             <div class="api-item">
               <code>flowfile_ctx.get_global("model")</code>
-              <p>Retrieve a Python object from the global artifact store.</p>
+              <p>{{ t("pyApi.getGlobal") }}</p>
             </div>
             <div class="api-item">
               <code>flowfile_ctx.get_global("model", version=2)</code>
-              <p>Retrieve a specific version of a global artifact.</p>
+              <p>{{ t("pyApi.getGlobalVersion") }}</p>
             </div>
             <div class="api-item">
               <code
@@ -132,57 +110,49 @@
             </div>
             <div class="api-item">
               <code>flowfile_ctx.delete_global_artifact("model")</code>
-              <p>Delete a global artifact by name (optionally a specific version).</p>
+              <p>{{ t("pyApi.deleteGlobal") }}</p>
             </div>
           </section>
 
           <section class="api-section">
-            <h4>Logging</h4>
-            <p class="section-description">
-              Send log messages to the FlowFile log viewer for debugging and monitoring.
-            </p>
+            <h4>{{ t("pyApi.logging") }}</h4>
+            <p class="section-description">{{ t("pyApi.loggingDesc") }}</p>
             <div class="api-item">
               <code>flowfile_ctx.log("message")</code>
-              <p>Send a log message (default level: INFO).</p>
+              <p>{{ t("pyApi.log") }}</p>
             </div>
             <div class="api-item">
               <code>flowfile_ctx.log_info("message")</code>
-              <p>Send an INFO log message.</p>
+              <p>{{ t("pyApi.logInfo") }}</p>
             </div>
             <div class="api-item">
               <code>flowfile_ctx.log_warning("message")</code>
-              <p>Send a WARNING log message.</p>
+              <p>{{ t("pyApi.logWarning") }}</p>
             </div>
             <div class="api-item">
               <code>flowfile_ctx.log_error("message")</code>
-              <p>Send an ERROR log message.</p>
+              <p>{{ t("pyApi.logError") }}</p>
             </div>
           </section>
 
           <section class="api-section">
-            <h4>File Utilities</h4>
-            <p class="section-description">
-              Convenience helpers for working with files on the shared volume. Files written here
-              are accessible from all FlowFile services and persist across kernel executions.
-            </p>
+            <h4>{{ t("pyApi.fileUtils") }}</h4>
+            <p class="section-description">{{ t("pyApi.fileUtilsDesc") }}</p>
             <div class="api-item">
               <code>flowfile_ctx.get_shared_location("test_file.csv")</code>
-              <p>
-                Returns the absolute path for a file in the shared directory. Parent directories are
-                created automatically.
-              </p>
+              <p>{{ t("pyApi.sharedLocation") }}</p>
             </div>
             <div class="api-item">
               <code>flowfile_ctx.get_shared_location("subdir/report.parquet")</code>
-              <p>Supports nested paths — subdirectories are created as needed.</p>
+              <p>{{ t("pyApi.nestedPaths") }}</p>
             </div>
           </section>
 
           <section class="api-section">
-            <h4>Common Patterns</h4>
+            <h4>{{ t("pyApi.commonPatterns") }}</h4>
 
             <div class="pattern">
-              <h5>Basic Transform</h5>
+              <h5>{{ t("pyApi.basicTransform") }}</h5>
               <pre><code>import polars as pl
 
 df = flowfile_ctx.read_input()
@@ -191,7 +161,7 @@ flowfile_ctx.publish_output(df)</code></pre>
             </div>
 
             <div class="pattern">
-              <h5>Train a Model</h5>
+              <h5>{{ t("pyApi.trainModel") }}</h5>
               <pre><code>import polars as pl
 from sklearn.ensemble import RandomForestClassifier
 
@@ -207,7 +177,7 @@ flowfile_ctx.publish_output(flowfile_ctx.read_input())</code></pre>
             </div>
 
             <div class="pattern">
-              <h5>Apply a Model</h5>
+              <h5>{{ t("pyApi.applyModel") }}</h5>
               <pre><code>import polars as pl
 
 model = flowfile_ctx.read_artifact("model")
@@ -223,7 +193,7 @@ flowfile_ctx.publish_output(result.lazy())</code></pre>
             </div>
 
             <div class="pattern">
-              <h5>Publish a Global Artifact</h5>
+              <h5>{{ t("pyApi.publishGlobalArtifact") }}</h5>
               <pre><code>from sklearn.ensemble import RandomForestClassifier
 
 model = flowfile_ctx.read_artifact("model")
@@ -234,7 +204,7 @@ flowfile_ctx.log_info("Model published to catalog")</code></pre>
             </div>
 
             <div class="pattern">
-              <h5>Write to Shared Directory</h5>
+              <h5>{{ t("pyApi.writeShared") }}</h5>
               <pre><code>import polars as pl
 
 df = flowfile_ctx.read_input().collect()
@@ -245,7 +215,7 @@ df.write_parquet(flowfile_ctx.get_shared_location("exports/output.parquet"))</co
             </div>
 
             <div class="pattern">
-              <h5>Named Inputs</h5>
+              <h5>{{ t("pyApi.namedInputs") }}</h5>
               <pre><code>import polars as pl
 
 # Read specific inputs by their source node name
@@ -258,7 +228,7 @@ flowfile_ctx.publish_output(result)</code></pre>
             </div>
 
             <div class="pattern">
-              <h5>Multiple Named Outputs</h5>
+              <h5>{{ t("pyApi.multipleOutputs") }}</h5>
               <pre><code>import polars as pl
 
 df = flowfile_ctx.read_input()
@@ -277,6 +247,10 @@ flowfile_ctx.publish_output(rejected, "rejected")</code></pre>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
+
 defineEmits<{
   (e: "close"): void;
 }>();

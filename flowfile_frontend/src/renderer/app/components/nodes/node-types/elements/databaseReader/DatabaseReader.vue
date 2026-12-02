@@ -8,10 +8,10 @@
     >
       <div class="listbox-wrapper">
         <div class="form-group">
-          <label>Connection Mode</label>
+          <label>{{ t("dbReader.connectionMode") }}</label>
           <el-radio-group v-model="nodeDatabaseReader.database_settings.connection_mode">
             <el-radio v-for="option in connectionModeOptions" :key="option" :label="option">
-              {{ option }}
+              {{ modeLabel(option) }}
             </el-radio>
           </el-radio-group>
         </div>
@@ -31,7 +31,7 @@
           <div v-else>
             <div v-if="connectionsAreLoading">
               <div class="loading-spinner"></div>
-              <p>Loading connections...</p>
+              <p>{{ t("dbReader.loadingConnections") }}</p>
             </div>
             <div v-else>
               <select
@@ -39,7 +39,7 @@
                 v-model="nodeDatabaseReader.database_settings.database_connection_name"
                 class="form-control minimal-select"
               >
-                <option disabled value="">Choose a connection</option>
+                <option disabled value="">{{ t("dbReader.chooseConnection") }}</option>
                 <option
                   v-for="conn in connectionInterfaces"
                   :key="conn.connectionName"
@@ -56,15 +56,15 @@
       <div class="listbox-wrapper">
         <!-- Query Mode Toggle -->
         <div class="form-group">
-          <label for="query-mode">Query Mode</label>
+          <label for="query-mode">{{ t("dbReader.queryMode") }}</label>
           <select
             id="query-mode"
             v-model="nodeDatabaseReader.database_settings.query_mode"
             class="form-control"
             @change="handleQueryModeChange"
           >
-            <option value="table">Table</option>
-            <option value="query">Query</option>
+            <option value="table">{{ t("dbReader.table") }}</option>
+            <option value="query">{{ t("dbReader.query") }}</option>
           </select>
         </div>
 
@@ -73,10 +73,10 @@
           v-if="nodeDatabaseReader.database_settings.query_mode === 'table'"
           class="query-section"
         >
-          <h4 class="section-subtitle">Table Selection</h4>
+          <h4 class="section-subtitle">{{ t("dbReader.tableSelection") }}</h4>
           <div class="form-row">
             <div class="form-group half">
-              <label for="schema-name">Schema</label>
+              <label for="schema-name">{{ t("dbReader.schema") }}</label>
               <div class="input-with-fetch">
                 <el-select
                   ref="schemaSelectRef"
@@ -85,7 +85,7 @@
                   allow-create
                   clearable
                   default-first-option
-                  :placeholder="schemasAreLoading ? 'Loading...' : 'Schema'"
+                  :placeholder="schemasAreLoading ? t('common.loading') : t('dbReader.schema')"
                   class="flex-input"
                   @change="handleSchemaChange"
                   @blur="handleSchemaBlur"
@@ -96,7 +96,7 @@
                   type="button"
                   class="btn-fetch-icon"
                   :disabled="schemasAreLoading"
-                  title="Refresh schemas"
+                  :title="t('dbReader.refreshSchemas')"
                   @click="handleFetchSchemas()"
                 >
                   <i v-if="schemasAreLoading" class="fa-solid fa-spinner fa-spin"></i>
@@ -106,7 +106,7 @@
             </div>
 
             <div class="form-group half">
-              <label for="table-name">Table</label>
+              <label for="table-name">{{ t("dbReader.table") }}</label>
               <div class="input-with-fetch">
                 <el-select
                   ref="tableSelectRef"
@@ -115,7 +115,7 @@
                   allow-create
                   clearable
                   default-first-option
-                  :placeholder="tablesAreLoading ? 'Loading...' : 'Table'"
+                  :placeholder="tablesAreLoading ? t('common.loading') : t('dbReader.table')"
                   class="flex-input"
                   @change="handleTableSelect"
                   @blur="handleTableBlur"
@@ -126,7 +126,7 @@
                   type="button"
                   class="btn-fetch-icon"
                   :disabled="tablesAreLoading"
-                  title="Refresh tables"
+                  :title="t('dbReader.refreshTables')"
                   @click="handleFetchTables()"
                 >
                   <i v-if="tablesAreLoading" class="fa-solid fa-spinner fa-spin"></i>
@@ -157,7 +157,7 @@
 
           <!-- Error Message Box -->
           <div v-if="validationError" class="error-box">
-            <div class="error-title">Validation Error</div>
+            <div class="error-title">{{ t("dbReader.validationError") }}</div>
             <div class="error-message">{{ validationError }}</div>
           </div>
 
@@ -196,12 +196,15 @@ import SqlQueryComponent from "./SQLQueryComponent.vue";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 import { fetchDbSchemas, fetchDbTables } from "./api";
 import axios from "axios";
+import { useI18n } from "vue-i18n";
 
 interface Props {
   nodeId: number;
 }
 
 const connectionModeOptions = ref<ConnectionModeOption[]>(["inline", "reference"]);
+const modeLabel = (mode: ConnectionModeOption) =>
+  t(mode === "inline" ? "dbReader.modeInline" : "dbReader.modeReference");
 const connectionInterfaces = ref<FullDatabaseConnectionInterface[]>([]);
 defineProps<Props>();
 const nodeStore = useNodeStore();
@@ -217,6 +220,8 @@ const defaultDatabaseConnection: DatabaseConnection = {
   database: "",
   url: undefined,
 };
+
+const { t } = useI18n();
 
 const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSettings({
   nodeRef: nodeDatabaseReader,
@@ -441,7 +446,7 @@ const fetchConnections = async () => {
     connectionInterfaces.value = await fetchDatabaseConnectionsInterfaces();
   } catch (error) {
     console.error("Error fetching connections:", error);
-    ElMessage.error("Failed to load database connections");
+    ElMessage.error(t("nodeToasts.loadDbConnectionsFailed"));
   } finally {
     connectionsAreLoading.value = false;
   }

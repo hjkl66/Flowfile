@@ -2,11 +2,9 @@
   <div class="kernel-manager-container">
     <!-- Page header -->
     <div class="mb-3">
-      <h2 class="page-title">Python kernels</h2>
+      <h2 class="page-title">{{ t("compute.kernelsTitle") }}</h2>
       <p class="page-description">
-        Isolated Python environments that run your Python Script and custom nodes. Each kernel is a
-        Docker container with its own packages. Regular data nodes don't need one — they run on
-        Flowfile's default worker (see the Backends tab).
+        {{ t("compute.kernelsDesc") }}
       </p>
     </div>
 
@@ -17,9 +15,8 @@
     >
       <i class="fa-solid fa-circle-exclamation"></i>
       <div>
-        <strong>Docker is not running.</strong>
-        Kernels require Docker to create and run containers. Please start Docker and reload this
-        page.
+        <strong>{{ t("compute.dockerDownTitle") }}</strong>
+        {{ t("compute.dockerDownBody") }}
       </div>
     </div>
     <!-- Network / API error banner — page-level, full width -->
@@ -39,7 +36,7 @@
         </div>
         <div class="km-stat__body">
           <div class="km-stat__value">{{ totalKernels }}</div>
-          <div class="km-stat__label">Total kernels</div>
+          <div class="km-stat__label">{{ t("kernelStats.total") }}</div>
         </div>
       </div>
 
@@ -51,7 +48,7 @@
           <div class="km-stat__value">
             {{ activeKernels }}<span class="km-stat__value-suffix">/ {{ totalKernels }}</span>
           </div>
-          <div class="km-stat__label">Active now</div>
+          <div class="km-stat__label">{{ t("kernelStats.active") }}</div>
         </div>
       </div>
 
@@ -61,7 +58,7 @@
         </div>
         <div class="km-stat__body">
           <div class="km-stat__value">{{ memoryDisplay }}</div>
-          <div class="km-stat__label">Memory in use</div>
+          <div class="km-stat__label">{{ t("kernelStats.memory") }}</div>
         </div>
       </div>
 
@@ -75,9 +72,15 @@
         </div>
         <div class="km-stat__body">
           <div class="km-stat__value">
-            {{ dockerStatus === null ? "…" : dockerStatus.available ? "Connected" : "Unavailable" }}
+            {{
+              dockerStatus === null
+                ? "…"
+                : dockerStatus.available
+                  ? t("kernelStats.connected")
+                  : t("kernelStats.unavailable")
+            }}
           </div>
-          <div class="km-stat__label">Docker engine</div>
+          <div class="km-stat__label">{{ t("kernelStats.dockerEngine") }}</div>
         </div>
       </div>
     </div>
@@ -119,26 +122,26 @@
     <div v-if="showDeleteModal" class="modal-overlay" @click="cancelDelete">
       <div class="modal-container km-modal" @click.stop>
         <div class="modal-header km-modal__header">
-          <h3 class="modal-title">Delete Kernel</h3>
-          <button class="modal-close" aria-label="Close" @click="cancelDelete">
+          <h3 class="modal-title">{{ t("kernelStats.deleteTitle") }}</h3>
+          <button class="modal-close" :aria-label="t('common.close')" @click="cancelDelete">
             <i class="fa-solid fa-times"></i>
           </button>
         </div>
         <div class="modal-content">
           <p>
-            Are you sure you want to delete the kernel
+            {{ t("kernelStats.deleteConfirm") }}
             <strong>{{ deleteTarget.name }}</strong
-            >?
+            >{{ t("admin.deleteConfirmSuffix") }}
           </p>
-          <p class="warning-text">
-            This will stop and remove the container. This action cannot be undone.
-          </p>
+          <p class="warning-text">{{ t("kernelStats.deleteWarning") }}</p>
         </div>
         <div class="modal-actions">
-          <button class="btn btn-secondary" @click="cancelDelete">Cancel</button>
+          <button class="btn btn-secondary" @click="cancelDelete">
+            {{ t("common.cancel") }}
+          </button>
           <button class="btn btn-danger-filled" :disabled="isDeleting" @click="handleDelete">
             <i v-if="isDeleting" class="fas fa-spinner fa-spin"></i>
-            {{ isDeleting ? "Deleting..." : "Delete Kernel" }}
+            {{ isDeleting ? t("admin.deleting") : t("kernelStats.deleteButton") }}
           </button>
         </div>
       </div>
@@ -148,12 +151,15 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import type { KernelConfig, KernelInfo } from "../../types";
 import { useKernelManager } from "./useKernelManager";
 import CreateKernelForm from "./CreateKernelForm.vue";
 import KernelStatusSidebar from "./KernelStatusSidebar.vue";
 import KernelDetailsModal from "./KernelDetailsModal.vue";
+
+const { t } = useI18n();
 
 const {
   kernels,
@@ -225,7 +231,7 @@ const handleStart = async (kernelId: string) => {
   try {
     await startKernel(kernelId);
   } catch (error: any) {
-    ElMessage.error({ message: error.message || "Failed to start kernel." });
+    ElMessage.error({ message: error.message || t("kernelStats.startFailed") });
   }
 };
 
@@ -233,7 +239,7 @@ const handleStop = async (kernelId: string) => {
   try {
     await stopKernel(kernelId);
   } catch (error: any) {
-    ElMessage.error({ message: error.message || "Failed to stop kernel." });
+    ElMessage.error({ message: error.message || t("kernelStats.stopFailed") });
   }
 };
 
@@ -254,9 +260,9 @@ const handleDelete = async () => {
     const name = deleteTarget.value.name;
     await deleteKernel(deleteTarget.value.id);
     cancelDelete();
-    ElMessage.success(`Kernel "${name}" deleted`);
+    ElMessage.success(t("kernelStats.deleted", { name }));
   } catch {
-    ElMessage.error({ message: "Failed to delete kernel. Please try again." });
+    ElMessage.error({ message: t("kernelStats.deleteFailed") });
     cancelDelete();
   } finally {
     isDeleting.value = false;

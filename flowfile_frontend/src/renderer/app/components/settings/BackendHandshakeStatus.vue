@@ -5,21 +5,19 @@
         <i :class="status.icon" aria-hidden="true"></i>
         {{ status.label }}
       </span>
-      <span v-if="!verdict" class="handshake__hint">Run a handshake to check compatibility.</span>
-      <span v-else-if="!accepted" class="handshake__hint">
-        This worker cannot run flows. See details below.
-      </span>
+      <span v-if="!verdict" class="handshake__hint">{{ t("handshake.runHint") }}</span>
+      <span v-else-if="!accepted" class="handshake__hint">{{ t("handshake.cannotRun") }}</span>
     </div>
 
     <div v-if="!compact && accepted && unavailable.length" class="handshake__unavailable">
-      <span>Unavailable on this worker</span>
-      <ul aria-label="Unavailable capabilities">
+      <span>{{ t("handshake.unavailable") }}</span>
+      <ul :aria-label="t('handshake.unavailable')">
         <li v-for="name in unavailable" :key="name">{{ absentLabel(name) }}</li>
       </ul>
     </div>
 
     <details v-if="verdict" class="handshake__details">
-      <summary>{{ compact ? "Compatibility details" : "Handshake details" }}</summary>
+      <summary>{{ compact ? t("handshake.compatDetails") : t("handshake.details") }}</summary>
       <div class="handshake__detail-content">
         <dl v-if="verdict.backend" class="handshake__versions">
           <div v-for="(value, label) in versions" :key="label">
@@ -29,12 +27,12 @@
         </dl>
 
         <div v-if="verdict.error" class="handshake__diagnostic">
-          <h5>Handshake error</h5>
+          <h5>{{ t("handshake.error") }}</h5>
           <p>{{ verdict.error }}</p>
         </div>
 
         <div v-if="verdict.differences.length" class="handshake__diagnostic">
-          <h5>Differences from this server</h5>
+          <h5>{{ t("handshake.differences") }}</h5>
           <ul>
             <li v-for="difference in verdict.differences" :key="difference">
               {{ difference }}
@@ -43,7 +41,7 @@
         </div>
 
         <div v-if="unavailable.length" class="handshake__diagnostic">
-          <h5>Unavailable capabilities</h5>
+          <h5>{{ t("handshake.unavailable") }}</h5>
           <dl class="handshake__reasons">
             <div v-for="(reason, name) in verdict.absent" :key="name">
               <dt>{{ absentLabel(String(name)) }}</dt>
@@ -58,9 +56,12 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import type { HandshakeVerdict } from "../../api/computeBackends.api";
 import { absentLabel } from "../../utils/executionLocation";
 import { handshakeStatus } from "./handshakeStatus";
+
+const { t } = useI18n();
 
 const props = defineProps<{ verdict?: HandshakeVerdict | null; compact?: boolean }>();
 

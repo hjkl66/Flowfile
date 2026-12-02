@@ -2,7 +2,7 @@
   <div class="button-group">
     <el-button size="small" :disabled="nodeStore.isRunning" round @click="runFlow()">
       <span v-if="!isCancelling" class="material-icons run-icon">play_arrow</span>
-      {{ isCancelling ? "Cancelling…" : "Run" }}
+      {{ isCancelling ? t("common.cancelling") : t("common.run") }}
     </el-button>
     <el-button
       v-if="nodeStore.isRunning"
@@ -11,19 +11,21 @@
       round
       @click="cancelFlow()"
     >
-      Cancel
+      {{ t("common.cancel") }}
     </el-button>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { useNodeStore } from "../../../stores/column-store";
 import { useEditorStore } from "../../../stores/editor-store";
 import { useFlowExecution } from "../../../composables/useFlowExecution";
 
 const nodeStore = useNodeStore();
 const editorStore = useEditorStore();
+const { t } = useI18n();
 
 const props = defineProps({
   flowId: { type: Number, required: true },

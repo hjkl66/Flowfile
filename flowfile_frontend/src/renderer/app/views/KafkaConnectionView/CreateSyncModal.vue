@@ -2,52 +2,60 @@
   <div v-if="visible" class="modal-overlay" @click.self="$emit('close')">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>Create Kafka Sync</h3>
+        <h3>{{ t("createSync.title") }}</h3>
         <button class="close-btn" @click="$emit('close')">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
       <div class="modal-body">
-        <p class="modal-description">
-          Create a flow that streams data from a Kafka topic into a catalog table. You can further
-          configure the Kafka source settings by opening the flow in the designer.
-        </p>
+        <p class="modal-description">{{ t("createSync.description") }}</p>
 
         <div class="form-group">
-          <label class="field-label">Sync name</label>
-          <input v-model="syncName" class="input-field" placeholder="e.g. orders-sync" />
+          <label class="field-label">{{ t("createSync.syncName") }}</label>
+          <input
+            v-model="syncName"
+            class="input-field"
+            :placeholder="t('createSync.syncNamePlaceholder')"
+          />
           <span v-if="syncName" class="flow-name-hint">
-            Flow will be named: <code>sync-{{ syncName }}</code>
+            {{ t("createSync.flowWillBeNamed") }} <code>sync-{{ syncName }}</code>
           </span>
         </div>
 
         <div class="form-group">
-          <label class="field-label">Kafka connection</label>
+          <label class="field-label">{{ t("createSync.kafkaConnection") }}</label>
           <select
             v-model="selectedConnectionId"
             class="input-field"
             @change="handleConnectionChange"
           >
-            <option :value="null">Select a connection...</option>
+            <option :value="null">{{ t("createSync.selectConnection") }}</option>
             <option v-for="conn in kafkaConnections" :key="conn.id" :value="conn.id">
               {{ conn.connection_name }} ({{ conn.bootstrap_servers }})
             </option>
           </select>
           <span v-if="kafkaConnections.length === 0 && !loadingConnections" class="ns-hint">
-            No Kafka connections available. Set one up in the Kafka Connection Manager first.
+            {{ t("createSync.noConnections") }}
           </span>
         </div>
 
         <div class="form-group">
-          <label class="field-label">Topic</label>
+          <label class="field-label">{{ t("createSync.topic") }}</label>
           <div class="topic-row">
             <select v-if="availableTopics.length > 0" v-model="topicName" class="input-field">
-              <option value="">Select a topic...</option>
+              <option value="">{{ t("createSync.selectTopic") }}</option>
               <option v-for="topic in availableTopics" :key="topic.name" :value="topic.name">
-                {{ topic.name }} ({{ topic.partition_count }} partitions)
+                {{ topic.name }} ({{
+                  t("createSync.partitions", { count: topic.partition_count })
+                }})
               </option>
             </select>
-            <input v-else v-model="topicName" class="input-field" placeholder="my-topic" />
+            <input
+              v-else
+              v-model="topicName"
+              class="input-field"
+              :placeholder="t('createSync.topicPlaceholder')"
+            />
             <button
               v-if="selectedConnectionId"
               class="btn-fetch"
@@ -60,9 +68,9 @@
         </div>
 
         <div class="form-group">
-          <label class="field-label">Catalog / Schema</label>
+          <label class="field-label">{{ t("createSync.catalogSchema") }}</label>
           <select v-model="selectedNamespaceId" class="input-field">
-            <option :value="null">Default (General / sync)</option>
+            <option :value="null">{{ t("createSync.defaultNamespace") }}</option>
             <option v-for="ns in schemaNamespaces" :key="ns.id" :value="ns.id">
               {{ ns.label }}
             </option>
@@ -70,32 +78,33 @@
         </div>
 
         <div class="form-group">
-          <label class="field-label">Table name</label>
-          <input v-model="tableName" class="input-field" placeholder="e.g. orders-latest" />
+          <label class="field-label">{{ t("createSync.tableName") }}</label>
+          <input
+            v-model="tableName"
+            class="input-field"
+            :placeholder="t('createSync.tableNamePlaceholder')"
+          />
         </div>
 
         <div class="form-group">
-          <label class="field-label">Write mode</label>
+          <label class="field-label">{{ t("createSync.writeMode") }}</label>
           <select v-model="writeMode" class="input-field">
-            <option value="append">Append</option>
-            <option value="upsert">Upsert</option>
-            <option value="overwrite">Overwrite</option>
+            <option value="append">{{ t("cloudWriter.modeAppend") }}</option>
+            <option value="upsert">{{ t("cloudWriter.modeUpsert") }}</option>
+            <option value="overwrite">{{ t("cloudWriter.modeOverwrite") }}</option>
           </select>
         </div>
 
         <label class="checkbox-row">
           <input v-model="includeExisting" type="checkbox" />
-          <span>Include existing messages</span>
-          <span class="checkbox-hint">
-            When checked, the first run reads all messages from the beginning of the topic.
-            Otherwise only new messages (published after the first run) are consumed.
-          </span>
+          <span>{{ t("createSync.includeExisting") }}</span>
+          <span class="checkbox-hint">{{ t("createSync.includeExistingHint") }}</span>
         </label>
       </div>
       <div class="modal-footer">
-        <button class="btn-secondary" @click="$emit('close')">Cancel</button>
+        <button class="btn-secondary" @click="$emit('close')">{{ t("common.cancel") }}</button>
         <button class="btn-primary" :disabled="!isValid || submitting" @click="submit">
-          {{ submitting ? "Creating..." : "Create Sync" }}
+          {{ submitting ? t("createSync.creating") : t("createSync.createSync") }}
         </button>
       </div>
     </div>
@@ -110,6 +119,9 @@ import { catalogSaveErrorMessage } from "../../composables/saveError";
 import { fetchKafkaConnections, fetchKafkaTopics, createKafkaSync } from "./api";
 import type { KafkaConnectionOut, KafkaTopicInfo } from "./KafkaConnectionTypes";
 import { ElMessage } from "element-plus";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   visible: boolean;
@@ -175,7 +187,7 @@ async function loadConnections() {
   try {
     kafkaConnections.value = await fetchKafkaConnections();
   } catch {
-    ElMessage.error("Failed to load Kafka connections");
+    ElMessage.error(t("kafkaToasts.loadFailed"));
   } finally {
     loadingConnections.value = false;
   }
@@ -192,7 +204,7 @@ async function fetchTopics() {
   try {
     availableTopics.value = await fetchKafkaTopics(selectedConnectionId.value);
   } catch {
-    ElMessage.error("Failed to fetch topics");
+    ElMessage.error(t("kafkaToasts.topicsFailed"));
   } finally {
     loadingTopics.value = false;
   }

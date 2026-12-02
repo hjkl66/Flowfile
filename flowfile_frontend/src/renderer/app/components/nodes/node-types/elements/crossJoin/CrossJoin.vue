@@ -11,7 +11,7 @@
           :show-keep-option="true"
           :show-title="true"
           :show-headers="true"
-          title="Left data"
+          :title="t('drawerCommon.leftData')"
           @update-select-inputs="(updatedInputs) => updateSelectInputsHandler(updatedInputs, true)"
         />
         <select-dynamic
@@ -19,7 +19,7 @@
           :show-keep-option="true"
           :show-headers="true"
           :show-title="true"
-          title="Right data"
+          :title="t('drawerCommon.rightData')"
           @update-select-inputs="(updatedInputs) => updateSelectInputsHandler(updatedInputs, false)"
         />
       </div>
@@ -29,6 +29,7 @@
 </template>
 <script lang="ts" setup>
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { CodeLoader } from "vue-content-loader";
 import { useNodeStore } from "../../../../../stores/node-store";
 import { useNodeSettings } from "../../../../../composables/useNodeSettings";
@@ -39,6 +40,7 @@ import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 
 const result = ref<NodeData | null>(null);
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const dataLoaded = ref(false);
 const nodeCrossJoin = ref<NodeCrossJoin | null>(null);
 

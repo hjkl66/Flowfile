@@ -151,6 +151,9 @@ import SharedBadge from "../../components/sharing/SharedBadge.vue";
 import { useResourceSharing } from "../../composables/useResourceSharing";
 import { useWritableNamespaces } from "../../composables/useWritableNamespaces";
 import { catalogSaveErrorMessage } from "../../composables/saveError";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const showShareDialog = ref(false);
 const { canShare, canManageGrants } = useResourceSharing();
@@ -352,9 +355,13 @@ async function onRevert() {
   if (!openSnapshot.value || !viz.value) return;
   try {
     await ElMessageBox.confirm(
-      "Take this chart back to how it was when you opened it? Changes from this session will be undone.",
-      "Revert chart",
-      { confirmButtonText: "Revert", cancelButtonText: "Keep editing", type: "warning" },
+      t("catalogToasts.revertChartBody"),
+      t("catalogToasts.revertChartTitle"),
+      {
+        confirmButtonText: t("catalogToasts.revert"),
+        cancelButtonText: t("dialog.keepEditing"),
+        type: "warning",
+      },
     );
   } catch {
     return;

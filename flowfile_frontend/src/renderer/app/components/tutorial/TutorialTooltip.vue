@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import type { TutorialStep } from "../../stores/tutorial-store";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   step: TutorialStep;
@@ -180,7 +183,7 @@ const showPrevButton = computed(
   () => props.step.showPrevButton !== false && props.currentStepIndex > 0,
 );
 const canSkip = computed(() => props.step.canSkip !== false);
-const nextLabel = computed(() => props.step.nextLabel ?? (isLastStep.value ? "Finish" : "Next"));
+const nextLabel = computed(() => t("tutorial.ui.next"));
 
 function handleNext() {
   if (isLastStep.value) {
@@ -201,7 +204,7 @@ async function handleContentClick(event: MouseEvent) {
   if (copied) {
     flashCopyFeedback(button, "check", "Copied!");
   } else {
-    flashCopyFeedback(button, "error_outline", "Copy failed — select the text instead");
+    flashCopyFeedback(button, "error_outline", t("tutorial.ui.copyFailed"));
   }
 }
 
@@ -263,7 +266,7 @@ function flashCopyFeedback(button: HTMLElement, icon: string, label: string) {
 
       <p v-if="prereqMissing" class="tooltip-notice tooltip-notice--warn">
         <span class="notice-icon material-icons">info</span>
-        This step needs something from an earlier step. Use Back to do it, or continue reading.
+        {{ t("tutorial.ui.needsEarlierStep") }}
       </p>
       <p v-else-if="satisfied && hasAdvanceCondition" class="tooltip-notice tooltip-notice--done">
         <span class="notice-icon material-icons">check_circle</span>
@@ -282,16 +285,18 @@ function flashCopyFeedback(button: HTMLElement, icon: string, label: string) {
     </div>
 
     <div class="tooltip-navigation">
-      <button v-if="canSkip" class="nav-btn skip-btn" @click="emit('skip')">Exit tutorial</button>
+      <button v-if="canSkip" class="nav-btn skip-btn" @click="emit('skip')">
+        {{ t("tutorial.ui.exit") }}
+      </button>
 
       <div class="nav-main">
         <button v-if="showPrevButton" class="nav-btn prev-btn" @click="emit('prev')">
           <span class="material-icons">arrow_back</span>
-          Back
+          {{ t("tutorial.ui.back") }}
         </button>
 
         <button v-if="isWaiting" class="nav-btn skip-step-btn" @click="handleNext">
-          Skip this step
+          {{ t("tutorial.ui.skipStep") }}
         </button>
 
         <button v-if="showNextButton" class="nav-btn next-btn" @click="handleNext">

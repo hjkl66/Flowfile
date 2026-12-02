@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="isOpen"
-    title="Save Flow"
+    :title="t('saveConfirm.title')"
     width="30%"
     destroy-on-close
     :append-to-body="true"
@@ -10,13 +10,13 @@
     @closed="handleDialogClosed"
   >
     <span v-if="currentFlowName">
-      Do you want to save changes to "{{ currentFlowName }}" before closing?
+      {{ t("saveConfirm.bodyNamed", { name: currentFlowName }) }}
     </span>
-    <span v-else>Do you want to save changes to this flow before closing?</span>
+    <span v-else>{{ t("saveConfirm.body") }}</span>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleDontSave">No</el-button>
-        <el-button type="primary" @click="handleSave">Yes</el-button>
+        <el-button @click="handleDontSave">{{ t("saveConfirm.no") }}</el-button>
+        <el-button type="primary" @click="handleSave">{{ t("saveConfirm.yes") }}</el-button>
       </div>
     </template>
   </el-dialog>
@@ -24,8 +24,11 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 const emit = defineEmits(["save", "dont-save", "cancelled"]);
+
+const { t } = useI18n();
 
 const isOpen = ref(false);
 const currentFlowId = ref<number | null>(null);

@@ -98,7 +98,10 @@ describe("matches", () => {
       { type: "node-added", nodeItem: "group_by", nodeId: 2 },
       { type: "node-added", nodeItem: "output", nodeId: 3 },
     ]);
-    const cond = { event: "edge-connected" as const, betweenItems: ["manual_input", "group_by"] as [string, string] };
+    const cond = {
+      event: "edge-connected" as const,
+      betweenItems: ["manual_input", "group_by"] as [string, string],
+    };
     expect(matches({ type: "edge-connected", sourceId: 1, targetId: 2 }, cond, ctx)).toBe(true);
     expect(matches({ type: "edge-connected", sourceId: 1, targetId: 3 }, cond, ctx)).toBe(false);
     expect(matches({ type: "edge-connected", sourceId: 2, targetId: 1 }, cond, ctx)).toBe(false);

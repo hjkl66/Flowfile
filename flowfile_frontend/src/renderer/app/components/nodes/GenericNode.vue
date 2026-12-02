@@ -28,6 +28,9 @@ import KernelBadgeIcon from "../../views/DesignerView/KernelBadgeIcon.vue";
 import { toTitleCase } from "../../views/DesignerView/utils";
 import { nodeDocsUrl } from "../../views/DesignerView/nodeDocsLinks";
 import type { NodeTemplate } from "../../types";
+import { useI18n } from "vue-i18n";
+
+const { t, te } = useI18n();
 
 const drawerModules = import.meta.glob("./node-types/elements/**/*.vue");
 
@@ -107,9 +110,14 @@ const nodeTitle = computed(() => {
 });
 
 const nodeTitleInfo = computed(() => {
+  // Per-node copy is translated by node item when the catalogue carries it; a
+  // custom or brand-new node falls back to the backend's English wording.
+  const item = props.nodeData?.item ?? "";
+  const titleKey = `nodeMeta.${item}.title`;
+  const introKey = `nodeMeta.${item}.intro`;
   return {
-    title: props.nodeData?.drawer_title || "Node Configuration",
-    intro: props.nodeData?.drawer_intro || "Configure node settings",
+    title: te(titleKey) ? t(titleKey) : props.nodeData?.drawer_title || t("nodeMetaFallback.title"),
+    intro: te(introKey) ? t(introKey) : props.nodeData?.drawer_intro || t("nodeMetaFallback.intro"),
     docsUrl: nodeDocsUrl(props.nodeData),
   };
 });
@@ -118,8 +126,8 @@ const showKernelBadge = computed(() => props.nodeData?.execution_environment ===
 
 const kernelBadgeTooltip = computed(() => {
   const deps = props.nodeData?.dependencies ?? [];
-  const base = "Runs in isolated kernel";
-  return deps.length ? `${base} — deps: ${deps.join(", ")}` : base;
+  const base = t("nodeMetaFallback.kernelBase");
+  return deps.length ? `${base} — ${t("nodeMetaFallback.kernelDeps")}: ${deps.join(", ")}` : base;
 });
 
 onErrorCaptured((error) => {

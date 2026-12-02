@@ -1,13 +1,13 @@
 <template>
   <div class="alerts-overview">
     <div class="alerts-header">
-      <h2>Alerts</h2>
+      <h2>{{ t("alertsPanel.title") }}</h2>
       <div class="header-actions">
         <el-button size="small" :loading="refreshing" @click="refresh">
-          <i v-if="!refreshing" class="fa-solid fa-arrows-rotate" /> Refresh
+          <i v-if="!refreshing" class="fa-solid fa-arrows-rotate" />{{ t("common.refresh") }}
         </el-button>
         <el-button type="primary" size="small" @click="openCreateChannel">
-          <i class="fa-solid fa-plus" /> Add channel
+          <i class="fa-solid fa-plus" /> {{ t("alertsPanel.addChannel") }}
         </el-button>
       </div>
     </div>
@@ -15,26 +15,27 @@
     <div class="alerts-intro">
       <i class="fa-solid fa-circle-info"></i>
       <span>
-        Flowfile posts to a channel when a run of one of your flows finishes. Add a channel, then
-        pick which outcomes it should hear about — here for all flows, or on a single schedule.
+        {{ t("alertsPanel.intro") }}
       </span>
     </div>
 
     <!-- Channels -->
     <div class="section">
       <div class="section-header">
-        <h3><i class="fa-solid fa-satellite-dish section-icon"></i> Channels</h3>
+        <h3>
+          <i class="fa-solid fa-satellite-dish section-icon"></i>{{ t("alertsPanel.channels") }}
+        </h3>
       </div>
 
       <EmptyState
         v-if="!notificationsStore.loadingChannels && notificationsStore.channels.length === 0"
         icon="fa-solid fa-bell-slash"
-        title="No notification channels yet"
-        description="Get notified in Slack, Teams or Discord when a scheduled flow fails."
+        :title="t('alertsPanel.noChannelsTitle')"
+        :description="t('alertsPanel.noChannelsDesc')"
       >
         <template #actions>
           <el-button type="primary" @click="openCreateChannel">
-            <i class="fa-solid fa-plus" /> Add channel
+            <i class="fa-solid fa-plus" /> {{ t("alertsPanel.addChannel") }}
           </el-button>
         </template>
       </EmptyState>
@@ -44,26 +45,22 @@
           <span class="col-name">Name</span>
           <span class="col-type">Type</span>
           <span class="col-url">
-            Webhook
-            <el-tooltip
-              content="Only a masked preview is shown — the full URL is stored encrypted and never sent back to the browser."
-              placement="top"
-              :show-after="200"
-            >
+            {{ t("alertsPanel.webhook") }}
+            <el-tooltip :content="t('alertsPanel.urlMaskedHint')" placement="top" :show-after="200">
               <i class="fa-regular fa-circle-question header-help" tabindex="0" />
             </el-tooltip>
           </span>
           <span class="col-enabled">
-            Active
+            {{ t("alertsPanel.active") }}
             <el-tooltip
-              content="Switched off, this channel receives nothing — from any alert."
+              :content="t('alertsPanel.channelOffHint')"
               placement="top"
               :show-after="200"
             >
               <i class="fa-regular fa-circle-question header-help" tabindex="0" />
             </el-tooltip>
           </span>
-          <span class="col-actions">Actions</span>
+          <span class="col-actions">{{ t("common.actions") }}</span>
         </div>
         <div
           v-for="channel in notificationsStore.channels"
@@ -106,15 +103,11 @@
             />
           </div>
           <div class="col-actions">
-            <el-tooltip
-              content="Send a test message to this channel now"
-              placement="top"
-              :show-after="400"
-            >
+            <el-tooltip :content="t('alertsPanel.testHint')" placement="top" :show-after="400">
               <el-button
                 size="small"
                 text
-                aria-label="Send a test message"
+                :aria-label="t('alertsPanel.testAria')"
                 :loading="notificationsStore.testingChannelId === channel.id"
                 :disabled="notificationsStore.testingChannelId !== null"
                 @click="testChannel(channel)"
@@ -125,22 +118,22 @@
                 />
               </el-button>
             </el-tooltip>
-            <el-tooltip content="Edit name, type or URL" placement="top" :show-after="400">
+            <el-tooltip :content="t('alertsPanel.editHint')" placement="top" :show-after="400">
               <el-button
                 size="small"
                 text
-                aria-label="Edit channel"
+                :aria-label="t('alertsPanel.editAria')"
                 @click="openEditChannel(channel)"
               >
                 <i class="fa-solid fa-pen" />
               </el-button>
             </el-tooltip>
-            <el-tooltip content="Delete channel and its alerts" placement="top" :show-after="400">
+            <el-tooltip :content="t('alertsPanel.deleteHint')" placement="top" :show-after="400">
               <el-button
                 size="small"
                 type="danger"
                 text
-                aria-label="Delete channel"
+                :aria-label="t('alertsPanel.deleteAria')"
                 @click="deleteChannel(channel)"
               >
                 <i class="fa-solid fa-trash" />
@@ -154,16 +147,17 @@
     <!-- Global rules -->
     <div class="section">
       <div class="section-header">
-        <h3><i class="fa-solid fa-globe section-icon"></i> Alerts for all flows</h3>
+        <h3>
+          <i class="fa-solid fa-globe section-icon"></i> {{ t("alertsPanel.alertsAllFlows") }}
+        </h3>
       </div>
       <p class="section-hint">
-        These alerts cover every run of every flow you own. For a single schedule, open that
-        schedule and use its Notifications section instead.
+        {{ t("alertsPanel.scopeHint") }}
       </p>
       <NotificationRules
         :rules="notificationsStore.globalRules"
         :channels="notificationsStore.channels"
-        empty-text="No account-wide alerts yet — add one below to hear about every flow."
+        :empty-text="t('alertsPanel.emptyGlobal')"
         no-channels-hint="Add a channel first, then choose which outcomes it should hear about."
         no-channels-action="Add a channel"
         @need-channel="openCreateChannel"
@@ -172,7 +166,7 @@
 
     <!-- Recent notifications -->
     <CollapsibleSection
-      title="Recent notifications"
+      :title="t('alertsPanel.recent')"
       icon="fa-solid fa-clock-rotate-left"
       persist-key="alerts.history"
       :default-open="false"
@@ -180,11 +174,11 @@
       :summary="historySummary"
     >
       <template #actions>
-        <el-tooltip content="Reload the delivery history" placement="top" :show-after="400">
+        <el-tooltip :content="t('alertsPanel.reloadHint')" placement="top" :show-after="400">
           <el-button
             size="small"
             text
-            aria-label="Reload delivery history"
+            :aria-label="t('alertsPanel.reloadAria')"
             :loading="notificationsStore.loadingHistory"
             @click="loadHistory"
           >
@@ -194,15 +188,15 @@
       </template>
 
       <p v-if="notificationsStore.history.length === 0" class="rules-empty">
-        Nothing sent yet. Delivered alerts show up here.
+        {{ t("alertsPanel.noDeliveries") }}
       </p>
       <template v-else>
         <div class="history-table">
           <div class="table-header">
-            <span class="col-status">Status</span>
-            <span class="col-event">Event</span>
+            <span class="col-status">{{ t("common.status") }}</span>
+            <span class="col-event">{{ t("alertsPanel.event") }}</span>
             <span class="col-flow">Flow</span>
-            <span class="col-channel">Channel</span>
+            <span class="col-channel">{{ t("alerts.channel") }}</span>
             <span class="col-time">When</span>
           </div>
           <div v-for="item in pagedHistory" :key="item.id" class="table-row">
@@ -243,7 +237,7 @@
           <button
             class="page-btn"
             :disabled="historyPage <= 1"
-            aria-label="First page"
+            :aria-label="t('alertsPanel.firstPage')"
             @click="historyPage = 1"
           >
             <i class="fa-solid fa-angles-left" />
@@ -251,7 +245,7 @@
           <button
             class="page-btn"
             :disabled="historyPage <= 1"
-            aria-label="Previous page"
+            :aria-label="t('alertsPanel.prevPage')"
             @click="historyPage -= 1"
           >
             <i class="fa-solid fa-angle-left" />
@@ -260,7 +254,7 @@
           <button
             class="page-btn"
             :disabled="historyPage >= historyTotalPages"
-            aria-label="Next page"
+            :aria-label="t('alertsPanel.nextPage')"
             @click="historyPage += 1"
           >
             <i class="fa-solid fa-angle-right" />
@@ -268,7 +262,7 @@
           <button
             class="page-btn"
             :disabled="historyPage >= historyTotalPages"
-            aria-label="Last page"
+            :aria-label="t('alertsPanel.lastPage')"
             @click="historyPage = historyTotalPages"
           >
             <i class="fa-solid fa-angles-right" />
@@ -314,6 +308,9 @@ import { detailMessage } from "../../composables/saveError";
 import { CollapsibleSection, EmptyState } from "../../components/common";
 import CreateChannelModal from "./CreateChannelModal.vue";
 import NotificationRules from "./components/NotificationRules.vue";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const notificationsStore = useNotificationsStore();
 
@@ -397,7 +394,7 @@ async function handleCreateChannel(body: NotificationChannelCreate) {
   try {
     await notificationsStore.createChannel(body);
     closeChannelModal();
-    ElMessage.success("Channel added");
+    ElMessage.success(t("catalogToasts.channelAdded"));
   } catch (e) {
     ElMessage.error(detailMessage(e, "Failed to add channel"));
   } finally {
@@ -413,7 +410,7 @@ async function handleUpdateChannel(body: NotificationChannelUpdate) {
     await notificationsStore.updateChannel(channel.id, body);
     notificationsStore.clearTestResult(channel.id);
     closeChannelModal();
-    ElMessage.success("Channel updated");
+    ElMessage.success(t("catalogToasts.channelUpdated"));
   } catch (e) {
     ElMessage.error(detailMessage(e, "Failed to update channel"));
   } finally {
@@ -451,7 +448,7 @@ async function deleteChannel(channel: NotificationChannel) {
   }
   try {
     await notificationsStore.deleteChannel(channel.id);
-    ElMessage.success("Channel deleted");
+    ElMessage.success(t("catalogToasts.channelDeleted"));
   } catch (e) {
     ElMessage.error(detailMessage(e, "Failed to delete channel"));
   }
@@ -460,7 +457,7 @@ async function deleteChannel(channel: NotificationChannel) {
 /** Sends a real message, so the verdict is surfaced both inline and as a toast. */
 async function testChannel(channel: NotificationChannel) {
   const result = await notificationsStore.testChannel(channel.id);
-  if (result.ok) ElMessage.success("Test message sent");
+  if (result.ok) ElMessage.success(t("catalogToasts.testMessageSent"));
   else ElMessage.error(result.error || "Test failed");
 }
 

@@ -1,104 +1,91 @@
 import type { PageHelpContent } from "../../components/common/PageHelpModal/types";
 
 export const computeHelp: PageHelpContent = {
-  title: "Compute",
+  title: "help.compute.title",
   icon: "fa-solid fa-server",
   sections: [
     {
-      title: "Where your flows run",
+      title: "help.compute.whereTitle",
       icon: "fa-solid fa-info-circle",
-      description:
-        "Python Script and custom kernel nodes run in Python kernels; every other node runs on a worker. Kernels have their own tab, workers are on the Backends tab.",
+      description: "help.compute.whereBody",
       features: [
         {
           icon: "fa-brands fa-python",
-          title: "Python kernels",
-          description:
-            "Docker containers that run Python Script and custom nodes. You create them, pick their packages, and start or stop them on the Python Kernels tab.",
+          title: "help.compute.kernelsFeatureTitle",
+          description: "help.compute.kernelsFeatureBody",
         },
         {
           icon: "fa-solid fa-house-laptop",
-          title: "Default worker",
-          description:
-            "The built-in worker on this server that runs the regular data nodes (joins, filters, formulas, …). Its warm pool keeps processes ready between nodes, skipping the per-node start-up cost; they start on demand when a flow runs and retire after sitting idle. Admins manage it at the top of the Backends tab.",
+          title: "help.compute.defaultWorkerTitle",
+          description: "help.compute.defaultWorkerBody",
         },
         {
           icon: "fa-solid fa-network-wired",
-          title: "Other workers",
-          description:
-            "Workers on other hosts that admins add on the Backends tab. A flow or node picks one by its id in its settings, and the Handshake button checks that a worker matches this Flowfile. Each keeps its own warm pool.",
+          title: "help.compute.otherWorkersTitle",
+          description: "help.compute.otherWorkersBody",
         },
       ],
     },
     {
-      title: "Python kernels",
+      title: "help.compute.kernelsFeatureTitle",
       icon: "fa-brands fa-python",
-      description:
-        "Kernels are isolated Python environments running in Docker containers. They execute Python Script nodes and custom code in a sandboxed environment with full package support.",
+      description: "help.compute.kernelsSectionBody",
       features: [
         {
           icon: "fa-solid fa-box",
-          title: "Isolated Execution",
-          description:
-            "Each kernel runs in its own Docker container with a separate Python environment",
+          title: "help.compute.isolatedTitle",
+          description: "help.compute.isolatedBody",
         },
         {
           icon: "fa-solid fa-code",
-          title: "Python Scripts",
-          description: "Required for running Python Script nodes and custom transformation code",
+          title: "help.compute.scriptsTitle",
+          description: "help.compute.scriptsBody",
         },
         {
           icon: "fa-solid fa-layer-group",
-          title: "Image flavours",
-          description:
-            "Pick Base (Polars/PyArrow/NumPy), ML (sklearn, xgboost, lightgbm, statsmodels pre-baked), Lite (few pins, room for big installs) or Notebook (this app's flowfile, runs the canvas notebook). Use Custom for your own image.",
+          title: "help.compute.flavoursTitle",
+          description: "help.compute.flavoursBody",
         },
         {
           icon: "fa-solid fa-cubes",
-          title: "Extra packages",
-          description:
-            "Pip packages listed here are baked into a per-kernel Docker image at creation (one-time, ~30 s) and pinned against the flavour's constraints. Subsequent kernel starts skip the install.",
+          title: "help.compute.extraPkgsTitle",
+          description: "help.compute.extraPkgsBody",
         },
         {
           icon: "fa-solid fa-arrows-rotate",
-          title: "Persistent State",
-          description:
-            "Artifacts and variables persist between node executions within the same kernel",
+          title: "help.compute.persistentTitle",
+          description: "help.compute.persistentBody",
         },
       ],
     },
     {
-      title: "Quick Tips",
+      title: "help.compute.tipsTitle",
       icon: "fa-solid fa-lightbulb",
       tips: [
         {
           type: "success",
-          title: "Docker must be running",
-          description: "Kernels require Docker to be installed and running on your machine.",
+          title: "help.compute.t1Title",
+          description: "help.compute.t1Body",
         },
         {
           type: "warning",
-          title: "Kernels use system resources",
-          description:
-            "Each kernel is a running container. Stop unused kernels to free memory and CPU.",
+          title: "help.compute.t2Title",
+          description: "help.compute.t2Body",
         },
         {
           type: "warning",
-          title: "Pull the image first",
-          description:
-            "On first use, Docker pulls the chosen kernel image (~500 MB base, ~720 MB ML). Subsequent kernels start in seconds.",
+          title: "help.compute.t3Title",
+          description: "help.compute.t3Body",
         },
         {
           type: "success",
-          title: "The pool needs no Docker",
-          description:
-            "The warm worker pool is independent of kernels and Docker — it speeds up regular nodes even when Docker is off.",
+          title: "help.compute.t4Title",
+          description: "help.compute.t4Body",
         },
         {
           type: "success",
-          title: "Warm processes come and go",
-          description:
-            "With the pool on, processes start when flows run and retire after sitting idle. Zero warm processes between runs is normal.",
+          title: "help.compute.t5Title",
+          description: "help.compute.t5Body",
         },
       ],
     },

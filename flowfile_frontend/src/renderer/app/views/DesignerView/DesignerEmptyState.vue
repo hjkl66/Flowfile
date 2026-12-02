@@ -2,21 +2,21 @@
   <div class="designer-empty-state">
     <div class="empty-content">
       <span class="material-icons empty-icon">account_tree</span>
-      <h3 class="empty-title">No flow open</h3>
-      <p class="empty-description">Create a new flow or open an existing one.</p>
+      <h3 class="empty-title">{{ t("designer.emptyTitle") }}</h3>
+      <p class="empty-description">{{ t("designer.emptyDesc") }}</p>
       <div class="empty-actions">
         <button type="button" class="empty-btn empty-btn--primary" @click="emit('new-flow')">
           <span class="material-icons btn-icon">add</span>
-          <span>New flow</span>
+          <span>{{ t("designer.newFlow") }}</span>
         </button>
         <button type="button" class="empty-btn" @click="emit('open-flow')">
           <span class="material-icons btn-icon">folder_open</span>
-          <span>Open flow</span>
+          <span>{{ t("designer.openFlow") }}</span>
         </button>
         <button type="button" class="empty-btn" @click="emit('import-flow')">
           <span class="material-icons btn-icon">upload_file</span>
-          <span>Import Alteryx workflow…</span>
-          <span class="beta-badge">Beta</span>
+          <span>{{ t("designer.importAlteryx") }}</span>
+          <span class="beta-badge">{{ t("designerHeader.beta") }}</span>
         </button>
       </div>
       <p class="empty-kbd-hint">
@@ -24,16 +24,16 @@
           ><kbd>{{ MODIFIER_LABEL }}</kbd
           ><kbd>N</kbd></span
         >
-        new
+        {{ t("designer.newShortcut") }}
         <span class="kbd-sep">·</span>
         <span class="kbd-group"
           ><kbd>{{ MODIFIER_LABEL }}</kbd
           ><kbd>O</kbd></span
         >
-        open
+        {{ t("designer.openShortcut") }}
       </p>
       <div v-if="recentsToShow.length" class="empty-recents">
-        <h4 class="recents-title">Recent flows</h4>
+        <h4 class="recents-title">{{ t("designer.recentFlows") }}</h4>
         <ul class="recents-list">
           <li v-for="flow in recentsToShow" :key="flow.path">
             <div
@@ -67,12 +67,15 @@
 
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import {
   recentDisplayName,
   useRecentFlows,
   type RecentFlow,
 } from "../../composables/useRecentFlows";
 import { MODIFIER_LABEL } from "../../utils/shortcuts";
+
+const { t } = useI18n();
 
 const emit = defineEmits<{
   (e: "new-flow"): void;

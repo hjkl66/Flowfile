@@ -15,45 +15,45 @@
     </Transition>
 
     <div class="mb-3">
-      <h2 class="page-title">User Management</h2>
-      <p class="page-description">Manage users and their permissions</p>
+      <h2 class="page-title">{{ t("admin.title") }}</h2>
+      <p class="page-description">{{ t("admin.description") }}</p>
     </div>
 
     <!-- Add User Card -->
     <div class="card mb-3">
       <div class="card-header">
-        <h3 class="card-title">Add New User</h3>
+        <h3 class="card-title">{{ t("admin.addNewUser") }}</h3>
       </div>
       <div class="card-content">
         <form class="form" @submit.prevent="handleAddUser">
           <div class="form-grid">
             <div class="form-field">
-              <label for="new-username" class="form-label">Username</label>
+              <label for="new-username" class="form-label">{{ t("login.username") }}</label>
               <input
                 id="new-username"
                 v-model="newUser.username"
                 type="text"
                 class="form-input"
-                placeholder="Enter username"
+                :placeholder="t('admin.usernamePlaceholder')"
                 required
               />
             </div>
 
             <div class="form-field">
-              <label for="new-password" class="form-label">Password</label>
+              <label for="new-password" class="form-label">{{ t("login.password") }}</label>
               <div class="password-field">
                 <input
                   id="new-password"
                   v-model="newUser.password"
                   :type="showNewPassword ? 'text' : 'password'"
                   class="form-input"
-                  placeholder="Enter password"
+                  :placeholder="t('admin.passwordPlaceholder')"
                   required
                 />
                 <button
                   type="button"
                   class="toggle-visibility"
-                  aria-label="Toggle password visibility"
+                  :aria-label="t('admin.togglePassword')"
                   @click="showNewPassword = !showNewPassword"
                 >
                   <i :class="showNewPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
@@ -64,25 +64,25 @@
                   <i
                     :class="passwordChecks.minLength ? 'fa-solid fa-check' : 'fa-solid fa-times'"
                   ></i>
-                  8+ characters
+                  {{ t("admin.pwMinLength") }}
                 </li>
                 <li :class="{ valid: passwordChecks.hasNumber }">
                   <i
                     :class="passwordChecks.hasNumber ? 'fa-solid fa-check' : 'fa-solid fa-times'"
                   ></i>
-                  Number
+                  {{ t("admin.pwNumber") }}
                 </li>
                 <li :class="{ valid: passwordChecks.hasSpecial }">
                   <i
                     :class="passwordChecks.hasSpecial ? 'fa-solid fa-check' : 'fa-solid fa-times'"
                   ></i>
-                  Special char
+                  {{ t("admin.pwSpecial") }}
                 </li>
               </ul>
             </div>
 
             <div class="form-field">
-              <label for="new-email" class="form-label">Email (optional)</label>
+              <label for="new-email" class="form-label">{{ t("admin.emailOptional") }}</label>
               <input
                 id="new-email"
                 v-model="newUser.email"
@@ -93,7 +93,7 @@
             </div>
 
             <div class="form-field">
-              <label for="new-fullname" class="form-label">Full Name (optional)</label>
+              <label for="new-fullname" class="form-label">{{ t("admin.fullNameOptional") }}</label>
               <input
                 id="new-fullname"
                 v-model="newUser.full_name"
@@ -106,7 +106,7 @@
             <div class="form-field checkbox-field">
               <label class="checkbox-label">
                 <input v-model="newUser.is_admin" type="checkbox" class="form-checkbox" />
-                <span>Administrator</span>
+                <span>{{ t("admin.administrator") }}</span>
               </label>
             </div>
           </div>
@@ -118,7 +118,7 @@
               :disabled="!newUser.username || !isPasswordValid || isSubmitting"
             >
               <i class="fa-solid fa-user-plus"></i>
-              {{ isSubmitting ? "Creating..." : "Create User" }}
+              {{ isSubmitting ? t("admin.creating") : t("admin.createUser") }}
             </button>
           </div>
         </form>
@@ -128,14 +128,14 @@
     <!-- Users List Card -->
     <div class="card mb-3">
       <div class="card-header">
-        <h3 class="card-title">Users ({{ filteredUsers.length }})</h3>
+        <h3 class="card-title">{{ t("admin.users", { count: filteredUsers.length }) }}</h3>
         <div v-if="users.length > 0" class="search-container">
           <input
             v-model="searchTerm"
             type="text"
-            placeholder="Search users..."
+            :placeholder="t('admin.searchPlaceholder')"
             class="search-input"
-            aria-label="Search users"
+            :aria-label="t('admin.searchUsers')"
           />
           <i class="fa-solid fa-search search-icon"></i>
         </div>
@@ -143,12 +143,12 @@
       <div class="card-content">
         <div v-if="isLoading" class="loading-state">
           <div class="loading-spinner"></div>
-          <p>Loading users...</p>
+          <p>{{ t("admin.loading") }}</p>
         </div>
 
         <div v-else-if="!isLoading && users.length === 0" class="empty-state">
           <i class="fa-solid fa-users"></i>
-          <p>No users found</p>
+          <p>{{ t("admin.noUsers") }}</p>
         </div>
 
         <!-- Users Table -->
@@ -156,13 +156,13 @@
           <table class="users-table">
             <thead>
               <tr>
-                <th>Username</th>
-                <th>Email</th>
-                <th>Full Name</th>
-                <th>Admin</th>
-                <th>Status</th>
-                <th>Password</th>
-                <th>Actions</th>
+                <th>{{ t("admin.colUsername") }}</th>
+                <th>{{ t("admin.colEmail") }}</th>
+                <th>{{ t("admin.colFullName") }}</th>
+                <th>{{ t("admin.colAdmin") }}</th>
+                <th>{{ t("admin.colStatus") }}</th>
+                <th>{{ t("admin.colPassword") }}</th>
+                <th>{{ t("admin.colActions") }}</th>
               </tr>
             </thead>
             <tbody>
@@ -181,20 +181,21 @@
                 <td>{{ user.full_name || "-" }}</td>
                 <td>
                   <span :class="['badge', user.is_admin ? 'badge-primary' : 'badge-secondary']">
-                    {{ user.is_admin ? "Admin" : "User" }}
+                    {{ user.is_admin ? t("admin.roleAdmin") : t("admin.roleUser") }}
                   </span>
                 </td>
                 <td>
                   <span :class="['badge', user.disabled ? 'badge-danger' : 'badge-success']">
-                    {{ user.disabled ? "Disabled" : "Active" }}
+                    {{ user.disabled ? t("admin.statusDisabled") : t("admin.statusActive") }}
                   </span>
                 </td>
                 <td>
                   <span v-if="user.must_change_password" class="badge badge-warning">
-                    <i class="fa-solid fa-exclamation-triangle"></i> Must Change
+                    <i class="fa-solid fa-exclamation-triangle"></i>
+                    {{ t("admin.mustChangePassword") }}
                   </span>
                   <span v-else class="badge badge-muted">
-                    <i class="fa-solid fa-check"></i> OK
+                    <i class="fa-solid fa-check"></i> {{ t("admin.passwordOk") }}
                   </span>
                 </td>
                 <td>
@@ -202,7 +203,7 @@
                     <button
                       type="button"
                       class="btn btn-sm btn-secondary"
-                      title="Edit user"
+                      :title="t('admin.editUserTooltip')"
                       @click="openEditModal(user)"
                     >
                       <i class="fa-solid fa-edit"></i>
@@ -211,7 +212,7 @@
                       v-if="!user.must_change_password"
                       type="button"
                       class="btn btn-sm btn-warning"
-                      title="Force password change"
+                      :title="t('admin.forcePasswordChange')"
                       @click="handleForcePasswordChange(user)"
                     >
                       <i class="fa-solid fa-key"></i>
@@ -220,7 +221,7 @@
                       v-if="user.id !== currentUserId"
                       type="button"
                       class="btn btn-sm btn-danger"
-                      title="Delete user"
+                      :title="t('admin.deleteUserTooltip')"
                       @click="openDeleteModal(user)"
                     >
                       <i class="fa-solid fa-trash-alt"></i>
@@ -235,7 +236,7 @@
         <!-- No Results State -->
         <div v-else class="empty-state">
           <i class="fa-solid fa-search"></i>
-          <p>No users found matching "{{ searchTerm }}"</p>
+          <p>{{ t("admin.noUsersMatch", { query: searchTerm }) }}</p>
         </div>
       </div>
     </div>
@@ -244,7 +245,7 @@
     <div v-if="showEditModal" class="modal-overlay" @click="closeEditModal">
       <div class="modal-container" @click.stop>
         <div class="modal-header">
-          <h3 class="modal-title">Edit User: {{ editUser?.username }}</h3>
+          <h3 class="modal-title">{{ t("admin.editUser", { username: editUser?.username }) }}</h3>
           <button class="modal-close" aria-label="Close" @click="closeEditModal">
             <i class="fa-solid fa-times"></i>
           </button>
@@ -252,7 +253,7 @@
         <div class="modal-content">
           <form @submit.prevent="handleUpdateUser">
             <div class="form-field">
-              <label class="form-label">Email</label>
+              <label class="form-label">{{ t("admin.emailLabel") }}</label>
               <input
                 v-model="editFormData.email"
                 type="email"
@@ -262,7 +263,7 @@
             </div>
 
             <div class="form-field">
-              <label class="form-label">Full Name</label>
+              <label class="form-label">{{ t("admin.fullNameLabel") }}</label>
               <input
                 v-model="editFormData.full_name"
                 type="text"
@@ -272,18 +273,18 @@
             </div>
 
             <div class="form-field">
-              <label class="form-label">New Password (leave blank to keep current)</label>
+              <label class="form-label">{{ t("admin.newPasswordLabel") }}</label>
               <div class="password-field">
                 <input
                   v-model="editFormData.password"
                   :type="showEditPassword ? 'text' : 'password'"
                   class="form-input"
-                  placeholder="Enter new password"
+                  :placeholder="t('admin.newPasswordPlaceholder')"
                 />
                 <button
                   type="button"
                   class="toggle-visibility"
-                  aria-label="Toggle password visibility"
+                  :aria-label="t('admin.togglePasswordLabel')"
                   @click="showEditPassword = !showEditPassword"
                 >
                   <i :class="showEditPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
@@ -294,20 +295,22 @@
             <div v-if="editUser?.id !== currentUserId" class="checkbox-group">
               <label class="checkbox-label">
                 <input v-model="editFormData.is_admin" type="checkbox" class="form-checkbox" />
-                <span>Administrator</span>
+                <span>{{ t("admin.chooseYourself") }}</span>
               </label>
               <label class="checkbox-label">
                 <input v-model="editFormData.disabled" type="checkbox" class="form-checkbox" />
-                <span>Disabled</span>
+                <span>{{ t("admin.disabledLabel") }}</span>
               </label>
             </div>
           </form>
         </div>
         <div class="modal-actions">
-          <button class="btn btn-secondary" @click="closeEditModal">Cancel</button>
+          <button class="btn btn-secondary" @click="closeEditModal">
+            {{ t("common.cancel") }}
+          </button>
           <button class="btn btn-primary" :disabled="isUpdating" @click="handleUpdateUser">
             <i v-if="isUpdating" class="fas fa-spinner fa-spin"></i>
-            {{ isUpdating ? "Saving..." : "Save Changes" }}
+            {{ isUpdating ? t("admin.saving") : t("admin.saveChanges") }}
           </button>
         </div>
       </div>
@@ -317,26 +320,28 @@
     <div v-if="showDeleteModal" class="modal-overlay" @click="closeDeleteModal">
       <div class="modal-container" @click.stop>
         <div class="modal-header">
-          <h3 class="modal-title">Delete User</h3>
+          <h3 class="modal-title">{{ t("admin.deleteUserTitle") }}</h3>
           <button class="modal-close" aria-label="Close" @click="closeDeleteModal">
             <i class="fa-solid fa-times"></i>
           </button>
         </div>
         <div class="modal-content">
           <p>
-            Are you sure you want to delete the user <strong>{{ userToDelete?.username }}</strong
-            >?
+            {{ t("admin.deleteConfirmPrefix") }}
+            <strong>{{ userToDelete?.username }}</strong
+            >{{ t("admin.deleteConfirmSuffix") }}
           </p>
           <p class="warning-text">
-            This will also delete all their secrets, database connections, and cloud connections.
-            This action cannot be undone.
+            {{ t("admin.deleteWarning") }}
           </p>
         </div>
         <div class="modal-actions">
-          <button class="btn btn-secondary" @click="closeDeleteModal">Cancel</button>
+          <button class="btn btn-secondary" @click="closeDeleteModal">
+            {{ t("common.cancel") }}
+          </button>
           <button class="btn btn-danger-filled" :disabled="isDeleting" @click="handleDeleteUser">
             <i v-if="isDeleting" class="fas fa-spinner fa-spin"></i>
-            {{ isDeleting ? "Deleting..." : "Delete User" }}
+            {{ isDeleting ? t("admin.deleting") : t("admin.deleteUserButton") }}
           </button>
         </div>
       </div>
@@ -351,6 +356,7 @@
 //   - usePasswordValidation composable (~lines 376-387)
 //   - useUserApi composable: CRUD calls (~lines 445-550)
 import { ref, computed, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { useAuthStore } from "../../stores/auth-store";
 import userService, {
   type User,
@@ -362,6 +368,7 @@ const authStore = useAuthStore();
 const currentUserId = computed(() => authStore.currentUser?.id);
 
 // State
+const { t } = useI18n();
 const users = ref<User[]>([]);
 const isLoading = ref(false);
 const searchTerm = ref("");
@@ -421,7 +428,7 @@ const loadUsers = async () => {
     users.value = await userService.getUsers();
   } catch (error) {
     console.error("Failed to load users:", error);
-    showStatus("error", "Failed to load users. Please try again.");
+    showStatus("error", t("admin.loadUsersFailed"));
   } finally {
     isLoading.value = false;
   }
@@ -453,7 +460,7 @@ const handleAddUser = async () => {
     newUser.value = { username: "", password: "", email: "", full_name: "", is_admin: false };
     showNewPassword.value = false;
     await loadUsers();
-    showStatus("success", "User created successfully");
+    showStatus("success", t("admin.userCreated"));
   } catch (error: unknown) {
     showStatus("error", getErrorMessage(error));
   } finally {
@@ -505,7 +512,7 @@ const handleUpdateUser = async () => {
     await userService.updateUser(editUser.value.id, updateData);
     closeEditModal();
     await loadUsers();
-    showStatus("success", "User updated successfully");
+    showStatus("success", t("admin.userUpdated"));
   } catch (error: unknown) {
     showStatus("error", getErrorMessage(error));
   } finally {
@@ -531,7 +538,7 @@ const handleDeleteUser = async () => {
     await userService.deleteUser(userToDelete.value.id);
     closeDeleteModal();
     await loadUsers();
-    showStatus("success", "User deleted successfully");
+    showStatus("success", t("admin.userDeleted"));
   } catch (error: unknown) {
     showStatus("error", getErrorMessage(error));
   } finally {
@@ -543,7 +550,7 @@ const handleForcePasswordChange = async (user: User) => {
   try {
     await userService.updateUser(user.id, { must_change_password: true });
     await loadUsers();
-    showStatus("success", `${user.username} will be required to change password on next login`);
+    showStatus("success", t("admin.forcePwdDone", { username: user.username }));
   } catch (error: unknown) {
     showStatus("error", getErrorMessage(error));
   }

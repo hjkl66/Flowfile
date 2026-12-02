@@ -21,16 +21,16 @@
           <template v-if="step === 'grid'">
             <span class="pending-summary">{{ pendingSummary }}</span>
             <el-button size="small" :disabled="!canLabel" @click="openLabeling">
-              <i class="fa-solid fa-tags"></i>&nbsp;Label rows
+              <i class="fa-solid fa-tags"></i>&nbsp;{{ t("labeling.title") }}
             </el-button>
             <el-button size="small" @click="showAddColumn = true">
-              <i class="fa-solid fa-plus"></i>&nbsp;Add column
+              <i class="fa-solid fa-plus"></i>&nbsp;{{ t("tableEditor.addColumn") }}
             </el-button>
             <el-button size="small" @click="addRow">
-              <i class="fa-solid fa-plus"></i>&nbsp;Add row
+              <i class="fa-solid fa-plus"></i>&nbsp;{{ t("tableEditor.addRow") }}
             </el-button>
             <el-button size="small" :disabled="!hasSelection" @click="toggleDeleteSelected">
-              <i class="fa-solid fa-trash-can"></i>&nbsp;Delete / restore selected
+              <i class="fa-solid fa-trash-can"></i>&nbsp;{{ t("tableEditor.deleteRestore") }}
             </el-button>
             <el-button
               size="small"
@@ -39,34 +39,33 @@
               :disabled="!hasChanges"
               @click="save"
             >
-              Save changes
+              {{ t("apiPanel.saveChanges") }}
             </el-button>
           </template>
-          <el-button size="small" @click="requestClose">Close</el-button>
+          <el-button size="small" @click="requestClose">{{ t("common.close") }}</el-button>
         </div>
       </div>
     </template>
 
-    <div v-if="step === 'loading'" class="editor-state">Loading table data…</div>
+    <div v-if="step === 'loading'" class="editor-state">{{ t("tableEditor.loadingData") }}</div>
     <div v-else-if="step === 'error'" class="editor-state editor-error">
       <i class="fa-solid fa-triangle-exclamation"></i>
       <p>{{ loadError }}</p>
-      <el-button size="small" @click="loadSession">Retry</el-button>
+      <el-button size="small" @click="loadSession">{{ t("common.retry") }}</el-button>
     </div>
 
     <!-- Step 1: pick key columns -->
     <div v-else-if="step === 'setup'" class="editor-setup">
-      <h3>How should edits attach to rows?</h3>
+      <h3>{{ t("tableEditor.howToAttach") }}</h3>
       <p class="setup-explainer">
-        Edits are saved as keyed merges: the key column(s) must uniquely identify every row. Row
-        order in the preview is not stable, so a real key is required.
+        {{ t("tableEditor.keyedMergeHint") }}
       </p>
       <el-select
         v-model="selectedKeys"
         multiple
         filterable
         :multiple-limit="8"
-        placeholder="Pick key column(s)"
+        :placeholder="t('tableEditor.pickKeys')"
         class="key-select"
       >
         <el-option
@@ -77,10 +76,10 @@
         />
       </el-select>
       <p v-if="suggestedKeys.length" class="setup-hint">
-        Suggested: <code>{{ suggestedKeys.join(", ") }}</code>
+        {{ t("tableEditor.suggested") }} <code>{{ suggestedKeys.join(", ") }}</code>
       </p>
       <div class="setup-row">
-        <span>Rows to load:</span>
+        <span>{{ t("tableEditor.rowsToLoad") }}</span>
         <el-select v-model="rowLimit" class="limit-select" @change="loadSession">
           <el-option v-for="n in [100, 500, 1000, 5000, 10000]" :key="n" :label="n" :value="n" />
         </el-select>
@@ -92,14 +91,11 @@
       </div>
       <div class="setup-actions">
         <el-button type="primary" :disabled="selectedKeys.length === 0" @click="startEditing">
-          Start editing
+          {{ t("tableEditor.startEditing") }}
         </el-button>
-        <el-tooltip
-          content="Rewrites the table with a sequential record_id column (a new schema column, visible to flows reading this table)."
-          placement="top"
-        >
+        <el-tooltip :content="t('tableEditor.recordIdHint')" placement="top">
           <el-button :loading="addingKeyColumn" @click="mintKeyColumn">
-            No unique key? Add a record_id column
+            {{ t("tableEditor.noKeyHint") }}
           </el-button>
         </el-tooltip>
       </div>
@@ -129,12 +125,17 @@
     </div>
 
     <!-- Add column dialog -->
-    <el-dialog v-model="showAddColumn" title="Add column" width="420px" append-to-body>
+    <el-dialog
+      v-model="showAddColumn"
+      :title="t('tableEditor.addColumn')"
+      width="420px"
+      append-to-body
+    >
       <el-form label-position="top" @submit.prevent>
-        <el-form-item label="Column name">
+        <el-form-item :label="t('labeling.columnName')">
           <el-input v-model="newColumnName" placeholder="label" />
         </el-form-item>
-        <el-form-item label="Type">
+        <el-form-item :label="t('tableEditor.type')">
           <el-select v-model="newColumnDtype">
             <el-option
               v-for="dtype in NEW_COLUMN_DTYPES"
@@ -146,9 +147,9 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showAddColumn = false">Cancel</el-button>
+        <el-button @click="showAddColumn = false">{{ t("common.cancel") }}</el-button>
         <el-button type="primary" :disabled="!newColumnNameValid" @click="confirmAddColumn">
-          Add column
+          {{ t("tableEditor.addColumn") }}
         </el-button>
       </template>
     </el-dialog>
@@ -195,6 +196,9 @@ import {
   type EditRow,
   type EditSession,
 } from "./tableEditing";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 ModuleRegistry.registerModules([ClientSideRowModelModule]);
 
@@ -388,10 +392,13 @@ function startEditing() {
 async function mintKeyColumn() {
   try {
     await ElMessageBox.confirm(
-      "This rewrites the whole table with a new record_id column appended — a schema change " +
-        "every flow reading this table will see. Continue?",
-      "Add record_id column",
-      { confirmButtonText: "Add column", cancelButtonText: "Cancel", type: "warning" },
+      t("catalogToasts.addKeyColumnBody"),
+      t("catalogToasts.addKeyColumnTitle"),
+      {
+        confirmButtonText: t("catalogToasts.addColumn"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;
@@ -406,7 +413,10 @@ async function mintKeyColumn() {
     selectedKeys.value = [response.column_name];
     await loadSession();
     ElMessage.success(
-      `Added ${response.column_name} — table rewritten as version ${response.new_version}.`,
+      t("catalogToasts.keyColumnAdded", {
+        column: response.column_name,
+        version: response.new_version,
+      }),
     );
   } catch (error) {
     ElMessage.error(catalogSaveErrorMessage(error, "Failed to add the record id column."));
@@ -494,10 +504,16 @@ async function save() {
     if ((error as any)?.response?.status === 409 && detail?.error === "stale_write") {
       try {
         await ElMessageBox.confirm(
-          `This table changed while you were editing (version ${detail.expected} → ` +
-            `${detail.current}). Reload the grid? Your unsaved edits will be lost.`,
-          "Table changed",
-          { confirmButtonText: "Reload", cancelButtonText: "Keep editing", type: "warning" },
+          t("catalogToasts.tableChangedBody", {
+            expected: detail.expected,
+            current: detail.current,
+          }),
+          t("catalogToasts.tableChangedTitle"),
+          {
+            confirmButtonText: t("catalogToasts.reload"),
+            cancelButtonText: t("dialog.keepEditing"),
+            type: "warning",
+          },
         );
         await reloadAfterSave();
       } catch {
@@ -526,9 +542,13 @@ async function requestClose() {
   if (hasChanges.value) {
     try {
       await ElMessageBox.confirm(
-        "You have unsaved edits. Close and discard them?",
-        "Discard changes",
-        { confirmButtonText: "Discard", cancelButtonText: "Keep editing", type: "warning" },
+        t("catalogToasts.unsavedEditsBody"),
+        t("catalogToasts.discardChangesTitle"),
+        {
+          confirmButtonText: t("nodeDesigner.discard"),
+          cancelButtonText: t("dialog.keepEditing"),
+          type: "warning",
+        },
       );
     } catch {
       return;
@@ -556,9 +576,13 @@ onBeforeRouteLeave(async () => {
   if (!dirty.value) return true;
   try {
     await ElMessageBox.confirm(
-      "You have unsaved table edits. Leave and discard them?",
-      "Discard changes",
-      { confirmButtonText: "Discard", cancelButtonText: "Keep editing", type: "warning" },
+      t("catalogToasts.unsavedTableEditsBody"),
+      t("catalogToasts.discardChangesTitle"),
+      {
+        confirmButtonText: t("nodeDesigner.discard"),
+        cancelButtonText: t("dialog.keepEditing"),
+        type: "warning",
+      },
     );
     return true;
   } catch {

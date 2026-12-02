@@ -5,7 +5,10 @@ import type {
   CdcStart,
   DeltaVersionCommit,
 } from "../types";
+import i18n from "../i18n";
 import { timeAgoShort } from "./time";
+
+const t = i18n.global.t;
 
 /** Columns Delta's change feed adds to every row it returns. */
 export const CDF_COLUMNS: { name: string; dtype: string }[] = [
@@ -47,21 +50,19 @@ export function findCursor(
 /** Human label for how far behind a cursor is. */
 export function pendingLabel(pending: number | null): string {
   if (pending === null) return "--";
-  if (pending <= 0) return "up to date";
-  return `${pending} new commit${pending === 1 ? "" : "s"}`;
+  if (pending <= 0) return t("cdc.upToDate");
+  return t("cdc.newCommits", { count: pending }, pending);
 }
 
 /** "Cursor v12 · advanced 2h ago · 3 new commits", or what a first run would do. */
 export function cursorStatusLine(cursor: CdcCursor | null, start: CdcStart): string {
   if (!cursor) {
-    return start === "beginning"
-      ? "No cursor yet — the first run reads every tracked change."
-      : "No cursor yet — the first run starts from now and reads nothing.";
+    return start === "beginning" ? t("cdc.noCursorBeginning") : t("cdc.noCursorNow");
   }
-  const parts = [`Cursor v${cursor.last_version}`];
+  const parts = [t("cdc.cursorVersion", { version: cursor.last_version })];
   const age = timeAgoShort(asUtc(cursor.updated_at));
-  if (age === "now") parts.push("advanced just now");
-  else if (age !== "—") parts.push(`advanced ${age} ago`);
+  if (age === "now") parts.push(t("cdc.advancedNow"));
+  else if (age !== "—") parts.push(t("cdc.advancedAgo", { age }));
   if (cursor.pending_commits !== null) parts.push(pendingLabel(cursor.pending_commits));
   return parts.join(" · ");
 }
@@ -71,13 +72,13 @@ export function readModeDisabledReason(
   table: CatalogTable | null,
   deltaVersion: number | null,
 ): string | null {
-  if (!table) return "Pick a table first.";
-  if (table.table_type === "virtual") return "Virtual tables have no change feed.";
+  if (!table) return t("cdc.pickTableFirst");
+  if (table.table_type === "virtual") return t("cdc.virtualNoFeed");
   if (table.scd2) {
-    return "SCD2 tables keep their history in columns — read valid_from / valid_to instead.";
+    return t("cdc.scd2NoFeed");
   }
   if (deltaVersion !== null) {
-    return "This reader is pinned to a table version — clear the version to read changes.";
+    return t("cdc.versionPinned");
   }
   return null;
 }
@@ -102,15 +103,12 @@ export function cdcFieldErrors(settings: CdcReaderSettings): {
   return {
     version:
       settings.cdc_mode === "since_version" && settings.cdc_from_version == null
-        ? "Pick the version to read changes after"
+        ? t("cdc.errPickVersion")
         : null,
     timestamp:
       settings.cdc_mode === "since_timestamp" && !settings.cdc_from_timestamp
-        ? "Pick the date and time to read changes from"
+        ? t("cdc.errPickTimestamp")
         : null,
-    consumerName:
-      name && !/^[A-Za-z0-9_.:-]+$/.test(name)
-        ? "Cursor name: use letters, digits and _ . : - only"
-        : null,
+    consumerName: name && !/^[A-Za-z0-9_.:-]+$/.test(name) ? t("cdc.errCursorName") : null,
   };
 }

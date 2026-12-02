@@ -1,6 +1,6 @@
 <template>
   <div class="run-overview">
-    <h2>Run History</h2>
+    <h2>{{ t("catalogOverview.runHistory") }}</h2>
     <RunHistoryTable
       @view-run="$emit('viewRun', $event)"
       @view-flow="$emit('viewFlow', $event)"
@@ -12,6 +12,9 @@
 
 <script setup lang="ts">
 import RunHistoryTable from "./RunHistoryTable.vue";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 defineEmits(["viewRun", "viewFlow", "viewScheduleRuns", "openSnapshot"]);
 </script>

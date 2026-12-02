@@ -8,13 +8,15 @@
     <section
       ref="columnsPaneRef"
       class="picker-columns"
-      aria-label="Input columns"
+      :aria-label="t('picker.inputColumns')"
       tabindex="-1"
       @keydown="onColumnsKeydown"
     >
       <div class="column-list-toolbar">
         <div v-if="selectedNames.length > 0" class="column-list-selection">
-          <span class="column-list-selection-count">{{ selectedNames.length }} selected</span>
+          <span class="column-list-selection-count">{{
+            t("picker.selectedCount", { count: selectedNames.length })
+          }}</span>
           <slot
             name="selection-actions"
             :selected-names="selectedNames"
@@ -23,8 +25,8 @@
           <button
             class="btn btn-sm btn-ghost column-list-clear"
             type="button"
-            title="Clear selection"
-            aria-label="Clear selection"
+            :title="t('picker.clearSelection')"
+            :aria-label="t('picker.clearSelection')"
             @mousedown.prevent
             @click="clearSelection"
           >
@@ -38,8 +40,8 @@
             v-model="filterText"
             class="search-input"
             type="search"
-            placeholder="Filter columns…"
-            aria-label="Filter columns"
+            :placeholder="t('picker.filterColumns')"
+            :aria-label="t('picker.filterColumns')"
             v-bind="NO_AUTOFILL"
           />
         </div>
@@ -56,16 +58,16 @@
           </colgroup>
           <thead>
             <tr>
-              <th aria-label="Drag" />
+              <th :aria-label="t('picker.drag')" />
               <th class="is-sortable" :title="sortHint" :aria-sort="ariaSort" @click="toggleSort">
                 <span class="th-inner">
-                  <span class="th-label">Column</span>
+                  <span class="th-label">{{ t("picker.column") }}</span>
                   <span class="sort-glyph">{{ sortGlyph }}</span>
                 </span>
               </th>
-              <th>Type</th>
-              <th>Used as</th>
-              <th aria-label="Actions" />
+              <th>{{ t("flowDetail.type") }}</th>
+              <th>{{ t("picker.usedAs") }}</th>
+              <th :aria-label="t('picker.actions')" />
             </tr>
           </thead>
           <tbody>
@@ -80,7 +82,7 @@
               @click="onColumnClick(index, $event)"
               @contextmenu.prevent="openColumnContextMenu(index, $event)"
             >
-              <td class="drag-handle-cell" title="Drag onto the settings to add">⠿</td>
+              <td class="drag-handle-cell" :title="t('picker.dragHint')">⠿</td>
               <td class="column-name-cell" :title="column.name">
                 <div class="column-name">{{ column.name }}</div>
               </td>
@@ -110,7 +112,9 @@
             <tr v-if="visibleColumns.length === 0" class="is-empty">
               <td colspan="5" class="empty-cell">
                 {{
-                  columns.length === 0 ? "No input columns yet" : `No columns match “${filterText}”`
+                  columns.length === 0
+                    ? t("picker.noInputColumns")
+                    : t("picker.noMatch", { query: filterText })
                 }}
               </td>
             </tr>
@@ -130,32 +134,34 @@
     >
       <div
         class="picker-settings-header"
-        title="Drag to resize · double-click to reset"
+        :title="t('picker.resizeHint')"
         @pointerdown="onSashPointerDown"
         @dblclick="resetSplit"
       >
-        <span class="picker-settings-title">Settings</span>
+        <span class="picker-settings-title">{{ t("picker.settings") }}</span>
         <span
           v-if="selectedRowCount > 0"
           class="column-list-selection picker-row-selection"
           @click.capture="notePillClick"
           @dblclick.stop
         >
-          <span class="column-list-selection-count">{{ selectedRowCount }} selected</span>
+          <span class="column-list-selection-count">{{
+            t("picker.selectedCount", { count: selectedRowCount })
+          }}</span>
           <button
             class="btn btn-sm btn-ghost picker-remove-selected"
             type="button"
-            :title="`Remove the selected ${pluralize(selectedRowCount, 'row')}`"
+            :title="t('picker.removeSelectedRows', { count: selectedRowCount })"
             @mousedown.prevent
             @click="removeRows(rowSelection.selectedIndices)"
           >
-            Remove
+            {{ t("picker.remove") }}
           </button>
           <button
             class="btn btn-sm btn-ghost column-list-clear"
             type="button"
-            title="Clear selection"
-            aria-label="Clear row selection"
+            :title="t('picker.clearSelection')"
+            :aria-label="t('picker.clearRowSelection')"
             @mousedown.prevent
             @click="clearRowSelection"
           >
@@ -182,8 +188,8 @@
           <button
             type="button"
             class="btn btn-sm btn-ghost btn-icon picker-fold"
-            :title="settingsCollapsed ? 'Show the settings' : 'Hide the settings'"
-            :aria-label="settingsCollapsed ? 'Show the settings' : 'Hide the settings'"
+            :title="settingsCollapsed ? t('picker.showSettings') : t('picker.hideSettings')"
+            :aria-label="settingsCollapsed ? t('picker.showSettings') : t('picker.hideSettings')"
             :aria-expanded="!settingsCollapsed"
             @mousedown.prevent
             @click.stop="toggleSettingsCollapsed"
@@ -243,6 +249,7 @@ let splitPreference: { height: number | null; collapsed: boolean } = {
  * component owns selection, drag and drop, the split and row removal.
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import type { FileColumn } from "../nodeInput";
 import { useDragAutoScroll, findScrollParent } from "../../../../composables/useDragAutoScroll";
 import { NO_AUTOFILL } from "../../../../utils/noAutofill";
@@ -271,6 +278,8 @@ import {
   type DropZoneSpec,
   type UsageChip,
 } from "./columnPicker";
+
+const { t } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -333,10 +342,10 @@ const visibleIndexSet = computed(() => new Set(visibleColumns.value.map(({ index
 
 const sortHint = computed(() =>
   sortDirection.value === "none"
-    ? "Sort A→Z"
+    ? t("picker.sortAsc")
     : sortDirection.value === "asc"
-      ? "Sort Z→A"
-      : "Restore original order",
+      ? t("picker.sortDesc")
+      : t("picker.restoreOrder"),
 );
 
 const sortGlyph = computed(() =>
@@ -352,8 +361,10 @@ const ariaSort = computed(() =>
 );
 
 const columnCountLabel = computed(() => {
-  const total = pluralize(columns.value.length, "column");
-  return props.usedCount > 0 ? `${total} · ${props.usedCount} in use` : total;
+  const total = t("picker.columnCount", { count: columns.value.length });
+  return props.usedCount > 0
+    ? `${total} · ${t("picker.inUse", { count: props.usedCount })}`
+    : total;
 });
 
 const selection = ref<SelectionState>({ ...EMPTY_SELECTION, selectedIndices: [] });

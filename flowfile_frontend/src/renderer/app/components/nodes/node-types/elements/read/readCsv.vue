@@ -2,16 +2,16 @@
   <div class="csv-table-settings">
     <!-- Row for Has Headers -->
     <div class="row">
-      <label for="has-headers">Has Headers:</label>
+      <label for="has-headers">{{ t("nodeUi.csv.hasHeaders") }}</label>
       <el-checkbox v-model="localCsvTable.has_headers" size="large" @change="updateParent" />
     </div>
 
     <!-- Row for Delimiter -->
     <div class="row">
-      <label for="delimiter">Delimiter:</label>
+      <label for="delimiter">{{ t("nodeUi.csv.delimiter") }}</label>
       <el-select
         v-model="localCsvTable.delimiter"
-        placeholder="Select delimiter"
+        :placeholder="t('nodeUi.csv.selectDelimiter')"
         clearable
         size="small"
         @change="updateParent"
@@ -27,10 +27,10 @@
 
     <!-- Row for Encoding -->
     <div class="row">
-      <label for="encoding">Encoding:</label>
+      <label for="encoding">{{ t("nodeUi.csv.encoding") }}</label>
       <el-select
         v-model="localCsvTable.encoding"
-        placeholder="Select encoding"
+        :placeholder="t('nodeUi.csv.selectEncoding')"
         clearable
         size="small"
         @change="updateParent"
@@ -44,14 +44,16 @@
         />
       </el-select>
     </div>
-    <div v-if="directoryMode" class="row-hint">Directory scans read UTF-8 csv files only.</div>
+    <div v-if="directoryMode" class="row-hint">
+      {{ t("nodeUi.csv.directoryUtf8Hint") }}
+    </div>
 
     <!-- Row for Quote Character -->
     <div class="row">
-      <label for="quote-char">Quote Character:</label>
+      <label for="quote-char">{{ t("nodeUi.csv.quoteChar") }}</label>
       <el-select
         v-model="localCsvTable.quote_char"
-        placeholder="Select quote character"
+        :placeholder="t('nodeUi.csv.selectQuoteChar')"
         clearable
         size="small"
         @change="updateParent"
@@ -67,10 +69,10 @@
 
     <!-- Row for Row Delimiter -->
     <div class="row">
-      <label for="row-delimiter">New Line Delimiter:</label>
+      <label for="row-delimiter">{{ t("nodeUi.csv.newLineDelimiter") }}</label>
       <el-select
         v-model="localCsvTable.row_delimiter"
-        placeholder="Select new line delimiter"
+        :placeholder="t('nodeUi.csv.selectNewLineDelimiter')"
         clearable
         size="small"
         @change="updateParent"
@@ -86,13 +88,13 @@
 
     <!-- Row for Infer Data Types -->
     <div class="row">
-      <label for="infer-schema">Infer data types:</label>
+      <label for="infer-schema">{{ t("nodeUi.csv.inferTypes") }}</label>
       <el-checkbox v-model="localCsvTable.infer_schema" size="large" @change="updateParent" />
     </div>
 
     <!-- Row for Schema Infer Length -->
     <div class="row">
-      <label for="infer-schema-length">Schema Infer Length:</label>
+      <label for="infer-schema-length">{{ t("nodeUi.csv.inferLength") }}</label>
       <el-slider
         v-model="localCsvTable.infer_schema_length"
         :step="1000"
@@ -107,7 +109,7 @@
 
     <!-- Row for Truncate Long Lines -->
     <div class="row">
-      <label for="truncate-long-lines">Truncate Long Lines:</label>
+      <label for="truncate-long-lines">{{ t("nodeUi.csv.truncateLongLines") }}</label>
       <el-checkbox
         v-model="localCsvTable.truncate_ragged_lines"
         size="large"
@@ -117,7 +119,7 @@
 
     <!-- Row for Ignore Errors -->
     <div class="row">
-      <label for="ignore-errors">Ignore Errors:</label>
+      <label for="ignore-errors">{{ t("nodeUi.csv.ignoreErrors") }}</label>
       <el-checkbox v-model="localCsvTable.ignore_errors" size="large" @change="updateParent" />
     </div>
   </div>
@@ -125,8 +127,11 @@
 
 <script lang="ts" setup>
 import { ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { InputCsvTable } from "../../../baseNode/nodeInput";
 import { isUtf8Encoding } from "../../../../../utils/readFileTypes";
+
+const { t } = useI18n();
 
 const props = withDefaults(
   defineProps<{

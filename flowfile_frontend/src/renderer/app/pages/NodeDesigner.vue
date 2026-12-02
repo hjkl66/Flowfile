@@ -19,9 +19,13 @@
       show-icon
     >
       <template #title>
-        <span>You have unsaved changes from a previous session.</span>
-        <button class="btn btn-sm btn-primary" @click="store.restore()">Restore</button>
-        <button class="btn btn-sm btn-secondary" @click="store.discardDraft()">Discard</button>
+        <span>{{ t("nodeDesigner.restoreBanner") }}</span>
+        <button class="btn btn-sm btn-primary" @click="store.restore()">
+          {{ t("nodeDesigner.restore") }}
+        </button>
+        <button class="btn btn-sm btn-secondary" @click="store.discardDraft()">
+          {{ t("nodeDesigner.discard") }}
+        </button>
       </template>
     </el-alert>
 
@@ -65,6 +69,8 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { onBeforeRouteLeave, useRoute } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { useI18n } from "vue-i18n";
+import { translateServerMessage } from "../i18n/serverMessages";
 
 import DesignerHeader from "./nodeDesigner/designer/DesignerHeader.vue";
 import MetadataPanel from "./nodeDesigner/designer/MetadataPanel.vue";
@@ -79,6 +85,7 @@ import { useNodeBrowser } from "./nodeDesigner/composables/useNodeBrowser";
 import { duplicateNode, loadNodeForEdit, previewCode, saveNode } from "./nodeDesigner/loadSave";
 import { deleteCustomNode } from "../api/nodeDesigner";
 
+const { t } = useI18n();
 const store = useNodeDesignerStore();
 const browser = useNodeBrowser();
 const autocompletion = usePolarsAutocompletion(
@@ -121,11 +128,11 @@ function handleBeforeUnload(event: BeforeUnloadEvent) {
 async function confirmDiscardChanges(): Promise<boolean> {
   if (!store.isDirty) return true;
   try {
-    await ElMessageBox.confirm(
-      "You have unsaved changes. Leaving now keeps a local draft you can restore later. Continue?",
-      "Unsaved changes",
-      { confirmButtonText: "Leave", cancelButtonText: "Stay", type: "warning" },
-    );
+    await ElMessageBox.confirm(t("nodeDesigner.unsavedBody"), t("nodeDesigner.unsavedTitle"), {
+      confirmButtonText: t("nodeDesigner.leave"),
+      cancelButtonText: t("nodeDesigner.stay"),
+      type: "warning",
+    });
     return true;
   } catch {
     return false;
@@ -150,7 +157,12 @@ async function handleViewCode() {
   } catch (e: unknown) {
     const err = e as { response?: { data?: { detail?: string } }; message?: string };
     ElMessage.error(
-      `Failed to render code: ${err.response?.data?.detail || err.message || "error"}`,
+      t("nodeDesigner.renderFailed", {
+        detail:
+          translateServerMessage(err.response?.data?.detail ?? "") ||
+          err.message ||
+          t("common.unknownError"),
+      }),
     );
   }
 }
@@ -168,7 +180,7 @@ async function handleSave(): Promise<boolean> {
 // must be flushed first; abort if the save fails or is conflicted.
 async function handlePublish() {
   if (!store.sourceFile && !store.designerState.node_name.trim()) {
-    ElMessage.warning("Name the node and save it first, then publish.");
+    ElMessage.warning(t("nodeDesigner.saveFirst"));
     return;
   }
   if (!store.sourceFile || store.isDirty) {
@@ -186,7 +198,9 @@ async function handleEdit(fileName: string) {
     browser.closeNodeBrowser();
   } catch (e: unknown) {
     const err = e as { message?: string };
-    ElMessage.error(`Failed to open node: ${err.message || "error"}`);
+    ElMessage.error(
+      t("nodeDesigner.openFailed", { detail: err.message || t("common.unknownError") }),
+    );
   }
 }
 
@@ -195,10 +209,14 @@ async function handleDuplicate(fileName: string) {
   try {
     await duplicateNode(fileName);
     browser.closeNodeBrowser();
-    ElMessage.info("Loaded a copy — give it a new name and save.");
+    ElMessage.info(t("nodeDesigner.duplicated"));
   } catch (e: unknown) {
     const err = e as { message?: string };
-    ElMessage.error(`Failed to duplicate node: ${err.message || "error"}`);
+    ElMessage.error(
+      t("nodeDesigner.duplicateFailed", {
+        detail: err.message || t("common.unknownError"),
+      }),
+    );
   }
 }
 
@@ -207,10 +225,17 @@ async function handleDelete(fileName: string) {
     await deleteCustomNode(fileName);
     if (store.sourceFile === fileName) store.newNode();
     await browser.fetchCustomNodes();
-    ElMessage.success("Node deleted.");
+    ElMessage.success(t("nodeDesigner.deleted"));
   } catch (e: unknown) {
     const err = e as { response?: { data?: { detail?: string } }; message?: string };
-    ElMessage.error(`Failed to delete: ${err.response?.data?.detail || err.message || "error"}`);
+    ElMessage.error(
+      t("nodeDesigner.deleteFailed", {
+        detail:
+          translateServerMessage(err.response?.data?.detail ?? "") ||
+          err.message ||
+          t("common.unknownError"),
+      }),
+    );
   }
 }
 </script>

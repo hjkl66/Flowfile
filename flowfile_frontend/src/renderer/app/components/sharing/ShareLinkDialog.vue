@@ -61,6 +61,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { ShareLinkApi } from "../../api/shareLink.api";
 import type { ShareLinkNodeReport, ShareLinkResponse } from "../../api/shareLink.api";
@@ -75,6 +76,8 @@ import {
   shareNotes,
   summarizeReport,
 } from "./shareLinkReport";
+
+const { t } = useI18n();
 
 const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{ (e: "update:modelValue", value: boolean): void }>();
@@ -171,8 +174,8 @@ function showOnCanvas(nodeId: number) {
 async function copyUrl() {
   if (!report.value?.url) return;
   const copied = await copyTextEverywhere(report.value.url);
-  if (copied) ElMessage.success("Share link copied to the clipboard.");
-  else ElMessage.error("Could not copy the link — select it and copy manually.");
+  if (copied) ElMessage.success(t("toasts.shareLinkCopied"));
+  else ElMessage.error(t("toasts.shareLinkCopyFailed"));
 }
 
 async function openUrl() {

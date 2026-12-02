@@ -39,7 +39,7 @@ export const drawers: DrawerDef[] = [
     tabs: [
       {
         id: "settings",
-        label: "Settings",
+        label: "designer.settingsTab",
         component: markRaw(NodeSettingsDrawer),
         // Singleton (no remountKey): NodeSettingsDrawer's own watcher handles the
         // node switch + Apply/pushNodeData lifecycle while it stays mounted.
@@ -47,7 +47,7 @@ export const drawers: DrawerDef[] = [
       },
       {
         id: "results",
-        label: "Results",
+        label: "designer.resultsTab",
         component: markRaw(FlowResults),
         visibleWhen: ({ editor }) => editor.showFlowResult,
       },
@@ -63,7 +63,7 @@ export const drawers: DrawerDef[] = [
     tabs: [
       {
         id: "ai",
-        label: "AI Assistant",
+        label: "designer.aiTab",
         component: markRaw(AiAssistant),
         visibleWhen: ({ editor }) => editor.isAiOpen,
       },
@@ -87,7 +87,7 @@ export const drawers: DrawerDef[] = [
     tabs: [
       {
         id: "data",
-        label: "Data",
+        label: "designer.dataTab",
         component: markRaw(DataPreview),
         // The permanent home tab (placeholder), hidden while the flow's Data window hosts the preview.
         visibleWhen: (ctx) => dataTabVisible(readBottomDockState(ctx)),
@@ -101,7 +101,7 @@ export const drawers: DrawerDef[] = [
       },
       {
         id: "logs",
-        label: "Logs",
+        label: "designer.logsTab",
         component: markRaw(LogViewer),
         // Always a tab unless popped out; the run/results signal only pulls focus to it.
         visibleWhen: (ctx) => logsTabVisible(readBottomDockState(ctx)),

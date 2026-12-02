@@ -4,7 +4,7 @@
       <div class="modal-header">
         <h3 class="modal-title">
           <i class="fa-solid fa-circle-question"></i>
-          Process Method Help
+          {{ t("processHelp.title") }}
         </h3>
         <button class="modal-close" @click="emit('close')">
           <i class="fa-solid fa-times"></i>
@@ -12,31 +12,28 @@
       </div>
       <div class="modal-content">
         <div class="help-section">
-          <h4>Overview</h4>
-          <p>
-            The process method is where you write your data transformation logic. It receives input
-            LazyFrames from connected nodes and returns a transformed LazyFrame.
-          </p>
+          <h4>{{ t("processHelp.overview") }}</h4>
+          <p>{{ t("processHelp.overviewBody") }}</p>
         </div>
 
         <div class="help-section">
-          <h4>Method Signature</h4>
+          <h4>{{ t("processHelp.signature") }}</h4>
           <pre
             class="help-code"
           ><code>def process(self, *inputs: pl.LazyFrame) -> pl.LazyFrame:</code></pre>
           <ul class="help-list">
-            <li><code>inputs</code> - Tuple of input LazyFrames from connected nodes</li>
-            <li><code>inputs[0]</code> - First input (most common)</li>
-            <li><code>inputs[1]</code> - Second input (for joins, etc.)</li>
+            <li><code>inputs</code> - {{ t("processHelp.sigInputs") }}</li>
+            <li><code>inputs[0]</code> - {{ t("processHelp.sigFirst") }}</li>
+            <li><code>inputs[1]</code> - {{ t("processHelp.sigSecond") }}</li>
           </ul>
         </div>
 
         <div class="help-section">
-          <h4>Multiple Outputs</h4>
+          <h4>{{ t("processHelp.multipleOutputs") }}</h4>
           <p>
-            When your node declares more than one output, return a <code>dict</code> mapping each
-            output name to its LazyFrame instead of a single LazyFrame. The keys must match the
-            names under <b>I/O &rarr; Output Names</b>.
+            {{ t("processHelp.multipleOutputsBefore") }} <code>dict</code>
+            {{ t("processHelp.multipleOutputsMiddle") }} <b>I/O &rarr; Output Names</b
+            >{{ t("processHelp.multipleOutputsAfter") }}
           </p>
           <pre
             class="help-code"
@@ -48,31 +45,32 @@ return {
     "rejected": lf.filter(pl.col("amount") &lt;= 0),
 }</code></pre>
           <ul class="help-list">
-            <li>Every declared output name must be a key in the returned dict.</li>
-            <li>Each value is an independent LazyFrame routed to that output handle.</li>
+            <li>{{ t("processHelp.outputKeyRule") }}</li>
+            <li>{{ t("processHelp.outputValueRule") }}</li>
           </ul>
           <p class="help-note">
             <i class="fa-solid fa-lightbulb"></i>
-            Add or rename outputs under <code>I/O</code> in Node Settings — the return type and
-            required keys update automatically.
+            {{ t("processHelp.outputNamesNoteBefore") }} <code>I/O</code>
+            {{ t("processHelp.outputNamesNoteAfter") }}
           </p>
         </div>
 
         <div class="help-section">
-          <h4>Accessing Settings</h4>
-          <p>Access user-configured values from your UI components:</p>
+          <h4>{{ t("processHelp.accessingSettings") }}</h4>
+          <p>{{ t("processHelp.accessingSettingsBody") }}</p>
           <pre
             class="help-code"
           ><code>self.settings_schema.section_name.component_name.value</code></pre>
           <p class="help-note">
             <i class="fa-solid fa-lightbulb"></i>
-            Use autocomplete by typing <code>self.</code> to navigate the settings schema.
+            {{ t("processHelp.autocompleteBefore") }} <code>self.</code>
+            {{ t("processHelp.autocompleteAfter") }}
           </p>
         </div>
 
         <div class="help-section">
-          <h4>Working with Secrets</h4>
-          <p>For SecretSelector components, access the decrypted value:</p>
+          <h4>{{ t("processHelp.secrets") }}</h4>
+          <p>{{ t("processHelp.secretsBody") }}</p>
           <pre class="help-code"><code># Get the SecretStr object
 secret = self.settings_schema.section.api_key.secret_value
 
@@ -81,12 +79,13 @@ api_key = secret.get_secret_value()</code></pre>
         </div>
 
         <div class="help-section">
-          <h4>Kernel Runtime API (<code>flowfile_ctx</code>)</h4>
+          <h4>{{ t("processHelp.kernelApi") }} (<code>flowfile_ctx</code>)</h4>
           <p>
-            When the node's execution environment is <b>Isolated kernel</b>, a
-            <code>flowfile_ctx</code> global is available inside <code>process()</code> for reading
-            inputs, catalog tables, and artifacts. Type <code>flowfile_ctx.</code> in the editor to
-            autocomplete the full API.
+            {{ t("processHelp.kernelApiBefore") }} <b>{{ t("processHelp.isolatedKernel") }}</b
+            >{{ t("processHelp.kernelApiMiddle") }} <code>flowfile_ctx</code>
+            {{ t("processHelp.kernelApiMiddle2") }} <code>process()</code>
+            {{ t("processHelp.kernelApiMiddle3") }} <code>flowfile_ctx.</code>
+            {{ t("processHelp.kernelApiAfter") }}
           </p>
           <pre class="help-code"><code># Read an input as a LazyFrame (same data as inputs[0])
 lf = flowfile_ctx.read_input()
@@ -100,34 +99,35 @@ model = flowfile_ctx.read_artifact("trained_model")
 return lf.join(dims, on="customer_id", how="left")</code></pre>
           <p class="help-note">
             <i class="fa-solid fa-triangle-exclamation"></i>
-            <code>flowfile_ctx</code> only exists on <b>Isolated kernel</b> nodes. On
-            <b>Local</b> (worker) nodes it is not defined — use the <code>inputs</code> arguments
-            instead.
+            <code>flowfile_ctx</code> {{ t("processHelp.ctxWarningBefore") }}
+            <b>{{ t("processHelp.isolatedKernel") }}</b> {{ t("processHelp.ctxWarningMiddle") }}
+            <b>{{ t("processHelp.local") }}</b> {{ t("processHelp.ctxWarningMiddle2") }}
+            <code>inputs</code> {{ t("processHelp.ctxWarningAfter") }}
           </p>
         </div>
 
         <div class="help-section">
-          <h4>Common Patterns</h4>
+          <h4>{{ t("processHelp.commonPatterns") }}</h4>
           <div class="pattern-grid">
             <div class="pattern-item">
-              <h5>Filter Rows</h5>
+              <h5>{{ t("processHelp.filterRows") }}</h5>
               <pre class="help-code-small"><code>lf = inputs[0]
 return lf.filter(pl.col("column") > 10)</code></pre>
             </div>
             <div class="pattern-item">
-              <h5>Select Columns</h5>
+              <h5>{{ t("processHelp.selectColumns") }}</h5>
               <pre class="help-code-small"><code>lf = inputs[0]
 return lf.select(["col1", "col2"])</code></pre>
             </div>
             <div class="pattern-item">
-              <h5>Add New Column</h5>
+              <h5>{{ t("processHelp.addColumn") }}</h5>
               <pre class="help-code-small"><code>lf = inputs[0]
 return lf.with_columns(
     pl.col("a").alias("new_col")
 )</code></pre>
             </div>
             <div class="pattern-item">
-              <h5>Group & Aggregate</h5>
+              <h5>{{ t("processHelp.groupAggregate") }}</h5>
               <pre class="help-code-small"><code>lf = inputs[0]
 return lf.group_by("category").agg(
     pl.col("value").sum()
@@ -137,7 +137,7 @@ return lf.group_by("category").agg(
         </div>
 
         <div class="help-section">
-          <h4>Using Settings in Code</h4>
+          <h4>{{ t("processHelp.settingsInCode") }}</h4>
           <pre class="help-code"><code># Example: Using a TextInput value
 column_name = self.settings_schema.options.column_name.value
 lf = inputs[0]
@@ -149,13 +149,17 @@ return lf.select(selected_columns)</code></pre>
         </div>
       </div>
       <div class="modal-actions">
-        <button class="btn btn-primary" @click="emit('close')">Close</button>
+        <button class="btn btn-primary" @click="emit('close')">{{ t("common.close") }}</button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
+
 defineProps<{
   show: boolean;
 }>();

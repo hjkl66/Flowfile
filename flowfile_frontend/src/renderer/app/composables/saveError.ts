@@ -1,3 +1,6 @@
+import i18n from "../i18n";
+import { translateServerMessage } from "../i18n/serverMessages";
+
 /**
  * Extract a user-facing message from a failed settings save.
  * Handles the core's string `detail` (e.g. validation errors) and FastAPI's
@@ -6,19 +9,19 @@
 export function extractSaveErrorMessage(error: unknown): string {
   const detail = (error as any)?.response?.data?.detail;
   if (typeof detail === "string" && detail.trim()) {
-    return detail;
+    return translateServerMessage(detail);
   }
   if (Array.isArray(detail)) {
     const messages = detail.map((item) => item?.msg).filter(Boolean);
     if (messages.length) {
-      return messages.join("; ");
+      return translateServerMessage(messages.join("; "));
     }
   }
   // Structured details (the settings-conflict 409) carry their copy in .message.
   if (detail !== null && typeof detail === "object" && typeof detail.message === "string") {
     return detail.message;
   }
-  return "Failed to save settings. Please check the node configuration.";
+  return i18n.global.t("nodeSave.failedGeneric");
 }
 
 export const CATALOG_PERMISSION_MESSAGE =
@@ -33,12 +36,12 @@ export const CATALOG_PERMISSION_MESSAGE =
 export function detailMessage(error: unknown, fallback: string): string {
   const detail = (error as any)?.response?.data?.detail;
   if (typeof detail === "string" && detail.trim()) {
-    return detail;
+    return translateServerMessage(detail);
   }
   if (Array.isArray(detail)) {
     const messages = detail.map((item) => item?.msg).filter(Boolean);
     if (messages.length) {
-      return messages.join("; ");
+      return translateServerMessage(messages.join("; "));
     }
   }
   const message = (error as any)?.message;

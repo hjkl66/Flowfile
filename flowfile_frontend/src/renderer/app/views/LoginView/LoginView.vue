@@ -1,12 +1,28 @@
 <template>
   <div class="login-container">
+    <div class="login-lang">
+      <button
+        type="button"
+        class="lang-option"
+        :class="{ active: locale === 'gb' }"
+        @click="setLocale('gb')"
+      >
+        English
+      </button>
+      <span class="lang-divider">/</span>
+      <button
+        type="button"
+        class="lang-option"
+        :class="{ active: locale === 'zh' }"
+        @click="setLocale('zh')"
+      >
+        中文
+      </button>
+    </div>
     <div class="login-card">
       <div class="login-header">
-        <div class="logo-container">
-          <img src="/images/flowfile.png" alt="Flowfile" class="logo" />
-        </div>
-        <h1 class="login-title">Welcome to Flowfile</h1>
-        <p class="login-subtitle">Sign in to continue</p>
+        <h1 class="login-title">{{ t("login.title") }}</h1>
+        <p class="login-subtitle">{{ t("login.subtitle") }}</p>
       </div>
 
       <form class="login-form" @submit.prevent="handleLogin">
@@ -16,7 +32,7 @@
         </div>
 
         <div class="form-field">
-          <label for="username" class="form-label">Username</label>
+          <label for="username" class="form-label">{{ t("login.username") }}</label>
           <div class="input-wrapper">
             <i class="fa-solid fa-user input-icon"></i>
             <input
@@ -24,7 +40,7 @@
               v-model="username"
               type="text"
               class="form-input with-icon"
-              placeholder="Enter your username"
+              :placeholder="t('login.usernamePlaceholder')"
               required
               autocomplete="username"
               :disabled="isLoading"
@@ -33,7 +49,7 @@
         </div>
 
         <div class="form-field">
-          <label for="password" class="form-label">Password</label>
+          <label for="password" class="form-label">{{ t("login.password") }}</label>
           <div class="input-wrapper">
             <i class="fa-solid fa-lock input-icon"></i>
             <input
@@ -41,7 +57,7 @@
               v-model="password"
               :type="showPassword ? 'text' : 'password'"
               class="form-input with-icon"
-              placeholder="Enter your password"
+              :placeholder="t('login.passwordPlaceholder')"
               required
               autocomplete="current-password"
               :disabled="isLoading"
@@ -63,12 +79,12 @@
           :disabled="isLoading || !username || !password"
         >
           <span v-if="isLoading" class="loading-spinner"></span>
-          <span v-else>Sign In</span>
+          <span v-else>{{ t("login.signIn") }}</span>
         </button>
       </form>
 
       <div class="login-footer">
-        <p class="footer-text">Flowfile - Visual Data Processing</p>
+        <p class="footer-text">{{ t("login.footer") }}</p>
       </div>
     </div>
   </div>
@@ -77,13 +93,19 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import { useAuthStore } from "../../stores/auth-store";
+import { setLocale } from "../../i18n";
 
 const router = useRouter();
+const { t, locale } = useI18n();
 const authStore = useAuthStore();
 
-const username = ref("");
-const password = ref("");
+const DEFAULT_USERNAME = "admin";
+const DEFAULT_PASSWORD = "adminadmin123!";
+
+const username = ref(DEFAULT_USERNAME);
+const password = ref(DEFAULT_PASSWORD);
 const showPassword = ref(false);
 const isLoading = ref(false);
 const error = ref("");
@@ -100,10 +122,10 @@ const handleLogin = async () => {
   try {
     success = await authStore.login(username.value, password.value);
     if (!success) {
-      error.value = authStore.authError || "Invalid username or password";
+      error.value = authStore.authError || t("login.invalidCredentials");
     }
   } catch (err) {
-    error.value = "An error occurred during login. Please try again.";
+    error.value = t("login.loginFailed");
     console.error("Login error:", err);
   } finally {
     isLoading.value = false;
@@ -129,6 +151,36 @@ const handleLogin = async () => {
     var(--color-background-primary) 100%
   );
   padding: var(--spacing-4);
+  position: relative;
+}
+
+.login-lang {
+  position: absolute;
+  top: var(--spacing-4);
+  right: var(--spacing-5);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  font-size: var(--font-size-sm);
+}
+
+.lang-option {
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.lang-option:hover,
+.lang-option.active {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.lang-divider {
+  color: var(--color-text-tertiary);
 }
 
 .login-card {

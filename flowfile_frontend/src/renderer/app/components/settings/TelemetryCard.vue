@@ -2,64 +2,52 @@
   <div class="telemetry-card">
     <div class="telemetry-card__header">
       <div>
-        <h3 class="telemetry-card-title">Anonymous usage telemetry</h3>
-        <p class="telemetry-card-description">
-          Share anonymous usage events to help prioritise Flowfile development. Turned off by
-          default. Events describe features you use — never your data, file paths, column names,
-          formulas, or anything you type.
-        </p>
+        <h3 class="telemetry-card-title">{{ t("telemetryCard.title") }}</h3>
+        <p class="telemetry-card-description">{{ t("telemetryCard.description") }}</p>
       </div>
       <div class="telemetry-toggle">
         <span class="telemetry-toggle__word">{{ toggleWord }}</span>
         <el-switch
           :model-value="consentOn"
           :disabled="switchDisabled"
-          aria-label="Anonymous usage telemetry"
+          :aria-label="t('telemetryCard.title')"
           @change="onToggle"
         />
       </div>
     </div>
 
     <p class="telemetry-sent-line">
-      What is sent: event names, bucketed counts, and app version — nothing you type.
+      {{ t("telemetryCard.whatIsSent") }}
       <button class="link-btn" type="button" @click="openDocs">
         <i class="fa-solid fa-arrow-up-right-from-square"></i>
-        Read exactly what is sent
+        {{ t("telemetryCard.readExactly") }}
       </button>
     </p>
 
     <p v-if="statusUnknown" class="pool-hint--warning" role="alert">
       <i class="fa-solid fa-triangle-exclamation"></i>
       <span>
-        Couldn't read the telemetry setting, so its current state is unknown — it may be on or off.
-        <button class="link-btn" type="button" :disabled="loading" @click="refresh">Retry</button>
+        {{ t("telemetryCard.unknownState") }}
+        <button class="link-btn" type="button" :disabled="loading" @click="refresh">
+          {{ t("common.retry") }}
+        </button>
       </span>
     </p>
 
     <div v-else-if="status && !status.canManage" class="telemetry-locked">
       <i class="fa-solid fa-lock"></i>
-      <h4>Administrator setting</h4>
-      <p>
-        Telemetry is server-wide and managed by administrators. Nothing is shared unless an
-        administrator turns it on.
-      </p>
+      <h4>{{ t("compute.adminSetting") }}</h4>
+      <p>{{ t("telemetryCard.adminOnly") }}</p>
     </div>
 
     <template v-else-if="status">
       <p v-if="status.envKillSwitch" class="pool-hint--warning">
         <i class="fa-solid fa-triangle-exclamation"></i>
-        <span>
-          Telemetry is hard-disabled by the <code>FLOWFILE_TELEMETRY</code> environment variable
-          (the bundled <code>docker-compose.yml</code> sets it to <code>0</code> by default). Set
-          <code>FLOWFILE_TELEMETRY=1</code> in your <code>.env</code> and restart to manage it here.
-        </span>
+        <span>{{ t("telemetryCard.envDisabled") }}</span>
       </p>
       <p v-else-if="!status.endpointConfigured" class="pool-hint--warning">
         <i class="fa-solid fa-triangle-exclamation"></i>
-        <span>
-          No telemetry endpoint is configured (<code>FLOWFILE_TELEMETRY_ENDPOINT</code>); nothing is
-          ever sent.
-        </span>
+        <span>{{ t("telemetryCard.noEndpoint") }}</span>
       </p>
     </template>
   </div>
@@ -67,10 +55,13 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage, ElSwitch } from "element-plus";
 import { desktop } from "../../../lib/desktop";
 import { useTelemetryStore } from "../../stores/telemetry-store";
 import { TELEMETRY_DOCS_URL } from "./telemetryConsent";
+
+const { t } = useI18n();
 
 const telemetryStore = useTelemetryStore();
 
@@ -86,7 +77,7 @@ const statusUnknown = computed(
 const toggleWord = computed(() => {
   if (loading.value) return "…";
   if (statusUnknown.value) return "Unknown";
-  return consentOn.value ? "On" : "Off";
+  return consentOn.value ? t("telemetryCard.on") : t("telemetryCard.off");
 });
 const switchDisabled = computed(
   () =>
@@ -121,7 +112,7 @@ const onToggle = async (enabled: boolean | string | number) => {
     );
   } catch {
     // Covers the backend's 503 when telemetry.yaml can't be written: nothing was saved.
-    ElMessage.error("Couldn't save the telemetry setting");
+    ElMessage.error(t("toasts.telemetrySaveFailed"));
   } finally {
     applying.value = false;
   }

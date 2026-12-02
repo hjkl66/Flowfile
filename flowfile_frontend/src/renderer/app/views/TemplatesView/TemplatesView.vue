@@ -3,45 +3,44 @@
     <div class="templates-view__header">
       <h1 class="templates-view__title">
         <span class="material-icons">layers</span>
-        Flow Templates
+        {{ t("templates.title") }}
       </h1>
       <p class="templates-view__subtitle">
-        Get started quickly with pre-built flows. Each template uses sample datasets that are
-        downloaded from
-        <a href="https://github.com/edwardvaneechoud/flowfile" target="_blank" rel="noopener"
-          >GitHub</a
-        >
-        and cached locally.
+        {{ t("templates.subtitlePrefix") }}
+        <a href="https://github.com/edwardvaneechoud/flowfile" target="_blank" rel="noopener">
+          GitHub
+        </a>
+        {{ t("templates.subtitleSuffix") }}
       </p>
     </div>
 
     <div class="templates-view__filters">
       <el-radio-group v-model="selectedCategory" size="default">
-        <el-radio-button label="All" value="All" />
-        <el-radio-button label="Beginner" value="Beginner" />
-        <el-radio-button label="Intermediate" value="Intermediate" />
-        <el-radio-button label="Advanced" value="Advanced" />
+        <el-radio-button :label="t('templates.categoryAll')" value="All" />
+        <el-radio-button :label="t('templates.categoryBeginner')" value="Beginner" />
+        <el-radio-button :label="t('templates.categoryIntermediate')" value="Intermediate" />
+        <el-radio-button :label="t('templates.categoryAdvanced')" value="Advanced" />
       </el-radio-group>
     </div>
 
     <div v-if="isLoading" class="templates-view__loading">
-      <p>Loading templates...</p>
+      <p>{{ t("templates.loading") }}</p>
     </div>
 
     <div v-else-if="loadError" class="templates-view__empty">
-      <p>Could not load templates. Please check your connection and try again.</p>
-      <el-button @click="loadTemplates">Retry</el-button>
+      <p>{{ t("templates.loadError") }}</p>
+      <el-button @click="loadTemplates">{{ t("common.retry") }}</el-button>
     </div>
 
     <div
       v-else-if="filteredTemplates.length === 0 && selectedCategory !== 'All'"
       class="templates-view__empty"
     >
-      <p>No {{ selectedCategory }} templates found.</p>
+      <p>{{ t("templates.noneInCategory", { category: selectedCategory }) }}</p>
     </div>
 
     <div v-else-if="filteredTemplates.length === 0" class="templates-view__empty">
-      <p>No templates available.</p>
+      <p>{{ t("templates.none") }}</p>
     </div>
 
     <div v-else class="templates-view__grid">
@@ -59,6 +58,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import TemplateCard from "./TemplateCard.vue";
 import { TemplatesApi } from "../../api";
@@ -67,6 +67,7 @@ import type { FlowTemplateMeta } from "../../types/template.types";
 
 const router = useRouter();
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 
 const templates = ref<FlowTemplateMeta[]>([]);
 const selectedCategory = ref("All");
@@ -89,7 +90,7 @@ const loadTemplates = async () => {
   } catch (error) {
     console.error("Failed to load templates:", error);
     loadError.value = true;
-    ElMessage.error("Failed to load templates");
+    ElMessage.error(t("toasts.loadTemplatesFailed"));
   } finally {
     isLoading.value = false;
   }
@@ -102,11 +103,11 @@ const handleUseTemplate = async (templateId: string) => {
   try {
     const flowId = await TemplatesApi.createFromTemplate(templateId);
     nodeStore.setFlowId(flowId);
-    ElMessage.success("Flow created");
+    ElMessage.success(t("toasts.flowCreated"));
     router.push({ name: "designer" });
   } catch (error) {
     console.error("Failed to create flow from template:", error);
-    ElMessage.error("Failed to create flow. Please check your internet connection.");
+    ElMessage.error(t("toasts.createFlowOfflineFailed"));
   } finally {
     creatingTemplateId.value = null;
   }

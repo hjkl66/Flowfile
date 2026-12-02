@@ -92,6 +92,9 @@ import { ElMessage } from "element-plus";
 import type { ArtifactPublished, DisplayOutput, NodeArtifactSummary } from "@/types";
 import { KernelApi } from "../../api/kernel.api";
 import ArtifactPreviewModal from "./ArtifactPreviewModal.vue";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 interface Props {
   summary: NodeArtifactSummary;
@@ -115,9 +118,7 @@ async function viewPreview(art: ArtifactPublished) {
       art.name,
     );
     if (!payload) {
-      ElMessage.warning(
-        "Kernel stopped — preview no longer available. Re-run the node to regenerate it.",
-      );
+      ElMessage.warning(t("designerToasts.kernelStoppedPreview"));
       return;
     }
     previewPayload.value = payload;

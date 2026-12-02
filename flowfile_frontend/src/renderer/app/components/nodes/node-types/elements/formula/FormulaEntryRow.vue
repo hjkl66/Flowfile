@@ -17,7 +17,7 @@
         <span class="entry-index">{{ index + 1 }}</span>
         <span
           class="entry-grip"
-          title="Drag to reorder"
+          :title="t('nodeUi.formula.dragToReorder')"
           draggable="true"
           @dragstart="emit('dragstart', $event)"
           >⠿</span
@@ -29,9 +29,9 @@
         <el-autocomplete
           :model-value="entry.field.name"
           class="entry-name-input"
-          placeholder="Output column"
+          :placeholder="t('nodeUi.formula.outputColumnPlaceholder')"
           aria-label="Output column name"
-          title="Edit the output column name or choose an existing column"
+          :title="t('nodeUi.formula.outputColumnHint')"
           :fetch-suggestions="suggestColumns"
           :debounce="0"
           v-bind="NO_AUTOFILL"
@@ -81,7 +81,7 @@
           <button
             type="button"
             class="entry-button"
-            title="Move up"
+            :title="t('nodeUi.formula.moveUp')"
             :disabled="index === 0"
             @mousedown.prevent
             @click.stop="emit('move-up')"
@@ -91,7 +91,7 @@
           <button
             type="button"
             class="entry-button"
-            title="Move down"
+            :title="t('nodeUi.formula.moveDown')"
             :disabled="index === count - 1"
             @mousedown.prevent
             @click.stop="emit('move-down')"
@@ -101,7 +101,7 @@
           <button
             type="button"
             class="entry-button entry-remove"
-            title="Remove this formula"
+            :title="t('nodeUi.formula.removeFormula')"
             @mousedown.prevent
             @click.stop="emit('remove')"
           >
@@ -111,7 +111,7 @@
         <button
           type="button"
           class="entry-button entry-chevron"
-          :title="isCollapsed ? 'Expand this formula' : 'Collapse this formula'"
+          :title="isCollapsed ? t('nodeUi.formula.expand') : t('nodeUi.formula.collapse')"
           :aria-expanded="!isCollapsed"
           @mousedown.prevent
           @click.stop="emit('toggle-collapsed')"
@@ -167,6 +167,7 @@
 
 <script lang="ts" setup>
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElAutocomplete, ElSelect, ElOption, ElIcon } from "element-plus";
 import { ArrowDown, WarningFilled } from "@element-plus/icons-vue";
 import FunctionEditor from "../../../../../features/designer/editor/FunctionEditor.vue";
@@ -183,6 +184,8 @@ import {
   replaceColumnReference,
   type FormulaColumn,
 } from "./formula";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   entry: FormulaInput;

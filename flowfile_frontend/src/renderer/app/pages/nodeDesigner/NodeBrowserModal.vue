@@ -18,7 +18,7 @@
       <div v-if="!viewingNodeCode && nodes.length" class="browser-toolbar">
         <el-input
           v-model="search"
-          placeholder="Search nodes"
+          :placeholder="t('nodeBrowser.search')"
           clearable
           size="small"
           class="node-search"
@@ -45,22 +45,24 @@
         <template v-else>
           <div v-if="loading" class="loading-indicator">
             <i class="fa-solid fa-spinner fa-spin"></i>
-            Loading custom nodes...
+            {{ t("nodeBrowser.loading") }}
           </div>
           <EmptyState
             v-else-if="nodes.length === 0"
             icon="fa-solid fa-folder-open"
-            title="No custom nodes found"
-            description="Save a node to see it here."
+            :title="t('nodeBrowser.noCustom')"
+            :description="t('nodeBrowser.noCustomHint')"
           />
           <EmptyState
             v-else-if="visibleNodes.length === 0"
             icon="fa-solid fa-magnifying-glass"
-            title="No nodes match your search"
+            :title="t('nodeBrowser.noMatch')"
             :description="`Nothing found for “${search.trim()}”.`"
           >
             <template #actions>
-              <button class="btn btn-secondary btn-sm" @click="search = ''">Clear search</button>
+              <button class="btn btn-secondary btn-sm" @click="search = ''">
+                {{ t("common.clearSearch") }}
+              </button>
             </template>
           </EmptyState>
           <template v-else>
@@ -87,12 +89,12 @@
       <div class="modal-actions">
         <button v-if="!viewingNodeCode" class="community-link" @click="browseCommunity">
           <i class="fa-solid fa-store"></i>
-          Browse community nodes
+          {{ t("nodeBrowser.browseCommunity") }}
           <i class="fa-solid fa-arrow-right community-link-arrow"></i>
         </button>
         <button v-if="viewingNodeCode" class="btn btn-secondary" @click="emit('back')">
           <i class="fa-solid fa-arrow-left"></i>
-          Back
+          {{ t("common.back") }}
         </button>
         <button class="btn btn-secondary" @click="emit('close')">
           {{ viewingNodeCode ? "Close" : "Cancel" }}
@@ -106,7 +108,7 @@
       <div class="modal-header modal-header-error">
         <h3 class="modal-title">
           <i class="fa-solid fa-triangle-exclamation"></i>
-          Confirm Delete
+          {{ t("nodeBrowser.confirmDelete") }}
         </h3>
         <button class="modal-close" @click="pendingDelete = null">
           <i class="fa-solid fa-times"></i>
@@ -114,16 +116,18 @@
       </div>
       <div class="modal-content">
         <p>
-          Are you sure you want to delete <strong>{{ pendingDelete.name }}</strong
+          {{ t("nodeBrowser.deleteConfirm") }} <strong>{{ pendingDelete.name }}</strong
           >?
         </p>
-        <p class="delete-warning">This action cannot be undone.</p>
+        <p class="delete-warning">{{ t("nodeBrowser.irreversible") }}</p>
       </div>
       <div class="modal-actions">
-        <button class="btn btn-secondary" @click="pendingDelete = null">Cancel</button>
+        <button class="btn btn-secondary" @click="pendingDelete = null">
+          {{ t("common.cancel") }}
+        </button>
         <button class="btn btn-danger-filled" @click="confirmDelete">
           <i class="fa-solid fa-trash"></i>
-          Delete
+          {{ t("common.delete") }}
         </button>
       </div>
     </div>
@@ -132,6 +136,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { Codemirror } from "vue-codemirror";
 import { ElInput } from "element-plus";
@@ -141,6 +146,8 @@ import type { CustomNodeInfo } from "./types";
 import { filterNodes, groupByCategory } from "./customNodeFilter";
 import NodeBrowserRow from "./NodeBrowserRow.vue";
 import EmptyState from "../../components/common/EmptyState/EmptyState.vue";
+
+const { t } = useI18n();
 
 const router = useRouter();
 

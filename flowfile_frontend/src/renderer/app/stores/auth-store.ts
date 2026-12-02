@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import i18n from "../i18n";
 import authService from "../services/auth.service";
 import { useTelemetryStore } from "./telemetry-store";
 
@@ -53,11 +54,11 @@ export const useAuthStore = defineStore("auth", {
           }
           return true;
         } else {
-          this.error = "Invalid username or password";
+          this.error = i18n.global.t("login.invalidCredentials");
           return false;
         }
       } catch (error) {
-        this.error = error instanceof Error ? error.message : "Login failed";
+        this.error = error instanceof Error ? error.message : i18n.global.t("login.loginFailed");
         return false;
       } finally {
         this.isLoading = false;

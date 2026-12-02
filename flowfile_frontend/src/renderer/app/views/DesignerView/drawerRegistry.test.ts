@@ -125,7 +125,11 @@ describe("hideAllPanels", () => {
 describe("bottomDock while a tab is popped out", () => {
   const tab = (id: string) => bottomDock.tabs.find((t) => t.id === id)!;
   const ctx = (previewNodeId: number | null = null, flowId = 4) =>
-    ({ editor: useEditorStore(), drawer: { previewNodeId }, flow: { flowId } }) as unknown as DrawerCtx;
+    ({
+      editor: useEditorStore(),
+      drawer: { previewNodeId },
+      flow: { flowId },
+    }) as unknown as DrawerCtx;
 
   beforeEach(() => {
     setActivePinia(createPinia());

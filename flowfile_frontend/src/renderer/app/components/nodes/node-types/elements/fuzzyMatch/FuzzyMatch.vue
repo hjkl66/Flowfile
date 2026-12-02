@@ -18,12 +18,12 @@
           :aria-selected="activeTab === tab.id"
           @click="activeTab = tab.id"
         >
-          {{ tab.label }}
+          {{ tabLabel(tab.id) }}
           <span
             v-if="tab.id === 'match' && hasInvalidFields"
             class="fuzzy-tab-alert"
-            title="A match rule still needs attention"
-            aria-label="A match rule still needs attention"
+            :title="t('fuzzyMatch.tabAlert')"
+            :aria-label="t('fuzzyMatch.tabAlert')"
             >●</span
           >
         </button>
@@ -31,8 +31,7 @@
 
       <section v-if="activeTab === 'match'" class="tab-panel">
         <p class="tab-hint">
-          Two rows are paired when their columns are similar enough to clear the threshold. A row
-          has to satisfy every rule below to match.
+          {{ t("fuzzyMatch.hintHead") }}
         </p>
 
         <div v-if="nodeFuzzyJoin?.join_input" class="rule-list">
@@ -43,26 +42,28 @@
             :class="{ 'is-invalid': missingColumns(fuzzyMap).length > 0 }"
           >
             <header class="rule-header">
-              <span class="rule-title">Match rule {{ index + 1 }}</span>
+              <span class="rule-title">{{ t("fuzzyMatch.ruleTitle", { number: index + 1 }) }}</span>
 
               <template v-if="missingColumns(fuzzyMap).length">
-                <unavailable-field
-                  tooltip-text="This rule points at a column that no longer exists upstream"
-                />
+                <unavailable-field :tooltip-text="t('fuzzyMatch.missingTooltip')" />
                 <span class="rule-alert">
-                  {{ missingColumns(fuzzyMap).join(" and ") }} no longer exists upstream
+                  {{
+                    t("fuzzyMatch.missingColumns", {
+                      list: missingColumns(fuzzyMap).join(t("fuzzyMatch.and")),
+                    })
+                  }}
                 </span>
               </template>
               <span v-else-if="isRuleIncomplete(fuzzyMap)" class="rule-hint">
-                Pick a column on both sides
+                {{ t("fuzzyMatch.pickBothSides") }}
               </span>
 
               <button
                 v-if="canRemoveRule"
                 class="btn btn-sm btn-icon btn-ghost rule-remove"
                 type="button"
-                title="Remove this rule"
-                aria-label="Remove this rule"
+                :title="t('fuzzyMatch.removeRule')"
+                :aria-label="t('fuzzyMatch.removeRule')"
                 @click="removeJoinCondition(index)"
               >
                 ✕
@@ -71,7 +72,7 @@
 
             <div class="field-grid">
               <div class="field">
-                <span class="form-label">Left column</span>
+                <span class="form-label">{{ t("fuzzyMatch.leftColumn") }}</span>
                 <column-selector
                   v-model="fuzzyMap.left_col"
                   :value="fuzzyMap.left_col"
@@ -81,7 +82,7 @@
               </div>
 
               <div class="field">
-                <span class="form-label">Right column</span>
+                <span class="form-label">{{ t("fuzzyMatch.rightColumn") }}</span>
                 <column-selector
                   v-model="fuzzyMap.right_col"
                   :value="fuzzyMap.right_col"
@@ -94,7 +95,7 @@
             <div class="field-grid">
               <div class="field">
                 <label :for="`threshold-score-${index}`" class="form-label">
-                  Similarity threshold
+                  {{ t("fuzzyMatch.threshold") }}
                 </label>
                 <div class="threshold-control">
                   <input
@@ -114,7 +115,7 @@
                       min="0"
                       max="100"
                       class="threshold-input"
-                      :aria-label="`Similarity threshold for match rule ${index + 1}`"
+                      :aria-label="t('fuzzyMatch.thresholdAria', { number: index + 1 })"
                       @change="clampThreshold(fuzzyMap)"
                     />
                     <span class="threshold-unit">%</span>
@@ -123,7 +124,9 @@
               </div>
 
               <div class="field">
-                <label :for="`fuzzy-type-${index}`" class="form-label">Match algorithm</label>
+                <label :for="`fuzzy-type-${index}`" class="form-label">{{
+                  t("fuzzyMatch.algorithm")
+                }}</label>
                 <div class="native-select">
                   <select
                     :id="`fuzzy-type-${index}`"
@@ -151,8 +154,7 @@
 
       <section v-else class="tab-panel">
         <p class="tab-hint">
-          Pick the columns each input contributes to the result. Match keys stay available whether
-          or not you keep them.
+          {{ t("fuzzyMatch.fieldsHint") }}
         </p>
 
         <select-dynamic
@@ -162,7 +164,7 @@
           :show-headers="true"
           :show-new-columns="false"
           :show-title="true"
-          title="Left data"
+          :title="t('fuzzyMatch.leftData')"
           @update-select-inputs="
             (updatedInputs: any) => updateSelectInputsHandler(updatedInputs, true)
           "
@@ -175,7 +177,7 @@
           :show-headers="true"
           :show-new-columns="false"
           :show-title="true"
-          title="Right data"
+          :title="t('fuzzyMatch.rightData')"
           @update-select-inputs="
             (updatedInputs: any) => updateSelectInputsHandler(updatedInputs, false)
           "
@@ -188,6 +190,7 @@
 
 <script lang="ts" setup>
 import { ref, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { useNodeStore } from "../../../../../stores/node-store";
 import { useNodeSettings } from "../../../../../composables/useNodeSettings";
 import { NodeData } from "../../../baseNode/nodeInterfaces";
@@ -199,8 +202,8 @@ import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 import { CodeLoader } from "vue-content-loader";
 
 const tabs = [
-  { id: "match", label: "Match rules" },
-  { id: "fields", label: "Output columns" },
+  { id: "match", label: "match" },
+  { id: "fields", label: "fields" },
 ] as const;
 
 const activeTab = ref<"match" | "fields">("match");
@@ -210,6 +213,9 @@ const containsVal = (arr: string[], val: string) => {
 };
 
 const result = ref<NodeData | null>(null);
+const { t } = useI18n();
+
+const tabLabel = (id: string) => t(id === "match" ? "fuzzyMatch.tabMatch" : "fuzzyMatch.tabFields");
 const nodeStore = useNodeStore();
 const isLoaded = ref(false);
 const nodeFuzzyJoin = ref<NodeJoin | null>(null);

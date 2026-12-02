@@ -1,13 +1,7 @@
 // Pure helpers for the typed flow-parameter editor (unit-tested in node env).
 import type { FlowParameter, FlowParamType } from "../../../types/flow.types";
 
-export const FLOW_PARAM_TYPES: FlowParamType[] = [
-  "string",
-  "integer",
-  "float",
-  "boolean",
-  "enum",
-];
+export const FLOW_PARAM_TYPES: FlowParamType[] = ["string", "integer", "float", "boolean", "enum"];
 
 // Backfill fields for parameters saved before types existed.
 export function normalizeParameter(param: FlowParameter): FlowParameter {

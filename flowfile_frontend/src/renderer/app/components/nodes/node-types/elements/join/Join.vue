@@ -5,33 +5,30 @@
       @update:model-value="handleGenericSettingsUpdate"
       @request-save="saveSettings"
     >
-      <div class="listbox-subtitle">Join columns</div>
+      <div class="listbox-subtitle">{{ t("nodeUi.join.joinColumns") }}</div>
       <div class="join-content">
         <div class="join-type-selector">
-          <label class="join-type-label">Join Type:</label>
+          <label class="join-type-label">{{ t("nodeUi.join.joinType") }}</label>
           <drop-down
             v-if="nodeJoin"
             v-model="nodeJoin.join_input.how"
             :column-options="joinTypes"
-            placeholder="Select join type"
+            :placeholder="t('nodeUi.join.selectJoinType')"
             :allow-other="false"
             @error="handleJoinTypeError"
           />
         </div>
         <div class="join-mapping-section">
           <div v-if="invalidJoinKeys.length" class="join-warning-banner">
-            <unavailable-field
-              tooltip-text="Join keys reference columns that no longer exist upstream"
-            />
+            <unavailable-field :tooltip-text="t('nodeUi.join.invalidKeysTooltip')" />
             <span>
-              These join keys no longer exist upstream: {{ invalidJoinKeys.join(", ") }}. Re-map or
-              remove them.
+              {{ t("nodeUi.join.invalidKeys", { keys: invalidJoinKeys.join(", ") }) }}
             </span>
           </div>
           <div class="suggest-keys-row">
             <button class="suggest-keys-button" :disabled="aiSuggesting" @click="suggestJoinKeys">
-              <span v-if="aiSuggesting">Asking AI…</span>
-              <span v-else>✨ Suggest keys</span>
+              <span v-if="aiSuggesting">{{ t("nodeUi.join.askingAi") }}</span>
+              <span v-else>✨ {{ t("nodeUi.join.suggestKeys") }}</span>
             </button>
             <span v-if="aiSuggestNotice" class="suggest-keys-notice">
               {{ aiSuggestNotice }}
@@ -72,7 +69,7 @@
                     (selector.right_col &&
                       !containsVal(result?.right_input?.columns ?? [], selector.right_col))
                   "
-                  tooltip-text="Join key is no longer valid — the column was removed upstream"
+                  :tooltip-text="t('nodeUi.join.invalidKeyTooltip')"
                 />
                 <div class="action-buttons">
                   <button class="action-button remove-button" @click="removeJoinCondition(index)">
@@ -97,7 +94,7 @@
         :show-keep-option="true"
         :show-title="true"
         :show-headers="true"
-        title="Left data"
+        :title="t('drawerCommon.leftData')"
         @update-select-inputs="
           (updatedInputs: any) => updateSelectInputsHandler(updatedInputs, true)
         "
@@ -108,14 +105,13 @@
         :show-keep-option="true"
         :show-headers="true"
         :show-title="true"
-        title="Right data"
+        :title="t('drawerCommon.rightData')"
         @update-select-inputs="
           (updatedInputs: any) => updateSelectInputsHandler(updatedInputs, false)
         "
       />
       <div v-if="!showColumnSelection" class="semi-anti-note">
-        Semi/anti joins pass all left-side columns through unchanged. Column selection and renaming
-        are not available for these join types.
+        {{ t("nodeUi.join.semiAntiNote") }}
       </div>
     </generic-node-settings>
   </div>
@@ -124,6 +120,7 @@
 
 <script lang="ts" setup>
 import { ref, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { CodeLoader } from "vue-content-loader";
 import { useNodeStore } from "../../../../../stores/node-store";
 import { useAiAutocompleteStore } from "../../../../../stores/ai-autocomplete-store";
@@ -151,6 +148,7 @@ const handleJoinTypeError = (error: string) => {
 
 const result = ref<NodeData | null>(null);
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const aiAutocompleteStore = useAiAutocompleteStore();
 const dataLoaded = ref(false);
 const nodeJoin = ref<NodeJoin | null>(null);

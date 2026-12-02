@@ -31,7 +31,9 @@ describe("imageUpdateAvailable", () => {
 
   it("stays silent for other repos, dev builds and unknown tags", () => {
     expect(imageUpdateAvailable("flowfile-kernel-notebook:local", `${REPO}:0.22.1`)).toBeNull();
-    expect(imageUpdateAvailable("flowfile-kernel-derived-notebook:latest", `${REPO}:0.22.1`)).toBeNull();
+    expect(
+      imageUpdateAvailable("flowfile-kernel-derived-notebook:latest", `${REPO}:0.22.1`),
+    ).toBeNull();
     expect(imageUpdateAvailable(null, `${REPO}:0.22.1`)).toBeNull();
     expect(imageUpdateAvailable(`${REPO}:0.22.0`, undefined)).toBeNull();
   });

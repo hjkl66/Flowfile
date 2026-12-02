@@ -1,10 +1,9 @@
 <template>
   <div class="backups-container">
     <div class="mb-3">
-      <h2 class="page-title">Backups</h2>
+      <h2 class="page-title">{{ t("compute.backupsTitle") }}</h2>
       <p class="page-description">
-        Snapshots of the catalog database — the connections, secrets, schedules and catalog metadata
-        Flowfile stores. One is taken before every migration and before a desktop update.
+        {{ t("compute.backupsDesc") }}
       </p>
     </div>
 
@@ -12,10 +11,9 @@
 
     <div v-else class="backups-locked">
       <i class="fa-solid fa-lock"></i>
-      <h3>Administrator setting</h3>
+      <h3>{{ t("compute.adminSetting") }}</h3>
       <p>
-        Database snapshots are server-wide and managed by administrators. Your flows and their data
-        are unaffected.
+        {{ t("compute.backupsLockedDesc") }}
       </p>
     </div>
   </div>
@@ -23,9 +21,11 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import DbBackupsCard from "../../components/settings/DbBackupsCard.vue";
 import { useAuthStore } from "../../stores/auth-store";
 
+const { t } = useI18n();
 const isAdmin = computed(() => useAuthStore().isAdmin);
 </script>
 

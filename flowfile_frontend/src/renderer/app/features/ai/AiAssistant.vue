@@ -23,7 +23,9 @@ import AiMentionAutocomplete from "./AiMentionAutocomplete.vue";
 import AiThinkingDots from "./AiThinkingDots.vue";
 import { isAgentEventHidden } from "./argSummary";
 import { useMentionAutocomplete } from "./useMentionAutocomplete";
+import { useI18n } from "vue-i18n";
 
+const { t } = useI18n();
 const aiStore = useAiStore();
 const flowStore = useFlowStore();
 const agentStore = useAiAgentStore();
@@ -67,9 +69,7 @@ const mention = useMentionAutocomplete(composerTextarea, composerText, () => {
 });
 
 const placeholder = computed(() =>
-  aiStore.hasConfiguredProvider
-    ? "Ask anything about Flowfile or your data..."
-    : "Configure a provider in Settings → AI to start chatting.",
+  aiStore.hasConfiguredProvider ? t("aiPanel.placeholder") : t("aiPanel.placeholderNoProvider"),
 );
 
 // User-facing provider label: the wire id stays "local"; users see "On-device AI".
@@ -418,11 +418,11 @@ const handleClear = (): void => {
 
 // Empty-state suggestion chips. Click fills the composer (no auto-send)
 // so the user can edit / confirm before dispatching.
-const suggestionChips: ReadonlyArray<string> = [
-  "Show columns with nulls in the current dataset",
-  "Group by city and count unique customers",
-  "Join two CSVs on email and dedupe",
-];
+const suggestionChips = computed<ReadonlyArray<string>>(() => [
+  t("aiPanel.suggestion1"),
+  t("aiPanel.suggestion2"),
+  t("aiPanel.suggestion3"),
+]);
 
 const handleSuggestionPick = (text: string): void => {
   composerText.value = text;
@@ -691,8 +691,8 @@ const showStandaloneThinking = computed<boolean>(() => {
           :class="{ 'is-open': infoOpen }"
           aria-haspopup="dialog"
           :aria-expanded="infoOpen"
-          aria-label="About the AI assistant"
-          title="About the AI assistant"
+          :aria-label="t('aiPanel.aboutAria')"
+          :title="t('aiPanel.aboutTitle')"
           @click.stop="toggleInfo"
         >
           <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
@@ -701,95 +701,79 @@ const showStandaloneThinking = computed<boolean>(() => {
           v-if="infoOpen"
           class="ai-assistant__info-popover"
           role="dialog"
-          aria-label="AI assistant use cases"
+          :aria-label="t('aiPanel.useCasesAria')"
         >
           <div class="ai-assistant__info-section">
-            <h4 class="ai-assistant__info-heading">About</h4>
+            <h4 class="ai-assistant__info-heading">{{ t("aiPanel.aboutHeading") }}</h4>
             <p class="ai-assistant__info-paragraph">
-              Chat about your data and canvas, or describe a change and the assistant proposes graph
-              edits for you to review.
+              {{ t("aiPanel.aboutBody") }}
             </p>
           </div>
           <div class="ai-assistant__info-section">
-            <h4 class="ai-assistant__info-heading">Modes</h4>
+            <h4 class="ai-assistant__info-heading">{{ t("aiPanel.modesHeading") }}</h4>
             <!-- On-device AI can't tool-call, so its modes differ from cloud
                  providers (Chat / Simple build, no Auto-agent or Agent). -->
             <template v-if="!isLocalSelected">
               <ul class="ai-assistant__info-list">
-                <li><strong>Chat</strong> — Q&amp;A only; never modifies the canvas.</li>
-                <li>
-                  <strong>Auto-agent</strong> (default) — chats; auto-promotes to the agent when you
-                  describe a build.
-                </li>
-                <li>
-                  <strong>Agent</strong> — every send runs the agent and proposes graph changes.
-                </li>
+                <li>{{ t("aiPanel.modeChatInfo") }}</li>
+                <li>{{ t("aiPanel.modeAutoAgentInfo") }}</li>
+                <li>{{ t("aiPanel.modeAgentInfo") }}</li>
               </ul>
               <p class="ai-assistant__info-note">
-                Agent variant (Staged / Single-shot / Live) is under
-                <strong>Settings → AI → Assistant</strong>.
+                {{ t("aiPanel.agentVariantNoteBefore") }}
+                <strong>{{ t("aiPanel.settingsAiAssistant") }}</strong
+                >{{ t("aiPanel.agentVariantNoteAfter") }}
               </p>
             </template>
             <template v-else>
               <ul class="ai-assistant__info-list">
-                <li><strong>Chat</strong> — Q&amp;A only; never modifies the canvas.</li>
-                <li>
-                  <strong>Simple build</strong> — generates a whole flow from one prompt; review and
-                  add it to the canvas with one click.
-                </li>
+                <li>{{ t("aiPanel.modeChatInfo") }}</li>
+                <li>{{ t("aiPanel.modeSimpleBuildInfo") }}</li>
               </ul>
-              <p class="ai-assistant__info-note">
-                On-device AI can't run Auto-agent or Agent: those build step by step through tool
-                calls, which this small model doesn't support.
-              </p>
+              <p class="ai-assistant__info-note">{{ t("aiPanel.localModesNote") }}</p>
             </template>
           </div>
           <div class="ai-assistant__info-section">
-            <h4 class="ai-assistant__info-heading">On-device AI</h4>
+            <h4 class="ai-assistant__info-heading">{{ t("aiPanel.localHeading") }}</h4>
             <p class="ai-assistant__info-paragraph">
-              On-device AI runs on your machine and nothing leaves it. It's a small model: fine for
-              questions, explanations and simple builds, but it can't run the Agent and it gets
-              column names wrong more often than a cloud model. For bigger flows, add a provider
-              (e.g. Ollama or OpenRouter) under <strong>Settings → AI</strong>.
+              {{ t("aiPanel.localBodyBefore") }} <strong>{{ t("aiPanel.settingsAi") }}</strong
+              >{{ t("aiPanel.localBodyAfter") }}
             </p>
           </div>
           <div class="ai-assistant__info-section">
-            <h4 class="ai-assistant__info-heading">Mention with @</h4>
+            <h4 class="ai-assistant__info-heading">{{ t("aiPanel.mentionHeading") }}</h4>
             <ul class="ai-assistant__info-list">
-              <li><code>@flow</code> — the whole graph</li>
-              <li><code>@name</code> or <code>@id</code> — a specific node</li>
+              <li><code>@flow</code> — {{ t("aiPanel.mentionFlow") }}</li>
+              <li>
+                <code>@name</code> {{ t("aiPanel.or") }} <code>@id</code> —
+                {{ t("aiPanel.mentionNode") }}
+              </li>
             </ul>
           </div>
           <div class="ai-assistant__info-section">
-            <h4 class="ai-assistant__info-heading">Try asking</h4>
+            <h4 class="ai-assistant__info-heading">{{ t("aiPanel.tryAsking") }}</h4>
             <ul class="ai-assistant__info-list">
-              <li>"Group by city, count unique customers"</li>
-              <li>"Filter to the last 30 days"</li>
-              <li>"What columns have nulls?"</li>
-              <li>"Why is this filter dropping all rows?"</li>
-              <li>"Explain what this formula does"</li>
+              <li>{{ t("aiPanel.example1") }}</li>
+              <li>{{ t("aiPanel.example2") }}</li>
+              <li>{{ t("aiPanel.example3") }}</li>
+              <li>{{ t("aiPanel.example4") }}</li>
+              <li>{{ t("aiPanel.example5") }}</li>
             </ul>
           </div>
           <div class="ai-assistant__info-section">
-            <h4 class="ai-assistant__info-heading">Tips</h4>
+            <h4 class="ai-assistant__info-heading">{{ t("aiPanel.tipsHeading") }}</h4>
             <ul class="ai-assistant__info-list">
-              <li><kbd>↑</kbd> in the composer recalls your last prompt.</li>
+              <li>{{ t("aiPanel.tipRecall") }}</li>
               <li v-if="!isLocalSelected">
-                <kbd>{{ modKeyLabel }}</kbd> + <kbd>⇧</kbd> + <kbd>M</kbd> cycles modes (Chat →
-                Auto-agent → Agent).
+                <kbd>{{ modKeyLabel }}</kbd> + <kbd>⇧</kbd> + <kbd>M</kbd>
+                {{ t("aiPanel.tipCycleModes") }}
               </li>
               <li v-else>
-                <kbd>{{ modKeyLabel }}</kbd> + <kbd>⇧</kbd> + <kbd>M</kbd> toggles modes (Chat ↔
-                Simple build).
+                <kbd>{{ modKeyLabel }}</kbd> + <kbd>⇧</kbd> + <kbd>M</kbd>
+                {{ t("aiPanel.tipToggleModes") }}
               </li>
-              <li>
-                Chat history is per-flow and persists across reloads. Switching flows is automatic —
-                no need to clear.
-              </li>
-              <li>
-                <strong>Clear</strong> wipes this flow's history. Use it when switching tasks so
-                earlier context doesn't bleed into the next question.
-              </li>
+              <li>{{ t("aiPanel.tipHistory") }}</li>
+              <li>{{ t("aiPanel.tipClear") }}</li>
             </ul>
           </div>
         </div>
@@ -808,8 +792,8 @@ const showStandaloneThinking = computed<boolean>(() => {
           :disabled="aiStore.isStreaming || isAgentRunning"
           aria-haspopup="dialog"
           :aria-expanded="settingsOpen"
-          aria-label="Model and AI settings"
-          title="Model and AI settings"
+          :aria-label="t('aiPanel.modelSettingsAria')"
+          :title="t('aiPanel.modelSettingsAria')"
           @click.stop="toggleSettings"
         >
           <span class="material-icons" aria-hidden="true">settings</span>
@@ -818,11 +802,11 @@ const showStandaloneThinking = computed<boolean>(() => {
           v-if="settingsOpen"
           class="ai-assistant__settings-popover"
           role="dialog"
-          aria-label="Model and AI settings"
+          :aria-label="t('aiPanel.modelSettingsAria')"
         >
           <div v-if="aiStore.providers.length > 0" class="ai-assistant__settings-section">
             <label class="ai-assistant__settings-label" for="ai-settings-provider">
-              Provider
+              {{ t("aiPanel.provider") }}
             </label>
             <select
               id="ai-settings-provider"
@@ -831,7 +815,7 @@ const showStandaloneThinking = computed<boolean>(() => {
               :disabled="aiStore.isStreaming || isAgentRunning"
               @change="handleProviderChange"
             >
-              <option value="" disabled>Pick a provider</option>
+              <option value="" disabled>{{ t("aiPanel.pickProvider") }}</option>
               <option
                 v-for="provider in aiStore.providers"
                 :key="provider.provider"
@@ -841,19 +825,21 @@ const showStandaloneThinking = computed<boolean>(() => {
                 {{ providerLabel(provider.provider) }}
                 <template v-if="provider.status === 'env_fallback'"> (env)</template>
                 <template v-else-if="provider.status === 'unconfigured'">
-                  (not configured)
+                  {{ t("aiPanel.notConfigured") }}
                 </template>
               </option>
             </select>
           </div>
           <div v-if="showModelPicker" class="ai-assistant__settings-section">
-            <label class="ai-assistant__settings-label" for="ai-settings-model">Model</label>
+            <label class="ai-assistant__settings-label" for="ai-settings-model">{{
+              t("aiPanel.model")
+            }}</label>
             <select
               id="ai-settings-model"
               class="ai-assistant__select"
               :value="aiStore.selectedModel ?? ''"
               :disabled="aiStore.isStreaming || isAgentRunning"
-              :title="aiStore.selectedModel ?? 'Pick a model'"
+              :title="aiStore.selectedModel ?? t('aiPanel.pickModel')"
               @change="handleModelChange"
             >
               <option v-for="model in availableModels" :key="model" :value="model">
@@ -861,13 +847,10 @@ const showStandaloneThinking = computed<boolean>(() => {
               </option>
             </select>
             <p v-if="isLocalSelected" class="ai-assistant__settings-hint">
-              Best for simple tasks. For more capable models, use a cloud provider (e.g. Ollama or
-              OpenRouter).
+              {{ t("aiPanel.localModelHint") }}
             </p>
           </div>
-          <p class="ai-assistant__settings-hint">
-            Applies to every AI feature, not just this chat.
-          </p>
+          <p class="ai-assistant__settings-hint">{{ t("aiPanel.appliesEverywhere") }}</p>
           <!-- Footer link: the full settings page — API keys, the cheaper
                simple-task tier, agent variant and verification, on-device AI. -->
           <div class="ai-assistant__settings-footer">
@@ -876,7 +859,7 @@ const showStandaloneThinking = computed<boolean>(() => {
               class="ai-assistant__settings-link"
               @click="openAiSettings('assistant')"
             >
-              All AI settings
+              {{ t("aiPanel.allAiSettings") }}
               <span class="material-icons" aria-hidden="true">arrow_forward</span>
             </button>
           </div>
@@ -887,8 +870,8 @@ const showStandaloneThinking = computed<boolean>(() => {
         type="button"
         class="ai-assistant__clear"
         :disabled="aiStore.isStreaming || isAgentRunning"
-        aria-label="Clear conversation"
-        title="Clear conversation"
+        :aria-label="t('aiPanel.clearConversation')"
+        :title="t('aiPanel.clearConversation')"
         @click="handleClear"
       >
         <span class="material-icons" aria-hidden="true">delete_outline</span>
@@ -896,48 +879,50 @@ const showStandaloneThinking = computed<boolean>(() => {
     </header>
 
     <div v-if="isDisabledByFlag" class="ai-assistant__notice">
-      <p>AI features are disabled.</p>
+      <p>{{ t("aiPanel.disabledTitle") }}</p>
       <p class="ai-assistant__notice-hint">
-        An administrator can turn them on under
+        {{ t("aiPanel.disabledHintBefore") }}
         <button
           type="button"
           class="ai-assistant__notice-link"
           @click="openAiSettings('providers')"
         >
-          Settings → AI
+          {{ t("aiPanel.settingsAi") }}
         </button>
-        or by setting <code>FEATURE_FLAG_AI=true</code> on the backend.
+        {{ t("aiPanel.disabledHintAfter") }}
       </p>
     </div>
 
-    <div v-else-if="aiStore.providersLoading" class="ai-assistant__notice">Loading providers…</div>
+    <div v-else-if="aiStore.providersLoading" class="ai-assistant__notice">
+      {{ t("aiPanel.loadingProviders") }}
+    </div>
 
     <div v-else-if="!aiStore.hasConfiguredProvider" class="ai-assistant__notice">
-      <p>No providers configured yet.</p>
+      <p>{{ t("aiPanel.noProviders") }}</p>
       <p class="ai-assistant__notice-hint">
-        Open
+        {{ t("aiPanel.noProvidersPrefix") }}
         <button
           type="button"
           class="ai-assistant__notice-link"
           @click="openAiSettings('providers')"
         >
-          Settings → AI
+          {{ t("aiPanel.settingsAi") }}
         </button>
-        and add an API key (or point at a local Ollama server) to start chatting.
+        {{ t("aiPanel.noProvidersSuffix") }}
       </p>
       <!-- No-account route for a brand-new user: the platform supports a local
            model and none is installed yet. The multi-GB download itself lives
            on the settings page, with its progress bar. -->
       <p v-if="aiStore.canSetupLocal" class="ai-assistant__notice-hint">
-        No API key? Run a small model on this machine instead —
+        {{ t("aiPanel.noKeyHintBefore") }}
         <button
           type="button"
           class="ai-assistant__notice-link"
           @click="openAiSettings('providers')"
         >
-          set up On-device AI
+          {{ t("aiPanel.setUpLocal") }}
         </button>
-        (best for simple tasks).
+        {{ t("aiPanel.noKeyHintAfter") }}
       </p>
     </div>
 
@@ -962,10 +947,10 @@ const showStandaloneThinking = computed<boolean>(() => {
             title="Skip the classifier on subsequent sends; every message goes to the agent until you Clear or undo."
             @click="handleAcceptPromotion"
           >
-            Continue as agent
+            {{ t("aiPanel.continueAsAgent") }}
           </button>
           <button type="button" class="ai-assistant__promo-undo" @click="handleUndoPromotion">
-            Keep this as chat instead
+            {{ t("aiPanel.keepAsChat") }}
           </button>
         </div>
       </div>
@@ -983,19 +968,19 @@ const showStandaloneThinking = computed<boolean>(() => {
         class="ai-assistant__layout-prompt"
         role="status"
       >
-        <span class="ai-assistant__layout-prompt-text"> Reorganize the canvas layout? </span>
+        <span class="ai-assistant__layout-prompt-text">{{ t("aiPanel.reorganizePrompt") }}</span>
         <div class="ai-assistant__layout-prompt-actions">
           <button
             class="ai-assistant__layout-prompt-btn ai-assistant__layout-prompt-btn--accept"
             @click="agentStore.acceptLayoutReorganize"
           >
-            Reorganize
+            {{ t("aiPanel.reorganize") }}
           </button>
           <button
             class="ai-assistant__layout-prompt-btn"
             @click="agentStore.dismissLayoutReorganize"
           >
-            Dismiss
+            {{ t("aiPanel.dismiss") }}
           </button>
         </div>
       </div>
@@ -1012,9 +997,9 @@ const showStandaloneThinking = computed<boolean>(() => {
           'ai-assistant__surface-chip--live': agentStore.currentSurface === 'agent_live',
         }"
         role="status"
-        aria-label="Active agent surface"
+        :aria-label="t('aiPanel.surfaceAria')"
       >
-        <span class="ai-assistant__surface-chip-label">surface</span>
+        <span class="ai-assistant__surface-chip-label">{{ t("aiPanel.surface") }}</span>
         <span class="ai-assistant__surface-chip-name">
           {{ agentStore.currentSurface }}
         </span>
@@ -1049,7 +1034,7 @@ const showStandaloneThinking = computed<boolean>(() => {
         v-if="agentStore.status === 'paused_drift' && agentStore.driftDetail"
         class="ai-assistant__drift-banner"
       >
-        <p class="ai-assistant__drift-title">⚠ Graph changed since the agent started</p>
+        <p class="ai-assistant__drift-title">{{ t("aiPanel.driftTitle") }}</p>
         <ul class="ai-assistant__drift-list">
           <li v-for="id in agentStore.driftDetail.missingNodeIds" :key="`missing-${id}`">
             {{ formatDriftRemoval(id) }}
@@ -1064,14 +1049,14 @@ const showStandaloneThinking = computed<boolean>(() => {
             class="ai-assistant__btn ai-assistant__btn--danger"
             @click="handleAgentResumeDiscard"
           >
-            Discard
+            {{ t("aiPanel.driftDiscard") }}
           </button>
           <button
             type="button"
             class="ai-assistant__btn ai-assistant__btn--primary"
             @click="handleAgentResumeContinue"
           >
-            Continue against new state
+            {{ t("aiPanel.driftContinue") }}
           </button>
         </div>
       </div>
@@ -1081,17 +1066,16 @@ const showStandaloneThinking = computed<boolean>(() => {
           class="ai-assistant__empty"
         >
           <AiAvatar size="lg" />
-          <h3 class="ai-assistant__empty-heading">What can I help you with?</h3>
+          <h3 class="ai-assistant__empty-heading">{{ t("aiPanel.emptyHeading") }}</h3>
           <p class="ai-assistant__empty-subtitle">
             <template v-if="aiStore.mode === 'agent'">
-              Agent mode — describe a goal and I'll propose the steps for review.
+              {{ t("aiPanel.emptyAgent") }}
             </template>
             <template v-else-if="aiStore.mode === 'chat'">
-              Chat mode — I'll answer but won't change the graph.
+              {{ t("aiPanel.emptyChat") }}
             </template>
             <template v-else>
-              Ask about your data or describe a transformation. I'll auto-promote to agent when you
-              describe a build.
+              {{ t("aiPanel.emptyDefault") }}
             </template>
           </p>
           <div class="ai-assistant__suggestions">
@@ -1125,8 +1109,8 @@ const showStandaloneThinking = computed<boolean>(() => {
              doesn't see two separate "the agent is busy" indicators. -->
         <div v-if="showStandaloneThinking" class="ai-assistant__thinking">
           <AiAvatar size="md" />
-          <span class="ai-assistant__thinking-role">Agent</span>
-          <AiThinkingDots label="Agent is thinking" />
+          <span class="ai-assistant__thinking-role">{{ t("aiPanel.agentRole") }}</span>
+          <AiThinkingDots :label="t('aiPanel.agentThinking')" />
         </div>
       </div>
     </div>
@@ -1168,20 +1152,20 @@ const showStandaloneThinking = computed<boolean>(() => {
           :title="modeTooltip"
           @change="handleModeChange"
         >
-          <option value="chat">Chat</option>
-          <option v-if="!isLocalSelected" value="auto">Auto-agent</option>
-          <option v-if="!isLocalSelected" value="agent">Agent</option>
-          <option value="simple">Simple build</option>
+          <option value="chat">{{ t("aiPanel.modeChat") }}</option>
+          <option v-if="!isLocalSelected" value="auto">{{ t("aiPanel.modeAutoAgent") }}</option>
+          <option v-if="!isLocalSelected" value="agent">{{ t("aiPanel.modeAgent") }}</option>
+          <option value="simple">{{ t("aiPanel.modeSimpleBuild") }}</option>
         </select>
         <!-- Say plainly what the local model can't do, right where the missing
              modes would have been. -->
         <span
           v-if="isLocalSelected"
           class="ai-assistant__local-chip"
-          title="On-device AI runs on your machine. It handles chat and simple builds, but can't run the Agent (no tool calling) and gives rougher answers than a cloud model."
+          :title="t('aiPanel.localChipTitle')"
         >
           <i class="fa-solid fa-microchip" aria-hidden="true"></i>
-          On-device · chat &amp; simple build
+          {{ t("aiPanel.localChip") }}
         </span>
         <span v-if="kbdHint" class="ai-assistant__kbd-hint" aria-hidden="true">
           {{ kbdHint }}
@@ -1192,7 +1176,7 @@ const showStandaloneThinking = computed<boolean>(() => {
           class="ai-assistant__btn ai-assistant__btn--danger"
           @click="handleAbort"
         >
-          Stop
+          {{ t("aiPanel.stop") }}
         </button>
         <button
           v-else

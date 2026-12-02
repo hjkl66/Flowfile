@@ -21,7 +21,7 @@
                   ref="renameInputRef"
                   v-model="renameDraft"
                   class="nb-tab-rename"
-                  aria-label="Notebook name"
+                  :aria-label="t('nbPanel.notebookName')"
                   @keydown.enter.prevent="commitRename"
                   @keydown.esc.prevent="cancelRename"
                   @keydown.stop
@@ -38,13 +38,18 @@
 
         <!-- "+" — New, or open a saved notebook -->
         <el-dropdown v-if="!flowId" trigger="click" placement="bottom-start" :hide-on-click="true">
-          <button class="nb-tab-add" title="New or open notebook" aria-label="New or open notebook">
+          <button
+            class="nb-tab-add"
+            :title="t('nbPanel.newOrOpen')"
+            :aria-label="t('nbPanel.newOrOpen')"
+          >
             <i class="fa-solid fa-plus"></i>
           </button>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item @click="store.newTab()">
-                <i class="fa-solid fa-file-circle-plus nb-menu-icon"></i> New notebook
+                <i class="fa-solid fa-file-circle-plus nb-menu-icon"></i>
+                {{ t("nbPanel.newNotebook") }}
               </el-dropdown-item>
               <el-dropdown-item
                 v-for="(nb, i) in store.notebooks"
@@ -55,7 +60,7 @@
                 <i class="fa-solid fa-book nb-menu-icon"></i> {{ nb.name }}
               </el-dropdown-item>
               <el-dropdown-item v-if="!store.notebooks.length" divided disabled>
-                No saved notebooks
+                {{ t("nbPanel.noSaved") }}
               </el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -70,7 +75,7 @@
           v-if="!flowId || store.kernelSessions"
           ref="kernelSelectRef"
           :model-value="store.active?.kernelId ?? (flowId ? NO_KERNEL : null)"
-          placeholder="Select kernel"
+          :placeholder="t('nbPanel.selectKernel')"
           size="small"
           class="nb-kernel-select"
           data-testid="nb-kernel-select"
@@ -92,10 +97,10 @@
               <span class="nb-kernel-label__name">{{ selectedKernelLabel }}</span>
             </span>
           </template>
-          <el-option v-if="flowId" :value="NO_KERNEL" label="No kernel">
+          <el-option v-if="flowId" :value="NO_KERNEL" :label="t('nbPanel.noKernel')">
             <span class="nb-kernel-option">
-              <span>No kernel</span>
-              <span class="nb-kernel-option__state">runs on the canvas</span>
+              <span>{{ t("nbPanel.noKernel") }}</span>
+              <span class="nb-kernel-option__state">{{ t("nbPanel.runsOnCanvas") }}</span>
             </span>
           </el-option>
           <el-option
@@ -126,10 +131,10 @@
               class="nb-kernel-footer-link nb-kernel-footer-create"
               @click="openCreateKernel"
             >
-              <i class="fa-solid fa-sliders"></i> Customise…
+              <i class="fa-solid fa-sliders"></i> {{ t("nbPanel.customise") }}
             </button>
             <router-link v-if="host !== 'window'" :to="kernelsRoute" class="nb-kernel-footer-link">
-              <i class="fa-solid fa-microchip"></i> Manage kernels
+              <i class="fa-solid fa-microchip"></i> {{ t("nbPanel.manageKernels") }}
             </router-link>
           </template>
         </el-select>
@@ -166,8 +171,8 @@
           <button
             type="button"
             class="nb-tool-btn"
-            title="Undo cell action (insert, delete, move, duplicate)"
-            aria-label="Undo cell action"
+            :title="t('nbPanel.undoTitle')"
+            :aria-label="t('nbPanel.undoAria')"
             :disabled="structuralDisabled || !canUndo"
             @click="onUndoCellAction"
           >
@@ -176,8 +181,8 @@
           <button
             type="button"
             class="nb-tool-btn"
-            title="Redo cell action"
-            aria-label="Redo cell action"
+            :title="t('nbPanel.redoTitle')"
+            :aria-label="t('nbPanel.redoAria')"
             :disabled="structuralDisabled || !canRedo"
             @click="onRedoCellAction"
           >
@@ -186,8 +191,8 @@
           <button
             type="button"
             class="nb-tool-btn"
-            title="Notebook help"
-            aria-label="Notebook help"
+            :title="t('nbPanel.helpTitle')"
+            :aria-label="t('nbPanel.helpTitle')"
             @click="showHelp = true"
           >
             <i class="fa-regular fa-circle-question"></i>
@@ -198,39 +203,39 @@
             <button
               type="button"
               class="nb-tool-btn"
-              title="More actions"
-              aria-label="More actions"
+              :title="t('nbPanel.moreActions')"
+              :aria-label="t('nbPanel.moreActions')"
             >
               <i class="fa-solid fa-ellipsis"></i>
             </button>
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item :disabled="batchBusy" @click="store.clearOutputs()">
-                  <i class="fa-solid fa-eraser nb-menu-icon"></i> Clear outputs
+                  <i class="fa-solid fa-eraser nb-menu-icon"></i> {{ t("nbPanel.clearOutputs") }}
                 </el-dropdown-item>
                 <el-dropdown-item
                   divided
                   :disabled="!canExport"
                   data-testid="nb-export-py"
-                  title="Save the cells as a .py script with # %% cell markers"
+                  :title="t('nbPanel.savePyTitle')"
                   @click="onExport('py')"
                 >
-                  <i class="fa-solid fa-file-code nb-menu-icon"></i> Export as Python script…
+                  <i class="fa-solid fa-file-code nb-menu-icon"></i> {{ t("nbPanel.exportPy") }}
                 </el-dropdown-item>
                 <el-dropdown-item
                   :disabled="!canExport"
                   data-testid="nb-export-ipynb"
-                  title="Save the cells and their outputs as a Jupyter .ipynb"
+                  :title="t('nbPanel.saveIpynbTitle')"
                   @click="onExport('ipynb')"
                 >
-                  <i class="fa-solid fa-book nb-menu-icon"></i> Export as Jupyter notebook…
+                  <i class="fa-solid fa-book nb-menu-icon"></i> {{ t("nbPanel.exportIpynb") }}
                 </el-dropdown-item>
                 <el-dropdown-item
                   :disabled="!canExport"
                   data-testid="nb-copy-script"
                   @click="onCopyScript"
                 >
-                  <i class="fa-solid fa-clipboard nb-menu-icon"></i> Copy as Python script
+                  <i class="fa-solid fa-clipboard nb-menu-icon"></i> {{ t("nbPanel.copyPy") }}
                 </el-dropdown-item>
                 <el-dropdown-item
                   v-if="!flowId || store.active?.kernelId"
@@ -242,17 +247,19 @@
                   "
                   @click="onResetSession"
                 >
-                  <i class="fa-solid fa-rotate-right nb-menu-icon"></i> Reset session
+                  <i class="fa-solid fa-rotate-right nb-menu-icon"></i>
+                  {{ t("nbPanel.resetSession") }}
                 </el-dropdown-item>
                 <el-dropdown-item
                   v-if="kernelStatus.kind === 'stopped'"
                   :disabled="startingKernel"
                   @click="startKernel"
                 >
-                  <i class="fa-solid fa-play nb-menu-icon"></i> Start kernel
+                  <i class="fa-solid fa-play nb-menu-icon"></i> {{ t("nbPanel.startKernel") }}
                 </el-dropdown-item>
                 <el-dropdown-item v-if="!flowId" divided @click="router.push(kernelsRoute)">
-                  <i class="fa-solid fa-microchip nb-menu-icon"></i> Manage kernels…
+                  <i class="fa-solid fa-microchip nb-menu-icon"></i>
+                  {{ t("nbPanel.manageKernelsDots") }}
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -289,19 +296,22 @@
             <span>Save</span>
           </button>
           <el-dropdown trigger="click" placement="bottom-end" :hide-on-click="true">
-            <button class="nb-split-btn nb-split-btn--caret" aria-label="More save options">
+            <button
+              class="nb-split-btn nb-split-btn--caret"
+              :aria-label="t('nbPanel.moreSaveOptions')"
+            >
               <i class="fa-solid fa-angle-down nb-split-icon"></i>
             </button>
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item @click="onSaveAs">
-                  <i class="fa-solid fa-copy nb-menu-icon"></i> Save As…
+                  <i class="fa-solid fa-copy nb-menu-icon"></i> {{ t("nbPanel.saveAs") }}
                 </el-dropdown-item>
                 <el-dropdown-item :disabled="!store.activeTabId" @click="startRename()">
-                  <i class="fa-solid fa-pen nb-menu-icon"></i> Rename
+                  <i class="fa-solid fa-pen nb-menu-icon"></i> {{ t("nbPanel.rename") }}
                 </el-dropdown-item>
                 <el-dropdown-item divided :disabled="!isPersisted" @click="onDelete">
-                  <i class="fa-solid fa-trash nb-menu-icon"></i> Delete
+                  <i class="fa-solid fa-trash nb-menu-icon"></i> {{ t("common.delete") }}
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -319,7 +329,7 @@
           @click="store.runAll()"
         >
           <i :class="batchBusy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-forward'"></i>
-          <span>Run all</span>
+          <span>{{ t("nbPanel.runAll") }}</span>
         </button>
       </div>
     </div>
@@ -343,17 +353,17 @@
           class="nb-banner__btn"
           @click="store.setKernel(null)"
         >
-          Clear selection
+          {{ t("nbPanel.clearSelection") }}
         </el-button>
         <router-link v-if="!flowId" :to="kernelsRoute" class="nb-banner__link">
-          Manage kernels
+          {{ t("nbPanel.manageKernels") }}
         </router-link>
       </span>
     </div>
 
     <!-- Cells of the active notebook; a flow tab shows a placeholder until its first rendering lands. -->
     <div v-if="rendering" class="nb-cells nb-cells--rendering">
-      <i class="fa-solid fa-spinner fa-spin"></i> Rendering the notebook…
+      <i class="fa-solid fa-spinner fa-spin"></i> {{ t("nbPanel.rendering") }}
     </div>
     <div v-else-if="store.active && ownTab" ref="hostRef" class="nb-cells">
       <div
@@ -365,9 +375,12 @@
 
       <!-- Quick-start primer, shown only while the notebook is empty. -->
       <div v-if="showPrimer" class="nb-primer">
-        <div class="nb-primer-title"><i class="fa-solid fa-book"></i> New notebook</div>
+        <div class="nb-primer-title">
+          <i class="fa-solid fa-book"></i> {{ t("nbPanel.newNotebook") }}
+        </div>
         <p class="nb-primer-text">
-          Pick a kernel above, write Python, and press <kbd>Shift</kbd>+<kbd>Enter</kbd> to run.
+          {{ t("nbPanel.primerBefore") }} <kbd>Shift</kbd>+<kbd>Enter</kbd>
+          {{ t("nbPanel.primerAfter") }}
           Read from the catalog and show results:
         </p>
         <pre
@@ -375,7 +388,7 @@
         ><code>df = flowfile_ctx.read_catalog_table("fx_rates", schema="market")
 flowfile_ctx.display(df)      # interactive table
 flowfile_ctx.explore(df)      # full explorer</code></pre>
-        <a class="nb-primer-link" @click="showHelp = true">Open full reference →</a>
+        <a class="nb-primer-link" @click="showHelp = true">{{ t("nbPanel.openReference") }}</a>
       </div>
 
       <template v-for="(cell, idx) in store.active.cells" :key="cell.id">
@@ -424,7 +437,7 @@ flowfile_ctx.explore(df)      # full explorer</code></pre>
               :disabled="batchBusy || editorStore.isRunning"
               @click="previewOnCanvas(cell.id)"
             >
-              <i class="fa-solid fa-diagram-project nb-menu-icon"></i> Run and preview on canvas
+              <i class="fa-solid fa-diagram-project nb-menu-icon"></i> {{ t("nbPanel.runPreview") }}
             </el-dropdown-item>
           </template>
         </CatalogNotebookCell>
@@ -435,7 +448,7 @@ flowfile_ctx.explore(df)      # full explorer</code></pre>
           v-if="idx < store.active.cells.length - 1"
           class="nb-insert-zone"
           :class="{ 'nb-insert-zone--disabled': structuralDisabled }"
-          title="Add cell here"
+          :title="t('nbPanel.addCellHere')"
           @click="onAddCell('python', idx)"
         >
           <span class="nb-insert-plus"><i class="fa-solid fa-plus"></i></span>
@@ -451,7 +464,7 @@ flowfile_ctx.explore(df)      # full explorer</code></pre>
           @click="onAddCell('python')"
         >
           <i class="fa-solid fa-plus"></i>
-          <span>Add cell</span>
+          <span>{{ t("nbPanel.addCell") }}</span>
         </button>
       </div>
     </div>
@@ -459,26 +472,35 @@ flowfile_ctx.explore(df)      # full explorer</code></pre>
     <div class="nb-sr-only" role="status" aria-live="polite">{{ announcement }}</div>
 
     <!-- Save As: name + catalog namespace (so the notebook lands in the tree) -->
-    <el-dialog v-model="saveAsVisible" title="Save notebook" width="420px" append-to-body>
+    <el-dialog
+      v-model="saveAsVisible"
+      :title="t('nbPanel.saveNotebook')"
+      width="420px"
+      append-to-body
+    >
       <div class="nb-saveas">
         <label class="nb-saveas-label">Name</label>
-        <el-input v-model="saveAsName" placeholder="Notebook name" @keyup.enter="confirmSaveAs" />
-        <label class="nb-saveas-label">Namespace</label>
+        <el-input
+          v-model="saveAsName"
+          :placeholder="t('nbPanel.notebookName')"
+          @keyup.enter="confirmSaveAs"
+        />
+        <label class="nb-saveas-label">{{ t("nbPanel.namespace") }}</label>
         <el-select
           v-model="saveAsNamespaceId"
-          placeholder="Select namespace"
+          :placeholder="t('nbPanel.selectNamespace')"
           clearable
           style="width: 100%"
         >
           <el-option v-for="ns in schemaNamespaces" :key="ns.id" :label="ns.label" :value="ns.id" />
         </el-select>
         <p v-if="!schemaNamespaces.length" class="nb-saveas-hint">
-          No namespaces available — the notebook will be saved without one and won't appear in the
+          {{ t("nbPanel.noNamespaces") }}
           catalog tree.
         </p>
       </div>
       <template #footer>
-        <el-button @click="saveAsVisible = false">Cancel</el-button>
+        <el-button @click="saveAsVisible = false">{{ t("common.cancel") }}</el-button>
         <el-button type="primary" :loading="saveAsSaving" @click="confirmSaveAs">Save</el-button>
       </template>
     </el-dialog>
@@ -573,15 +595,15 @@ import {
 import type { CellOperation } from "../../components/notebook/cellOperations";
 import type { CellType, NotebookCellModel } from "../../components/notebook/types";
 import type { KernelInfo, KernelSuggestion } from "../../types/kernel.types";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const KERNEL_POLL_MS = 5000;
 const PULL_POLL_MS = 2000;
 const NO_KERNEL = "__no_kernel__";
-const CREATE_KERNEL_TITLE =
-  "Creates a kernel on the Notebook image (this app's flowfile) and selects it. " +
-  "The first time, the image downloads first.";
-const UPDATE_KERNEL_TITLE =
-  "Restarts the kernel on this app's Notebook image. Anything held in its memory is lost.";
+const CREATE_KERNEL_TITLE = computed(() => t("nbPanel.createKernelTitle"));
+const UPDATE_KERNEL_TITLE = computed(() => t("nbPanel.updateKernelTitle"));
 
 /** Only the Notebook image runs the canvas notebook. */
 const runsNotebook = (k: KernelInfo): boolean => k.image_flavour === "notebook";
@@ -751,10 +773,13 @@ async function updateNotebookKernel() {
   if (!kernel || restartingKernel.value) return;
   try {
     await ElMessageBox.confirm(
-      `"${kernel.name}" will be stopped and started again on this app's Notebook image ` +
-        "(downloaded first when missing). Anything held in the kernel's memory is lost.",
-      "Update notebook kernel",
-      { confirmButtonText: "Update", cancelButtonText: "Cancel", type: "warning" },
+      t("catalogToasts.updateKernelBody", { name: kernel.name }),
+      t("catalogToasts.updateKernelTitle"),
+      {
+        confirmButtonText: t("community.update"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;
@@ -767,8 +792,10 @@ async function updateNotebookKernel() {
     await loadKernels();
   } catch (e) {
     ElMessage.error(
-      `Failed to update "${kernel.name}": ${(e as Error).message}. ` +
-        "Retry here or start it from the Python Kernels page.",
+      t("catalogToasts.updateKernelFailed", {
+        name: kernel.name,
+        detail: (e as Error).message,
+      }),
     );
   } finally {
     stopPullPoll();
@@ -1259,7 +1286,7 @@ async function prepareFlowAction(): Promise<boolean> {
     await whenMutationsIdle();
   }
   if (!editorStore.isRunning) return true;
-  ElMessage.warning("The flow is running; try again when it finishes.");
+  ElMessage.warning(t("catalogToasts.flowRunning"));
   return false;
 }
 
@@ -1310,9 +1337,9 @@ async function onResetSession() {
   resetPending.value = true;
   try {
     await store.resetSession();
-    ElMessage.success("Session reset");
+    ElMessage.success(t("catalogToasts.sessionReset"));
   } catch (e: any) {
-    ElMessage.error(e?.message ?? "Failed to reset the session");
+    ElMessage.error(e?.message ?? t("catalogToasts.sessionResetFailed"));
   } finally {
     resetPending.value = false;
   }
@@ -1356,9 +1383,9 @@ async function onCopyScript() {
   const nb = store.active;
   if (!nb || !canExport.value) return;
   if (await copyTextEverywhere(toPythonScript(nb.cells))) {
-    ElMessage.success("Copied the notebook as a Python script");
+    ElMessage.success(t("catalogToasts.copiedPythonScript"));
   } else {
-    ElMessage.error("Couldn't copy to the clipboard. Use Export as Python script instead.");
+    ElMessage.error(t("catalogToasts.copyPythonFailed"));
   }
 }
 
@@ -1367,7 +1394,7 @@ async function onSave() {
     try {
       await store.save();
       void catalogStore.loadTree();
-      ElMessage.success("Notebook saved");
+      ElMessage.success(t("catalogToasts.notebookSaved"));
     } catch (e: any) {
       ElMessage.error(catalogSaveErrorMessage(e, "Failed to save notebook"));
     }
@@ -1392,14 +1419,14 @@ async function onSaveAs() {
 async function confirmSaveAs() {
   const name = saveAsName.value.trim();
   if (!name) {
-    ElMessage.warning("A name is required");
+    ElMessage.warning(t("catalogToasts.nameRequired"));
     return;
   }
   saveAsSaving.value = true;
   try {
     await store.saveAs(name, saveAsNamespaceId.value);
     void catalogStore.loadTree();
-    ElMessage.success("Notebook saved");
+    ElMessage.success(t("catalogToasts.notebookSaved"));
     saveAsVisible.value = false;
   } catch (e: any) {
     ElMessage.error(catalogSaveErrorMessage(e, "Failed to save notebook"));
@@ -1423,7 +1450,7 @@ async function onDelete() {
   try {
     await store.deleteNotebook(id);
     void catalogStore.loadTree();
-    ElMessage.success("Notebook deleted");
+    ElMessage.success(t("catalogToasts.notebookDeleted"));
   } catch (e: any) {
     ElMessage.error(e?.message ?? "Failed to delete notebook");
   }

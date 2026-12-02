@@ -1,18 +1,17 @@
 <template>
   <div class="kafka-connection-manager-container">
     <div class="mb-3">
-      <h2 class="page-title">Kafka Connection Manager</h2>
+      <h2 class="page-title">{{ t("kafka.title") }}</h2>
       <p class="description-text">
-        Manage your Kafka and Redpanda connections. Create connections here to use them in Kafka
-        Source nodes within your data workflows.
+        {{ t("kafka.description") }}
       </p>
     </div>
 
     <div class="card mb-3">
       <div class="card-header">
-        <h3 class="card-title">Your Connections ({{ connections.length }})</h3>
+        <h3 class="card-title">{{ t("cloud.yourConnections", { count: connections.length }) }}</h3>
         <button class="btn btn-primary" @click="showAddModal">
-          <i class="fa-solid fa-plus"></i> Add Connection
+          <i class="fa-solid fa-plus"></i> {{ t("database.addConnection") }}
         </button>
       </div>
       <div class="card-content">
@@ -20,11 +19,11 @@
         <div class="info-box mb-3">
           <i class="fa-solid fa-info-circle"></i>
           <div>
-            <p><strong>What are Kafka connections?</strong></p>
             <p>
-              Kafka connections store the broker addresses and credentials needed to securely access
-              your Kafka or Redpanda clusters. Once set up, you can reuse these connections in Kafka
-              Source nodes to read data from topics.
+              <strong>{{ t("kafka.whatAre") }}</strong>
+            </p>
+            <p>
+              {{ t("kafka.whatAreBody") }}
             </p>
           </div>
         </div>
@@ -32,15 +31,15 @@
         <!-- Loading state -->
         <div v-if="isLoading" class="loading-state">
           <div class="loading-spinner"></div>
-          <p>Loading connections...</p>
+          <p>{{ t("database.loading") }}</p>
         </div>
 
         <!-- Empty state -->
         <div v-else-if="connections.length === 0" class="empty-state">
           <i class="fa-solid fa-tower-broadcast"></i>
-          <p>You haven't added any Kafka connections yet</p>
+          <p>{{ t("kafka.empty") }}</p>
           <p class="hint-text">
-            Click the "Add Connection" button to create your first Kafka connection.
+            {{ t("kafka.emptyHint") }}
           </p>
         </div>
 
@@ -60,11 +59,11 @@
                 <span>{{ connection.bootstrap_servers }}</span>
                 <span v-if="connection.sasl_username">
                   <span class="separator">&#8226;</span>
-                  User: {{ connection.sasl_username }}
+                  {{ t("kafka.user") }} {{ connection.sasl_username }}
                 </span>
                 <span v-if="connection.schema_registry_url">
                   <span class="separator">&#8226;</span>
-                  Schema Registry
+                  {{ t("kafka.schemaRegistry") }}
                 </span>
               </div>
             </div>
@@ -76,15 +75,15 @@
                 @click="handleTestConnection(connection.id)"
               >
                 <i class="fa-solid fa-plug"></i>
-                <span>Test</span>
+                <span>{{ t("kafka.test") }}</span>
               </button>
               <button type="button" class="btn btn-secondary" @click="showEditModal(connection)">
                 <i class="fa-solid fa-edit"></i>
-                <span>Modify</span>
+                <span>{{ t("database.modify") }}</span>
               </button>
               <button type="button" class="btn btn-danger" @click="showDeleteModal(connection)">
                 <i class="fa-solid fa-trash-alt"></i>
-                <span>Delete</span>
+                <span>{{ t("common.delete") }}</span>
               </button>
             </div>
           </div>
@@ -94,26 +93,27 @@
 
     <div class="card mb-3">
       <div class="card-header">
-        <h3 class="card-title">Kafka Syncs</h3>
+        <h3 class="card-title">{{ t("kafka.syncs") }}</h3>
         <button
           class="btn btn-primary"
           :disabled="connections.length === 0"
           @click="showCreateSync = true"
         >
-          <i class="fa-solid fa-rotate"></i> Create Sync
+          <i class="fa-solid fa-rotate"></i> {{ t("kafka.createSync") }}
         </button>
       </div>
       <div class="card-content">
         <div class="info-box">
           <i class="fa-solid fa-info-circle"></i>
           <div>
-            <p><strong>What is a Kafka sync?</strong></p>
             <p>
-              A sync creates a flow that streams messages from a Kafka topic into a catalog table.
-              The flow appears in the Catalog, where you can schedule it to run automatically.
+              <strong>{{ t("kafka.whatIsSync") }}</strong>
+            </p>
+            <p>
+              {{ t("kafka.whatIsSyncBody") }}
             </p>
             <p v-if="connections.length === 0" class="hint-text">
-              Add a Kafka connection above before creating a sync.
+              {{ t("kafka.addConnectionFirst") }}
             </p>
           </div>
         </div>
@@ -123,14 +123,13 @@
     <!-- Add/Edit Modal -->
     <el-dialog
       v-model="dialogVisible"
-      :title="isEditing ? 'Edit Kafka Connection' : 'Add Kafka Connection'"
+      :title="isEditing ? t('kafka.editTitle') : t('kafka.addTitle')"
       width="600px"
       :before-close="handleCloseDialog"
     >
       <div class="modal-description mb-3">
         <p>
-          Configure your Kafka connection details. Choose your security protocol and provide the
-          required credentials.
+          {{ t("kafka.formDescription") }}
         </p>
       </div>
       <KafkaConnectionSettings
@@ -145,23 +144,23 @@
     <!-- Delete Confirmation Modal -->
     <el-dialog
       v-model="deleteDialogVisible"
-      title="Delete Connection"
+      :title="t('database.deleteTitle')"
       width="400px"
       :before-close="handleCloseDeleteDialog"
     >
       <p>
-        Are you sure you want to delete the connection
+        {{ t("database.deleteConfirmPrefix") }}
         <strong>{{ connectionToDelete?.connection_name }}</strong
-        >?
+        >{{ t("database.deleteConfirmSuffix") }}
       </p>
       <p class="warning-text">
-        This action cannot be undone and may affect any processes using this connection.
+        {{ t("database.deleteWarning") }}
       </p>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="deleteDialogVisible = false">Cancel</el-button>
+          <el-button @click="deleteDialogVisible = false">{{ t("common.cancel") }}</el-button>
           <el-button type="danger" :loading="isDeleting" @click="handleDeleteConnection">
-            Delete
+            {{ t("common.delete") }}
           </el-button>
         </div>
       </template>
@@ -178,6 +177,7 @@
 <script lang="ts" setup>
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import { ElDialog, ElButton, ElMessage, ElMessageBox } from "element-plus";
 import {
   fetchKafkaConnections,
@@ -189,8 +189,10 @@ import {
 import type { KafkaConnectionOut, KafkaConnectionCreate } from "./KafkaConnectionTypes";
 import KafkaConnectionSettings from "./KafkaConnectionSettings.vue";
 import CreateSyncModal from "./CreateSyncModal.vue";
+import { translateServerMessage } from "@/i18n/serverMessages";
 
 const router = useRouter();
+const { t } = useI18n();
 
 // State
 const connections = ref<KafkaConnectionOut[]>([]);
@@ -210,9 +212,13 @@ const handleSyncCreated = async (flowId: number) => {
   showCreateSync.value = false;
   try {
     await ElMessageBox.confirm(
-      "The sync flow was added to your Catalog. Set up a schedule so it runs automatically?",
-      "Sync created",
-      { confirmButtonText: "Set up schedule", cancelButtonText: "Later", type: "success" },
+      t("kafkaToasts.syncCreatedBody"),
+      t("kafkaToasts.syncCreatedTitle"),
+      {
+        confirmButtonText: t("kafkaToasts.setUpSchedule"),
+        cancelButtonText: t("kernelSetup.later"),
+        type: "success",
+      },
     );
     router.push({ name: "catalog", query: { tab: "schedules", scheduleFlowId: String(flowId) } });
   } catch {
@@ -226,7 +232,7 @@ const fetchConnections = async () => {
     connections.value = await fetchKafkaConnections();
   } catch (error) {
     console.error("Error fetching connections:", error);
-    ElMessage.error("Failed to load Kafka connections");
+    ElMessage.error(t("kafkaToasts.loadFailed"));
   } finally {
     isLoading.value = false;
   }
@@ -273,10 +279,12 @@ const handleFormSubmit = async (connection: KafkaConnectionCreate) => {
     }
     await fetchConnections();
     dialogVisible.value = false;
-    ElMessage.success(`Connection ${isEditing.value ? "updated" : "created"} successfully`);
+    ElMessage.success(t(isEditing.value ? "toasts.connUpdated" : "toasts.connCreated"));
   } catch (error: any) {
     ElMessage.error(
-      `Failed to ${isEditing.value ? "update" : "create"} connection: ${error.message || "Unknown error"}`,
+      t(isEditing.value ? "toasts.connUpdateFailed" : "toasts.connCreateFailed", {
+        detail: translateServerMessage(error.message) || t("common.unknownError"),
+      }),
     );
   } finally {
     isSubmitting.value = false;
@@ -288,12 +296,12 @@ const handleTestConnection = async (connectionId: number) => {
   try {
     const result = await testKafkaConnection(connectionId);
     if (result.success) {
-      ElMessage.success(`Connection successful! Found ${result.topics_found} topics.`);
+      ElMessage.success(t("kafkaToasts.testOk", { n: result.topics_found }));
     } else {
-      ElMessage.error(`Connection failed: ${result.message}`);
+      ElMessage.error(t("kafkaToasts.testFailedDetail", { detail: result.message }));
     }
   } catch (error) {
-    ElMessage.error("Failed to test connection");
+    ElMessage.error(t("kafkaToasts.testFailed"));
   } finally {
     testingConnectionId.value = null;
   }
@@ -307,9 +315,9 @@ const handleDeleteConnection = async () => {
     await deleteKafkaConnection(connectionToDelete.value.id);
     await fetchConnections();
     deleteDialogVisible.value = false;
-    ElMessage.success("Connection deleted successfully");
+    ElMessage.success(t("toasts.connDeleted"));
   } catch (error) {
-    ElMessage.error("Failed to delete connection");
+    ElMessage.error(t("toasts.connDeleteFailed"));
   } finally {
     isDeleting.value = false;
     connectionToDelete.value = null;

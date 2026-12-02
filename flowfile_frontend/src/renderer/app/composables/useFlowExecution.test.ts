@@ -681,6 +681,8 @@ describe("useFlowExecution.runFlow", () => {
           cancelPending: pending,
           runFlow: vi.fn(),
           cancelFlow: vi.fn(),
+          // The template localises its labels; the assertion is about `disabled`.
+          t: (key: string) => key,
         },
         [],
       );

@@ -1,11 +1,11 @@
 <template>
   <div class="panel metadata-panel">
     <div class="panel-header">
-      <h3>Node Settings</h3>
+      <h3>{{ t("nodeDesigner.nodeSettings") }}</h3>
     </div>
     <div class="panel-content">
       <CollapsibleSection
-        title="Identity"
+        :title="t('nodeDesigner.identity')"
         icon="fa-solid fa-id-card"
         persist-key="nd-meta-identity"
       >
@@ -16,17 +16,17 @@
         </template>
         <div class="form-stack">
           <div class="form-field">
-            <label for="node-name">Node Name *</label>
+            <label for="node-name">{{ t("nodeDesigner.nodeName") }}</label>
             <input
               id="node-name"
               v-model="nodeMetadata.node_name"
               type="text"
               class="form-input"
-              placeholder="My Custom Node"
+              :placeholder="t('nodeDesigner.nodeNamePlaceholder')"
             />
           </div>
           <div class="form-field">
-            <label for="node-category">Category *</label>
+            <label for="node-category">{{ t("nodeDesigner.category") }}</label>
             <el-select
               id="node-category"
               v-model="nodeMetadata.node_category"
@@ -35,17 +35,20 @@
               filterable
               allow-create
               default-first-option
-              placeholder="Pick or type a category"
+              :placeholder="t('nodeDesigner.categoryPlaceholder')"
             >
-              <el-option-group label="Standard">
+              <el-option-group :label="t('nodeDesigner.standard')">
                 <el-option
                   v-for="category in STANDARD_CATEGORIES"
                   :key="category"
-                  :label="category"
+                  :label="categoryLabel(category)"
                   :value="category"
                 />
               </el-option-group>
-              <el-option-group v-if="customCategories.length > 0" label="Your categories">
+              <el-option-group
+                v-if="customCategories.length > 0"
+                :label="t('nodeDesigner.yourCategories')"
+              >
                 <el-option
                   v-for="category in customCategories"
                   :key="category"
@@ -54,7 +57,7 @@
                 />
               </el-option-group>
             </el-select>
-            <p class="field-hint">Becomes the node's group in the palette.</p>
+            <p class="field-hint">{{ t("nodeDesigner.categoryHint") }}</p>
           </div>
           <div class="form-field">
             <IconSelector v-model="nodeMetadata.node_icon" />
@@ -63,13 +66,13 @@
       </CollapsibleSection>
 
       <CollapsibleSection
-        title="I/O"
+        :title="t('nodeDesigner.io')"
         icon="fa-solid fa-arrow-right-arrow-left"
         persist-key="nd-meta-io"
       >
         <div class="form-stack">
           <div class="form-field">
-            <label for="node-inputs">Number of Inputs</label>
+            <label for="node-inputs">{{ t("nodeDesigner.numInputs") }}</label>
             <el-input-number
               id="node-inputs"
               v-model="nodeMetadata.number_of_inputs"
@@ -79,7 +82,7 @@
             />
           </div>
           <div v-if="showInputLabels" class="form-field">
-            <label>Input Names</label>
+            <label>{{ t("nodeDesigner.inputNames") }}</label>
             <div class="output-names-list">
               <div
                 v-for="index in nodeMetadata.number_of_inputs"
@@ -91,18 +94,15 @@
                   :value="nodeMetadata.input_labels?.[index - 1] ?? ''"
                   type="text"
                   class="form-input"
-                  :placeholder="`input ${index - 1}`"
+                  :placeholder="t('nodeDesigner.inputPlaceholder', { index: index - 1 })"
                   @input="updateInputLabel(index - 1, ($event.target as HTMLInputElement).value)"
                 />
               </div>
             </div>
-            <p class="field-hint">
-              Shown when hovering the handle on the canvas. Ports stay positional —
-              <code>inputs[{{ 0 }}]</code> is always the top handle.
-            </p>
+            <p class="field-hint" v-html="t('nodeDesigner.inputNamesHint')"></p>
           </div>
           <div class="form-field">
-            <label for="node-outputs">Number of Outputs</label>
+            <label for="node-outputs">{{ t("nodeDesigner.numOutputs") }}</label>
             <el-input-number
               id="node-outputs"
               v-model="nodeMetadata.number_of_outputs"
@@ -113,7 +113,7 @@
             />
           </div>
           <div v-if="showOutputNames" class="form-field">
-            <label>Output Names</label>
+            <label>{{ t("nodeDesigner.outputNames") }}</label>
             <div class="output-names-list">
               <div
                 v-for="(name, index) in nodeMetadata.output_names"
@@ -125,13 +125,13 @@
                   :value="name"
                   type="text"
                   class="form-input"
-                  placeholder="output name"
+                  :placeholder="t('nodeDesigner.outputNamePlaceholder')"
                   @input="updateOutputName(index, ($event.target as HTMLInputElement).value)"
                 />
                 <button
                   v-if="nodeMetadata.output_names.length > 1"
                   class="btn-icon-sm"
-                  title="Remove output"
+                  :title="t('nodeDesigner.removeOutput')"
                   @click="removeOutputName(index)"
                 >
                   <i class="fa-solid fa-xmark"></i>
@@ -139,18 +139,16 @@
               </div>
               <button class="btn btn-sm btn-secondary add-output-btn" @click="addOutputName">
                 <i class="fa-solid fa-plus"></i>
-                Add Output
+                {{ t("nodeDesigner.addOutput") }}
               </button>
             </div>
-            <p class="field-hint">
-              Your <code>process()</code> must return a dict keyed by these names.
-            </p>
+            <p class="field-hint" v-html="t('nodeDesigner.outputNamesHint')"></p>
           </div>
         </div>
       </CollapsibleSection>
 
       <CollapsibleSection
-        title="Execution"
+        :title="t('nodeDesigner.execution')"
         icon="fa-solid fa-microchip"
         persist-key="nd-meta-execution"
       >
@@ -160,52 +158,52 @@
       </CollapsibleSection>
 
       <CollapsibleSection
-        title="Description"
+        :title="t('nodeDesigner.descriptionSection')"
         icon="fa-solid fa-align-left"
         persist-key="nd-meta-description"
       >
         <div class="form-stack">
           <div class="form-field">
-            <label for="node-title">Title</label>
+            <label for="node-title">{{ t("nodeDesigner.titleLabel") }}</label>
             <input
               id="node-title"
               v-model="nodeMetadata.title"
               type="text"
               class="form-input"
-              :placeholder="nodeMetadata.node_name || 'My Custom Node'"
+              :placeholder="nodeMetadata.node_name || t('nodeDesigner.nodeNamePlaceholder')"
             />
           </div>
           <div class="form-field">
-            <label for="node-intro">Description</label>
+            <label for="node-intro">{{ t("nodeDesigner.descriptionLabel") }}</label>
             <textarea
               id="node-intro"
               v-model="nodeMetadata.intro"
               class="form-input intro-textarea"
               rows="3"
-              placeholder="A custom node for data processing"
+              :placeholder="t('nodeDesigner.descriptionPlaceholder')"
             ></textarea>
           </div>
         </div>
       </CollapsibleSection>
 
       <CollapsibleSection
-        title="Publishing"
+        :title="t('nodeDesigner.publishing')"
         icon="fa-solid fa-share-nodes"
         persist-key="nd-meta-publishing"
       >
         <div class="form-stack">
           <div class="form-field">
-            <label for="node-author">Author</label>
+            <label for="node-author">{{ t("nodeDesigner.author") }}</label>
             <input
               id="node-author"
               v-model="nodeMetadata.author"
               type="text"
               class="form-input"
-              placeholder="Your name or GitHub handle"
+              :placeholder="t('nodeDesigner.authorPlaceholder')"
             />
           </div>
           <div class="form-field">
-            <label for="node-version">Version</label>
+            <label for="node-version">{{ t("nodeDesigner.version") }}</label>
             <input
               id="node-version"
               v-model="nodeMetadata.version"
@@ -215,7 +213,7 @@
             />
           </div>
           <div class="form-field">
-            <label for="node-tags">Tags</label>
+            <label for="node-tags">{{ t("nodeDesigner.tags") }}</label>
             <el-select
               id="node-tags"
               v-model="nodeMetadata.tags"
@@ -226,7 +224,7 @@
               allow-create
               default-first-option
               :multiple-limit="8"
-              placeholder="Pick or type search keywords"
+              :placeholder="t('nodeDesigner.tagsPlaceholder')"
             >
               <!-- keep already-selected tags valid options so their labels render -->
               <el-option
@@ -235,7 +233,10 @@
                 :label="tag"
                 :value="tag"
               />
-              <el-option-group v-if="localTagSuggestions.length > 0" label="Your tags">
+              <el-option-group
+                v-if="localTagSuggestions.length > 0"
+                :label="t('nodeDesigner.yourTags')"
+              >
                 <el-option
                   v-for="tag in localTagSuggestions"
                   :key="`local-${tag}`"
@@ -243,7 +244,10 @@
                   :value="tag"
                 />
               </el-option-group>
-              <el-option-group v-if="communityTagSuggestions.length > 0" label="Community">
+              <el-option-group
+                v-if="communityTagSuggestions.length > 0"
+                :label="t('nodeDesigner.communityTags')"
+              >
                 <el-option
                   v-for="tag in communityTagSuggestions"
                   :key="`comm-${tag}`"
@@ -252,10 +256,7 @@
                 />
               </el-option-group>
             </el-select>
-            <p class="field-hint">
-              Reuse an existing tag or type a new one — up to 8. Used when sharing the node via the
-              community registry.
-            </p>
+            <p class="field-hint">{{ t("nodeDesigner.tagsHint") }}</p>
           </div>
         </div>
       </CollapsibleSection>
@@ -271,7 +272,9 @@ import { useCommunityNodesStore } from "@/stores/community-nodes-store";
 import IconSelector from "../IconSelector.vue";
 import ExecutionEnvironmentPicker from "./ExecutionEnvironmentPicker.vue";
 import CollapsibleSection from "../../../components/common/CollapsibleSection/CollapsibleSection.vue";
+import { useI18n } from "vue-i18n";
 
+const { t } = useI18n();
 const store = useNodeDesignerStore();
 const communityStore = useCommunityNodesStore();
 const nodeMetadata = store.nodeMetadata;
@@ -291,6 +294,13 @@ const STANDARD_CATEGORIES = [
 const customCategories = ref<string[]>([]);
 // Tags already used by the user's local custom nodes (suggestion source).
 const localTags = ref<string[]>([]);
+
+// Palette group names are labels over the English category values the backend
+// matches on, so translating the label never changes what is saved.
+const categoryLabel = (category: string): string => {
+  const key = `nodeDesigner.categoryNames.${category}`;
+  return t(key) === key ? category : t(key);
+};
 
 const selectedTagsLower = computed(() => new Set(nodeMetadata.tags.map((t) => t.toLowerCase())));
 

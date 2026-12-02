@@ -8,21 +8,21 @@
       </p>
 
       <div class="row">
-        <label>Response shape</label>
+        <label>{{ t("nodeUi.apiResponse.shape") }}</label>
         <el-select v-model="node.orientation" size="small">
-          <el-option label="Records (list of row objects)" value="records" />
-          <el-option label="Columns (column name -> values)" value="columns" />
+          <el-option :label="t('nodeUi.apiResponse.shapeRecords')" value="records" />
+          <el-option :label="t('nodeUi.apiResponse.shapeColumns')" value="columns" />
         </el-select>
       </div>
 
       <div class="row">
-        <label>Max rows (optional)</label>
+        <label>{{ t("nodeUi.apiResponse.maxRows") }}</label>
         <el-input-number
           v-model="node.max_rows"
           :min="1"
           size="small"
           controls-position="right"
-          placeholder="all rows"
+          :placeholder="t('nodeUi.apiResponse.allRows')"
         />
       </div>
     </div>
@@ -31,11 +31,13 @@
 
 <script lang="ts" setup>
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useNodeStore } from "../../../../../stores/node-store";
 import { useNodeSettings } from "../../../../../composables/useNodeSettings";
 import { createDefaultApiResponse, type NodeApiResponse } from "./defaultValues";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const node = ref<NodeApiResponse | null>(null);
 const dataLoaded = ref(false);
 

@@ -10,6 +10,7 @@ import {
   type HandshakeVerdict,
 } from "../../api/computeBackends.api";
 import { detailOf } from "../../utils/apiDetail";
+import i18n from "../../i18n";
 import {
   handshakeStatus,
   type StatusSummary,
@@ -61,19 +62,19 @@ export function serverFilesLabel(
   backend: ComputeBackend,
   verdict: HandshakeVerdict | null | undefined,
 ): string {
-  if (backend.shares_core_disk) return "Yes, marked here";
-  if (!verdict) return "Not checked";
+  if (backend.shares_core_disk) return i18n.global.t("compute.serverFilesMarked");
+  if (!verdict) return i18n.global.t("compute.serverFilesNotChecked");
   const declared = verdict.offered ?? verdict.backend;
-  if (!declared) return "Unknown, the handshake failed";
+  if (!declared) return i18n.global.t("compute.serverFilesUnknown");
   return declared.read_schemes.includes("file") || declared.write_schemes.includes("file")
-    ? "Yes, declared by the worker"
-    : "No";
+    ? i18n.global.t("compute.serverFilesDeclared")
+    : i18n.global.t("compute.serverFilesNo");
 }
 
 const SUMMARY_PARTS: ReadonlyArray<[StatusTone, string]> = [
-  ["error", "can't run flows"],
-  ["warning", "with limitations"],
-  ["neutral", "not checked"],
+  ["error", "compute.sumCantRun"],
+  ["warning", "compute.sumWithLimitations"],
+  ["neutral", "compute.sumNotChecked"],
 ];
 
 /** The collapsed Other workers card's line: the count per status worst first, its tone the worst; null without rows. */
@@ -85,10 +86,16 @@ export function workersSummary(
   const tones = backends.map((backend) => handshakeStatus(verdicts[backend.id]).tone);
   const parts = SUMMARY_PARTS.map(([tone, label]) => {
     const count = tones.filter((t) => t === tone).length;
-    return count ? { tone, label: `${count} ${label}` } : null;
+    return count ? { tone, label: `${count} ${i18n.global.t(label)}` } : null;
   }).filter((part): part is StatusSummary => part !== null);
   if (!parts.length) {
-    return { tone: "success", label: backends.length === 1 ? "Matches this server" : "All match" };
+    return {
+      tone: "success",
+      label:
+        backends.length === 1
+          ? i18n.global.t("compute.sumMatches")
+          : i18n.global.t("compute.sumAllMatch"),
+    };
   }
   return { tone: parts[0].tone, label: parts.map((part) => part.label).join(" · ") };
 }

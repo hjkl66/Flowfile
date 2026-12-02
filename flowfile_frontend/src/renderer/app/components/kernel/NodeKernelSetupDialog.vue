@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     :model-value="modelValue"
-    :title="`Set up a kernel for ${nodeName}`"
+    :title="t('kernelSetup.title', { node: nodeName })"
     width="560px"
     align-center
     append-to-body
@@ -9,13 +9,13 @@
     @update:model-value="emit('update:modelValue', $event)"
   >
     <div class="setup-body">
-      <p class="lead">This node runs in a kernel and needs these Python packages:</p>
+      <p class="lead">{{ t("kernelSetup.lead") }}</p>
       <div class="dep-chips">
         <span v-for="dep in dependencies" :key="dep" class="dep-chip">{{ dep }}</span>
       </div>
 
       <p v-if="loading" class="loading-line">
-        <i class="fa-solid fa-spinner fa-spin"></i> Checking your kernels…
+        <i class="fa-solid fa-spinner fa-spin"></i> {{ t("kernelSetup.checking") }}
       </p>
       <template v-else>
         <div v-if="topMatches.length" class="match-list">
@@ -31,7 +31,9 @@
                 {{ badge(match).label }}
               </span>
             </div>
-            <span v-if="match.level === 'full'" class="use-hint">Use this kernel</span>
+            <span v-if="match.level === 'full'" class="use-hint">{{
+              t("kernelSetup.useThis")
+            }}</span>
             <el-button
               v-else
               size="small"
@@ -39,11 +41,11 @@
               :disabled="upgradingId !== null && upgradingId !== match.kernel_id"
               @click="upgrade(match)"
             >
-              {{ upgradingId === match.kernel_id ? phaseLabel : "Add missing packages" }}
+              {{ upgradingId === match.kernel_id ? phaseLabel : t("kernelSetup.addMissing") }}
             </el-button>
           </div>
         </div>
-        <p v-else class="no-matches">None of your kernels have these packages.</p>
+        <p v-else class="no-matches">{{ t("kernelSetup.noneMatch") }}</p>
       </template>
     </div>
 
@@ -51,13 +53,13 @@
       <div class="setup-footer">
         <div class="setup-footer__buttons">
           <el-button :disabled="upgradingId !== null" @click="emit('update:modelValue', false)">
-            Later
+            {{ t("kernelSetup.later") }}
           </el-button>
           <el-button type="primary" :disabled="upgradingId !== null" @click="createOpen = true">
-            Create kernel
+            {{ t("kernelCreate.submitCreate") }}
           </el-button>
         </div>
-        <p class="setup-footer__hint">You can also do this from the node's settings.</p>
+        <p class="setup-footer__hint">{{ t("kernelSetup.footerHint") }}</p>
       </div>
     </template>
   </el-dialog>
@@ -68,13 +70,17 @@
 <script setup lang="ts">
 import { ElButton, ElDialog, ElMessage, ElMessageBox } from "element-plus";
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { KernelApi } from "@/api/kernel.api";
+import { translateServerMessage } from "@/i18n/serverMessages";
 import type { KernelInfo, KernelMatch, KernelSuggestion } from "@/types";
 
 import CreateKernelDialog from "./CreateKernelDialog.vue";
 import { addPackagesToKernel, type UpgradePhase } from "./kernelActions";
 import { describeMatch, fallbackSuggestion } from "./kernelMatch";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   modelValue: boolean;
@@ -136,24 +142,29 @@ function badge(match: KernelMatch) {
 }
 
 const PHASE_LABELS: Record<UpgradePhase, string> = {
-  stopping: "Stopping…",
-  rebuilding: "Rebuilding…",
-  starting: "Starting…",
+  stopping: "kernelSetup.phaseStopping",
+  rebuilding: "kernelDetail.rebuilding",
+  starting: "kernelSetup.phaseStarting",
 };
-const phaseLabel = computed(() => (phase.value ? PHASE_LABELS[phase.value] : "Working…"));
+const phaseLabel = computed(() =>
+  phase.value ? t(PHASE_LABELS[phase.value]) : t("kernelSetup.phaseWorking"),
+);
 
 async function upgrade(match: KernelMatch): Promise<void> {
   const kernel = kernels.value.find((k) => k.id === match.kernel_id);
   if (!kernel) {
-    ElMessage.error("Could not load this kernel — try again from the Python Kernels page.");
+    ElMessage.error(t("kernelSetup.loadFailed"));
     return;
   }
   try {
     await ElMessageBox.confirm(
-      `"${kernel.name}" will be stopped, its image rebuilt with the new packages ` +
-        "(about 30 seconds), and started again. Anything held in the kernel's memory is lost.",
-      "Add missing packages",
-      { confirmButtonText: "Add packages", cancelButtonText: "Cancel", type: "warning" },
+      t("kernelSetup.confirmBody", { name: kernel.name }),
+      t("kernelSetup.addMissing"),
+      {
+        confirmButtonText: t("kernelSetup.confirmOk"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;
@@ -161,12 +172,14 @@ async function upgrade(match: KernelMatch): Promise<void> {
   upgradingId.value = match.kernel_id;
   try {
     await addPackagesToKernel(kernel, match.missing, (p) => (phase.value = p));
-    ElMessage.success(`Kernel "${kernel.name}" is ready for ${props.nodeName}.`);
+    ElMessage.success(t("kernelSetup.ready", { name: kernel.name, node: props.nodeName }));
     emit("update:modelValue", false);
   } catch (error) {
     ElMessage.error(
-      `Failed to rebuild "${kernel.name}": ${(error as Error).message}. ` +
-        "The kernel is stopped — retry here or from the Python Kernels page.",
+      t("kernelSetup.rebuildFailed", {
+        name: kernel.name,
+        detail: translateServerMessage((error as Error).message),
+      }),
     );
   } finally {
     upgradingId.value = null;

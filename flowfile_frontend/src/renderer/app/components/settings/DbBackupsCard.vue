@@ -7,11 +7,8 @@
 
     <div class="backup-card__header">
       <div>
-        <h3 class="backup-card-title">Catalog database snapshots</h3>
-        <p class="backup-card-description">
-          Copies of <code>flowfile_catalog.db</code> — connections, secrets, schedules and catalog
-          metadata. Flow files and table data are not included.
-        </p>
+        <h3 class="backup-card-title">{{ t("backupsCard.title") }}</h3>
+        <p class="backup-card-description">{{ t("backupsCard.description") }}</p>
         <p v-if="status" class="backup-directory">{{ status.directory }}</p>
       </div>
       <el-button
@@ -21,31 +18,29 @@
         :disabled="busy"
         @click="backupNow"
       >
-        Back up now
+        {{ t("backupsCard.backupNow") }}
       </el-button>
     </div>
 
     <div v-if="status && !status.enabled" class="backup-hint--warning">
       <i class="fa-solid fa-triangle-exclamation"></i>
-      <span>
-        Snapshots are disabled: <code>FLOWFILE_DB_BACKUP_KEEP</code> is set to {{ status.keep }}. No
-        new snapshot is taken before a migration or an update.
-      </span>
+      <span>{{ t("backupsCard.disabled", { keep: status.keep }) }}</span>
     </div>
     <p v-else-if="status" class="backup-retention">
-      Flowfile keeps the newest {{ status.keep }}; older snapshots are pruned. Change the number
-      with <code>FLOWFILE_DB_BACKUP_KEEP</code>.
+      {{ t("backupsCard.retention", { keep: status.keep }) }}
     </p>
 
-    <p v-if="loading && !status" class="backup-loading">Loading snapshots…</p>
+    <p v-if="loading && !status" class="backup-loading">
+      {{ t("backupsCard.loading") }}
+    </p>
 
     <table v-if="backups.length" class="backup-table">
       <thead>
         <tr>
-          <th>Created</th>
-          <th>Made by</th>
-          <th>Reason</th>
-          <th>Size</th>
+          <th>{{ t("scheduleDetail.created") }}</th>
+          <th>{{ t("backupsCard.madeBy") }}</th>
+          <th>{{ t("backupsCard.reason") }}</th>
+          <th>{{ t("flowDetail.size") }}</th>
           <th v-if="isDesktop"></th>
         </tr>
       </thead>
@@ -57,7 +52,7 @@
           <td>{{ formatSize(entry.sizeBytes) }}</td>
           <td v-if="isDesktop">
             <button class="link-btn" type="button" @click="reveal(entry.path)">
-              Show in folder
+              {{ t("backupsCard.showInFolder") }}
             </button>
           </td>
         </tr>
@@ -66,19 +61,15 @@
 
     <div v-else-if="!loading && !loadError" class="backup-empty">
       <i class="fa-solid fa-box-open"></i>
-      <div class="backup-empty__title">No snapshots yet</div>
-      <div class="backup-empty__hint">
-        One is taken before every migration and before desktop updates.
-      </div>
+      <div class="backup-empty__title">{{ t("backupsCard.emptyTitle") }}</div>
+      <div class="backup-empty__hint">{{ t("backupsCard.emptyHint") }}</div>
     </div>
 
     <p class="backup-footer">
-      To restore one, quit Flowfile and copy the snapshot over
-      <code>flowfile_catalog.db</code>, then start Flowfile again. This restores catalog metadata
-      only — not your table data or flow files.
+      {{ t("backupsCard.restoreHint") }}
       <button class="link-btn" type="button" @click="openDocs">
         <i class="fa-solid fa-arrow-up-right-from-square"></i>
-        Read the restore guide
+        {{ t("backupsCard.readGuide") }}
       </button>
     </p>
   </div>
@@ -86,6 +77,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { desktop, isDesktop } from "../../../lib/desktop";
 import {
@@ -95,6 +87,8 @@ import {
   type DbBackupsStatus,
 } from "../../api/system.api";
 import { docsUrl } from "../../lib/docsLinks";
+
+const { t } = useI18n();
 
 const BACKUPS_DOCS_URL = docsUrl("users/deployment/backups.html");
 
@@ -112,7 +106,7 @@ const load = async () => {
     status.value = await listDbBackups();
     loadError.value = "";
   } catch {
-    loadError.value = "Couldn't read the database snapshots.";
+    loadError.value = t("backupsCard.loadFailed");
   } finally {
     loading.value = false;
   }
@@ -130,7 +124,7 @@ const backupNow = async () => {
   try {
     await createDbBackup("manual");
     await load();
-    ElMessage.success("Database snapshot created");
+    ElMessage.success(t("toasts.snapshotCreated"));
   } catch (e) {
     ElMessage.error(backendMessage(e, "Couldn't create a database snapshot"));
   } finally {
@@ -154,9 +148,12 @@ const formatSize = (bytes: number): string => {
 };
 
 const describeReason = (entry: DbBackup): string => {
-  if (entry.kind === "pre_update") return "Before update";
-  if (entry.kind === "manual") return "Manual";
-  return `Before migration ${entry.fromRevision ?? "?"} → ${entry.toRevision ?? "?"}`;
+  if (entry.kind === "pre_update") return t("backupsCard.reasonPreUpdate");
+  if (entry.kind === "manual") return t("backupsCard.reasonManual");
+  return t("backupsCard.reasonMigration", {
+    from: entry.fromRevision ?? "?",
+    to: entry.toRevision ?? "?",
+  });
 };
 
 const reveal = (path: string) => {

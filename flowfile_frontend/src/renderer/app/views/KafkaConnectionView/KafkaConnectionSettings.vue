@@ -3,7 +3,7 @@
     <div class="form-grid">
       <!-- Connection Name -->
       <div class="form-field">
-        <label for="connection-name" class="form-label">Connection Name</label>
+        <label for="connection-name" class="form-label">{{ t("kafkaConn.connectionName") }}</label>
         <input
           id="connection-name"
           v-model="connection.connection_name"
@@ -17,7 +17,9 @@
 
       <!-- Bootstrap Servers -->
       <div class="form-field">
-        <label for="bootstrap-servers" class="form-label">Bootstrap Servers</label>
+        <label for="bootstrap-servers" class="form-label">{{
+          t("kafkaConn.bootstrapServers")
+        }}</label>
         <input
           id="bootstrap-servers"
           v-model="connection.bootstrap_servers"
@@ -30,7 +32,9 @@
 
       <!-- Security Protocol -->
       <div class="form-field">
-        <label for="security-protocol" class="form-label">Security Protocol</label>
+        <label for="security-protocol" class="form-label">{{
+          t("kafkaConn.securityProtocol")
+        }}</label>
         <select
           id="security-protocol"
           v-model="connection.security_protocol"
@@ -47,7 +51,7 @@
       <!-- SASL Auth Fields -->
       <template v-if="showSaslFields">
         <div class="form-field">
-          <label for="sasl-mechanism" class="form-label">SASL Mechanism</label>
+          <label for="sasl-mechanism" class="form-label">{{ t("kafkaConn.saslMechanism") }}</label>
           <select id="sasl-mechanism" v-model="connection.sasl_mechanism" class="form-input">
             <option value="PLAIN">PLAIN</option>
             <option value="SCRAM-SHA-256">SCRAM-SHA-256</option>
@@ -56,7 +60,7 @@
         </div>
 
         <div class="form-field">
-          <label for="sasl-username" class="form-label">SASL Username</label>
+          <label for="sasl-username" class="form-label">{{ t("kafkaConn.saslUsername") }}</label>
           <input
             id="sasl-username"
             v-model="connection.sasl_username"
@@ -67,7 +71,7 @@
         </div>
 
         <div class="form-field">
-          <label for="sasl-password" class="form-label">SASL Password</label>
+          <label for="sasl-password" class="form-label">{{ t("kafkaConn.saslPassword") }}</label>
           <div class="password-field">
             <input
               id="sasl-password"
@@ -79,7 +83,7 @@
             <button
               type="button"
               class="toggle-visibility"
-              aria-label="Toggle SASL password visibility"
+              :aria-label="t('kafkaConn.togglePassword')"
               @click="showSaslPassword = !showSaslPassword"
             >
               <i :class="showSaslPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
@@ -91,7 +95,7 @@
       <!-- SSL Fields -->
       <template v-if="showSslFields">
         <div class="form-field">
-          <label for="ssl-ca-location" class="form-label">SSL CA Location (Optional)</label>
+          <label for="ssl-ca-location" class="form-label">{{ t("kafkaConn.sslCa") }}</label>
           <input
             id="ssl-ca-location"
             v-model="connection.ssl_ca_location"
@@ -102,9 +106,7 @@
         </div>
 
         <div class="form-field">
-          <label for="ssl-cert-location" class="form-label"
-            >SSL Certificate Location (Optional)</label
-          >
+          <label for="ssl-cert-location" class="form-label">{{ t("kafkaConn.sslCert") }}</label>
           <input
             id="ssl-cert-location"
             v-model="connection.ssl_cert_location"
@@ -115,7 +117,7 @@
         </div>
 
         <div class="form-field">
-          <label for="ssl-key-pem" class="form-label">SSL Key PEM (Optional)</label>
+          <label for="ssl-key-pem" class="form-label">{{ t("kafkaConn.sslKey") }}</label>
           <div class="password-field">
             <input
               id="ssl-key-pem"
@@ -127,7 +129,7 @@
             <button
               type="button"
               class="toggle-visibility"
-              aria-label="Toggle SSL key visibility"
+              :aria-label="t('kafkaConn.toggleSslKey')"
               @click="showSslKey = !showSslKey"
             >
               <i :class="showSslKey ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
@@ -138,7 +140,9 @@
 
       <!-- Schema Registry URL -->
       <div class="form-field">
-        <label for="schema-registry-url" class="form-label">Schema Registry URL (Optional)</label>
+        <label for="schema-registry-url" class="form-label">{{
+          t("kafkaConn.schemaRegistry")
+        }}</label>
         <input
           id="schema-registry-url"
           v-model="connection.schema_registry_url"
@@ -150,7 +154,7 @@
 
       <!-- Extra Config -->
       <div class="form-field">
-        <label class="form-label">Extra Configuration (Optional)</label>
+        <label class="form-label">{{ t("kafkaConn.extraConfig") }}</label>
         <div class="extra-config-list">
           <div v-for="(_, index) in extraConfigEntries" :key="index" class="extra-config-row">
             <input
@@ -174,14 +178,16 @@
             </button>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" @click="addExtraConfigEntry">
-            <i class="fa-solid fa-plus"></i> Add Config
+            <i class="fa-solid fa-plus"></i> {{ t("kafkaConn.addConfig") }}
           </button>
         </div>
       </div>
     </div>
 
     <div class="form-actions">
-      <button type="button" class="btn btn-secondary" @click="$emit('cancel')">Cancel</button>
+      <button type="button" class="btn btn-secondary" @click="$emit('cancel')">
+        {{ t("common.cancel") }}
+      </button>
       <button type="submit" class="btn btn-primary" :disabled="!isValid || isSubmitting">
         {{ submitButtonText }}
       </button>
@@ -191,7 +197,10 @@
 
 <script lang="ts" setup>
 import { ref, computed, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import type { KafkaConnectionCreate, KafkaSecurityProtocol } from "./KafkaConnectionTypes";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   initialConnection?: KafkaConnectionCreate;

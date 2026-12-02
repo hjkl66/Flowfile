@@ -6,7 +6,7 @@
         <span class="km-sidebar__title-icon">
           <i class="fa-solid fa-layer-group"></i>
         </span>
-        <h3 class="km-sidebar__title">Base images</h3>
+        <h3 class="km-sidebar__title">{{ t("kernelSidebar.baseImages") }}</h3>
         <span class="km-sidebar__count">{{ imageRows.length }}</span>
       </header>
 
@@ -32,18 +32,18 @@
           <div class="km-image-row__actions">
             <span v-if="row.state === 'pulling'" class="km-image-row__pulling">
               <span class="loading-spinner loading-spinner--inline"></span>
-              Installing…
+              {{ t("kernelSidebar.installing") }}
             </span>
             <button
               v-else-if="row.state === 'update'"
               type="button"
               class="km-image-row__install km-image-row__update"
               :disabled="pendingInstalls.has(row.flavour)"
-              title="Pull the new image. Restart existing kernels to use it."
+              :title="t('kernelSidebar.updateHint')"
               @click="installImage(row.flavour)"
             >
               <i class="fa-solid fa-circle-up"></i>
-              Update
+              {{ t("kernelSidebar.update") }}
             </button>
             <template v-else-if="row.state === 'missing' || row.state === 'error'">
               <button
@@ -53,13 +53,13 @@
                 @click="installImage(row.flavour)"
               >
                 <i class="fa-solid fa-download"></i>
-                {{ row.state === "error" ? "Retry" : "Install" }}
+                {{ row.state === "error" ? t("common.retry") : t("kernelSidebar.install") }}
               </button>
               <button
                 v-if="canDismiss(row)"
                 type="button"
                 class="km-image-row__dismiss"
-                :title="`Hide ${row.label} for now`"
+                :title="t('kernelSidebar.hideImage', { name: row.label })"
                 @click="dismissImage(row.image)"
               >
                 <i class="fa-solid fa-xmark"></i>
@@ -68,23 +68,23 @@
             <span
               v-else-if="row.state === 'installed'"
               class="km-image-row__uptodate"
-              title="You're on the latest version"
+              :title="t('kernelSidebar.upToDateHint')"
             >
               <i class="fa-solid fa-circle-check"></i>
-              Up to date
+              {{ t("kernelSidebar.upToDate") }}
             </span>
           </div>
         </li>
       </ul>
 
       <p v-if="hiddenMissingImages.length > 0" class="km-image-list__hidden">
-        Hidden:
+        {{ t("kernelSidebar.hidden") }}
         <button
           v-for="img in hiddenMissingImages"
           :key="img.image"
           type="button"
           class="km-image-list__restore"
-          :title="`Show ${flavourLabel(img.flavour)} again`"
+          :title="t('kernelSidebar.showAgain', { name: flavourLabel(img.flavour) })"
           @click="undismissImage(img.image)"
         >
           {{ flavourLabel(img.flavour) }}
@@ -99,13 +99,13 @@
         <span class="km-sidebar__title-icon">
           <i class="fa-solid fa-cube"></i>
         </span>
-        <h3 class="km-sidebar__title">Your kernels</h3>
+        <h3 class="km-sidebar__title">{{ t("kernelSidebar.yourKernels") }}</h3>
         <span class="km-sidebar__count">{{ kernels.length + visiblePending.length }}</span>
       </header>
 
       <div v-if="isLoading" class="km-sidebar__loading">
         <div class="loading-spinner"></div>
-        <p>Loading kernels…</p>
+        <p>{{ t("kernelSidebar.loading") }}</p>
       </div>
 
       <div
@@ -113,8 +113,8 @@
         class="km-sidebar__empty"
       >
         <i class="fa-solid fa-server"></i>
-        <p>No kernels yet</p>
-        <p class="km-sidebar__empty-hint">Fill out the form on the right to create one.</p>
+        <p>{{ t("kernelSidebar.empty") }}</p>
+        <p class="km-sidebar__empty-hint">{{ t("kernelSidebar.emptyHint") }}</p>
       </div>
 
       <div v-else class="km-sidebar__kernels">
@@ -123,7 +123,7 @@
           :key="`pending-${p.id}`"
           class="km-image-row km-image-row--pulling"
         >
-          <span class="km-image-row__dot" title="Creating"></span>
+          <span class="km-image-row__dot" :title="t('kernelSidebar.creating')"></span>
           <div class="km-image-row__body">
             <div class="km-image-row__header">
               <span class="km-image-row__label">{{ p.name }}</span>
@@ -158,6 +158,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import {
   KERNEL_FLAVOURS,
@@ -173,6 +174,8 @@ import {
   type PendingKernelCreation,
 } from "../../composables/useKernelCreationTracker";
 import KernelCard from "./KernelCard.vue";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   dockerStatus: DockerStatus | null;

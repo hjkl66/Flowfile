@@ -2,51 +2,48 @@
   <div v-if="visible" class="modal-overlay" @click.self="$emit('close')">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>Create Virtual Table</h3>
+        <h3>{{ t("vtModal.title") }}</h3>
         <button class="close-btn" @click="$emit('close')">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="field-label">Table name</label>
-          <input v-model="name" class="input-field" placeholder="Table name" />
+          <label class="field-label">{{ t("catalogWriter.tableName") }}</label>
+          <input v-model="name" class="input-field" :placeholder="t('catalogWriter.tableName')" />
           <p v-if="nameError" class="field-error">{{ nameError }}</p>
         </div>
         <div class="form-group">
-          <label class="field-label">Description</label>
-          <input v-model="description" class="input-field" placeholder="Optional" />
+          <label class="field-label">{{ t("common.description") }}</label>
+          <input v-model="description" class="input-field" :placeholder="t('common.optional')" />
         </div>
         <div class="form-group">
-          <label class="field-label">Catalog / Schema</label>
+          <label class="field-label">{{ t("createSync.catalogSchema") }}</label>
           <select v-model="selectedNamespaceId" class="input-field">
             <option v-for="ns in writableSchemaNamespaces" :key="ns.id" :value="ns.id">
               {{ ns.label }}
             </option>
           </select>
           <p v-if="writableSchemaNamespaces.length === 0" class="hint">
-            No schemas available. Create a catalog and schema first.
+            {{ t("vtModal.noSchemas") }}
           </p>
         </div>
         <div class="form-group">
-          <label class="field-label">Producer flow</label>
+          <label class="field-label">{{ t("vtModal.producerFlow") }}</label>
           <select v-model="selectedFlowId" class="input-field">
-            <option :value="null" disabled>Select a registered flow</option>
+            <option :value="null" disabled>{{ t("vtModal.selectFlow") }}</option>
             <option v-for="flow in flows" :key="flow.id" :value="flow.id">
               {{ flow.name }}
             </option>
           </select>
           <p v-if="flows.length === 0" class="hint">
-            No registered flows available. Register a flow first.
+            {{ t("vtModal.noFlows") }}
           </p>
         </div>
 
         <div class="virtual-info">
           <i class="fa-solid fa-bolt"></i>
-          <span
-            >A virtual table stores no data on disk. When queried, it runs the selected flow
-            on-demand to produce results.</span
-          >
+          <span>{{ t("vtModal.info") }}</span>
         </div>
 
         <!-- Laziness blockers shown after creation -->
@@ -54,8 +51,8 @@
           <div class="blockers-header">
             <i class="fa-solid fa-circle-info"></i>
             <span
-              >This virtual table is <strong>not optimized</strong>. The following nodes prevent
-              full lazy execution:</span
+              >{{ t("vtModal.notOptimizedBefore") }} <strong>{{ t("vtModal.notOptimized") }}</strong
+              >{{ t("vtModal.notOptimizedAfter") }}</span
             >
           </div>
           <ul class="blocker-list">
@@ -65,7 +62,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn-secondary" @click="$emit('close')">
-          {{ createdTable ? "Done" : "Cancel" }}
+          {{ createdTable ? t("labeling.done") : t("common.cancel") }}
         </button>
         <button
           v-if="!createdTable"
@@ -73,7 +70,7 @@
           :disabled="!canSubmit || submitting"
           @click="submit"
         >
-          {{ submitting ? "Creating..." : "Create" }}
+          {{ submitting ? t("createSync.creating") : t("common.create") }}
         </button>
       </div>
     </div>
@@ -89,6 +86,9 @@ import { validateCatalogName } from "../../composables/catalogNameValidation";
 import { useWritableNamespaces } from "../../composables/useWritableNamespaces";
 import { catalogSaveErrorMessage } from "../../composables/saveError";
 import type { CatalogTable, FlowRegistration } from "../../types";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   visible: boolean;
@@ -140,7 +140,7 @@ async function submit() {
       producer_registration_id: selectedFlowId.value!,
     });
     createdTable.value = result;
-    ElMessage.success("Virtual table created successfully");
+    ElMessage.success(t("catalogToasts.virtualTableCreated"));
     await Promise.all([
       catalogStore.loadTree(),
       catalogStore.loadAllTables(),

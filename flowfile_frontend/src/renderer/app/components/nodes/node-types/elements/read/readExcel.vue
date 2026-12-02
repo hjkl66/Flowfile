@@ -2,26 +2,26 @@
   <div v-if="isLoaded && localExcelTable" class="excel-settings">
     <div class="field">
       <div class="field-label">
-        Sheet name
-        <span class="field-optional">optional</span>
+        {{ t("readExcel.sheetName") }}
+        <span class="field-optional">{{ t("common.optional") }}</span>
       </div>
       <div class="sheet-row">
         <drop-down
           v-model="localExcelTable.sheet_name"
-          label="Sheet name"
-          placeholder="First sheet (default)"
+          :label="t('readExcel.sheetName')"
+          :placeholder="t('readExcel.sheetPlaceholder')"
           :column-options="sheetNames"
           :is-loading="!sheetNamesLoaded"
         />
-        <span v-if="showWarning" class="warning-sign" title="This sheet is not in the workbook">
+        <span v-if="showWarning" class="warning-sign" :title="t('readExcel.sheetWarning')">
           ⚠️
         </span>
       </div>
     </div>
 
     <div class="checkbox-row">
-      <el-checkbox v-model="localExcelTable.has_headers" label="Has headers" />
-      <el-checkbox v-model="localExcelTable.type_inference" label="Type inference" />
+      <el-checkbox v-model="localExcelTable.has_headers" :label="t('readExcel.hasHeaders')" />
+      <el-checkbox v-model="localExcelTable.type_inference" :label="t('readExcel.typeInference')" />
     </div>
 
     <div class="optional">
@@ -39,13 +39,13 @@
             clip-rule="evenodd"
           />
         </svg>
-        Read range
-        <span class="field-optional">optional</span>
+        {{ t("readExcel.readRange") }}
+        <span class="field-optional">{{ t("common.optional") }}</span>
       </button>
 
       <div v-if="showOptionalSettings" :id="rangeGroupId" class="range-group">
         <div class="range-row">
-          <span class="range-label">Rows</span>
+          <span class="range-label">{{ t("readExcel.rows") }}</span>
           <el-input-number
             v-model="startRow"
             class="range-field"
@@ -53,10 +53,10 @@
             :min="0"
             :precision="0"
             :controls="false"
-            placeholder="First"
-            aria-label="First row"
+            :placeholder="t('readExcel.first')"
+            :aria-label="t('readExcel.firstRow')"
           />
-          <span class="range-sep">to</span>
+          <span class="range-sep">{{ t("readExcel.to") }}</span>
           <el-input-number
             v-model="endRow"
             class="range-field"
@@ -64,13 +64,13 @@
             :min="0"
             :precision="0"
             :controls="false"
-            placeholder="Last"
-            aria-label="Last row"
+            :placeholder="t('readExcel.last')"
+            :aria-label="t('readExcel.lastRow')"
           />
         </div>
 
         <div class="range-row">
-          <span class="range-label">Columns</span>
+          <span class="range-label">{{ t("readExcel.columns") }}</span>
           <el-input-number
             v-model="startColumn"
             class="range-field"
@@ -78,8 +78,8 @@
             :min="0"
             :precision="0"
             :controls="false"
-            placeholder="First"
-            aria-label="First column"
+            :placeholder="t('readExcel.first')"
+            :aria-label="t('readExcel.firstColumn')"
           />
           <span class="range-sep">to</span>
           <el-input-number
@@ -89,12 +89,12 @@
             :min="0"
             :precision="0"
             :controls="false"
-            placeholder="Last"
-            aria-label="Last column"
+            :placeholder="t('readExcel.last')"
+            :aria-label="t('readExcel.lastColumn')"
           />
         </div>
 
-        <p class="range-hint">Leave a field blank to read to the edge of the sheet.</p>
+        <p class="range-hint">{{ t("readExcel.rangeHint") }}</p>
       </div>
     </div>
   </div>
@@ -103,6 +103,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, watch, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { InputExcelTable } from "../../../baseNode/nodeInput";
 import dropDown from "../../../baseNode/page_objects/dropDown.vue";
 import { excelOptionalSettingsOpen, getXlsxSheetNamesForPath } from "./utils";
@@ -113,6 +114,7 @@ const props = defineProps<{
   path: string;
 }>();
 
+const { t } = useI18n();
 const isLoaded = ref(false);
 const emit = defineEmits(["update:modelValue"]);
 const localExcelTable = ref({ ...props.modelValue });

@@ -5,15 +5,20 @@
       @update:model-value="handleGenericSettingsUpdate"
       @request-save="saveSettings"
     >
-      <div class="listbox-subtitle">Select the type of external source</div>
+      <div class="listbox-subtitle">{{ t("nodeUi.externalSource.subtitle") }}</div>
       <el-select
         v-model="selectedExternalSource"
         class="m-2"
-        placeholder="Select type of external source"
+        :placeholder="t('nodeUi.externalSource.placeholder')"
         size="small"
         @change="loadTemplateValue"
       >
-        <el-option v-for="item in writingOptions" :key="item" :label="item" :value="item" />
+        <el-option
+          v-for="item in writingOptions"
+          :key="item"
+          :label="item === 'sample_users' ? t('nodeUi.externalSource.sampleUsers') : item"
+          :value="item"
+        />
       </el-select>
 
       <div v-if="typeSelected" class="file-upload-container">
@@ -29,6 +34,7 @@
 
 <script lang="ts" setup>
 import { ref, watchEffect } from "vue";
+import { useI18n } from "vue-i18n";
 import { CodeLoader } from "vue-content-loader";
 import { get_template_source_type } from "./createTemplateExternalSource";
 import { SampleUsers, NodeExternalSource } from "../../../baseNode/nodeInput";
@@ -38,6 +44,7 @@ import { WatchStopHandle } from "vue";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const nodeExternalSource = ref<null | NodeExternalSource>(null);
 
 const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSettings({

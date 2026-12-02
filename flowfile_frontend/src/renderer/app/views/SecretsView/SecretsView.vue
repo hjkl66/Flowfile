@@ -5,9 +5,9 @@
       <div class="intro-header">
         <div class="intro-icon"><i class="fa-solid fa-key"></i></div>
         <div>
-          <h2 class="page-title">Secrets</h2>
+          <h2 class="page-title">{{ t("secrets.title") }}</h2>
           <p class="page-description">
-            Encrypted credentials you store once and reuse across your flows and connections.
+            {{ t("secrets.description") }}
           </p>
         </div>
       </div>
@@ -17,11 +17,11 @@
           <div class="intro-info-box">
             <i class="fa-solid fa-shield-halved"></i>
             <div>
-              <p><strong>What are secrets?</strong></p>
               <p>
-                Secrets are sensitive values — API keys, passwords, tokens — that you store once and
-                reference <strong>by name</strong>. Each value is encrypted at rest with your master
-                key and is never shown again after you save it.
+                <strong>{{ t("secrets.whatAre") }}</strong>
+              </p>
+              <p>
+                {{ t("secrets.whatAreBody") }}
               </p>
             </div>
           </div>
@@ -33,13 +33,11 @@
           <div class="intro-info-box">
             <i class="fa-solid fa-link"></i>
             <div>
-              <p><strong>Where do they come from?</strong></p>
               <p>
-                Some you add yourself. Many are created for you: when you set up a
-                <strong>Database</strong>, <strong>Cloud Storage</strong>, or
-                <strong>Google Analytics</strong> connection, Flowfile saves its credentials here as
-                a secret automatically — so this list mixes secrets you added with ones your
-                connections manage.
+                <strong>{{ t("secrets.whereFrom") }}</strong>
+              </p>
+              <p>
+                {{ t("secrets.whereFromBody") }}
               </p>
             </div>
           </div>
@@ -48,22 +46,22 @@
 
       <div class="card mb-3">
         <div class="card-header">
-          <h3 class="card-title">How to use a secret</h3>
+          <h3 class="card-title">{{ t("secrets.howToUse") }}</h3>
         </div>
         <div class="card-content">
           <ol class="intro-steps">
             <li>
-              <strong>Add a secret.</strong> Give it a name (for example <code>api_key</code>) and a
-              value. It's encrypted the moment you save it.
+              <strong>{{ t("secrets.step1Title") }}</strong>
+              {{ t("secrets.step1BodyPrefix") }} <code>api_key</code>
+              {{ t("secrets.step1BodySuffix") }}
             </li>
             <li>
-              <strong>Reference it by name.</strong> Pick the secret in a node's secret field, or
-              when you set up a Database, Cloud Storage, or Kafka connection — you never paste the
-              raw value again.
+              <strong>{{ t("secrets.step2Title") }}</strong>
+              {{ t("secrets.step2Body") }}
             </li>
             <li>
-              <strong>Run your flow.</strong> Flowfile decrypts the secret on demand at run time.
-              The value never appears in flow files, logs, or the UI.
+              <strong>{{ t("secrets.step3Title") }}</strong>
+              {{ t("secrets.step3Body") }}
             </li>
           </ol>
         </div>
@@ -72,11 +70,11 @@
       <div class="intro-cta">
         <button type="button" class="btn btn-primary" @click="goToManage">
           <i class="fa-solid fa-key"></i>
-          Manage secrets
+          {{ t("secrets.manageSecrets") }}
           <i class="fa-solid fa-arrow-right"></i>
         </button>
         <span v-if="secrets.length > 0" class="intro-cta-hint">
-          You have {{ secrets.length }} secret{{ secrets.length === 1 ? "" : "s" }} stored.
+          {{ t("secrets.storedCount", { count: secrets.length }) }}
         </span>
       </div>
     </div>
@@ -86,12 +84,12 @@
       <div class="manage-header mb-3">
         <button type="button" class="overview-link" @click="goToIntro">
           <i class="fa-solid fa-arrow-left"></i>
-          Back to intro
+          {{ t("secrets.backToIntro") }}
         </button>
         <div>
-          <h2 class="page-title">Secrets</h2>
+          <h2 class="page-title">{{ t("secrets.title") }}</h2>
           <p class="page-description">
-            Securely store and manage credentials for your integrations.
+            {{ t("secrets.manageDescription") }}
           </p>
         </div>
       </div>
@@ -99,38 +97,38 @@
       <!-- Add Secret Card -->
       <div class="card mb-3">
         <div class="card-header">
-          <h3 class="card-title">Add New Secret</h3>
+          <h3 class="card-title">{{ t("secrets.addNewSecret") }}</h3>
         </div>
         <div class="card-content">
           <form class="form" @submit.prevent="handleAddSecret">
             <div class="form-grid">
               <div class="form-field">
-                <label for="secret-name" class="form-label">Secret Name</label>
+                <label for="secret-name" class="form-label">{{ t("secrets.secretName") }}</label>
                 <input
                   id="secret-name"
                   v-model="newSecret.name"
                   type="text"
                   class="form-input"
-                  placeholder="api_key, database_password, etc."
+                  :placeholder="t('secrets.secretNamePlaceholder')"
                   required
                 />
               </div>
 
               <div class="form-field">
-                <label for="secret-value" class="form-label">Secret Value</label>
+                <label for="secret-value" class="form-label">{{ t("secrets.secretValue") }}</label>
                 <div class="password-field">
                   <input
                     id="secret-value"
                     v-model="newSecret.value"
                     :type="showNewSecret ? 'text' : 'password'"
                     class="form-input"
-                    placeholder="Enter secret value"
+                    :placeholder="t('secrets.secretValuePlaceholder')"
                     required
                   />
                   <button
                     type="button"
                     class="toggle-visibility"
-                    aria-label="Toggle new secret visibility"
+                    :aria-label="t('secrets.toggleVisibility')"
                     @click="showNewSecret = !showNewSecret"
                   >
                     <i :class="showNewSecret ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
@@ -146,7 +144,7 @@
                 :disabled="!newSecret.name || !newSecret.value || isSubmitting"
               >
                 <i class="fa-solid fa-plus"></i>
-                {{ isSubmitting ? "Adding..." : "Add Secret" }}
+                {{ isSubmitting ? t("secrets.adding") : t("secrets.addSecret") }}
               </button>
             </div>
           </form>
@@ -155,14 +153,16 @@
 
       <div class="card mb-3">
         <div class="card-header">
-          <h3 class="card-title">Your Secrets ({{ filteredSecrets.length }})</h3>
+          <h3 class="card-title">
+            {{ t("secrets.yourSecrets", { count: filteredSecrets.length }) }}
+          </h3>
           <div v-if="secrets.length > 0" class="search-container">
             <input
               v-model="searchTerm"
               type="text"
-              placeholder="Search secrets..."
+              :placeholder="t('secrets.searchPlaceholder')"
               class="search-input"
-              aria-label="Search secrets"
+              :aria-label="t('secrets.searchSecrets')"
             />
             <i class="fa-solid fa-search search-icon"></i>
           </div>
@@ -170,14 +170,14 @@
         <div class="card-content">
           <div v-if="isLoading" class="loading-state">
             <div class="loading-spinner"></div>
-            <p>Loading secrets...</p>
+            <p>{{ t("secrets.loading") }}</p>
           </div>
 
           <div v-else-if="!isLoading && secrets.length === 0" class="empty-state">
             <i class="fa-solid fa-lock"></i>
-            <p class="empty-state__title">No secrets configured yet</p>
+            <p class="empty-state__title">{{ t("secrets.empty") }}</p>
             <p class="empty-state__subtitle">
-              Add a secret above to securely store credentials for your integrations and flows.
+              {{ t("secrets.emptyHint") }}
             </p>
           </div>
 
@@ -195,7 +195,7 @@
                   value="••••••••••••••••"
                   readonly
                   class="form-input"
-                  aria-label="Masked secret value"
+                  :aria-label="t('secrets.maskedValue')"
                 />
               </div>
               <div class="secret-actions">
@@ -203,21 +203,21 @@
                   v-if="isMultiUser && isOwned(secret) && secret.id != null"
                   type="button"
                   class="btn btn-secondary"
-                  :aria-label="`Share secret ${secret.name}`"
+                  :aria-label="t('secrets.shareSecret', { name: secret.name })"
                   @click="openShare(secret)"
                 >
                   <i class="fa-solid fa-share-nodes"></i>
-                  <span>Share</span>
+                  <span>{{ t("database.share") }}</span>
                 </button>
                 <button
                   v-if="isOwned(secret)"
                   type="button"
                   class="btn btn-danger"
-                  :aria-label="`Delete secret ${secret.name}`"
+                  :aria-label="t('secrets.deleteSecret', { name: secret.name })"
                   @click="handleConfirmDelete(secret.name)"
                 >
                   <i class="fa-solid fa-trash-alt"></i>
-                  <span>Delete</span>
+                  <span>{{ t("common.delete") }}</span>
                 </button>
               </div>
             </div>
@@ -226,7 +226,7 @@
           <!-- No Results State -->
           <div v-else class="empty-state">
             <i class="fa-solid fa-search"></i>
-            <p>No secrets found matching "{{ searchTerm }}"</p>
+            <p>{{ t("secrets.noResults", { term: searchTerm }) }}</p>
           </div>
         </div>
       </div>
@@ -245,25 +245,26 @@
     <div v-if="showDeleteModal" class="modal-overlay" @click="cancelDelete">
       <div class="modal-container" @click.stop>
         <div class="modal-header">
-          <h3 class="modal-title">Delete Secret</h3>
-          <button class="modal-close" aria-label="Close delete confirmation" @click="cancelDelete">
+          <h3 class="modal-title">{{ t("secrets.deleteTitle") }}</h3>
+          <button class="modal-close" :aria-label="t('secrets.closeDelete')" @click="cancelDelete">
             <i class="fa-solid fa-times"></i>
           </button>
         </div>
         <div class="modal-content">
           <p>
-            Are you sure you want to delete the secret <strong>{{ secretToDelete }}</strong
-            >?
+            {{ t("database.deleteConfirmPrefix") }}
+            <strong>{{ secretToDelete }}</strong
+            >{{ t("database.deleteConfirmSuffix") }}
           </p>
           <p class="warning-text">
-            This action cannot be undone and may break any flows that use this secret.
+            {{ t("secrets.deleteWarning") }}
           </p>
         </div>
         <div class="modal-actions">
-          <button class="btn btn-secondary" @click="cancelDelete">Cancel</button>
+          <button class="btn btn-secondary" @click="cancelDelete">{{ t("common.cancel") }}</button>
           <button class="btn btn-danger-filled" :disabled="isDeleting" @click="handleDeleteSecret">
             <i v-if="isDeleting" class="fas fa-spinner fa-spin"></i>
-            {{ isDeleting ? "Deleting..." : "Delete Secret" }}
+            {{ isDeleting ? t("secrets.deleting") : t("secrets.deleteAction") }}
           </button>
         </div>
       </div>
@@ -273,6 +274,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import type { Secret, SecretInput } from "./secretTypes";
 import { useSecretManager } from "./useSecretManager";
 import ShareDialog from "../../components/sharing/ShareDialog.vue";
@@ -283,6 +285,7 @@ const { secrets, filteredSecrets, isLoading, searchTerm, loadSecrets, addSecret,
   useSecretManager();
 
 const { isMultiUser, isOwned } = useResourceSharing();
+const { t } = useI18n();
 
 const showShareDialog = ref(false);
 const shareSecret = ref<Secret | null>(null);

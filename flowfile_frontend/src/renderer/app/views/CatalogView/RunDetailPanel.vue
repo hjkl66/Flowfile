@@ -2,15 +2,15 @@
   <div class="run-detail">
     <div class="detail-header">
       <button class="back-btn" @click="$emit('close')">
-        <i class="fa-solid fa-arrow-left"></i> Back
+        <i class="fa-solid fa-arrow-left"></i> {{ t("common.back") }}
       </button>
-      <h2>Run #{{ run.id }}</h2>
+      <h2>{{ t("runDetail.title", { id: run.id }) }}</h2>
     </div>
 
     <!-- Run Metadata -->
     <div class="meta-grid">
       <div class="meta-card">
-        <span class="meta-label">Flow</span>
+        <span class="meta-label">{{ t("runDetail.flow") }}</span>
         <span
           v-if="run.registration_id"
           class="meta-value flow-link"
@@ -22,23 +22,23 @@
         <span v-else class="meta-value">{{ run.flow_name }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">Status</span>
+        <span class="meta-label">{{ t("runDetail.status") }}</span>
         <span class="meta-value" :class="statusClass">{{ statusText }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">Started</span>
+        <span class="meta-label">{{ t("runDetail.started") }}</span>
         <span class="meta-value">{{ formatDate(run.started_at) }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">Duration</span>
+        <span class="meta-label">{{ t("runDetail.duration") }}</span>
         <span class="meta-value">{{ formatDuration(run.duration_seconds) }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">Nodes succeeded</span>
+        <span class="meta-label">{{ t("runDetail.nodesSucceeded") }}</span>
         <span class="meta-value">{{ run.nodes_completed }} / {{ run.number_of_nodes }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">Run Type</span>
+        <span class="meta-label">{{ t("runDetail.runType") }}</span>
         <span v-if="run.run_type === 'scheduled' && run.schedule_id" class="meta-value">
           <span class="flow-link" @click="$emit('viewScheduleRuns', run.schedule_id)">
             <i :class="runTypeIcon(run.run_type)" class="trigger-icon" />
@@ -60,21 +60,21 @@
 
     <!-- Node Results -->
     <div v-if="nodeResults.length > 0" class="section">
-      <h3>Node Results</h3>
+      <h3>{{ t("runDetail.nodeResults") }}</h3>
       <div class="table-wrapper">
         <table class="styled-table results-table">
           <thead>
             <tr>
-              <th>Node</th>
-              <th>Description</th>
-              <th>Status</th>
-              <th>Duration</th>
-              <th>Error</th>
+              <th>{{ t("runDetail.colNode") }}</th>
+              <th>{{ t("runDetail.colDescription") }}</th>
+              <th>{{ t("runDetail.colStatus") }}</th>
+              <th>{{ t("runDetail.colDuration") }}</th>
+              <th>{{ t("runDetail.colError") }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="(nr, idx) in nodeResults" :key="idx">
-              <td>{{ nr.node_name || `Node ${nr.node_id}` }}</td>
+              <td>{{ nr.node_name || t("runDetail.nodeFallback", { id: nr.node_id }) }}</td>
               <td class="description-text" :title="nr.description || ''">
                 {{ nr.description || "--" }}
               </td>
@@ -95,21 +95,22 @@
                   popper-class="error-popover"
                 >
                   <template #reference>
-                    <span class="error-trigger" :title="'Click to see full error'">
+                    <span class="error-trigger" :title="t('runDetail.clickForFullError')">
                       {{ nr.error }}
                     </span>
                   </template>
                   <div class="error-popover-body">
                     <div class="error-popover-header">
                       <span class="error-popover-title">
-                        <i class="fa-solid fa-circle-exclamation" /> Error details
+                        <i class="fa-solid fa-circle-exclamation" />
+                        {{ t("runDetail.errorDetails") }}
                       </span>
                       <button
                         class="error-copy-btn"
-                        title="Copy to clipboard"
+                        :title="t('runDetail.copyToClipboard')"
                         @click="copyError(nr.error)"
                       >
-                        <i class="fa-solid fa-copy" /> Copy
+                        <i class="fa-solid fa-copy" /> {{ t("common.copy") }}
                       </button>
                     </div>
                     <pre class="error-popover-pre">{{ nr.error }}</pre>
@@ -128,15 +129,15 @@
       <div class="snapshot-header">
         <h3>
           <i class="fa-solid fa-file-lines"></i>
-          Run Log
+          {{ t("runDetail.runLog") }}
         </h3>
         <button v-if="!logContent && !loadingLog" class="btn btn-primary btn-sm" @click="loadLog">
           <i class="fa-solid fa-eye"></i>
-          View log
+          {{ t("runDetail.viewLog") }}
         </button>
       </div>
       <div v-if="loadingLog" class="log-viewer">
-        <pre class="snapshot-code">Loading...</pre>
+        <pre class="snapshot-code">{{ t("common.loading") }}</pre>
       </div>
       <div v-else-if="logContent !== null" class="log-viewer">
         <pre class="snapshot-code">{{ logContent }}</pre>
@@ -148,11 +149,11 @@
       <div class="snapshot-header">
         <h3>
           <i class="fa-solid fa-code-branch"></i>
-          Flow Version at Run Time
+          {{ t("runDetail.flowVersionAtRunTime") }}
         </h3>
         <button class="btn btn-primary btn-sm" @click="$emit('openSnapshot', run.id)">
           <i class="fa-solid fa-up-right-from-square"></i>
-          Open this version
+          {{ t("runDetail.openThisVersion") }}
         </button>
       </div>
       <div class="snapshot-viewer">
@@ -164,6 +165,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { CatalogApi } from "../../api/catalog.api";
 import { useCatalogStore } from "../../stores/catalog-store";
@@ -176,12 +178,14 @@ import {
   runTypeIcon,
 } from "./catalog-formatters";
 
+const { t } = useI18n();
+
 async function copyError(text: string) {
   try {
     await navigator.clipboard.writeText(text);
-    ElMessage.success({ message: "Error copied to clipboard", duration: 1500 });
+    ElMessage.success({ message: t("runDetail.errorCopied"), duration: 1500 });
   } catch {
-    ElMessage.error("Failed to copy");
+    ElMessage.error(t("runDetail.copyFailed"));
   }
 }
 
@@ -201,7 +205,7 @@ async function loadLog() {
   try {
     logContent.value = await CatalogApi.getRunLog(props.run.id);
   } catch {
-    logContent.value = "Failed to load log file.";
+    logContent.value = t("runDetail.logLoadFailed");
   } finally {
     loadingLog.value = false;
   }
@@ -232,9 +236,9 @@ interface NodeResultData {
 }
 
 function nodeStatusText(nr: NodeResultData): string {
-  if (nr.skipped) return "Skipped";
-  if (nr.success) return "OK";
-  return nr.success === false ? "Failed" : "Running";
+  if (nr.skipped) return t("runDetail.statusSkipped");
+  if (nr.success) return t("runDetail.statusOk");
+  return nr.success === false ? t("runDetail.statusFailed") : t("runDetail.statusRunning");
 }
 
 function nodeStatusClass(nr: NodeResultData): string {
@@ -249,8 +253,8 @@ const statusClass = computed(() => {
 });
 
 const statusText = computed(() => {
-  if (props.run.success === null) return "Running";
-  return props.run.success ? "Success" : "Failed";
+  if (props.run.success === null) return t("runDetail.statusRunning");
+  return props.run.success ? t("runDetail.statusSuccess") : t("runDetail.statusFailed");
 });
 
 const nodeResults = computed<NodeResultData[]>(() => {

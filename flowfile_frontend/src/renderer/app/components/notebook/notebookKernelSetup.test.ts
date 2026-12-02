@@ -15,7 +15,14 @@ function kernel(
   state: KernelInfo["state"] = "idle",
   id = "k1",
 ): KernelInfo {
-  return { id, name: id, state, packages: [], image_flavour: flavour, image } as unknown as KernelInfo;
+  return {
+    id,
+    name: id,
+    state,
+    packages: [],
+    image_flavour: flavour,
+    image,
+  } as unknown as KernelInfo;
 }
 
 describe("defaultNotebookKernel", () => {
@@ -62,7 +69,9 @@ describe("notebookKernelOutdated", () => {
   it("is true only for a notebook kernel on an older release of the current image", () => {
     expect(notebookKernelOutdated(kernel(`${REPO}:0.22.0`), `${REPO}:0.22.1`)).toBe(true);
     expect(notebookKernelOutdated(kernel(`${REPO}:0.22.1`), `${REPO}:0.22.1`)).toBe(false);
-    expect(notebookKernelOutdated(kernel("flowfile-kernel-notebook:local"), `${REPO}:0.22.1`)).toBe(false);
+    expect(notebookKernelOutdated(kernel("flowfile-kernel-notebook:local"), `${REPO}:0.22.1`)).toBe(
+      false,
+    );
     expect(notebookKernelOutdated(kernel(null), `${REPO}:0.22.1`)).toBe(false);
     expect(notebookKernelOutdated(kernel(`${REPO}:0.22.0`), null)).toBe(false);
   });

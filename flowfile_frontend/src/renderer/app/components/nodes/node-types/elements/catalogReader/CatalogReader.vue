@@ -13,21 +13,21 @@
             :class="{ active: mode === 'table' }"
             @click="switchMode('table')"
           >
-            <i class="fa-solid fa-table"></i> Table
+            <i class="fa-solid fa-table"></i>{{ t("catalogReader.tabTable") }}
           </button>
           <button class="mode-btn" :class="{ active: mode === 'sql' }" @click="switchMode('sql')">
-            <i class="fa-solid fa-code"></i> SQL
+            <i class="fa-solid fa-code"></i>{{ t("catalogReader.tabSql") }}
           </button>
         </div>
 
         <!-- Table mode -->
         <template v-if="mode === 'table'">
           <div class="catalog-field">
-            <label class="catalog-label">Catalog / Schema</label>
+            <label class="catalog-label">{{ t("catalogReader.catalogSchema") }}</label>
             <el-select
               v-model="nodeData.catalog_namespace_id"
               size="small"
-              placeholder="Select namespace"
+              :placeholder="t('catalogReader.selectNamespace')"
               clearable
               @change="handleNamespaceChange"
             >
@@ -41,11 +41,11 @@
           </div>
 
           <div class="catalog-field">
-            <label class="catalog-label">Table</label>
+            <label class="catalog-label">{{ t("catalogReader.table") }}</label>
             <el-select
               v-model="nodeData.catalog_table_id"
               size="small"
-              placeholder="Select table"
+              :placeholder="t('catalogReader.selectTable')"
               filterable
               @change="handleTableChange"
             >
@@ -84,8 +84,13 @@
           />
 
           <div v-if="versionOptions.length > 0 && !selectedScd2" class="catalog-field">
-            <label class="catalog-label">Version</label>
-            <el-select v-model="nodeData.delta_version" size="small" placeholder="Latest" clearable>
+            <label class="catalog-label">{{ t("catalogReader.version") }}</label>
+            <el-select
+              v-model="nodeData.delta_version"
+              size="small"
+              :placeholder="t('catalogReader.latest')"
+              clearable
+            >
               <el-option
                 v-for="v in versionOptions"
                 :key="v.version"
@@ -96,11 +101,11 @@
           </div>
 
           <div v-if="selectedScd2" class="catalog-field">
-            <label class="catalog-label">History</label>
+            <label class="catalog-label">{{ t("catalogReader.history") }}</label>
             <el-select v-model="scd2View" size="small">
-              <el-option label="Active records" value="active" />
-              <el-option label="All records (default)" value="all" />
-              <el-option label="Active at a point in time" value="active_at" />
+              <el-option :label="t('catalogReader.activeRecords')" value="active" />
+              <el-option :label="t('catalogReader.allRecords')" value="all" />
+              <el-option :label="t('catalogReader.activeAtPoint')" value="active_at" />
             </el-select>
             <p class="section-hint">
               SCD2 table — versioned by {{ selectedScd2.business_keys.join(", ") }}, using
@@ -108,10 +113,10 @@
             </p>
           </div>
           <div v-if="selectedScd2 && scd2View === 'active_at'" class="catalog-field">
-            <label class="catalog-label">Active at</label>
+            <label class="catalog-label">{{ t("catalogReader.activeAt") }}</label>
             <DateTimePicker
               v-model="nodeData.scd2_as_of"
-              placeholder="Pick a date and time"
+              :placeholder="t('catalogReader.pickDate')"
               show-seconds
             />
             <p v-if="scd2AsOfError" class="field-error">{{ scd2AsOfError }}</p>
@@ -119,7 +124,7 @@
           <!-- On SCD2 tables, Delta time travel is an escape hatch, not the history mechanism -->
           <CollapsibleSection
             v-if="selectedScd2 && versionOptions.length > 0"
-            title="Table version (time travel)"
+            :title="t('catalogReader.versionTitle')"
             :default-open="false"
             nested
             persist-key="catalogReader.deltaVersion"
@@ -128,7 +133,7 @@
               <el-select
                 v-model="nodeData.delta_version"
                 size="small"
-                placeholder="Latest"
+                :placeholder="t('catalogReader.latestShort')"
                 clearable
               >
                 <el-option
@@ -138,30 +143,29 @@
                   :value="v.version"
                 />
               </el-select>
-              <p class="section-hint">
-                Snapshots the whole table at a past Delta commit — unrelated to the SCD2 row history
-                above.
-              </p>
+              <p class="section-hint">{{ t("catalogReader.activeAtHint") }}</p>
             </div>
           </CollapsibleSection>
 
           <div v-if="selectedTableMeta" class="table-meta">
-            Latest stats:
+            {{ t("catalogReader.latestStats") }}
             <div class="meta-row">
               <span class="meta-label">Rows</span>
               <span class="meta-value">{{ formatNumber(selectedTableMeta.row_count) }}</span>
             </div>
             <div class="meta-row">
-              <span class="meta-label">Columns</span>
+              <span class="meta-label">{{ t("catalogReader.columns") }}</span>
               <span class="meta-value">{{ selectedTableMeta.column_count }}</span>
             </div>
             <div v-if="schemaPreviewColumns.length > 0" class="schema-preview">
-              <label class="catalog-label">Schema</label>
+              <label class="catalog-label">{{ t("catalogReader.schema") }}</label>
               <div class="schema-list">
                 <div v-for="col in schemaPreviewColumns" :key="col.name" class="schema-col">
                   <span class="col-name">
                     {{ col.name }}
-                    <span v-if="col.generated" class="col-generated-tag">changes</span>
+                    <span v-if="col.generated" class="col-generated-tag">{{
+                      t("catalogReader.changes")
+                    }}</span>
                   </span>
                   <span class="col-type">{{ col.dtype }}</span>
                 </div>
@@ -173,13 +177,11 @@
         <!-- SQL mode -->
         <template v-else>
           <div class="sql-editor-wrapper">
-            <p class="section-hint">
-              Write a SQL query against catalog tables. Tables are available by name.
-            </p>
+            <p class="section-hint">{{ t("catalogReader.sqlHint") }}</p>
             <div class="editor-container">
               <codemirror
                 v-model="sqlCode"
-                placeholder="SELECT * FROM my_table LIMIT 100"
+                :placeholder="t('catalogReader.sqlPlaceholder')"
                 :style="{ height: '200px' }"
                 :autofocus="true"
                 :indent-with-tab="false"
@@ -191,7 +193,7 @@
 
           <!-- Available tables reference -->
           <div v-if="allTables.length > 0" class="available-tables">
-            <label class="catalog-label">Available tables</label>
+            <label class="catalog-label">{{ t("catalogReader.availableTables") }}</label>
             <div class="table-chips">
               <span
                 v-for="t in allTables"
@@ -240,8 +242,12 @@ import {
   type CdcReaderSettings,
   type NodeCatalogReader,
 } from "../../../../../types/node.types";
+import { useI18n } from "vue-i18n";
+import { translateServerMessage } from "@/i18n/serverMessages";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
+
 const nodeData = ref<NodeCatalogReader | null>(null);
 const dataLoaded = ref(false);
 const mode = ref<"table" | "sql">("table");
@@ -434,9 +440,13 @@ async function enableTracking() {
     cdcStatus.value = status;
     table.cdc_enabled = status.cdc_enabled;
     table.cdc_enabled_version = status.cdc_enabled_version;
-    ElMessage.success("Change tracking enabled");
+    ElMessage.success(t("nodeToasts.cdcEnabled"));
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail ?? e?.message ?? "Could not enable change tracking");
+    ElMessage.error(
+      translateServerMessage(e?.response?.data?.detail ?? "") ||
+        e?.message ||
+        t("nodeToasts.cdcEnableFailed"),
+    );
   } finally {
     enablingCdc.value = false;
   }
@@ -446,12 +456,17 @@ async function handleResetCursor(cursor: CdcCursor) {
   const tableId = nodeData.value?.catalog_table_id;
   if (tableId == null) return;
   const target = nodeData.value?.cdc_start ?? "now";
-  const targetLabel = target === "beginning" ? "the beginning of tracked history" : "now";
+  const targetLabel =
+    target === "beginning" ? t("nodeToasts.cdcCursorBeginning") : t("nodeToasts.cdcCursorNow");
   try {
     await ElMessageBox.confirm(
-      `Reset this cursor to ${targetLabel}? The next run reads from there instead of after v${cursor.last_version}.`,
-      "Reset cursor",
-      { confirmButtonText: "Reset", cancelButtonText: "Cancel", type: "warning" },
+      t("nodeToasts.cdcResetBody", { target: targetLabel, version: cursor.last_version }),
+      t("nodeToasts.cdcResetTitle"),
+      {
+        confirmButtonText: t("nodeToasts.cdcResetOk"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;
@@ -460,9 +475,13 @@ async function handleResetCursor(cursor: CdcCursor) {
   try {
     await CatalogApi.resetCdcCursor(tableId, cursor.consumer_key, target);
     await loadCdcStatus();
-    ElMessage.success("Cursor reset");
+    ElMessage.success(t("nodeToasts.cdcResetDone"));
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail ?? e?.message ?? "Could not reset the cursor");
+    ElMessage.error(
+      translateServerMessage(e?.response?.data?.detail ?? "") ||
+        e?.message ||
+        t("nodeToasts.cdcResetFailed"),
+    );
   } finally {
     resettingCursor.value = false;
   }

@@ -6,7 +6,7 @@
       @request-save="saveSettings"
     >
       <div class="list-wrapper">
-        <div class="listbox-subtitle">Keep strategy</div>
+        <div class="listbox-subtitle">{{ t("nodeUi.unique.keepStrategy") }}</div>
         <el-select v-model="uniqueInput.strategy" size="small" style="width: 100%">
           <el-option
             v-for="option in strategyOptions"
@@ -24,8 +24,8 @@
         :show-old-columns="true"
         :show-headers="true"
         :show-title="false"
-        title="Select data"
-        original-column-header="Column"
+        :title="t('drawerCommon.selectData')"
+        :original-column-header="t('drawerCommon.column')"
         @update-select-inputs="calculateSelects"
       />
     </generic-node-settings>
@@ -35,6 +35,7 @@
 
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted, computed, nextTick } from "vue";
+import { useI18n } from "vue-i18n";
 import {
   UniqueInput,
   UniqueSorttrategy,
@@ -50,6 +51,7 @@ import selectDynamic from "../../../baseNode/selectComponents/selectDynamic.vue"
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const showContextMenu = ref(false);
 const showContextMenuRemove = ref(false);
 const dataLoaded = ref(false);
@@ -63,12 +65,12 @@ const uniqueInput = ref<UniqueInput>({
   strategy: "any",
 });
 
-const strategyOptions: { value: UniqueSorttrategy; label: string }[] = [
-  { value: "first", label: "First" },
-  { value: "last", label: "Last" },
-  { value: "any", label: "Any" },
-  { value: "none", label: "None" },
-];
+const strategyOptions = computed<{ value: UniqueSorttrategy; label: string }[]>(() => [
+  { value: "first", label: t("nodeUi.unique.first") },
+  { value: "last", label: t("nodeUi.unique.last") },
+  { value: "any", label: t("nodeUi.unique.any") },
+  { value: "none", label: t("nodeUi.unique.none") },
+]);
 
 const loadData = async (nodeId: number) => {
   nodeData.value = await nodeStore.getNodeData(nodeId, false);

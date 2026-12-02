@@ -1,49 +1,49 @@
 <template>
   <div class="picker">
     <div class="picker-tools">
-      <h3>Insert</h3>
+      <h3>{{ t("dashSidebar.insert") }}</h3>
       <el-button
         size="small"
         plain
         class="picker-tool-btn"
         draggable="true"
-        title="Click or drag onto the canvas"
+        :title="t('dashSidebar.clickOrDrag')"
         @click="emit('add-text')"
         @dragstart="onTextDragStart($event)"
       >
         <el-icon><EditPen /></el-icon>
-        <span>Text block</span>
+        <span>{{ t("dashSidebar.textBlock") }}</span>
       </el-button>
       <el-button
         size="small"
         plain
         class="picker-tool-btn"
         draggable="true"
-        title="Click or drag onto the canvas"
+        :title="t('dashSidebar.clickOrDrag')"
         @click="emit('add-separator', 'horizontal')"
         @dragstart="onSeparatorDragStart($event, 'horizontal')"
       >
         <el-icon><Minus /></el-icon>
-        <span>Separator</span>
+        <span>{{ t("dashSidebar.separator") }}</span>
       </el-button>
       <el-button
         size="small"
         plain
         class="picker-tool-btn"
         draggable="true"
-        title="Click or drag onto the canvas"
+        :title="t('dashSidebar.clickOrDrag')"
         @click="emit('add-separator', 'vertical')"
         @dragstart="onSeparatorDragStart($event, 'vertical')"
       >
         <el-icon class="icon-rotated"><Minus /></el-icon>
-        <span>Vertical separator</span>
+        <span>{{ t("dashSidebar.verticalSeparator") }}</span>
       </el-button>
       <el-button
         size="small"
         plain
         class="picker-tool-btn"
         draggable="true"
-        title="Click or drag onto the canvas"
+        :title="t('dashSidebar.clickOrDrag')"
         @click="emit('add-kpi')"
         @dragstart="onKpiDragStart($event)"
       >
@@ -53,11 +53,17 @@
     </div>
     <div class="picker-divider" />
     <div class="picker-header">
-      <h3>Visualizations</h3>
-      <p class="picker-sub">Click or drag onto the canvas.</p>
+      <h3>{{ t("dashSidebar.visualizations") }}</h3>
+      <p class="picker-sub">{{ t("dashSidebar.clickOrDrag") }}</p>
     </div>
     <div class="picker-filters">
-      <el-input v-model="search" size="small" placeholder="Filter" clearable class="picker-search">
+      <el-input
+        v-model="search"
+        size="small"
+        :placeholder="t('common.search')"
+        clearable
+        class="picker-search"
+      >
         <template #prefix>
           <el-icon><Search /></el-icon>
         </template>
@@ -66,7 +72,7 @@
         v-if="tableOptions.length"
         v-model="tableFilter"
         size="small"
-        placeholder="All tables"
+        :placeholder="t('dashSidebar.allTables')"
         clearable
         filterable
         class="picker-table-filter"
@@ -85,7 +91,7 @@
       >
         <el-button v-if="!hasActiveFilter" size="small" type="primary" @click="emit('create')">
           <el-icon><Plus /></el-icon>
-          <span>New visualization</span>
+          <span>{{ t("catalogView.newVisualization") }}</span>
         </el-button>
       </el-empty>
     </div>
@@ -122,7 +128,7 @@
     <div v-if="filtered.length || hasActiveFilter" class="picker-footer">
       <el-button size="small" plain class="picker-tool-btn" @click="emit('create')">
         <el-icon><Plus /></el-icon>
-        <span>New visualization</span>
+        <span>{{ t("catalogView.newVisualization") }}</span>
       </el-button>
     </div>
   </div>
@@ -130,10 +136,13 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { EditPen, Minus, Odometer, Plus, Search } from "@element-plus/icons-vue";
 import { useCatalogStore } from "../../stores/catalog-store";
 import { useDashboardDragAndDrop } from "../../composables/useDashboardDragAndDrop";
 import type { CatalogVisualization, SeparatorOrientation } from "../../types";
+
+const { t } = useI18n();
 
 defineProps<{ addedVizIds: Set<number> }>();
 

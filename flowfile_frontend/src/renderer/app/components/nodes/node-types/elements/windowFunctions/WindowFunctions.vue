@@ -7,12 +7,9 @@
     >
       <div class="listbox-wrapper">
         <div class="section-header">
-          <span class="listbox-subtitle">Partition by</span>
-          <span class="optional-badge">optional</span>
-          <el-tooltip
-            placement="top"
-            content="Resets each calculation per group. Example: pick 'customer_id' so a cumulative sum restarts for each customer. Leave empty to compute over the whole table."
-          >
+          <span class="listbox-subtitle">{{ t("nodeUi.window.partitionBy") }}</span>
+          <span class="optional-badge">{{ t("common.optional") }}</span>
+          <el-tooltip placement="top" :content="t('nodeUi.window.partitionHint')">
             <span class="help-icon">?</span>
           </el-tooltip>
         </div>
@@ -23,7 +20,7 @@
           clearable
           collapse-tags
           collapse-tags-tooltip
-          placeholder="Select columns to partition by"
+          :placeholder="t('nodeUi.window.partitionPlaceholder')"
           size="small"
           class="full-width"
         >
@@ -38,11 +35,8 @@
 
       <div class="listbox-wrapper">
         <div class="section-header">
-          <span class="listbox-subtitle">Order by</span>
-          <el-tooltip
-            placement="top"
-            content="Defines the row order inside each partition. Required for rolling and tile functions (how else would we know which rows come first?). For cumulative functions it's optional but strongly recommended."
-          >
+          <span class="listbox-subtitle">{{ t("nodeUi.window.orderBy") }}</span>
+          <el-tooltip placement="top" :content="t('nodeUi.window.orderByHint')">
             <span class="help-icon">?</span>
           </el-tooltip>
         </div>
@@ -50,8 +44,8 @@
           <table class="styled-table window-table">
             <thead>
               <tr>
-                <th style="width: 55%">Column</th>
-                <th style="width: 30%">Direction</th>
+                <th style="width: 55%">{{ t("picker.column") }}</th>
+                <th style="width: 30%">{{ t("nodeUi.window.direction") }}</th>
                 <th class="action-col"></th>
               </tr>
             </thead>
@@ -69,12 +63,14 @@
                 </td>
                 <td>
                   <el-select v-model="item.how" size="small" class="full-width">
-                    <el-option label="Ascending" value="asc" />
-                    <el-option label="Descending" value="desc" />
+                    <el-option :label="t('nodeUi.window.ascending')" value="asc" />
+                    <el-option :label="t('nodeUi.window.descending')" value="desc" />
                   </el-select>
                 </td>
                 <td class="action-col">
-                  <el-button link size="small" @click="removeOrderBy(index)">Remove</el-button>
+                  <el-button link size="small" @click="removeOrderBy(index)">{{
+                    t("picker.remove")
+                  }}</el-button>
                 </td>
               </tr>
             </tbody>
@@ -87,11 +83,8 @@
 
       <div class="listbox-wrapper">
         <div class="section-header">
-          <span class="listbox-subtitle">Window functions</span>
-          <el-tooltip
-            placement="top"
-            content="Each row adds one new column to the output. Pick a function (e.g. Rolling mean), a source column, a name for the new column, and any extra params that function needs. Partition aggregates (Mean, Sum, ...) compute one value per partition and write it to every row of that partition."
-          >
+          <span class="listbox-subtitle">{{ t("nodeUi.window.functions") }}</span>
+          <el-tooltip placement="top" :content="t('nodeUi.window.functionsHint')">
             <span class="help-icon">?</span>
           </el-tooltip>
         </div>
@@ -99,15 +92,12 @@
           <table class="styled-table window-table">
             <thead>
               <tr>
-                <th style="width: 22%">Function</th>
-                <th style="width: 22%">Source column</th>
-                <th style="width: 28%">Output name</th>
+                <th style="width: 22%">{{ t("nodeUi.window.function") }}</th>
+                <th style="width: 22%">{{ t("nodeUi.window.sourceColumn") }}</th>
+                <th style="width: 28%">{{ t("nodeUi.window.outputName") }}</th>
                 <th style="width: 20%">
-                  <span>Parameter</span>
-                  <el-tooltip
-                    placement="top"
-                    content="Rolling: window size in rows (e.g. 3 = current row + 2 previous) plus how to handle the first rows before the window is full. Tile: how many equal-sized groups to split into. Rank: tie-breaking strategy."
-                  >
+                  <span>{{ t("nodeUi.window.parameter") }}</span>
+                  <el-tooltip placement="top" :content="t('nodeUi.window.parameterHint')">
                     <span class="help-icon">?</span>
                   </el-tooltip>
                 </th>
@@ -123,31 +113,31 @@
                     class="full-width"
                     @change="onFunctionChange(item, index)"
                   >
-                    <el-option-group label="Rolling">
-                      <el-option label="Rolling sum" value="rolling_sum" />
-                      <el-option label="Rolling mean" value="rolling_mean" />
-                      <el-option label="Rolling min" value="rolling_min" />
-                      <el-option label="Rolling max" value="rolling_max" />
-                      <el-option label="Rolling std" value="rolling_std" />
+                    <el-option-group :label="t('nodeUi.window.groupRolling')">
+                      <el-option :label="t('nodeUi.window.rollingSum')" value="rolling_sum" />
+                      <el-option :label="t('nodeUi.window.rollingMean')" value="rolling_mean" />
+                      <el-option :label="t('nodeUi.window.rollingMin')" value="rolling_min" />
+                      <el-option :label="t('nodeUi.window.rollingMax')" value="rolling_max" />
+                      <el-option :label="t('nodeUi.window.rollingStd')" value="rolling_std" />
                     </el-option-group>
-                    <el-option-group label="Cumulative">
-                      <el-option label="Cumulative sum" value="cum_sum" />
-                      <el-option label="Cumulative count" value="cum_count" />
-                      <el-option label="Cumulative min" value="cum_min" />
-                      <el-option label="Cumulative max" value="cum_max" />
+                    <el-option-group :label="t('nodeUi.window.groupCumulative')">
+                      <el-option :label="t('nodeUi.window.cumSum')" value="cum_sum" />
+                      <el-option :label="t('nodeUi.window.cumCount')" value="cum_count" />
+                      <el-option :label="t('nodeUi.window.cumMin')" value="cum_min" />
+                      <el-option :label="t('nodeUi.window.cumMax')" value="cum_max" />
                     </el-option-group>
-                    <el-option-group label="Ranking">
-                      <el-option label="Rank" value="rank" />
-                      <el-option label="Tile (equal groups)" value="tile" />
+                    <el-option-group :label="t('nodeUi.window.groupRanking')">
+                      <el-option :label="t('nodeUi.window.rank')" value="rank" />
+                      <el-option :label="t('nodeUi.window.tile')" value="tile" />
                     </el-option-group>
-                    <el-option-group label="Partition aggregate">
-                      <el-option label="Mean" value="mean" />
-                      <el-option label="Sum" value="sum" />
-                      <el-option label="Min" value="min" />
-                      <el-option label="Max" value="max" />
-                      <el-option label="Count" value="count" />
-                      <el-option label="Std" value="std" />
-                      <el-option label="Median" value="median" />
+                    <el-option-group :label="t('nodeUi.window.groupAggregate')">
+                      <el-option :label="t('nodeUi.window.mean')" value="mean" />
+                      <el-option :label="t('nodeUi.window.sum')" value="sum" />
+                      <el-option :label="t('nodeUi.window.rankMin')" value="min" />
+                      <el-option :label="t('nodeUi.window.rankMax')" value="max" />
+                      <el-option :label="t('nodeUi.window.count')" value="count" />
+                      <el-option :label="t('nodeUi.window.std')" value="std" />
+                      <el-option :label="t('nodeUi.window.median')" value="median" />
                     </el-option-group>
                   </el-select>
                 </td>
@@ -157,7 +147,7 @@
                     v-model="item.column"
                     size="small"
                     filterable
-                    placeholder="Select column"
+                    :placeholder="t('nodeUi.window.selectColumn')"
                     class="full-width"
                     @change="onColumnChange(item, index)"
                   >
@@ -168,13 +158,15 @@
                       :value="col.name"
                     />
                   </el-select>
-                  <span v-else class="muted not-applicable">n/a</span>
+                  <span v-else class="muted not-applicable">{{
+                    t("nodeUi.window.notApplicable")
+                  }}</span>
                 </td>
                 <td>
                   <el-input
                     v-model="item.new_column_name"
                     size="small"
-                    placeholder="Output column name"
+                    :placeholder="t('nodeUi.window.outputNamePlaceholder')"
                     class="full-width"
                     @input="onNameEdited(index)"
                   />
@@ -188,17 +180,17 @@
                       controls-position="right"
                       class="param-input"
                     />
-                    <span class="param-label">window size (rows)</span>
+                    <span class="param-label">{{ t("nodeUi.window.windowSize") }}</span>
                     <el-select
                       v-model="item.edge_behavior"
                       size="small"
                       class="param-input edge-select"
                     >
-                      <el-option label="Leave empty (null)" value="require_full" />
-                      <el-option label="Use partial window" value="partial" />
-                      <el-option label="Fill with 0" value="fill_zero" />
+                      <el-option :label="t('nodeUi.window.edgeNull')" value="require_full" />
+                      <el-option :label="t('nodeUi.window.edgePartial')" value="partial" />
+                      <el-option :label="t('nodeUi.window.edgeFillZero')" value="fill_zero" />
                     </el-select>
-                    <span class="param-label">incomplete windows</span>
+                    <span class="param-label">{{ t("nodeUi.window.incompleteWindows") }}</span>
                   </div>
                   <div v-else-if="item.function === 'tile'" class="param-cell">
                     <el-input-number
@@ -208,28 +200,32 @@
                       controls-position="right"
                       class="param-input"
                     />
-                    <span class="param-label">number of groups</span>
+                    <span class="param-label">{{ t("nodeUi.window.numberOfGroups") }}</span>
                   </div>
                   <div v-else-if="item.function === 'rank'" class="param-cell">
                     <el-select v-model="item.rank_method" size="small" class="param-input">
-                      <el-option label="Ordinal" value="ordinal" />
-                      <el-option label="Dense" value="dense" />
-                      <el-option label="Min" value="min" />
-                      <el-option label="Max" value="max" />
-                      <el-option label="Average" value="average" />
+                      <el-option :label="t('nodeUi.window.rankOrdinal')" value="ordinal" />
+                      <el-option :label="t('nodeUi.window.rankDense')" value="dense" />
+                      <el-option :label="t('nodeUi.window.min')" value="min" />
+                      <el-option :label="t('nodeUi.window.max')" value="max" />
+                      <el-option :label="t('nodeUi.window.rankAverage')" value="average" />
                     </el-select>
-                    <span class="param-label">tie-breaking method</span>
+                    <span class="param-label">{{ t("nodeUi.window.tieBreaking") }}</span>
                   </div>
-                  <span v-else class="muted">No parameters</span>
+                  <span v-else class="muted">{{ t("nodeUi.window.noParameters") }}</span>
                 </td>
                 <td class="action-col">
-                  <el-button link size="small" @click="removeOp(index)">Remove</el-button>
+                  <el-button link size="small" @click="removeOp(index)">{{
+                    t("picker.remove")
+                  }}</el-button>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-        <el-button size="small" class="add-btn" @click="addOp">+ Add window function</el-button>
+        <el-button size="small" class="add-btn" @click="addOp">
+          {{ t("nodeUi.window.add") }}
+        </el-button>
       </div>
     </generic-node-settings>
   </div>
@@ -238,6 +234,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { CodeLoader } from "vue-content-loader";
 import {
   NodeWindowFunctions,
@@ -251,6 +248,7 @@ import { useNodeSettings } from "../../../../../composables/useNodeSettings";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const nodeWindow = ref<NodeWindowFunctions | null>(null);
 const nodeData = ref<NodeData | null>(null);
 const dataLoaded = ref(false);

@@ -17,8 +17,8 @@
           <button
             type="button"
             class="ai-inline-actions-trigger__button"
-            title="AI actions for this node"
-            aria-label="AI actions for this node"
+            :title="t('nodeSettings.aiActions')"
+            :aria-label="t('nodeSettings.aiActions')"
           >
             <span class="material-icons ai-inline-actions-trigger__icon" aria-hidden="true"
               >auto_awesome</span
@@ -39,27 +39,27 @@
       <span class="prediction-warning-banner__text">
         {{ predictionWarning }}
         <el-button link type="primary" size="small" @click="activeTab = 'output-schema'">
-          Or declare the expected columns in the Schema Validator
+          {{ t("nodeSettings.declareColumns") }}
         </el-button>
       </span>
     </div>
 
     <el-tabs v-model="activeTab">
-      <el-tab-pane label="Main Settings" name="main">
+      <el-tab-pane :label="t('nodeSettings.tabs.main')" name="main">
         <slot></slot>
       </el-tab-pane>
 
-      <el-tab-pane label="General Settings" name="general">
+      <el-tab-pane :label="t('nodeSettings.tabs.general')" name="general">
         <div class="settings-section">
           <div class="setting-group">
             <div class="setting-header">
-              <span class="setting-title">Cache Results</span>
+              <span class="setting-title">{{ t("nodeSettings.cacheResults") }}</span>
               <div class="setting-description-wrapper">
                 <span class="setting-description">
-                  Store results on disk to speed up subsequent executions and verify results.
+                  {{ t("nodeSettings.cacheResultsDesc") }}
                   <el-tooltip
                     effect="dark"
-                    content="Caching is only active when the flow is executed in performance mode"
+                    :content="t('nodeSettings.cacheResultsTooltip')"
                     placement="top"
                   >
                     <el-icon class="info-icon">
@@ -78,18 +78,16 @@
 
           <div class="setting-group">
             <div class="setting-header">
-              <span class="setting-title">Compute backend</span>
+              <span class="setting-title">{{ t("nodeSettings.computeBackend") }}</span>
               <span class="setting-description">
-                Where this node runs. Auto runs it on the flow's backend; another backend is used
-                when an exchange store is configured, its data crossing through the store. When the
-                backend it is set to cannot run it, it runs on the default backend instead.
+                {{ t("nodeSettings.computeBackendDesc") }}
               </span>
             </div>
             <div class="execution-location-row">
               <el-select
                 v-model="localSettings.execution_location"
                 fit-input-width
-                aria-label="Compute backend"
+                :aria-label="t('nodeSettings.computeBackend')"
                 data-testid="node-execution-location"
                 class="execution-location-select"
                 size="small"
@@ -106,7 +104,7 @@
                 :to="{ name: 'compute', query: { tab: 'backends' } }"
                 class="manage-backends-link"
               >
-                Manage backends
+                {{ t("nodeSettings.manageBackends") }}
               </router-link>
             </div>
             <p
@@ -126,13 +124,13 @@
 
           <div class="setting-group">
             <div class="setting-header">
-              <span class="setting-title">Node Reference</span>
+              <span class="setting-title">{{ t("nodeSettings.nodeReference") }}</span>
               <div class="setting-description-wrapper">
                 <span class="setting-description">
-                  A unique identifier used as the variable name in code generation.
+                  {{ t("nodeSettings.nodeReferenceDesc") }}
                   <el-tooltip
                     effect="dark"
-                    content="Must be lowercase with no spaces. Leave empty to use the default (df_node_id)"
+                    :content="t('nodeSettings.nodeReferenceTooltip')"
                     placement="top"
                   >
                     <el-icon class="info-icon">
@@ -152,34 +150,36 @@
             <div v-if="referenceError" class="validation-error">
               {{ referenceError }}
             </div>
-            <div v-else-if="isValidatingReference" class="validation-loading">Checking...</div>
+            <div v-else-if="isValidatingReference" class="validation-loading">
+              {{ t("nodeSettings.checking") }}
+            </div>
           </div>
 
           <div class="setting-group">
             <div class="setting-header">
-              <span class="setting-title">Node Description</span>
+              <span class="setting-title">{{ t("nodeSettings.nodeDescription") }}</span>
               <span class="setting-description">
-                Add a description to document this node's purpose
+                {{ t("nodeSettings.nodeDescriptionDesc") }}
               </span>
             </div>
             <el-input
               v-model="localSettings.description"
               type="textarea"
               :rows="4"
-              placeholder="Add a description for this node..."
+              :placeholder="t('nodeSettings.nodeDescriptionPlaceholder')"
               @change="handleDescriptionChange"
             />
           </div>
         </div>
       </el-tab-pane>
 
-      <el-tab-pane label="Schema Validator" name="output-schema">
+      <el-tab-pane :label="t('nodeSettings.tabs.schema')" name="output-schema">
         <div class="settings-section">
           <div class="setting-group">
             <div class="setting-header">
-              <span class="setting-title">Enable Schema Validation</span>
+              <span class="setting-title">{{ t("nodeSettings.enableSchemaValidation") }}</span>
               <span class="setting-description">
-                Guarantee data quality with automatic schema enforcement and validation
+                {{ t("nodeSettings.enableSchemaValidationDesc") }}
               </span>
             </div>
             <el-switch
@@ -192,35 +192,31 @@
           <template v-if="outputFieldConfig.enabled">
             <div class="setting-group">
               <div class="setting-header">
-                <span class="setting-title">Validation Mode</span>
-                <span class="setting-description"> How to handle output fields </span>
+                <span class="setting-title">{{ t("nodeSettings.validationMode") }}</span>
+                <span class="setting-description">
+                  {{ t("nodeSettings.validationModeDesc") }}
+                </span>
               </div>
               <el-select
                 v-model="outputFieldConfig.validation_mode_behavior"
                 style="width: 100%"
                 @change="handleOutputConfigChange"
               >
-                <el-option label="Strict - Keep only defined fields" value="select_only" />
+                <el-option :label="t('nodeSettings.modeStrict')" value="select_only" />
+                <el-option :label="t('nodeSettings.modeFlexible')" value="add_missing" />
                 <el-option
-                  label="Flexible - Add missing fields, remove extras"
-                  value="add_missing"
-                />
-                <el-option
-                  label="Permissive - Add missing fields, keep all extras"
+                  :label="t('nodeSettings.modePermissive')"
                   value="add_missing_keep_extra"
                 />
-                <el-option
-                  label="Validate - Error if any fields are missing"
-                  value="raise_on_missing"
-                />
+                <el-option :label="t('nodeSettings.modeValidate')" value="raise_on_missing" />
               </el-select>
             </div>
 
             <div class="setting-group">
               <div class="setting-header">
-                <span class="setting-title">Type Checking</span>
+                <span class="setting-title">{{ t("nodeSettings.typeChecking") }}</span>
                 <span class="setting-description">
-                  Enforce data type constraints and catch type mismatches at runtime
+                  {{ t("nodeSettings.typeCheckingDesc") }}
                 </span>
               </div>
               <el-switch
@@ -232,7 +228,7 @@
 
             <div class="setting-group">
               <div class="setting-header">
-                <span class="setting-title">Schema Definition</span>
+                <span class="setting-title">{{ t("nodeSettings.schemaDefinition") }}</span>
                 <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem">
                   <el-button
                     size="small"
@@ -240,17 +236,20 @@
                     :loading="isLoadingSchema"
                     @click="loadFieldsFromSchema"
                   >
-                    Auto-Detect Schema
+                    {{ t("nodeSettings.autoDetectSchema") }}
                   </el-button>
-                  <el-button size="small" type="primary" @click="addField"> Add Field </el-button>
+                  <el-button size="small" type="primary" @click="addField">
+                    {{ t("nodeSettings.addField") }}
+                  </el-button>
                 </div>
               </div>
 
               <div v-if="outputFieldConfig.fields.length === 0" class="no-fields">
-                <template v-if="isLoadingSchema"> Detecting schema... </template>
+                <template v-if="isLoadingSchema">
+                  {{ t("nodeSettings.detectingSchema") }}
+                </template>
                 <template v-else>
-                  No schema defined yet. Click "Auto-Detect Schema" to import from upstream data or
-                  "Add Field" to define manually.
+                  {{ t("nodeSettings.noSchema") }}
                 </template>
               </div>
 
@@ -268,13 +267,13 @@
                   </template>
                 </el-table-column>
 
-                <el-table-column label="Field Name" prop="name">
+                <el-table-column :label="t('nodeSettings.fieldName')" prop="name">
                   <template #default="{ row }">
                     <el-input v-model="row.name" size="small" @change="handleOutputConfigChange" />
                   </template>
                 </el-table-column>
 
-                <el-table-column label="Data Type" prop="data_type" width="150">
+                <el-table-column :label="t('nodeSettings.dataType')" prop="data_type" width="150">
                   <template #default="{ row }">
                     <el-select
                       v-model="row.data_type"
@@ -296,7 +295,7 @@
                   </template>
                 </el-table-column>
 
-                <el-table-column label="Default Value" prop="default_value">
+                <el-table-column :label="t('nodeSettings.defaultValue')" prop="default_value">
                   <template #default="{ row }">
                     <el-input
                       v-model="row.default_value"
@@ -317,8 +316,8 @@
               </el-table>
 
               <div v-if="outputFieldConfig.fields.length > 0" style="margin-top: 1rem" class="tip">
-                <strong>Tip:</strong> Default values are used when fields are missing from the input
-                data.
+                <strong>{{ t("nodeSettings.tipLabel") }}</strong>
+                {{ t("nodeSettings.tipBody") }}
               </div>
             </div>
           </template>
@@ -331,6 +330,7 @@
 <script lang="ts" setup generic="T extends NodeBase">
 /* eslint-disable no-undef */
 import { computed, onMounted, ref, watch, reactive } from "vue";
+import { useI18n } from "vue-i18n";
 import type { NodeBase, OutputFieldConfig } from "./nodeInput";
 import { useNodeStore } from "../../../stores/node-store";
 import { useFlowStore } from "../../../stores/flow-store";
@@ -344,6 +344,7 @@ import BackendHandshakeStatus from "../../settings/BackendHandshakeStatus.vue";
 
 const nodeStore = useNodeStore();
 const flowStore = useFlowStore();
+const { t } = useI18n();
 
 // — Inline ✨ popover state. The popover content lives in
 // AiInlineActions.vue and looks up node_type from the live VueFlow graph.

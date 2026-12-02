@@ -2,17 +2,17 @@
   <div class="ga-connection-manager-container">
     <div class="mb-3">
       <div class="page-header">
-        <h2 class="page-title">Google Analytics Connections</h2>
+        <h2 class="page-title">{{ t("ga.title") }}</h2>
         <button type="button" class="btn btn-primary btn-sm" @click="openWizard">
           <i class="fa-solid fa-wand-magic-sparkles"></i>
-          Set up a connection
+          {{ t("ga.setUpConnection") }}
         </button>
       </div>
       <p class="description-text">
-        Connect Google Analytics with a <strong>service account</strong> (recommended for unattended
-        and scheduled flows) or by <strong>signing in with Google</strong>. Credentials are
-        encrypted at rest with your user-derived key and are never transmitted back to the browser
-        after creation.
+        {{ t("ga.descriptionIntro") }}
+        <strong>{{ t("ga.serviceAccount") }}</strong> {{ t("ga.descriptionMid") }}
+        <strong>{{ t("ga.signInWithGoogle") }}</strong
+        >{{ t("ga.descriptionEnd") }}
       </p>
     </div>
 
@@ -26,7 +26,7 @@
     <div class="card mb-3">
       <div class="card-header">
         <h3 class="card-title">
-          Your Connections ({{ connections.length }})
+          {{ t("ga.yourConnections", { count: connections.length }) }}
           <el-popover
             placement="bottom-start"
             :width="360"
@@ -34,38 +34,32 @@
             popper-class="how-it-works-popover"
           >
             <template #reference>
-              <button type="button" class="how-it-works-trigger" aria-label="How connections work">
+              <button type="button" class="how-it-works-trigger" :aria-label="t('ga.howItWorks')">
                 <i class="fa-solid fa-circle-info"></i>
               </button>
             </template>
             <div class="how-it-works-content">
-              <p class="how-it-works-title">How it works</p>
-              <p>
-                Click <em>Add Connection</em> and choose an authentication method. A
-                <strong>service account</strong> (recommended for scheduled flows) reads GA4
-                headlessly — paste its JSON key and grant its email Viewer on your property.
-                <strong>Sign in with Google</strong> links a specific user via OAuth instead. Either
-                credential is encrypted at rest with your user-derived key.
-              </p>
+              <p class="how-it-works-title">{{ t("ga.howItWorks") }}</p>
+              <p>{{ t("ga.howItWorksBody") }}</p>
             </div>
           </el-popover>
         </h3>
         <button class="btn btn-primary" @click="showAddModal">
-          <i class="fa-solid fa-plus"></i> Add Connection
+          <i class="fa-solid fa-plus"></i> {{ t("ga.addConnection") }}
         </button>
       </div>
       <div class="card-content">
         <div v-if="isLoading" class="loading-state">
           <div class="loading-spinner"></div>
-          <p>Loading connections...</p>
+          <p>{{ t("ga.loadingConnections") }}</p>
         </div>
 
         <div v-else-if="connections.length === 0" class="empty-state">
           <i class="fa-solid fa-chart-line"></i>
-          <p>You haven't added any Google Analytics connections yet</p>
-          <p class="hint-text">New here? Let us walk you through it step by step.</p>
+          <p>{{ t("ga.emptyTitle") }}</p>
+          <p class="hint-text">{{ t("ga.emptyHint") }}</p>
           <button type="button" class="btn btn-primary" @click="openWizard">
-            <i class="fa-solid fa-wand-magic-sparkles"></i> Start guided setup
+            <i class="fa-solid fa-wand-magic-sparkles"></i> {{ t("ga.startGuidedSetup") }}
           </button>
         </div>
 
@@ -80,12 +74,14 @@
                 <i class="fa-solid fa-chart-line"></i>
                 <span>{{ connection.connectionName }}</span>
                 <span v-if="connection.defaultPropertyId" class="badge">
-                  Property {{ connection.defaultPropertyId }}
+                  {{ t("ga.property", { id: connection.defaultPropertyId }) }}
                 </span>
               </div>
               <div v-if="connection.oauthUserEmail" class="connection-details">
                 {{
-                  connection.authMethod === "service_account" ? "Service account:" : "Connected as"
+                  connection.authMethod === "service_account"
+                    ? t("ga.serviceAccountLabel")
+                    : t("ga.connectedAs")
                 }}
                 {{ connection.oauthUserEmail }}
               </div>
@@ -96,11 +92,11 @@
             <div class="connection-actions">
               <button type="button" class="btn btn-secondary" @click="showEditModal(connection)">
                 <i class="fa-solid fa-edit"></i>
-                <span>Modify</span>
+                <span>{{ t("common.edit") }}</span>
               </button>
               <button type="button" class="btn btn-danger" @click="showDeleteModal(connection)">
                 <i class="fa-solid fa-trash-alt"></i>
-                <span>Delete</span>
+                <span>{{ t("common.delete") }}</span>
               </button>
             </div>
           </div>
@@ -110,7 +106,7 @@
 
     <el-dialog
       v-model="dialogVisible"
-      :title="isEditing ? 'Edit Google Analytics Connection' : 'Add Google Analytics Connection'"
+      :title="isEditing ? t('ga.editConnection') : t('ga.addConnectionTitle')"
       width="640px"
       :before-close="handleCloseDialog"
     >
@@ -142,97 +138,89 @@
       @open-oauth-guide="setupGuideVisible = true"
     />
 
-    <el-dialog v-model="setupGuideVisible" title="Set up Google OAuth for Flowfile" width="720px">
+    <el-dialog v-model="setupGuideVisible" :title="t('ga.oauthGuideTitle')" width="720px">
       <div class="setup-guide">
-        <p class="setup-intro">
-          These steps configure the <strong>Sign in with Google</strong> (OAuth) method using your
-          own Google OAuth client — about 5 minutes in the Google Cloud console. Prefer a hands-off
-          setup? Use a <strong>service account</strong> instead: create one, download its JSON key,
-          and grant its email Viewer on your GA4 property — no OAuth client needed.
-        </p>
+        <p class="setup-intro">{{ t("ga.oauthGuideIntro") }}</p>
 
         <ol class="setup-steps">
           <li>
-            <strong>Choose your Google Cloud project.</strong>
+            <strong>{{ t("ga.step1Title") }}</strong>
             <ul class="setup-substeps">
               <li>
-                <strong>Already use Google Cloud?</strong>
-                Open the
+                <strong>{{ t("ga.step1aTitle") }}</strong>
+                {{ t("ga.step1aBody") }}
                 <SetupLink href="https://console.cloud.google.com/projectselector2/home/dashboard">
-                  project selector
+                  {{ t("ga.projectSelector") }}
                 </SetupLink>
-                and pick the project you want to use, then skip ahead to <strong>step 4</strong> to
-                create the OAuth client. First confirm the Analytics Data API is enabled (step 2)
-                and your OAuth consent screen is configured (step 3) — do those if you haven't yet.
+                {{ t("ga.step1aTail") }}
               </li>
               <li>
-                <strong>New to Google Cloud?</strong>
+                <strong>{{ t("ga.step1bTitle") }}</strong>
                 <SetupLink href="https://console.cloud.google.com/projectcreate">
-                  Create a project
+                  {{ t("ga.createProject") }}
                 </SetupLink>
-                , then continue with step 2 below.
+                {{ t("ga.step1bTail") }}
               </li>
             </ul>
           </li>
           <li>
-            <strong>Enable the Google Analytics Data API.</strong>
-            Open
+            <strong>{{ t("ga.step2Title") }}</strong>
+            {{ t("ga.step2Body") }}
             <SetupLink
               href="https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com"
             >
-              the Analytics Data API page
+              {{ t("ga.apiPage") }}
             </SetupLink>
-            and click <em>Enable</em>.
+            {{ t("ga.step2Tail") }}
           </li>
           <li>
-            <strong>Set up the Google Auth Platform.</strong>
-            Configure
-            <SetupLink href="https://console.cloud.google.com/auth/branding">Branding</SetupLink>
-            (app name + support email) and
-            <SetupLink href="https://console.cloud.google.com/auth/audience">Audience</SetupLink>
-            (Workspace org + colleagues only? choose <em>Internal</em>. Otherwise <em>External</em>,
-            then <em>Publish app</em> → <em>In production</em>; a Testing app's sign-in expires
-            after 7 days). If you've set this up before, skip ahead.
+            <strong>{{ t("ga.step3Title") }}</strong>
+            {{ t("ga.step3Body") }}
+            <SetupLink href="https://console.cloud.google.com/auth/branding">
+              {{ t("ga.branding") }}
+            </SetupLink>
+            {{ t("ga.step3Mid") }}
+            <SetupLink href="https://console.cloud.google.com/auth/audience">
+              {{ t("ga.audience") }}
+            </SetupLink>
+            {{ t("ga.step3Tail") }}
           </li>
           <li>
-            <strong>Create the OAuth client.</strong>
-            Go to
+            <strong>{{ t("ga.step4Title") }}</strong>
+            {{ t("ga.step4Body") }}
             <SetupLink href="https://console.cloud.google.com/auth/clients">
-              Google Auth Platform → Clients
+              {{ t("ga.clientsPage") }}
             </SetupLink>
-            , click <em>Create client</em>, and pick <strong>Web application</strong>.
+            {{ t("ga.step4Tail") }}
           </li>
           <li>
-            <strong>Add the redirect URI.</strong>
-            Under <em>Authorized redirect URIs</em>, add exactly:
+            <strong>{{ t("ga.step5Title") }}</strong>
+            {{ t("ga.step5Body") }}
             <div class="setup-code-row">
               <pre class="setup-code">{{ redirectUri }}</pre>
               <button
                 type="button"
                 class="setup-copy-btn"
-                :aria-label="`Copy ${redirectUri}`"
+                :aria-label="t('ga.copyRedirectUri', { uri: redirectUri })"
                 @click="copyRedirectUri"
               >
                 <i class="fa-solid fa-copy"></i>
-                Copy
+                {{ t("common.copy") }}
               </button>
             </div>
-            It must match verbatim — no trailing slash, no extra path.
+            {{ t("ga.step5Tail") }}
           </li>
           <li>
-            <strong>Copy the Client ID and Client Secret.</strong>
-            Paste them into the <em>Google OAuth</em> card below, along with the same redirect URI,
-            and click <em>Save</em>.
+            <strong>{{ t("ga.step6Title") }}</strong>
+            {{ t("ga.step6Body") }}
           </li>
           <li>
-            <strong>Add a connection.</strong>
-            Click <em>Add Connection</em>, name it, then <em>Connect Google Account</em>. Sign in
-            with a Google account that has Viewer access to your GA4 property. Flowfile stores only
-            the refresh token, encrypted with your user-derived key.
+            <strong>{{ t("ga.step7Title") }}</strong>
+            {{ t("ga.step7Body") }}
             <div class="setup-action">
               <button type="button" class="btn btn-primary btn-sm" @click="openAddFromGuide">
                 <i class="fa-solid fa-plus"></i>
-                Open Add Connection
+                {{ t("ga.openAddConnection") }}
               </button>
             </div>
           </li>
@@ -241,37 +229,35 @@
         <div class="setup-note">
           <i class="fa-solid fa-info-circle"></i>
           <div>
-            <strong>Why your own OAuth client?</strong>
-            GA4 data is account-scoped and Google requires the consent screen to belong to whoever
-            is reading the data. Flowfile never sees your client secret after you save it — it's
-            encrypted at rest with your master key.
+            <strong>{{ t("ga.whyOwnClientTitle") }}</strong>
+            {{ t("ga.whyOwnClientBody") }}
           </div>
         </div>
       </div>
       <template #footer>
-        <el-button type="primary" @click="setupGuideVisible = false">Got it</el-button>
+        <el-button type="primary" @click="setupGuideVisible = false">{{
+          t("common.gotIt")
+        }}</el-button>
       </template>
     </el-dialog>
 
     <el-dialog
       v-model="deleteDialogVisible"
-      title="Delete Connection"
+      :title="t('ga.deleteConnectionTitle')"
       width="400px"
       :before-close="handleCloseDeleteDialog"
     >
       <p>
-        Are you sure you want to delete the connection
+        {{ t("ga.deleteConfirmPrefix") }}
         <strong>{{ connectionToDelete?.connectionName }}</strong
-        >?
+        >{{ t("ga.deleteConfirmSuffix") }}
       </p>
-      <p class="warning-text">
-        This action cannot be undone and may break any flows that use this connection.
-      </p>
+      <p class="warning-text">{{ t("ga.deleteWarning") }}</p>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="deleteDialogVisible = false">Cancel</el-button>
+          <el-button @click="deleteDialogVisible = false">{{ t("common.cancel") }}</el-button>
           <el-button type="danger" :loading="isDeleting" @click="handleDeleteConnection">
-            Delete
+            {{ t("common.delete") }}
           </el-button>
         </div>
       </template>
@@ -283,6 +269,7 @@
 import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElDialog, ElButton, ElMessage, ElPopover } from "element-plus";
+import { useI18n } from "vue-i18n";
 import {
   createGoogleAnalyticsServiceAccountConnection,
   deleteGoogleAnalyticsConnection,
@@ -306,6 +293,7 @@ import { gaOAuthCallbackUrl } from "../../../config/constants";
 
 const route = useRoute();
 const router = useRouter();
+const { t } = useI18n();
 
 const connections = ref<GoogleAnalyticsConnectionInterface[]>([]);
 const isLoading = ref(true);
@@ -337,9 +325,9 @@ const handleSetupOAuth = () => {
 
 const copyRedirectUri = async () => {
   if (await copyToClipboard(redirectUri)) {
-    ElMessage.success("Redirect URI copied");
+    ElMessage.success(t("ga.redirectUriCopied"));
   } else {
-    ElMessage.error("Could not access clipboard — copy it manually");
+    ElMessage.error(t("ga.clipboardFailed"));
   }
 };
 const isEditing = ref(false);
@@ -402,7 +390,7 @@ const pollForGaOauthCompletion = (connectionName: string, wasLinkedBefore: boole
       if (match && !wasLinkedBefore) {
         isConnecting.value = false;
         dialogVisible.value = false;
-        ElMessage.success(`Connected as ${match.oauthUserEmail}`);
+        ElMessage.success(t("ga.connectedAsToast", { email: match.oauthUserEmail }));
         return;
       }
     } catch (error) {
@@ -431,7 +419,7 @@ const fetchConnections = async () => {
     connections.value = await fetchGoogleAnalyticsConnections();
   } catch (error) {
     console.error("Error fetching GA connections:", error);
-    ElMessage.error("Failed to load Google Analytics connections");
+    ElMessage.error(t("ga.loadFailed"));
   } finally {
     isLoading.value = false;
   }
@@ -479,10 +467,10 @@ const handleMetadataSave = async (metadata: GoogleAnalyticsConnectionMetadata) =
     await updateGoogleAnalyticsConnectionMetadata(metadata);
     await fetchConnections();
     dialogVisible.value = false;
-    ElMessage.success("Connection updated");
+    ElMessage.success(t("ga.connectionUpdated"));
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error";
-    ElMessage.error(`Failed to update connection: ${message}`);
+    const message = error instanceof Error ? error.message : String(error);
+    ElMessage.error(t("ga.updateFailed", { message }));
   } finally {
     isSubmitting.value = false;
   }
@@ -494,10 +482,10 @@ const handleSaveServiceAccount = async (input: GoogleAnalyticsServiceAccountInpu
     await createGoogleAnalyticsServiceAccountConnection(input);
     await fetchConnections();
     dialogVisible.value = false;
-    ElMessage.success(isEditing.value ? "Connection updated" : "Connection created");
+    ElMessage.success(isEditing.value ? t("ga.connectionUpdated") : t("ga.connectionCreated"));
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error";
-    ElMessage.error(`Failed to save connection: ${message}`);
+    const message = error instanceof Error ? error.message : String(error);
+    ElMessage.error(t("ga.saveFailed", { message }));
   } finally {
     isSubmitting.value = false;
   }
@@ -505,7 +493,7 @@ const handleSaveServiceAccount = async (input: GoogleAnalyticsServiceAccountInpu
 
 const handleConnectOAuth = async (metadata: GoogleAnalyticsConnectionMetadata) => {
   if (!metadata.connectionName.trim()) {
-    ElMessage.error("Connection name is required before connecting");
+    ElMessage.error(t("ga.nameRequired"));
     return;
   }
   isConnecting.value = true;
@@ -523,14 +511,14 @@ const handleConnectOAuth = async (metadata: GoogleAnalyticsConnectionMetadata) =
           c.oauthUserEmail,
       );
       await desktop.openExternal(authUrl);
-      ElMessage.info("Continue signing in with Google in your browser…");
+      ElMessage.info(t("ga.continueInBrowser"));
       pollForGaOauthCompletion(metadata.connectionName, wasLinkedBefore);
       return;
     }
 
     oauthPopup = window.open(authUrl, "flowfile-ga-oauth", "width=520,height=720");
     if (!oauthPopup) {
-      ElMessage.error("Popup blocked — allow popups for this site and try again");
+      ElMessage.error(t("ga.popupBlocked"));
       isConnecting.value = false;
     } else {
       // A manual popup close is the only cancel signal we get — watch for it.
@@ -540,13 +528,13 @@ const handleConnectOAuth = async (metadata: GoogleAnalyticsConnectionMetadata) =
           stopOauthPopupWatch();
           oauthPopup = null;
           isConnecting.value = false;
-          ElMessage.info("Google sign-in was cancelled");
+          ElMessage.info(t("ga.signInCancelled"));
         }
       }, 500);
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
-    ElMessage.error(`Could not start OAuth: ${message}`);
+    ElMessage.error(t("ga.oauthStartFailed", { message }));
     isConnecting.value = false;
   }
 };
@@ -567,9 +555,9 @@ const handleOAuthMessage = async (event: MessageEvent) => {
   if (data.status === "ok") {
     await fetchConnections();
     dialogVisible.value = false;
-    ElMessage.success(data.message || "Connected");
+    ElMessage.success(data.message || t("ga.connected"));
   } else {
-    ElMessage.error(data.message || "Google sign-in failed");
+    ElMessage.error(data.message || t("ga.signInFailed"));
   }
   oauthPopup = null;
 };
@@ -581,10 +569,10 @@ const handleDeleteConnection = async () => {
     await deleteGoogleAnalyticsConnection(connectionToDelete.value.connectionName);
     await fetchConnections();
     deleteDialogVisible.value = false;
-    ElMessage.success("Connection deleted successfully");
+    ElMessage.success(t("ga.deleted"));
   } catch (error) {
     console.error(error);
-    ElMessage.error("Failed to delete connection");
+    ElMessage.error(t("ga.deleteFailed"));
   } finally {
     isDeleting.value = false;
     connectionToDelete.value = null;

@@ -6,7 +6,7 @@
       @request-save="saveSettings"
     >
       <div class="listbox-wrapper column-list">
-        <div class="listbox-subtitle">Columns</div>
+        <div class="listbox-subtitle">{{ t("drawerCommon.columns") }}</div>
         <ul v-if="dataLoaded" class="listbox">
           <li
             v-for="(col_schema, index) in nodeData?.main_input?.table_schema"
@@ -29,14 +29,14 @@
       />
 
       <div class="listbox-wrapper">
-        <div class="listbox-subtitle">Settings</div>
+        <div class="listbox-subtitle">{{ t("drawerCommon.settings") }}</div>
 
         <div v-if="dataLoaded" class="table-wrapper">
           <table class="styled-table">
             <thead>
               <tr>
-                <th>Field</th>
-                <th>Action</th>
+                <th>{{ t("drawerCommon.field") }}</th>
+                <th>{{ t("drawerCommon.action") }}</th>
               </tr>
             </thead>
             <tbody>
@@ -51,7 +51,11 @@
                     <el-option
                       v-for="aggOption in sortOptions"
                       :key="aggOption"
-                      :label="aggOption"
+                      :label="
+                        aggOption === 'Ascending'
+                          ? t('drawerCommon.ascending')
+                          : t('drawerCommon.descending')
+                      "
                       :value="aggOption"
                     />
                   </el-select>
@@ -68,6 +72,7 @@
 
 <script lang="ts" setup>
 import { ref, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { NodeSort } from "../../../baseNode/nodeInput";
 import { NodeData } from "../../../baseNode/nodeInterfaces";
 import { useNodeStore } from "../../../../../stores/node-store";
@@ -78,6 +83,7 @@ import { ContextMenu } from "../../../../common";
 import type { ContextMenuOption } from "../../../../common";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const nodeSort = ref<null | NodeSort>(null);
 
 const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSettings({
@@ -126,11 +132,13 @@ const openContextMenu = (clickedIndex: number, columnName: string, event: MouseE
 
 const menuOptions = computed<ContextMenuOption[]>(() => {
   if (activeMenu.value === "row") {
-    return [{ label: "Remove", action: "remove", danger: true }];
+    return [{ label: t("drawerCommon.remove"), action: "remove", danger: true }];
   }
   return [
-    { label: "Ascending", action: "Ascending" },
-    ...(singleColumnSelected.value ? [{ label: "Descending", action: "Descending" }] : []),
+    { label: t("drawerCommon.ascending"), action: "Ascending" },
+    ...(singleColumnSelected.value
+      ? [{ label: t("drawerCommon.descending"), action: "Descending" }]
+      : []),
   ];
 });
 

@@ -35,7 +35,7 @@
 
       <div class="listbox-wrapper">
         <SettingsSection
-          title="From Column"
+          :title="t('nodeUi.graphSolver.fromColumn')"
           :item="graphSolverInput.col_from ?? ''"
           droppable="true"
           @remove-item="removeColumn('from')"
@@ -43,7 +43,7 @@
           @drop="onDropInSection('from')"
         />
         <SettingsSection
-          title="To Column"
+          :title="t('nodeUi.graphSolver.toColumn')"
           :item="graphSolverInput.col_to ?? ''"
           droppable="true"
           @remove-item="removeColumn('to')"
@@ -51,11 +51,11 @@
           @drop="onDropInSection('to')"
         />
         <div class="listbox-wrapper">
-          <div class="listbox-subtitle">Select Output column name</div>
+          <div class="listbox-subtitle">{{ t("nodeUi.graphSolver.outputColumn") }}</div>
           <el-input
             v-model="graphSolverInput.output_column_name"
             style="width: 240px"
-            placeholder="Please input"
+            :placeholder="t('nodeUi.graphSolver.inputPlaceholder')"
           />
         </div>
       </div>
@@ -65,6 +65,7 @@
 
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted, computed, nextTick, defineProps } from "vue";
+import { useI18n } from "vue-i18n";
 import { NodeData } from "../../../baseNode/nodeInterfaces";
 import { GraphSolverInput, NodeGraphSolver } from "../../../baseNode/nodeInput";
 import { useNodeStore } from "../../../../../stores/node-store";
@@ -74,6 +75,7 @@ import SettingsSection from "./SettingsSection.vue";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 
 const nodeStore = useNodeStore();
+const { t } = useI18n();
 const nodeGraphSolver = ref<NodeGraphSolver | null>(null);
 
 const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSettings({
@@ -141,12 +143,12 @@ const openContextMenu = (columnName: string, event: MouseEvent) => {
 
   contextMenuOptions.value = [
     {
-      label: "Assign as From",
+      label: t("nodeUi.graphSolver.assignAsFrom"),
       action: "from",
       disabled: isColumnAssigned(columnName) || !singleColumnSelected.value,
     },
     {
-      label: "Assign as To",
+      label: t("nodeUi.graphSolver.assignAsTo"),
       action: "to",
       disabled: isColumnAssigned(columnName) || !singleColumnSelected.value,
     },

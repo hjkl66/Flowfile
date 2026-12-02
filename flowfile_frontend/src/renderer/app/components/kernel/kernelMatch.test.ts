@@ -99,10 +99,7 @@ describe("describeMatch", () => {
   });
 
   it("unknown on a custom image explains why", () => {
-    const badge = describeMatch(
-      match("k", "unknown", [], "stopped", [], ["pkg>=1"], "custom"),
-      1,
-    );
+    const badge = describeMatch(match("k", "unknown", [], "stopped", [], ["pkg>=1"], "custom"), 1);
     expect(badge.title).toBe("Custom image contents are unknown: pkg>=1");
   });
 });

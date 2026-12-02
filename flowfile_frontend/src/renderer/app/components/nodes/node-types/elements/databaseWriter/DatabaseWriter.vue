@@ -9,10 +9,10 @@
       <!-- Connection Mode Selection -->
       <div class="listbox-wrapper">
         <div class="form-group">
-          <label>Connection Mode</label>
+          <label>{{ t("dbReader.connectionMode") }}</label>
           <el-radio-group v-model="nodeData.database_write_settings.connection_mode">
             <el-radio v-for="option in connectionModeOptions" :key="option" :label="option">
-              {{ option }}
+              {{ modeLabel(option) }}
             </el-radio>
           </el-radio-group>
         </div>
@@ -36,7 +36,7 @@
           <div v-else>
             <div v-if="connectionsAreLoading">
               <div class="loading-spinner"></div>
-              <p>Loading connections...</p>
+              <p>{{ t("dbReader.loadingConnections") }}</p>
             </div>
             <div v-else>
               <select
@@ -44,7 +44,7 @@
                 v-model="nodeData.database_write_settings.database_connection_name"
                 class="form-control minimal-select"
               >
-                <option disabled value="">Choose a connection</option>
+                <option disabled value="">{{ t("dbReader.chooseConnection") }}</option>
                 <option
                   v-for="conn in connectionInterfaces"
                   :key="conn.connectionName"
@@ -60,10 +60,10 @@
 
       <!-- Table Settings -->
       <div class="listbox-wrapper">
-        <h4 class="section-subtitle">Table Settings</h4>
+        <h4 class="section-subtitle">{{ t("dbWriter.tableSettings") }}</h4>
         <div class="form-row">
           <div class="form-group half">
-            <label for="schema-name">Schema</label>
+            <label for="schema-name">{{ t("dbReader.schema") }}</label>
             <div class="input-with-fetch">
               <el-select
                 ref="schemaSelectRef"
@@ -83,7 +83,7 @@
                 type="button"
                 class="btn-fetch-icon"
                 :disabled="schemasAreLoading"
-                title="Refresh schemas"
+                :title="t('dbReader.refreshSchemas')"
                 @click="handleFetchSchemas()"
               >
                 <i v-if="schemasAreLoading" class="fa-solid fa-spinner fa-spin"></i>
@@ -94,7 +94,7 @@
           </div>
 
           <div class="form-group half">
-            <label for="table-name">Table</label>
+            <label for="table-name">{{ t("dbReader.table") }}</label>
             <div class="input-with-fetch">
               <el-select
                 ref="tableSelectRef"
@@ -114,7 +114,7 @@
                 type="button"
                 class="btn-fetch-icon"
                 :disabled="tablesAreLoading"
-                title="Refresh tables"
+                :title="t('dbReader.refreshTables')"
                 @click="handleFetchTables()"
               >
                 <i v-if="tablesAreLoading" class="fa-solid fa-spinner fa-spin"></i>
@@ -129,7 +129,7 @@
       <!-- If Exists Options -->
       <div class="listbox-wrapper">
         <div class="form-group">
-          <label for="if-exists-action">If Table Exists</label>
+          <label for="if-exists-action">{{ t("dbWriter.ifExists") }}</label>
           <select
             id="if-exists-action"
             v-model="nodeData.database_write_settings.if_exists"
@@ -142,9 +142,9 @@
         </div>
         <div class="form-group">
           <p class="option-description">
-            <strong>Append:</strong> Add new data to existing table<br />
-            <strong>Replace:</strong> Delete existing table and create new one<br />
-            <strong>Fail:</strong> Abort if table already exists
+            <strong>{{ t("dbWriter.appendLabel") }}</strong> {{ t("dbWriter.appendHint") }}<br />
+            <strong>{{ t("dbWriter.replaceLabel") }}</strong> {{ t("dbWriter.replaceHint") }}<br />
+            <strong>{{ t("dbWriter.failLabel") }}</strong> {{ t("dbWriter.failHint") }}
           </p>
         </div>
       </div>
@@ -174,14 +174,19 @@ import { ElMessage, ElOption, ElRadio, ElSelect } from "element-plus";
 import DatabaseConnectionSettings from "../databaseReader/DatabaseConnectionSettings.vue";
 import { fetchDbSchemas, fetchDbTables } from "../databaseReader/api";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
+import { useI18n } from "vue-i18n";
 
 interface Props {
   nodeId: number;
 }
 
+const { t } = useI18n();
+
 const props = defineProps<Props>();
 const nodeStore = useNodeStore();
 const connectionModeOptions = ref<ConnectionModeOption[]>(["inline", "reference"]);
+const modeLabel = (mode: ConnectionModeOption) =>
+  t(mode === "inline" ? "dbReader.modeInline" : "dbReader.modeReference");
 const ifExistActions = ref<IfExistAction[]>(["append", "replace", "fail"]);
 const connectionInterfaces = ref<FullDatabaseConnectionInterface[]>([]);
 const nodeData = ref<null | NodeDatabaseWriter>(null);
@@ -209,7 +214,7 @@ const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSetti
     }
     const writeSettings = nodeData.value.database_write_settings;
     if (!writeSettings.table_name) {
-      ElMessage.error("Table name is required");
+      ElMessage.error(t("nodeToasts.tableNameRequired"));
       return false;
     }
     const identifierError = tableNameError.value || schemaNameError.value;
@@ -239,7 +244,7 @@ const loadNodeData = async (nodeId: number) => {
   } catch (error) {
     console.error("Error loading node data:", error);
     dataLoaded.value = false;
-    ElMessage.error("Failed to load node data");
+    ElMessage.error(t("nodeToasts.loadNodeDataFailed"));
   }
 };
 
@@ -352,7 +357,7 @@ const fetchConnections = async () => {
     connectionInterfaces.value = await fetchDatabaseConnectionsInterfaces();
   } catch (error) {
     console.error("Error fetching connections:", error);
-    ElMessage.error("Failed to load database connections");
+    ElMessage.error(t("nodeToasts.loadDbConnectionsFailed"));
   } finally {
     connectionsAreLoading.value = false;
   }

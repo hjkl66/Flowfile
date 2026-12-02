@@ -233,9 +233,12 @@ describe("basename / dirname", () => {
 });
 
 describe("isRootPath", () => {
-  it.each(["", "/", "~", "C:\\", "C:/", "s3://", "gs://", "abfss://"])("is true for %s", (value) => {
-    expect(isRootPath(value)).toBe(true);
-  });
+  it.each(["", "/", "~", "C:\\", "C:/", "s3://", "gs://", "abfss://"])(
+    "is true for %s",
+    (value) => {
+      expect(isRootPath(value)).toBe(true);
+    },
+  );
 
   it.each(["s3://bucket", "/a", "C:\\a", "~/x"])("is false for %s", (value) => {
     expect(isRootPath(value)).toBe(false);

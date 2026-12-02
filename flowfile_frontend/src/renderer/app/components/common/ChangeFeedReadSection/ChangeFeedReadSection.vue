@@ -1,17 +1,17 @@
 <template>
   <div class="change-feed-section">
     <div class="catalog-field">
-      <label class="catalog-label">Read</label>
+      <label class="catalog-label">{{ t("cdc.read") }}</label>
       <el-tooltip
         :disabled="disabledReason === null"
         :content="disabledReason ?? ''"
         placement="top"
       >
         <el-select v-model="cdcMode" size="small" :disabled="disabledReason !== null">
-          <el-option label="Full table" value="off" />
-          <el-option v-if="allowLastRun" label="Changes since last run" value="since_last_run" />
-          <el-option label="Changes since version" value="since_version" />
-          <el-option label="Changes since time" value="since_timestamp" />
+          <el-option :label="t('cdc.modeFull')" value="off" />
+          <el-option v-if="allowLastRun" :label="t('cdc.modeLastRun')" value="since_last_run" />
+          <el-option :label="t('cdc.modeVersion')" value="since_version" />
+          <el-option :label="t('cdc.modeTime')" value="since_timestamp" />
         </el-select>
       </el-tooltip>
     </div>
@@ -20,8 +20,7 @@
       <i class="fa-solid fa-triangle-exclamation"></i>
       <div class="cdc-warning-body">
         <span>
-          Change tracking is not enabled on this table. Only commits made after it is turned on are
-          tracked.
+          {{ t("cdc.notEnabled") }}
         </span>
         <el-button
           v-if="canEnable"
@@ -30,20 +29,20 @@
           :loading="enabling"
           @click="emit('enable')"
         >
-          Enable change tracking
+          {{ t("cdc.enableTracking") }}
         </el-button>
       </div>
     </div>
 
     <div v-if="cdcMode === 'since_version'" class="catalog-field">
-      <label class="catalog-label">Since version</label>
+      <label class="catalog-label">{{ t("cdc.sinceVersion") }}</label>
       <template v-if="!versionParam">
         <el-select
           v-if="versionOptions.length > 0"
           v-model="fromVersion"
           size="small"
           filterable
-          placeholder="Pick a version"
+          :placeholder="t('cdc.pickVersion')"
         >
           <el-option
             v-for="v in versionOptions"
@@ -58,7 +57,7 @@
           size="small"
           :min="0"
           controls-position="right"
-          placeholder="Version"
+          :placeholder="t('cdc.version')"
         />
       </template>
       <el-select
@@ -66,7 +65,7 @@
         v-model="versionParam"
         size="small"
         clearable
-        placeholder="Or use a flow parameter"
+        :placeholder="t('cdc.orFlowParameter')"
       >
         <el-option
           v-for="p in versionParamOptions"
@@ -75,16 +74,16 @@
           :value="p.name"
         />
       </el-select>
-      <p class="section-hint">Reads every change committed after this version.</p>
+      <p class="section-hint">{{ t("cdc.sinceVersionHint") }}</p>
       <p v-if="errors.version" class="field-error">{{ errors.version }}</p>
     </div>
 
     <div v-if="cdcMode === 'since_timestamp'" class="catalog-field">
-      <label class="catalog-label">Since</label>
+      <label class="catalog-label">{{ t("cdc.since") }}</label>
       <DateTimePicker
         v-if="!timestampParam"
         v-model="fromTimestamp"
-        placeholder="Pick a date and time"
+        :placeholder="t('catalogReader.pickDate')"
         show-seconds
       />
       <el-select
@@ -92,7 +91,7 @@
         v-model="timestampParam"
         size="small"
         clearable
-        placeholder="Or use a flow parameter"
+        :placeholder="t('cdc.orFlowParameter')"
       >
         <el-option
           v-for="p in timestampParamOptions"
@@ -109,18 +108,18 @@
         <i class="fa-solid fa-bookmark"></i>
         <span class="cdc-status-text">{{ cursorStatus }}</span>
         <el-button v-if="cursor" text size="small" :loading="resetting" @click="resetCursor">
-          Reset cursor
+          {{ t("cdc.resetCursor") }}
         </el-button>
       </div>
       <div class="catalog-field">
-        <label class="catalog-label">Start from</label>
+        <label class="catalog-label">{{ t("cdc.startFrom") }}</label>
         <el-select v-model="cdcStart" size="small">
-          <el-option label="Now — skip existing history" value="now" />
-          <el-option label="Beginning — replay everything tracked" value="beginning" />
+          <el-option :label="t('cdc.startNow')" value="now" />
+          <el-option :label="t('cdc.startBeginning')" value="beginning" />
         </el-select>
       </div>
       <CollapsibleSection
-        title="Cursor name (optional)"
+        :title="t('cdc.cursorName')"
         :default-open="false"
         nested
         :persist-key="`${persistKey}Consumer`"
@@ -129,25 +128,23 @@
           <el-input
             v-model="consumerName"
             size="small"
-            placeholder="Defaults to this node in this flow"
+            :placeholder="t('cdc.cursorNamePlaceholder')"
           />
           <p v-if="errors.consumerName" class="field-error">{{ errors.consumerName }}</p>
           <p class="section-hint">
-            A named cursor is shared by every flow and notebook reading this table under the same
-            name.
+            {{ t("cdc.cursorNameHint") }}
           </p>
         </div>
       </CollapsibleSection>
       <p class="section-hint cdc-hint">
         <i class="fa-solid fa-circle-info"></i>
-        Delivery is at-least-once — a failed run replays its window, so downstream writers should
-        upsert, not append.
+        {{ t("cdc.deliveryHint") }}
       </p>
     </template>
 
     <div v-if="cdcMode !== 'off'" class="catalog-field">
       <el-checkbox v-model="includePreimage" size="small">
-        Include row values from before each update
+        {{ t("cdc.includePreimage") }}
       </el-checkbox>
     </div>
   </div>
@@ -163,6 +160,7 @@
  * whole new settings object through ``update:modelValue``.
  */
 import { computed, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { useFlowStore } from "../../../stores/flow-store";
 import type { FlowParameter } from "../../../types/flow.types";
 import type { CdcCursor, TableCdcStatus } from "../../../types/catalog.types";
@@ -194,6 +192,7 @@ const emit = defineEmits<{
   (e: "reset-cursor", cursor: CdcCursor): void;
 }>();
 
+const { t } = useI18n();
 const flowStore = useFlowStore();
 
 function update(patch: Partial<CdcReaderSettings>) {

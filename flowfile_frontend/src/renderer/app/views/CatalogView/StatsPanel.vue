@@ -1,6 +1,6 @@
 <template>
   <div class="stats-panel">
-    <h2>Catalog Overview</h2>
+    <h2>{{ t("catalogOverview.title") }}</h2>
 
     <div v-if="stats" class="stats-grid">
       <div
@@ -11,7 +11,7 @@
         <i class="fa-solid fa-diagram-project stat-icon"></i>
         <div class="stat-info">
           <span class="stat-value">{{ stats.total_flows }}</span>
-          <span class="stat-label">Registered Flows</span>
+          <span class="stat-label">{{ t("catalogOverview.registeredFlows") }}</span>
         </div>
       </div>
       <div
@@ -22,7 +22,7 @@
         <i class="fa-solid fa-play stat-icon"></i>
         <div class="stat-info">
           <span class="stat-value">{{ stats.total_runs }}</span>
-          <span class="stat-label">Total Runs</span>
+          <span class="stat-label">{{ t("catalogOverview.totalRuns") }}</span>
         </div>
       </div>
       <div
@@ -34,9 +34,9 @@
         <div class="stat-info">
           <span class="stat-value">{{ stats.total_tables }}</span>
           <span class="stat-label">
-            Tables
+            {{ t("catalogOverview.tables") }}
             <span v-if="stats.total_virtual_tables > 0" class="stat-sub">
-              ({{ stats.total_virtual_tables }} virtual)
+              ({{ t("catalogOverview.virtualCount", { count: stats.total_virtual_tables }) }})
             </span>
           </span>
         </div>
@@ -49,7 +49,7 @@
         <i class="fa-solid fa-star stat-icon"></i>
         <div class="stat-info">
           <span class="stat-value">{{ stats.total_favorites + stats.total_table_favorites }}</span>
-          <span class="stat-label">Favorites</span>
+          <span class="stat-label">{{ t("catalogOverview.favorites") }}</span>
         </div>
       </div>
       <div
@@ -61,12 +61,14 @@
         <div class="stat-info">
           <span class="stat-value">{{ stats.total_schedules }}</span>
           <span class="stat-label">
-            Schedules
+            {{ t("catalogOverview.schedules") }}
             <span
               class="scheduler-indicator"
               :class="catalogStore.schedulerStatus?.active ? 'indicator-green' : 'indicator-orange'"
               :title="
-                catalogStore.schedulerStatus?.active ? 'Scheduler running' : 'Scheduler not running'
+                catalogStore.schedulerStatus?.active
+                  ? t('catalogOverview.schedulerRunning')
+                  : t('catalogOverview.schedulerNotRunning')
               "
             ></span>
           </span>
@@ -78,7 +80,7 @@
 
     <!-- Flows list -->
     <div v-if="activeSection === 'flows' && flows.length > 0" class="section">
-      <h3>All Flows</h3>
+      <h3>{{ t("catalogOverview.allFlows") }}</h3>
       <div class="item-list">
         <div
           v-for="flow in flows"
@@ -88,14 +90,16 @@
         >
           <i class="fa-solid fa-diagram-project item-icon"></i>
           <span class="item-name">{{ flow.name }}</span>
-          <span class="item-meta">{{ flow.run_count }} runs</span>
+          <span class="item-meta">{{
+            t("catalogOverview.runsCount", { count: flow.run_count })
+          }}</span>
         </div>
       </div>
     </div>
 
     <!-- Tables list -->
     <div v-if="activeSection === 'tables' && tables.length > 0" class="section">
-      <h3>All Tables</h3>
+      <h3>{{ t("catalogOverview.allTables") }}</h3>
       <div class="item-list">
         <div
           v-for="table in tables"
@@ -111,8 +115,12 @@
             "
           ></i>
           <span class="item-name">{{ table.name }}</span>
-          <span v-if="table.table_type === 'virtual'" class="virtual-table-badge">virtual</span>
-          <span v-else class="item-meta">{{ formatNumber(table.row_count) }} rows</span>
+          <span v-if="table.table_type === 'virtual'" class="virtual-table-badge">
+            {{ t("catalogOverview.virtual") }}
+          </span>
+          <span v-else class="item-meta">
+            {{ t("catalogOverview.rowsCount", { count: formatNumber(table.row_count) }) }}
+          </span>
         </div>
       </div>
     </div>
@@ -122,7 +130,7 @@
       v-if="activeSection === 'favorites' && (favorites.length > 0 || favoriteTables.length > 0)"
       class="section"
     >
-      <h3>Favorites</h3>
+      <h3>{{ t("catalogOverview.favorites") }}</h3>
       <div class="item-list">
         <div
           v-for="flow in favorites"
@@ -132,7 +140,9 @@
         >
           <i class="fa-solid fa-star item-icon fav"></i>
           <span class="item-name">{{ flow.name }}</span>
-          <span class="item-meta">{{ flow.run_count }} runs</span>
+          <span class="item-meta">{{
+            t("catalogOverview.runsCount", { count: flow.run_count })
+          }}</span>
         </div>
         <div
           v-for="table in favoriteTables"
@@ -143,7 +153,9 @@
           <i class="fa-solid fa-star item-icon fav"></i>
           <i class="fa-solid fa-table item-icon"></i>
           <span class="item-name">{{ table.name }}</span>
-          <span class="item-meta">{{ formatNumber(table.row_count) }} rows</span>
+          <span class="item-meta">
+            {{ t("catalogOverview.rowsCount", { count: formatNumber(table.row_count) }) }}
+          </span>
         </div>
       </div>
     </div>
@@ -173,7 +185,7 @@
 
     <!-- Favorite Flows (always visible) -->
     <div v-if="favorites.length > 0 && activeSection !== 'favorites'" class="section">
-      <h3>Favorite Flows</h3>
+      <h3>{{ t("catalogOverview.favoriteFlows") }}</h3>
       <div class="item-list">
         <div
           v-for="flow in favorites"
@@ -183,14 +195,16 @@
         >
           <i class="fa-solid fa-star item-icon fav"></i>
           <span class="item-name">{{ flow.name }}</span>
-          <span class="item-meta">{{ flow.run_count }} runs</span>
+          <span class="item-meta">{{
+            t("catalogOverview.runsCount", { count: flow.run_count })
+          }}</span>
         </div>
       </div>
     </div>
 
     <!-- Favorite Tables (always visible) -->
     <div v-if="favoriteTables.length > 0 && activeSection !== 'favorites'" class="section">
-      <h3>Favorite Tables</h3>
+      <h3>{{ t("catalogOverview.favoriteTables") }}</h3>
       <div class="item-list">
         <div
           v-for="table in favoriteTables"
@@ -200,75 +214,58 @@
         >
           <i class="fa-solid fa-star item-icon fav"></i>
           <span class="item-name">{{ table.name }}</span>
-          <span class="item-meta">{{ formatNumber(table.row_count) }} rows</span>
+          <span class="item-meta">
+            {{ t("catalogOverview.rowsCount", { count: formatNumber(table.row_count) }) }}
+          </span>
         </div>
       </div>
     </div>
 
     <!-- Getting started / info section -->
     <div v-if="!activeSection" class="info-section">
-      <h3>Getting Started</h3>
+      <h3>{{ t("catalogOverview.gettingStarted") }}</h3>
       <div class="info-cards">
         <div class="info-card clickable" @click="$emit('openTab', 'catalog')">
           <div class="info-card-header">
             <i class="fa-solid fa-folder-tree"></i>
-            <h4>Organization</h4>
+            <h4>{{ t("catalogOverview.organization") }}</h4>
           </div>
-          <p>
-            Flows and tables are organized into <strong>catalogs</strong> and
-            <strong>schemas</strong>. Use catalogs for broad groupings (e.g. by team or domain) and
-            schemas for finer separation within them.
-          </p>
+          <p>{{ t("catalogOverview.organizationBody") }}</p>
         </div>
         <div class="info-card clickable" @click="$emit('openTab', 'runs')">
           <div class="info-card-header">
             <i class="fa-solid fa-clock-rotate-left"></i>
-            <h4>Run History</h4>
+            <h4>{{ t("catalogOverview.runHistory") }}</h4>
           </div>
-          <p>
-            Every registered flow tracks its executions automatically. View status, duration, and
-            node-level progress for each run, or open a snapshot to inspect a past state.
-          </p>
+          <p>{{ t("catalogOverview.runHistoryBody") }}</p>
         </div>
         <div class="info-card clickable" @click="$emit('openTab', 'catalog')">
           <div class="info-card-header">
             <i class="fa-solid fa-table"></i>
-            <h4>Tables &amp; Artifacts</h4>
+            <h4>{{ t("catalogOverview.tablesArtifacts") }}</h4>
           </div>
-          <p>
-            Register datasets as catalog tables to preview and track them centrally. Artifacts
-            produced by flows are versioned and linked back to the run that created them.
-          </p>
+          <p>{{ t("catalogOverview.tablesArtifactsBody") }}</p>
         </div>
         <div class="info-card clickable" @click="$emit('openTab', 'schedules')">
           <div class="info-card-header">
             <i class="fa-solid fa-calendar-days"></i>
-            <h4>Schedules</h4>
+            <h4>{{ t("catalogOverview.schedules") }}</h4>
           </div>
-          <p>
-            Automate flow execution with cron-based or table-trigger schedules. Monitor active runs
-            and manage schedules from the Schedules tab.
-          </p>
+          <p>{{ t("catalogOverview.schedulesBody") }}</p>
         </div>
         <div class="info-card clickable" @click="$emit('openTab', 'visuals')">
           <div class="info-card-header">
             <i class="fa-solid fa-chart-pie"></i>
-            <h4>Visuals</h4>
+            <h4>{{ t("catalogOverview.visuals") }}</h4>
           </div>
-          <p>
-            Build charts from catalog tables or SQL queries and assemble them into dashboards. Saved
-            visuals stay linked to their source data on the Visuals tab.
-          </p>
+          <p>{{ t("catalogOverview.visualsBody") }}</p>
         </div>
         <div class="info-card clickable" @click="$emit('openTab', 'apis')">
           <div class="info-card-header">
             <i class="fa-solid fa-plug"></i>
-            <h4>APIs</h4>
+            <h4>{{ t("catalogOverview.apis") }}</h4>
           </div>
-          <p>
-            Publish flows as HTTP data APIs. Manage parameters, keys, and consumers, or test
-            endpoints from the APIs tab.
-          </p>
+          <p>{{ t("catalogOverview.apisBody") }}</p>
         </div>
       </div>
     </div>
@@ -276,23 +273,20 @@
     <!-- Empty state -->
     <div v-if="!stats || (stats.total_flows === 0 && stats.total_runs === 0)" class="welcome">
       <i class="fa-solid fa-folder-tree welcome-icon"></i>
-      <h3>Welcome to Catalog</h3>
-      <p>
-        Organize your flows into catalogs and schemas, track run history, and favorite the flows you
-        use most.
-      </p>
+      <h3>{{ t("catalogOverview.welcomeTitle") }}</h3>
+      <p>{{ t("catalogOverview.welcomeBody") }}</p>
       <div class="welcome-steps">
         <div class="step">
           <span class="step-num">1</span>
-          <span>Create a catalog to group related flows</span>
+          <span>{{ t("catalogOverview.welcomeStep1") }}</span>
         </div>
         <div class="step">
           <span class="step-num">2</span>
-          <span>Add schemas within catalogs for finer organization</span>
+          <span>{{ t("catalogOverview.welcomeStep2") }}</span>
         </div>
         <div class="step">
           <span class="step-num">3</span>
-          <span>Register your flow files to track and manage them</span>
+          <span>{{ t("catalogOverview.welcomeStep3") }}</span>
         </div>
       </div>
     </div>
@@ -301,6 +295,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useCatalogStore } from "../../stores/catalog-store";
 import type { CatalogStats, CatalogTable, FlowRegistration, FlowRun } from "../../types";
 import { formatNumber } from "./catalog-formatters";
@@ -310,6 +305,7 @@ import ScheduleOverviewPanel from "./ScheduleOverviewPanel.vue";
 type Section = "flows" | "tables" | "favorites" | "runs" | "schedules";
 
 const catalogStore = useCatalogStore();
+const { t } = useI18n();
 
 const props = defineProps<{
   stats: CatalogStats | null;

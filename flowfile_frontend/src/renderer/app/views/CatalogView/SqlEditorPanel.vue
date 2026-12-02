@@ -20,7 +20,7 @@
                 ref="renameInputRef"
                 v-model="renameDraft"
                 class="sql-tab-rename"
-                aria-label="Query name"
+                :aria-label="t('sqlEditor.queryName')"
                 @keydown.enter.prevent="commitRename"
                 @keydown.esc.prevent="cancelRename"
                 @keydown.stop
@@ -32,14 +32,19 @@
               <span
                 v-if="isEditedSinceSaved(tab) && renamingTabId !== tab.id"
                 class="sql-tab-edited"
-                aria-label="Edited since saved"
+                :aria-label="t('sqlEditor.editedSinceSaved')"
                 >&bull;</span
               >
             </span>
           </template>
         </el-tab-pane>
       </el-tabs>
-      <button class="sql-tab-add" title="New query" aria-label="New query" @click="store.newTab()">
+      <button
+        class="sql-tab-add"
+        :title="t('sqlEditor.newQuery')"
+        :aria-label="t('sqlEditor.newQuery')"
+        @click="store.newTab()"
+      >
         <i class="fa-solid fa-plus"></i>
       </button>
     </div>
@@ -48,7 +53,7 @@
     <div class="sql-toolbar">
       <el-button type="primary" size="small" :loading="active?.executing" @click="store.runQuery()">
         <i v-if="!active?.executing" class="fa-solid fa-play" style="margin-right: 4px"></i>
-        Run (Ctrl+Enter)
+        {{ t("sqlEditor.run") }}
       </el-button>
       <!-- A query is stored by saving it as a virtual table; tabs themselves are browser-only drafts. -->
       <el-button
@@ -57,11 +62,11 @@
         size="small"
         :disabled="!canUpdateLinked"
         :loading="updatingVirtual"
-        title="Store the current SQL in the linked virtual table"
+        :title="t('sqlEditor.updateLinkedHint')"
         @click="updateLinkedTable"
       >
         <i v-if="!updatingVirtual" class="fa-solid fa-bolt" style="margin-right: 4px"></i>
-        Update virtual table
+        {{ t("sqlEditor.updateVirtual") }}
       </el-button>
       <el-button
         v-else
@@ -71,45 +76,39 @@
         @click="openSaveDialog"
       >
         <i class="fa-solid fa-bolt" style="margin-right: 4px"></i>
-        Save as Virtual Table
+        {{ t("sqlEditor.saveAsVirtual") }}
       </el-button>
 
-      <span
-        v-if="active && !active.link"
-        class="storage-marker"
-        title="Query tabs are drafts kept in this browser only. Save as Virtual Table to store the query in the catalog."
-      >
+      <span v-if="active && !active.link" class="storage-marker" :title="t('sqlEditor.draftHint')">
         <i class="fa-regular fa-file-lines"></i>
-        <span class="storage-marker-text">Draft · kept in this browser only</span>
+        <span class="storage-marker-text">{{ t("sqlEditor.draftMarker") }}</span>
       </span>
       <span
         v-else-if="active?.link"
         class="storage-marker is-linked"
         :class="{ 'is-edited': activeEdited }"
-        :title="
-          activeEdited
-            ? 'The virtual table still holds the query as it was last saved. Update it to store your edits.'
-            : 'This query is stored in the catalog as a virtual table.'
-        "
+        :title="activeEdited ? t('sqlEditor.linkedEditedHint') : t('sqlEditor.linkedHint')"
       >
         <i class="fa-solid fa-bolt"></i>
-        <span v-if="!activeEdited" class="storage-marker-text">Saved as</span>
+        <span v-if="!activeEdited" class="storage-marker-text">{{ t("sqlEditor.savedAs") }}</span>
         <!-- Only tables in the namespace tree can be opened; the rest show their name. -->
         <button
           v-if="linkedInTree"
           class="storage-marker-link"
-          title="Open the virtual table in the catalog"
+          :title="t('sqlEditor.openTable')"
           @click="emit('viewTable', active.link.tableId)"
         >
           {{ linkedName }}
         </button>
         <span v-else class="storage-marker-name">{{ linkedName }}</span>
-        <span v-if="activeEdited" class="storage-marker-text">· edited since saved</span>
+        <span v-if="activeEdited" class="storage-marker-text">{{
+          t("sqlEditor.editedMarker")
+        }}</span>
       </span>
 
       <div class="toolbar-spacer"></div>
       <label class="limit-label">
-        Limit:
+        {{ t("sqlEditor.limit") }}
         <el-input-number
           :model-value="store.maxRows"
           :min="1"
@@ -127,7 +126,12 @@
         max-height="360px"
         @command="onHistoryCommand"
       >
-        <el-button size="small" class="icon-btn" title="Query history" aria-label="Query history">
+        <el-button
+          size="small"
+          class="icon-btn"
+          :title="t('sqlEditor.queryHistory')"
+          :aria-label="t('sqlEditor.queryHistory')"
+        >
           <i class="fa-solid fa-clock-rotate-left"></i>
         </el-button>
         <template #dropdown>
@@ -142,38 +146,43 @@
               <span class="history-time">{{ formatTimeAgo(item.timestamp) }}</span>
             </el-dropdown-item>
             <el-dropdown-item v-if="!store.history.length" disabled>
-              No queries run yet
+              {{ t("sqlEditor.noQueries") }}
             </el-dropdown-item>
             <el-dropdown-item v-else divided command="clear">
-              <i class="fa-solid fa-trash menu-icon"></i> Clear history
+              <i class="fa-solid fa-trash menu-icon"></i> {{ t("sqlEditor.clearHistory") }}
             </el-dropdown-item>
           </el-dropdown-menu>
         </template>
       </el-dropdown>
 
       <el-dropdown trigger="click" placement="bottom-end" @command="onMoreCommand">
-        <el-button size="small" class="icon-btn" title="More actions" aria-label="More actions">
+        <el-button
+          size="small"
+          class="icon-btn"
+          :title="t('sqlEditor.moreActions')"
+          :aria-label="t('sqlEditor.moreActions')"
+        >
           <i class="fa-solid fa-ellipsis"></i>
         </el-button>
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item command="rename">
-              <i class="fa-solid fa-pen menu-icon"></i> Rename
+              <i class="fa-solid fa-pen menu-icon"></i> {{ t("sqlEditor.rename") }}
             </el-dropdown-item>
             <el-dropdown-item command="duplicate">
-              <i class="fa-solid fa-copy menu-icon"></i> Duplicate as draft
+              <i class="fa-solid fa-copy menu-icon"></i> {{ t("sqlEditor.duplicateDraft") }}
             </el-dropdown-item>
             <el-dropdown-item v-if="active?.link" command="save-new">
-              <i class="fa-solid fa-bolt menu-icon"></i> Save as new virtual table…
+              <i class="fa-solid fa-bolt menu-icon"></i> {{ t("sqlEditor.saveAsNewVirtual") }}
             </el-dropdown-item>
             <el-dropdown-item divided command="download">
-              <i class="fa-solid fa-download menu-icon"></i> Download .sql
+              <i class="fa-solid fa-download menu-icon"></i> {{ t("sqlEditor.downloadSql") }}
             </el-dropdown-item>
             <el-dropdown-item command="open">
-              <i class="fa-solid fa-folder-open menu-icon"></i> Open .sql file…
+              <i class="fa-solid fa-folder-open menu-icon"></i> {{ t("sqlEditor.openSql") }}
             </el-dropdown-item>
             <el-dropdown-item divided command="close">
-              <i class="fa-solid fa-xmark menu-icon"></i> Close query
+              <i class="fa-solid fa-xmark menu-icon"></i> {{ t("sqlEditor.closeQuery") }}
             </el-dropdown-item>
           </el-dropdown-menu>
         </template>
@@ -194,7 +203,7 @@
           v-if="active"
           :key="active.id"
           :model-value="active.query"
-          placeholder="SELECT * FROM my_table LIMIT 100"
+          :placeholder="t('sqlEditor.placeholder')"
           :style="editorStyle"
           :autofocus="true"
           :indent-with-tab="false"
@@ -210,12 +219,12 @@
         class="sql-splitter"
         role="separator"
         aria-orientation="horizontal"
-        aria-label="Resize editor"
+        :aria-label="t('sqlEditor.resizeEditor')"
         :aria-valuenow="editorHeight"
         :aria-valuemin="MIN_EDITOR_HEIGHT"
         :aria-valuemax="maxEditorHeight"
         tabindex="0"
-        title="Drag to resize · double-click to reset"
+        :title="t('sqlEditor.resizeHint')"
         @pointerdown="startResize"
         @dblclick="store.setEditorHeight(DEFAULT_EDITOR_HEIGHT)"
         @keydown="onSplitterKeydown"
@@ -260,37 +269,31 @@
           class="empty-icon"
           :class="active?.executing ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-database'"
         ></i>
-        <h3>{{ active?.executing ? "Running query…" : "SQL Editor" }}</h3>
-        <p v-if="!active?.executing">
-          Write SQL queries against your catalog tables. Press Ctrl+Enter to run.
-        </p>
+        <h3>{{ active?.executing ? t("sqlEditor.running") : t("sqlEditor.title") }}</h3>
+        <p v-if="!active?.executing">{{ t("sqlEditor.emptyHint") }}</p>
       </div>
     </div>
 
     <!-- Save as Virtual Table Dialog -->
     <el-dialog
       v-model="showSaveDialog"
-      :title="active?.link ? 'Save as new virtual table' : 'Save as Virtual Table'"
+      :title="active?.link ? t('sqlEditor.saveAsNewVirtual') : t('sqlEditor.saveAsVirtual')"
       width="440px"
       append-to-body
     >
       <div class="save-dialog-body">
         <div class="save-dialog-info">
           <i class="fa-solid fa-bolt"></i>
-          <span>
-            This saves your SQL query as a virtual table. When read, the query is re-executed
-            against the catalog. It is how a query is stored: query tabs are drafts kept only in
-            this browser.
-          </span>
+          <span>{{ t("sqlEditor.saveDialogHint") }}</span>
         </div>
         <el-form label-position="top" @submit.prevent="saveAsVirtualTable">
-          <el-form-item label="Table name" required :error="sqlNameError">
-            <el-input v-model="saveForm.name" placeholder="my_virtual_table" />
+          <el-form-item :label="t('sqlEditor.tableName')" required :error="sqlNameError">
+            <el-input v-model="saveForm.name" :placeholder="t('sqlEditor.tableNamePlaceholder')" />
           </el-form-item>
-          <el-form-item label="Catalog / Schema">
+          <el-form-item :label="t('createSync.catalogSchema')">
             <el-select
               v-model="saveForm.namespaceId"
-              placeholder="Select namespace"
+              :placeholder="t('catalogReader.selectNamespace')"
               clearable
               style="width: 100%"
             >
@@ -302,10 +305,10 @@
               />
             </el-select>
           </el-form-item>
-          <el-form-item label="Description">
+          <el-form-item :label="t('common.description')">
             <el-input
               v-model="saveForm.description"
-              placeholder="Optional description"
+              :placeholder="t('sqlEditor.descriptionPlaceholder')"
               type="textarea"
               :rows="2"
             />
@@ -313,14 +316,14 @@
         </el-form>
       </div>
       <template #footer>
-        <el-button @click="showSaveDialog = false">Cancel</el-button>
+        <el-button @click="showSaveDialog = false">{{ t("common.cancel") }}</el-button>
         <el-button
           type="primary"
           :disabled="!saveForm.name.trim() || !!sqlNameError"
           :loading="savingVirtual"
           @click="saveAsVirtualTable"
         >
-          Save
+          {{ t("common.save") }}
         </el-button>
       </template>
     </el-dialog>
@@ -359,6 +362,9 @@ import { useWritableNamespaces } from "../../composables/useWritableNamespaces";
 import { catalogSaveErrorMessage } from "../../composables/saveError";
 import { validateCatalogName } from "../../composables/catalogNameValidation";
 import SqlExplorePanel from "./SqlExplorePanel.vue";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const emit = defineEmits<{ viewTable: [tableId: number] }>();
 
@@ -487,7 +493,7 @@ async function onFileChosen(event: Event) {
   input.value = "";
   if (!file) return;
   if (file.size > MAX_SQL_FILE_BYTES) {
-    ElMessage.error("That file is too large to open in the SQL editor (limit 1 MB).");
+    ElMessage.error(t("catalogToasts.sqlFileTooLarge"));
     return;
   }
   try {
@@ -674,7 +680,7 @@ async function saveAsVirtualTable() {
       description: saveForm.description.trim() || null,
     });
     store.linkTab(tabId, table, query);
-    ElMessage.success(`Virtual table "${trimmedName}" created`);
+    ElMessage.success(t("catalogToasts.virtualCreated", { name: trimmedName }));
     showSaveDialog.value = false;
     await Promise.all([catalogStore.loadTree(), catalogStore.loadAllTables()]);
   } catch (e: any) {
@@ -692,9 +698,13 @@ async function updateLinkedTable() {
   const query = tab.query.trim();
   try {
     await ElMessageBox.confirm(
-      `Replace the SQL of virtual table "${name}"? Flows, charts and schedules that read it will use the new query.`,
-      "Update virtual table",
-      { confirmButtonText: "Update", cancelButtonText: "Cancel", type: "warning" },
+      t("catalogToasts.replaceVirtualBody", { name }),
+      t("catalogToasts.replaceVirtualTitle"),
+      {
+        confirmButtonText: t("community.update"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;
@@ -704,14 +714,12 @@ async function updateLinkedTable() {
   try {
     const table = await CatalogApi.updateQueryVirtualTable(link.tableId, { sql_query: query });
     store.linkTab(tabId, table, query);
-    ElMessage.success(`Virtual table "${table.name}" updated`);
+    ElMessage.success(t("catalogToasts.virtualUpdated", { name: table.name }));
     await Promise.all([catalogStore.loadTree(), catalogStore.loadAllTables()]);
   } catch (e: any) {
     if (e?.response?.status === 404) {
       store.unlinkTab(tabId);
-      ElMessage.warning(
-        `Virtual table "${name}" no longer exists. This query is a draft again; save it as a new virtual table to keep it.`,
-      );
+      ElMessage.warning(t("catalogToasts.virtualGone", { name }));
     } else {
       ElMessage.error(catalogSaveErrorMessage(e, "Failed to update virtual table"));
     }
