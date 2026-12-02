@@ -1138,7 +1138,8 @@
     "statusRunning": "运行中",
     "statusSuccess": "成功",
     "statusFailure": "失败",
-    "notStarted": "未开始"
+    "notStarted": "未开始",
+    "statusCancelled": "已取消"
   },
   "compute": {
     "privacyTitle": "隐私",
@@ -1241,7 +1242,8 @@
     "exchangeCleared": "交换存储已清空。",
     "summaryNotConfigured": "未配置",
     "summaryConnRequired": "需要连接",
-    "summaryConfigured": "已配置"
+    "summaryConfigured": "已配置",
+    "summaryHubSet": "由 Hub 设置"
   },
   "secrets": {
     "title": "密钥",
@@ -3835,7 +3837,8 @@
     "phaseModelSize": "正在下载模型（约 {size}）…",
     "phaseVerifying": "正在校验…",
     "phaseDone": "完成",
-    "phaseInstalling": "正在安装…"
+    "phaseInstalling": "正在安装…",
+    "installFailed": "安装失败"
   },
   "projectIntro": {
     "title": "项目跟踪",

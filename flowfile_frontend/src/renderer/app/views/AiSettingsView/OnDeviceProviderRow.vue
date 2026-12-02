@@ -287,8 +287,8 @@ const {
   attach: attachToRunningInstall,
 } = useLocalModelInstall(() => undefined, {
   onFinished: (error) => {
-    if (error) ElMessage.error(`Install failed: ${error}`);
-    else ElMessage.success("Model installed");
+    if (error) ElMessage.error(`${t("onDevice.installFailed")}: ${error}`);
+    else ElMessage.success(t("aiToasts.modelInstalled"));
   },
   refresh: () => loadLocalModel(),
 });

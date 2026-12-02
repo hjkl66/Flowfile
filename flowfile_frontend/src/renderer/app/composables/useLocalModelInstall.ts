@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, ref } from "vue";
+import i18n from "../i18n";
 import { useAiStore } from "../stores/ai-store";
 import {
   fetchLocalModelStatus,
@@ -53,13 +54,15 @@ export function useLocalModelInstall(onInstalled: () => void, options: InstallOp
   const phaseLabel = computed(() => {
     const size = formatDownloadMb(installingModel.value?.approxDownloadMb);
     const labels: Record<string, string> = {
-      downloading_binary: "Downloading runtime…",
-      extracting: "Extracting…",
-      downloading_model: size ? `Downloading model (~${size})…` : "Downloading model…",
-      verifying: "Verifying…",
-      done: "Done",
+      downloading_binary: i18n.global.t("onDevice.phaseRuntime"),
+      extracting: i18n.global.t("onDevice.phaseExtracting"),
+      downloading_model: size
+        ? i18n.global.t("onDevice.phaseModelSize", { size })
+        : i18n.global.t("onDevice.phaseModel"),
+      verifying: i18n.global.t("onDevice.phaseVerifying"),
+      done: i18n.global.t("onDevice.phaseDone"),
     };
-    return labels[installPhase.value] ?? "Installing…";
+    return labels[installPhase.value] ?? i18n.global.t("onDevice.phaseInstalling");
   });
 
   const finish = (error: string | null): void => {
@@ -146,7 +149,7 @@ export function useLocalModelInstall(onInstalled: () => void, options: InstallOp
         id,
       );
     } catch (error) {
-      failed = (error as Error).message || "Install failed";
+      failed = (error as Error).message || i18n.global.t("onDevice.installFailed");
     }
     try {
       if (options.refresh) await options.refresh();

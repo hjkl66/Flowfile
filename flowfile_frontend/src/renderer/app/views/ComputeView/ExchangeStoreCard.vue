@@ -20,7 +20,7 @@
       <span>{{ loadError }}</span>
     </div>
 
-    <p v-if="loading && !state" class="compute-card__loading">Loading…</p>
+    <p v-if="loading && !state" class="compute-card__loading">{{ t("compute.exchangeLoading") }}</p>
 
     <div
       v-if="state"
@@ -191,11 +191,11 @@ const statusTone = computed(() => {
 
 const statusSummary = computed<StatusSummary | null>(() => {
   if (!state.value) return null;
-  if (state.value.source === "none") return { tone: "neutral", label: "Not configured" };
-  if (!state.value.connection) return { tone: "warning", label: "Connection required" };
-  if (state.value.maxRowsError) return { tone: "warning", label: "Row limit needs attention" };
-  if (state.value.source === "hub") return { tone: "success", label: "Set by your hub" };
-  return { tone: "success", label: "Configured" };
+  if (state.value.source === "none") return { tone: "neutral", label: t("compute.summaryNotConfigured") };
+  if (!state.value.connection) return { tone: "warning", label: t("compute.summaryConnRequired") };
+  if (state.value.maxRowsError) return { tone: "warning", label: t("compute.exchangeMaxRowsAttention") };
+  if (state.value.source === "hub") return { tone: "success", label: t("compute.summaryHubSet") };
+  return { tone: "success", label: t("compute.summaryConfigured") };
 });
 
 const form = reactive<{ uri: string; connection: string; maxRows: number | undefined }>({

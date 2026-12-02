@@ -196,9 +196,9 @@ const hasRun = computed(() => {
 const runStatusText = computed(() => {
   const info = runInformation.value;
   if (!info) return "";
-  if (info.is_running) return "Running";
-  if (!hasRun.value) return "No results yet";
-  if (info.success) return "Succeeded";
+  if (info.is_running) return t("results.running");
+  if (!hasRun.value) return t("results.noResults");
+  if (info.success) return t("results.succeeded");
   return info.cancelled ? "Cancelled" : "Failed";
 });
 
@@ -281,9 +281,10 @@ const formatTimestamp = (timestamp: number) => {
 };
 
 const statusLabel = (node: RunNode) => {
-  if (node.skipped) return "Skipped";
-  if (node.success === null) return nodeStopped(node) ? "Cancelled" : "Running";
-  return node.success ? "Success" : "Failure";
+  if (node.skipped) return t("results.statusSkipped");
+  if (node.success === null)
+    return nodeStopped(node) ? t("results.statusCancelled") : t("results.statusRunning");
+  return node.success ? t("results.statusSuccess") : t("results.statusFailure");
 };
 
 const calculateColor = (node: RunNode) => {
