@@ -96,6 +96,22 @@ function newEphemeralSessionId(): number {
   return -(1_500_000_000 + Math.floor(Math.random() * 100_000_000));
 }
 
+/** The kernel namespace of a saved notebook: -id for this machine's; a hub's notebook, whose id is negative here,
+ * gets a range of its own between those and the ephemeral ones, so it is never a real flow id either. */
+export function notebookSessionId(persistedId: number): number {
+  return persistedId > 0 ? -persistedId : -(1_000_000_000 - persistedId);
+}
+
+/** A saved notebook's own namespace, or a fresh one while an open tab runs in it (a copy saved from that notebook). */
+function freeSessionId(persistedId: number, open: OpenNotebook[]): number {
+  const own = notebookSessionId(persistedId);
+  return open.some((n) => n.sessionFlowId === own) ? newEphemeralSessionId() : own;
+}
+
+/** A hub's notebook keeps no kernel: a kernel belongs to the machine the notebook is opened on. */
+const savedKernelId = (targetId: number | null, kernelId: string | null): string | null =>
+  targetId != null && targetId < 0 ? null : kernelId;
+
 /** The kernel namespace a flow's session runs in (core's kernel_runner.kernel_flow_id), below both ranges above. */
 export function flowSessionId(flowId: number): number {
   return -(2 ** 40) - flowId;
@@ -146,10 +162,12 @@ function toWire(cells: NotebookCellModel[]): NotebookCellWire[] {
 }
 
 /** Python that reads a catalog table; the typed ref chain only fits the
- * catalog.schema.table shape, anything else falls back to the string form. */
-export function readTableSnippet(qualifiedName: string): string {
+ * catalog.schema.table shape, anything else falls back to the string form.
+ * A hub table (`byName`) is always read by its name: core finds it on the hub,
+ * while the ref chain walks this machine's own catalogs. */
+export function readTableSnippet(qualifiedName: string, byName = false): string {
   const parts = qualifiedName.split(".");
-  if (parts.length === 3) {
+  if (parts.length === 3 && !byName) {
     const [catalog, schema, table] = parts.map((p) => JSON.stringify(p));
     return `df = flowfile_ctx.get_catalog(${catalog}).get_schema(${schema}).get_table_ref(${table}).read()`;
   }
@@ -637,7 +655,9 @@ function hydrateTab(p: PersistedNotebook): OpenNotebook {
   return {
     tabId: p.tabId,
     persistedId: p.persistedId,
-    sessionFlowId: p.persistedId != null ? -p.persistedId : newEphemeralSessionId(),
+    sessionFlowId:
+      p.sessionFlowId ??
+      (p.persistedId != null ? notebookSessionId(p.persistedId) : newEphemeralSessionId()),
     name: p.name,
     description: p.description,
     namespaceId: p.namespaceId,
@@ -700,6 +720,7 @@ export const useNotebookStore = defineStore("notebook", {
           .map((n) => ({
             tabId: n.tabId,
             persistedId: n.persistedId,
+            sessionFlowId: n.sessionFlowId,
             name: n.name,
             description: n.description,
             namespaceId: n.namespaceId,
@@ -804,7 +825,7 @@ export const useNotebookStore = defineStore("notebook", {
         const tab: OpenNotebook = {
           tabId: uid("tab"),
           persistedId: nb.id,
-          sessionFlowId: -nb.id,
+          sessionFlowId: freeSessionId(nb.id, this.openNotebooks),
           name: nb.name,
           description: nb.description,
           namespaceId: nb.namespace_id,
@@ -917,7 +938,7 @@ export const useNotebookStore = defineStore("notebook", {
           description: nb.description,
           namespace_id: nb.namespaceId,
           cells: toWire(nb.cells),
-          default_kernel_id: nb.kernelId,
+          default_kernel_id: savedKernelId(nb.persistedId, nb.kernelId),
         });
         nb.dirty = false;
         this._schedulePersist();
@@ -938,10 +959,9 @@ export const useNotebookStore = defineStore("notebook", {
           namespace_id: namespaceId,
           description: nb.description,
           cells: toWire(nb.cells),
-          default_kernel_id: nb.kernelId,
+          default_kernel_id: savedKernelId(namespaceId, nb.kernelId),
         });
         nb.persistedId = created.id;
-        nb.sessionFlowId = -created.id;
         nb.name = created.name;
         nb.namespaceId = created.namespace_id;
         nb.dirty = false;
@@ -1135,10 +1155,10 @@ export const useNotebookStore = defineStore("notebook", {
     /** Insert a read of `qualifiedName` (catalog.schema.table) at the caret of the
      * last-focused Python cell. Without one, a trailing blank Python cell is filled
      * in, else a new cell is appended. */
-    insertReadCell(qualifiedName: string) {
+    insertReadCell(qualifiedName: string, byName = false) {
       const nb = this.active;
       if (!nb) return;
-      const snippet = readTableSnippet(qualifiedName);
+      const snippet = readTableSnippet(qualifiedName, byName);
       const focused = nb.cells.find((c) => c.id === nb.focusedCellId);
       if (focused?.cellType === "python") {
         const { at, insert, cursor } = snippetInsertion(focused.code, focused.cursor ?? 0, snippet);
@@ -1587,19 +1607,6 @@ export const useNotebookStore = defineStore("notebook", {
         await NotebookApi.interruptSession(key);
       } catch (e) {
         nb.notice = { tone: "error", message: detailMessage(e, INTERRUPT_FAILED) };
-      }
-    },
-
-    /** Free every open catalog notebook's kernel namespace (don't leak them into the
-     * 20-slot LRU shared with flow runs). Called when the panel unmounts; flow tabs
-     * hold no kernel namespace. */
-    async closeAllSessions() {
-      for (const nb of this.openNotebooks.filter((n) => n.flowId == null)) {
-        // The namespace is gone, so nothing still on screen can be current.
-        bumpSessionEpoch(ownerOf(nb));
-        if (nb.kernelId) {
-          await KernelApi.clearNamespace(nb.kernelId, nb.sessionFlowId).catch(() => undefined);
-        }
       }
     },
   },

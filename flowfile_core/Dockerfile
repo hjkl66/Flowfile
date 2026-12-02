@@ -27,8 +27,13 @@ ENV CARGO_PROFILE_RELEASE_STRIP=symbols \
 COPY pyproject.toml poetry.lock* ./
 
 # Install dependencies AND strip in the same layer (in builder)
+<<<<<<< HEAD
 RUN poetry install --only=main,runtime64 --no-root && \
     pip install --no-cache-dir psycopg2-binary==2.9.9 pymysql==1.1.0 oracledb==26.1.0 && \
+=======
+RUN poetry install --only=main,runtime64 --extras snowflake --no-root && \
+    pip install --no-cache-dir psycopg2-binary==2.9.9 pymysql==1.1.0 && \
+>>>>>>> origin/main
     rm -rf $POETRY_CACHE_DIR && \
     # Strip debug symbols from compiled libraries
     find /usr/local/lib/python3.12/site-packages -name "*.so" -exec strip --strip-debug {} \; 2>/dev/null || true && \

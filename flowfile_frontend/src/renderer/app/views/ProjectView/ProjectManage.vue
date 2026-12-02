@@ -34,7 +34,7 @@
     </div>
 
     <!-- Files changed outside Flowfile -->
-    <div v-if="store.hasExternalChanges" class="banner banner--warning mb-3">
+    <div v-if="store.hasExternalChanges || store.externalEdits" class="banner banner--warning mb-3">
       <i class="fa-solid fa-triangle-exclamation"></i>
       <div class="banner__body">
         <p class="banner__title">{{ t("projectManage.externalTitle") }}</p>
@@ -145,7 +145,7 @@
             <template v-else>
               <p class="save-prompt">
                 <i class="fa-solid fa-pen-to-square"></i>
-                {{ t("projectManage.savePrompt") }}
+                Describe what changed, then save a version you can return to.
               </p>
               <SaveVersionForm :rows="3" @saved="loadUnsaved" />
               <div v-if="unsavedChanges.length" class="unsaved-changes">
@@ -155,6 +155,8 @@
             </template>
           </div>
         </section>
+
+        <ProjectBranches v-if="gitAvailable" />
 
         <!-- Stop using this project -->
         <section class="card danger-card mb-3">
@@ -193,12 +195,16 @@ import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import SaveVersionForm from "../../components/project/SaveVersionForm.vue";
 import ChangeList from "./ChangeList.vue";
+import { ProjectUnsavedChanges } from "../../api/project.errors";
+import { confirmRecoveryPoint } from "../../components/project/recoveryPoint";
+import { alertIncomplete } from "../../components/project/importNotice";
 import ProjectVersionHistory from "./ProjectVersionHistory.vue";
 import ProjectSettingsDialog from "./ProjectSettingsDialog.vue";
+import ProjectBranches from "./ProjectBranches.vue";
 import { useProjectStore } from "../../stores/project-store";
 import { useMultiUser } from "../../composables/useMultiUser";
 import { timeAgoShort } from "../../utils/time";
-import type { ProjectVersionChange } from "../../types";
+import type { ImportResult, ProjectVersionChange } from "../../types";
 import { useI18n } from "vue-i18n";
 
 const { t } = useI18n();
@@ -245,35 +251,60 @@ watch(() => store.status, loadUnsaved);
 const goToSecrets = () => router.push({ name: "connections", query: { tab: "secrets" } });
 
 const handleReload = async () => {
-  if (store.status === "unsaved") {
-    try {
-      await ElMessageBox.confirm(t("projectToasts.reloadBody"), t("projectToasts.reloadTitle"), {
-        confirmButtonText: t("catalogToasts.reload"),
-        cancelButtonText: t("common.cancel"),
-        type: "warning",
-      });
-    } catch {
-      return;
-    }
-  }
   reloading.value = true;
   try {
-    await store.reloadFromDisk();
-    ElMessage.success(t("projectToasts.reloaded"));
+    const plan = await store.loadPlan();
+    if (plan.length) {
+      const lines = plan
+        .map(
+          (c) => `${c.change} ${c.kind} “${c.label}”${c.consequence ? `: ${c.consequence}` : ""}`,
+        )
+        .join("\n");
+      try {
+        await ElMessageBox.confirm(lines, "Reload applies these changes", {
+          confirmButtonText: "Reload",
+          cancelButtonText: "Cancel",
+          type: "warning",
+          customStyle: { whiteSpace: "pre-line" },
+        });
+      } catch {
+        return;
+      }
+    }
+    await reportReload(await store.reloadFromDisk());
   } catch (e: any) {
-    ElMessage.error(e?.message || t("projectToasts.reloadFailed"));
+    if (e instanceof ProjectUnsavedChanges) {
+      await reloadKeepingRecoveryPoint(e);
+    } else {
+      ElMessage.error(e?.message || "Could not reload project");
+    }
   } finally {
     reloading.value = false;
   }
 };
 
+const reportReload = async (res: ImportResult) => {
+  if (!(await alertIncomplete(res, "Reload not finished"))) {
+    ElMessage.success("Project reloaded from disk");
+  }
+};
+
+const reloadKeepingRecoveryPoint = async (unsaved: ProjectUnsavedChanges) => {
+  if (!(await confirmRecoveryPoint(unsaved))) return;
+  try {
+    await reportReload(await store.reloadFromDisk(true));
+  } catch (e: any) {
+    ElMessage.error(e?.message || "Could not reload project");
+  }
+};
+
 const handleClose = async () => {
   try {
-    await ElMessageBox.confirm(t("projectToasts.stopBody"), t("projectToasts.stopTitle"), {
-      confirmButtonText: t("projectToasts.stopTitle"),
-      cancelButtonText: t("common.cancel"),
-      type: "info",
-    });
+    await ElMessageBox.confirm(
+      "Stop tracking this project? Your files stay on disk; Flowfile just stops versioning this folder.",
+      "Stop tracking",
+      { confirmButtonText: "Stop tracking", cancelButtonText: "Cancel", type: "info" },
+    );
   } catch {
     return;
   }

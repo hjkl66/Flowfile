@@ -331,6 +331,28 @@ describe("useRecentFlows.reconcileWithCatalog", () => {
     expect(recentFlows.value[0]).toBe(before);
   });
 
+  it("drops an entry whose registered file is gone", async () => {
+    const { recentFlows, recordFlow, reconcileWithCatalog, loadRecentFlows } = useRecentFlows();
+    recordFlow({ path: "/flows/hub/kept.yaml", name: "kept" });
+    recordFlow({ path: "/flows/hub/old.yaml", name: "old" });
+    mocks.getFlows.mockResolvedValue([
+      { id: 3, name: "old", flow_path: "/flows/hub/old.yaml", namespace_id: 2, file_exists: false },
+      {
+        id: 4,
+        name: "kept",
+        flow_path: "/flows/hub/kept.yaml",
+        namespace_id: 2,
+        file_exists: true,
+      },
+    ]);
+
+    await reconcileWithCatalog();
+
+    expect(recentFlows.value.map((f) => f.path)).toEqual(["/flows/hub/kept.yaml"]);
+    loadRecentFlows();
+    expect(recentFlows.value.map((f) => f.path)).toEqual(["/flows/hub/kept.yaml"]);
+  });
+
   it("swallows a catalog failure and keeps the list intact", async () => {
     const { recentFlows, recordFlow, reconcileWithCatalog } = useRecentFlows();
     recordFlow({ path: "/flows/a.yaml", name: "a" });

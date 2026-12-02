@@ -12,6 +12,7 @@ Each connector below is read-only, write-only, or both. "Where configured" names
 |---|---|---|---|---|
 | PostgreSQL / MySQL / SQLite / DuckDB / SQL Server | yes | yes | Connections → Database | [Databases](../visual-editor/tutorials/database-connectivity.md) |
 | Denodo | yes | untested | Connections → Database | [Denodo](../visual-editor/connections.md#database-connections) |
+| Snowflake | yes | yes | Connections → Database | [Snowflake](../visual-editor/connections.md#snowflake) |
 | Cloud storage (S3 / ADLS / GCS) | yes | yes | Connections → Cloud Storage | [Cloud storage](../visual-editor/tutorials/cloud-connections.md) |
 | Kafka / Redpanda | yes | no | Connections → Kafka | [Kafka](kafka.md) |
 | REST API | yes | no | REST API Reader node (inline) | [REST APIs](apis.md#rest-apis) |
@@ -24,13 +25,13 @@ Each connector below is read-only, write-only, or both. "Where configured" names
 
 ## Databases
 
-Typed connections to **PostgreSQL**, **MySQL**, **SQLite**, **DuckDB**, **SQL Server**, and **Denodo**. Both directions are supported: the Database Reader node (`ff.read_database`) runs a query or reads a whole table, and the Database Writer node (`ff.write_database`) writes a frame back. Credentials are stored encrypted and referenced by name.
+Typed connections to **PostgreSQL**, **MySQL**, **SQLite**, **DuckDB**, **SQL Server**, **Denodo**, and **Snowflake**. Both directions are supported: the Database Reader node (`ff.read_database`) runs a query or reads a whole table, and the Database Writer node (`ff.write_database`) writes a frame back. Credentials are stored encrypted and referenced by name.
 
-See [Databases](../visual-editor/tutorials/database-connectivity.md) for the connection form and worked reader/writer examples.
+See [Databases](../visual-editor/tutorials/database-connectivity.md) for the connection form and worked reader/writer examples. Snowflake signs in with a browser sign-in, an access token or a key-pair instead of a password; [Snowflake](../visual-editor/connections.md#snowflake) covers the three.
 
 ## Cloud storage
 
-Read and write **Amazon S3**, **Azure Data Lake Storage (ADLS)**, and **Google Cloud Storage (GCS)**. Eight authentication methods are available (`access_key`, `iam_role`, `service_principal`, `managed_identity`, `sas_token`, `aws-cli`, `env_vars`, and `service_account`), so a connection can use stored keys or delegate to the ambient cloud credentials. Read formats are CSV, Parquet, JSON, and Delta; write formats are CSV, Parquet, JSON, and Delta. Iceberg reading and writing is on the [roadmap](../../roadmap.md).
+Read and write **Amazon S3**, **Azure Data Lake Storage (ADLS)**, and **Google Cloud Storage (GCS)**. Eight authentication methods are available (`access_key`, `iam_role`, `service_principal`, `managed_identity`, `sas_token`, `aws-cli`, `env_vars`, and `service_account`), so a connection can use stored keys or delegate to the ambient cloud credentials. Read formats are CSV, Parquet, JSON, and Delta; write formats are CSV, Parquet, JSON, and Delta. An Iceberg table kept by an Iceberg REST catalog is read and written by its name and the catalog's address, with the storage keys the catalog hands out each run (or by the name it was given when it was [added to Flowfile's catalog](../visual-editor/catalog/index.md#a-catalog-from-elsewhere)), from Python and in a flow opened in the designer. The cloud storage nodes' forms do not offer Iceberg; a table of a catalog added to Flowfile's catalog is read and written in the designer with the [Read from Catalog](../visual-editor/nodes/input.md#a-table-kept-by-another-catalog) and [Write to Catalog](../visual-editor/nodes/output.md#a-table-kept-by-another-catalog) nodes. See [An Iceberg table kept by a REST catalog](../python-api/reference/reading-data.md#an-iceberg-table-kept-by-a-rest-catalog) for what is supported.
 
 Paths are full URIs (`s3://`, `az://`, `abfss://`, `gs://`). A node can also run with no connection on the credentials of the machine running Flowfile, except on a multi-user Docker server, where every cloud node needs a saved connection.
 

@@ -65,7 +65,7 @@ install_python_deps:
 	@echo "Checking Poetry lock file..."
 	@$(CHECK_POETRY)
 	@echo "Installing Python dependencies with Poetry..."
-	poetry install --with build,runtime64
+	poetry install --with build,runtime64 --extras snowflake
 	@echo "Python dependencies installed."
 
 # Build Python services
@@ -123,9 +123,6 @@ build_tauri_mac: clean_dmg_mounts sign_sidecars
 build_tauri_mac_arm: clean_dmg_mounts sign_sidecars
 	$(CD) "$(FRONTEND_DIR)" && npx tauri build --target aarch64-apple-darwin
 
-build_tauri_mac_intel: clean_dmg_mounts sign_sidecars
-	$(CD) "$(FRONTEND_DIR)" && npx tauri build --target x86_64-apple-darwin
-
 build_tauri_linux:
 	$(CD) "$(FRONTEND_DIR)" && npx tauri build --target x86_64-unknown-linux-gnu
 
@@ -152,8 +149,7 @@ test_built_services:
 		sleep 8; \
 		echo "core: $$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:63578/docs)"; \
 		echo "worker: $$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:63579/docs)"; \
-		curl -s -X POST http://127.0.0.1:63578/shutdown >/dev/null || true; \
-		kill $$WORKER_PID 2>/dev/null || true; \
+		kill $$CORE_PID $$WORKER_PID 2>/dev/null || true; \
 		wait $$CORE_PID $$WORKER_PID 2>/dev/null || true; \
 	'
 
@@ -227,11 +223,11 @@ else
 endif
 	@echo "Running tests..."
 ifeq ($(OS),Windows_NT)
-	$(CD) "$(FRONTEND_DIR)" && TEST_URL=http://localhost:4173 npx playwright test tests/web-flow.spec.ts tests/csp.spec.ts || true
+	$(CD) "$(FRONTEND_DIR)" && TEST_URL=http://localhost:4173 npx playwright test tests/web-flow.spec.ts tests/csp.spec.ts tests/dashboard.spec.ts tests/dashboard-ai.spec.ts tests/dashboard-ai-map.spec.ts tests/chart-ai.spec.ts || true
 	@$(MAKE) stop_servers
 else
 	@status=0; \
-	($(CD) "$(FRONTEND_DIR)" && TEST_URL=http://localhost:4173 PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/web-flow.spec.ts tests/csp.spec.ts) || status=$$?; \
+	($(CD) "$(FRONTEND_DIR)" && TEST_URL=http://localhost:4173 PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/web-flow.spec.ts tests/csp.spec.ts tests/dashboard.spec.ts tests/dashboard-ai.spec.ts tests/dashboard-ai-map.spec.ts tests/chart-ai.spec.ts) || status=$$?; \
 	$(STOP_LISTENERS); exit $$status
 endif
 
@@ -255,11 +251,11 @@ else
 endif
 	@echo "Running tests..."
 ifeq ($(OS),Windows_NT)
-	$(CD) "$(FRONTEND_DIR)" && npx playwright test tests/web-flow.spec.ts tests/csp.spec.ts || true
+	$(CD) "$(FRONTEND_DIR)" && npx playwright test tests/web-flow.spec.ts tests/csp.spec.ts tests/dashboard.spec.ts tests/dashboard-ai.spec.ts tests/dashboard-ai-map.spec.ts tests/chart-ai.spec.ts || true
 	@$(MAKE) stop_servers
 else
 	@status=0; \
-	($(CD) "$(FRONTEND_DIR)" && PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/web-flow.spec.ts tests/csp.spec.ts) || status=$$?; \
+	($(CD) "$(FRONTEND_DIR)" && PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/web-flow.spec.ts tests/csp.spec.ts tests/dashboard.spec.ts tests/dashboard-ai.spec.ts tests/dashboard-ai-map.spec.ts tests/chart-ai.spec.ts) || status=$$?; \
 	$(STOP_LISTENERS); exit $$status
 endif
 
@@ -508,4 +504,4 @@ bump-version-kernel:
 	@$(MAKE) kernel_manifest
 
 # Phony targets
-.PHONY: all update_lock force_lock install_python_deps build_python_services rename_sidecars services sign_sidecars clean_dmg_mounts build_tauri_app build_tauri_win build_tauri_mac build_tauri_mac_arm build_tauri_mac_intel build_tauri_linux measure_bundle test_built_services clean generate_key force_key install_e2e test_e2e test_e2e_dev test_e2e_cloud stop_servers clean_kernels clean_kernel_images rebuild_kernel notebook_kernel_dev clean_test test_coverage stubs check_stubs fl_completions check_fl_completions formula_docs check_formula_docs kernel_manifest check_kernel_manifest check_kernel_data wasm_node_manifest check_wasm_node_manifest check_share_data bump-version check-version bump-version-kernel
+.PHONY: all update_lock force_lock install_python_deps build_python_services rename_sidecars services sign_sidecars clean_dmg_mounts build_tauri_app build_tauri_win build_tauri_mac build_tauri_mac_arm build_tauri_linux measure_bundle test_built_services clean generate_key force_key install_e2e test_e2e test_e2e_dev test_e2e_cloud stop_servers clean_kernels clean_kernel_images rebuild_kernel notebook_kernel_dev clean_test test_coverage stubs check_stubs fl_completions check_fl_completions formula_docs check_formula_docs kernel_manifest check_kernel_manifest check_kernel_data wasm_node_manifest check_wasm_node_manifest check_share_data bump-version check-version bump-version-kernel

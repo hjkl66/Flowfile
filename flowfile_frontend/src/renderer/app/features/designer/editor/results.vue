@@ -107,10 +107,10 @@
                 {{ t("results.status") }}
                 <span
                   :class="{
-                    running: !node.skipped && node.success === null,
+                    running: !node.skipped && node.success === null && !nodeStopped(node),
                     success: !node.skipped && node.success === true,
                     failure: !node.skipped && node.success === false,
-                    skipped: node.skipped,
+                    skipped: node.skipped || nodeStopped(node),
                   }"
                 >
                   {{ statusLabel(node) }}
@@ -160,6 +160,8 @@ interface RunNode {
   success?: boolean;
   // Deliberately skipped behind a closed gate: succeeds without running.
   skipped?: boolean;
+  // Stopped by a cancel before it reported an outcome.
+  cancelled?: boolean;
 }
 
 const nodeStore = useNodeStore();
@@ -194,9 +196,10 @@ const hasRun = computed(() => {
 const runStatusText = computed(() => {
   const info = runInformation.value;
   if (!info) return "";
-  if (info.is_running) return t("results.running");
-  if (!hasRun.value) return t("results.noResults");
-  return info.success ? t("results.succeeded") : t("results.failed");
+  if (info.is_running) return "Running";
+  if (!hasRun.value) return "No results yet";
+  if (info.success) return "Succeeded";
+  return info.cancelled ? "Cancelled" : "Failed";
 });
 
 // Per-state node counts; nodes blocked by an upstream failure have no result row.
@@ -220,11 +223,20 @@ const nodeBreakdown = computed(() => {
   ].filter((part) => part.count > 0);
 });
 
+const runEnded = computed(() => !runInformation.value?.is_running);
+const runCancelled = computed(
+  () =>
+    runEnded.value && runInformation.value?.success === false && !!runInformation.value.cancelled,
+);
+
 const runStatusClass = computed(() => ({
-  running: !!runInformation.value?.is_running,
-  success: !runInformation.value?.is_running && runInformation.value?.success === true,
-  failure: !runInformation.value?.is_running && runInformation.value?.success === false,
+  running: !runEnded.value,
+  success: runEnded.value && runInformation.value?.success === true,
+  failure: runEnded.value && runInformation.value?.success === false && !runCancelled.value,
+  skipped: runCancelled.value,
 }));
+
+const nodeStopped = (node: RunNode) => !node.skipped && !!node.cancelled;
 
 // Performance mode skips per-step example data, so after a successful run we
 // nudge the user toward Development mode to inspect step-by-step data.
@@ -269,13 +281,13 @@ const formatTimestamp = (timestamp: number) => {
 };
 
 const statusLabel = (node: RunNode) => {
-  if (node.skipped) return t("results.statusSkipped");
-  if (node.success === null) return t("results.statusRunning");
-  return node.success ? t("results.statusSuccess") : t("results.statusFailure");
+  if (node.skipped) return "Skipped";
+  if (node.success === null) return nodeStopped(node) ? "Cancelled" : "Running";
+  return node.success ? "Success" : "Failure";
 };
 
 const calculateColor = (node: RunNode) => {
-  if (node.skipped) return "var(--color-text-tertiary)";
+  if (node.skipped || nodeStopped(node)) return "var(--color-text-tertiary)";
   if (node.success === null) return "var(--color-info)";
   return node.success ? "var(--color-success)" : "var(--color-danger)";
 };

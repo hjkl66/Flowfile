@@ -45,6 +45,15 @@ class NestingLimitError(CatalogError):
         super().__init__("Cannot nest deeper than catalog -> schema")
 
 
+class KeptElsewhereError(CatalogError):
+    """Raised when something would be saved into, added to or removed from a catalog another provider keeps."""
+
+    def __init__(self, name: str, action: str):
+        self.name = name
+        self.action = action
+        super().__init__(f"'{name}' is kept by another catalog: Flowfile shows it and does not {action}.")
+
+
 class NamespaceNotEmptyError(CatalogError):
     """Raised when trying to delete a namespace that still has children, flows, or tables."""
 
@@ -230,6 +239,16 @@ class TableExistsError(CatalogError):
         super().__init__(f"Catalog table '{name}' already exists in namespace_id={namespace_id}")
 
 
+class TableLocationTakenError(CatalogError):
+    """Raised when a caller names a table location that another table's record holds, lies in or contains.
+
+    The message names neither the other table nor its location.
+    """
+
+    def __init__(self):
+        super().__init__("Another catalog table already uses this location")
+
+
 class AmbiguousTableError(CatalogError):
     """Raised (in strict mode) when a bare table name matches multiple catalog rows
     across namespaces and the caller has not supplied a disambiguating namespace.
@@ -412,3 +431,16 @@ class CdcCursorsAtRiskError(CatalogError):
             "Vacuuming would remove history that change-feed cursors still point into. "
             "Reset those cursors, or vacuum anyway."
         )
+
+
+class SemanticNotFoundError(CatalogError):
+    """Raised when a semantic-model subject or fact is unknown, or outside what the caller may read."""
+
+
+class SemanticConflictError(CatalogError):
+    """Raised when a semantic-model change conflicts with what is stored: a status that cannot take the action,
+    a group decided as a unit, or a metric name already in the model."""
+
+
+class SemanticValueError(CatalogError):
+    """Raised when a proposed semantic-model value is invalid (a missing column, a bad attribute or value)."""

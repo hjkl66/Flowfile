@@ -3,6 +3,7 @@
 import codecs
 import json
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -122,7 +123,8 @@ def _run_flow(flow_path: str, param_overrides: list[str] | None, run_id: int | N
         pass
 
     try:
-        result = flow.run_graph()
+        with registry.for_run_record(run_id):
+            result = flow.run_graph()
     except Exception as e:
         print(f"Error running flow: {e}", file=sys.stderr)
         _complete_run_if_needed(run_id, success=False, nodes_completed=0)
@@ -355,12 +357,31 @@ def _run_import_command(
 
 
 def _run_project_command(action: str | None, arg: str | None) -> None:
-    """Headless project init/open/save — the proof that build-from-scratch works without the UI."""
+    """Headless project init/open/save/plan/apply — the proof that build-from-scratch works without the UI."""
     from fastapi import HTTPException
 
     from flowfile_core.auth.utils import get_local_user_id
     from flowfile_core.fileExplorer.funcs import validate_path_under_cwd
     from flowfile_core.project import project_sync
+    from flowfile_core.project.models import NoActiveProjectError
+
+    def _or_exit(call, *args):
+        """Run ``call``; on an expected project error print one line to stderr and exit 1."""
+        try:
+            return call(*args)
+        except HTTPException as e:
+            print(e.detail["message"] if isinstance(e.detail, dict) else e.detail, file=sys.stderr)
+        except (ValueError, NoActiveProjectError) as e:
+            print(str(e), file=sys.stderr)
+        sys.exit(1)
+
+    def _exit_if_incomplete(result) -> None:
+        if result.incomplete:
+            print("The database was updated, but these steps did not finish:", file=sys.stderr)
+            for line in result.incomplete:
+                print(f"  {line}", file=sys.stderr)
+            print("Run `flowfile project apply` to finish them.", file=sys.stderr)
+            sys.exit(1)
 
     def _validated_folder(usage: str) -> str:
         if not arg:
@@ -377,9 +398,14 @@ def _run_project_command(action: str | None, arg: str | None) -> None:
         folder = _validated_folder("Usage: flowfile project init <folder>")
         project = project_sync.init_project(folder, Path(folder).name, owner_id)
         print(f"Initialized project '{project.name}' at {project.root}")
+        from flowfile_core.project.manifest import GIT_CONFIG_COMMANDS
+
+        print("To merge and diff its flows step by step, run these once in each clone:")
+        for command in GIT_CONFIG_COMMANDS:
+            print(f"  {command}")
     elif action == "open":
         folder = _validated_folder("Usage: flowfile project open <folder>")
-        project, result = project_sync.open_project(folder, owner_id)
+        project, result = _or_exit(project_sync.open_project, folder, owner_id)
         print(f"Opened project '{project.name}' at {project.root}")
         print(
             f"Imported: flows={result.imported_flows}, "
@@ -388,14 +414,63 @@ def _run_project_command(action: str | None, arg: str | None) -> None:
         missing = len(result.placeholder_secrets)
         if missing:
             print(f"{missing} value(s) need to be set (FLOWFILE_SECRET_<NAME> or update them in the app).")
+        _exit_if_incomplete(result)
     elif action == "save":
         if not arg:
             print('Usage: flowfile project save "<message>"', file=sys.stderr)
             sys.exit(1)
-        sha = project_sync.save_version(owner_id, arg)
+        sha = _or_exit(project_sync.save_version, owner_id, arg)
         print(f"Saved version {sha[:8] if sha else '(no changes)'}")
+    elif action == "plan":
+        if not arg:
+            print("Usage: flowfile project plan <sha|.>", file=sys.stderr)
+            sys.exit(1)
+        for c in _or_exit(project_sync.plan, owner_id, None if arg == "." else arg):
+            line = f'{c["change"]} {c["kind"]} "{c["label"]}"'
+            print(f"{line}: {c['consequence']}" if c["consequence"] else line)
+    elif action == "apply":
+        result = _or_exit(project_sync.reload_from_disk, owner_id)
+        print(f"Imported: {', '.join(f'{k}={n}' for k, n in result.by_kind.items()) or 'nothing'}")
+        _exit_if_incomplete(result)
+    elif action == "branch":
+        if arg:
+            _or_exit(project_sync.create_branch, owner_id, arg, True)
+            print(f"On new branch {arg}")
+        else:
+            for row in _or_exit(project_sync.branch_state, owner_id)["branches"]:
+                print(f"{'*' if row['current'] else ' '} {row['name']} {row['sha'][:8]}")
+    elif action == "switch":
+        if not arg:
+            print("Usage: flowfile project switch <branch>", file=sys.stderr)
+            sys.exit(1)
+        result = _or_exit(project_sync.switch_branch, owner_id, arg)
+        print(f"On branch {arg}; imported: {', '.join(f'{k}={n}' for k, n in result.by_kind.items()) or 'nothing'}")
+        _exit_if_incomplete(result)
+    elif action == "remote":
+        if not arg:
+            print("Usage: flowfile project remote <url>  (token from FLOWFILE_PROJECT_TOKEN)", file=sys.stderr)
+            sys.exit(1)
+        token = os.environ.get("FLOWFILE_PROJECT_TOKEN")
+        state = _or_exit(project_sync.set_remote, owner_id, arg, token)
+        print(f"Remote {state['remote']}{' with a token' if state['has_token'] else ''}")
+    elif action == "push":
+        answer = _or_exit(project_sync.push, owner_id)
+        print(f"Pushed {answer['branch']} at {(answer['sha'] or '')[:8]}")
+        if answer["unsaved"]:
+            print("Changes not saved as a version were not pushed.", file=sys.stderr)
+    elif action == "pull":
+        answer = _or_exit(project_sync.pull, owner_id)
+        print(f"Pull: {answer.state.replace('_', ' ')}")
+        for row in answer.conflicts:
+            print(f"  {row['path']}: {row['label']}: {row['message']}", file=sys.stderr)
+        if answer.conflicts:
+            print("Settle them in the app's project view, then the merge is applied.", file=sys.stderr)
+            sys.exit(1)
     else:
-        print("Usage: flowfile project {init|open|save} <folder-or-message>", file=sys.stderr)
+        print(
+            "Usage: flowfile project {init|open|save|plan|apply|branch|switch|remote|push|pull} <argument>",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
 
@@ -412,6 +487,61 @@ def _use_utf8_stdio() -> None:
             stream.reconfigure(encoding="utf-8", errors=stream.errors)
 
 
+def _run_samples_command(action: str, dataset: str | None, scale: float | None, backend: str | None) -> int:
+    """``flowfile samples list|load|remove``: the catalog's sample datasets, generated on the embedded worker.
+
+    Like ``flowfile run flow`` it runs headless on the worker embedded in this process (``--backend`` or
+    ``FLOWFILE_COMPUTE_BACKEND`` name another), so no running Flowfile is needed.
+    """
+    from flowfile_core.catalog.samples import DATASETS, TPCH, TPCH_SCALES, installer, tpch
+    from flowfile_core.flowfile.execution import registry
+
+    if action == "list":
+        found = installer.installed()
+        for key, dataset_info in DATASETS.items():
+            print(f"{key:8s} {dataset_info.title} - {dataset_info.tagline}")
+            for item in (i for i in found if i.dataset == key):
+                where = f"{item.catalog}.{item.schema}"
+                print(f"         loaded: {where} ({item.tables} tables, {item.rows:,} rows)")
+        print(f"\nTPC-H scale factors offered in the app: {', '.join(tpch.scale_label(s) for s in TPCH_SCALES)}")
+        return 0
+    if action not in ("load", "remove") or dataset not in DATASETS:
+        print("Usage: flowfile samples load|remove retail|tpch [--scale <factor>]", file=sys.stderr)
+        return 1
+    if dataset == TPCH and scale is None:
+        print("Choose a scale factor for TPC-H, for example --scale 1", file=sys.stderr)
+        return 1
+
+    from flowfile_core.auth.utils import get_local_user_id
+
+    with registry.headless_run():
+        registry.set_default_override(backend or registry.environment_backend_id() or registry.LOCAL_BACKEND_ID)
+        user_id = get_local_user_id()
+        try:
+            if action == "remove":
+                removed = installer.remove(dataset, scale, user_id)
+                print(f"Removed {removed['tables']} tables, {removed['flows']} flows, {removed['schedules']} schedules")
+                return 0
+
+            shown: dict[str, str | None] = {"table": None}
+
+            def report(job: installer.Job) -> None:
+                if job.table and job.table != shown["table"]:
+                    shown["table"] = job.table
+                    print(f"  writing {job.table} ({job.tables_done + 1}/{job.tables_total})", flush=True)
+
+            job = installer.install(dataset, scale, user_id, on_progress=report)
+        except installer.SampleError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
+    if job.status != "done":
+        print(f"Error: loading stopped ({job.status}): {job.error}", file=sys.stderr)
+        return 1
+    seconds = (job.finished_at or job.started_at) - job.started_at
+    print(f"Loaded {job.tables_done} tables, {job.rows_written:,} rows into Samples.{job.schema} in {seconds:.1f}s")
+    return 0
+
+
 def main():
     """
     Display information about FlowFile when run directly as a module.
@@ -423,19 +553,29 @@ def main():
     parser.add_argument(
         "command",
         nargs="?",
-        choices=["run", "seed-demo", "remove-demo", "project", "convert", "import"],
+        choices=["run", "samples", "seed-demo", "remove-demo", "project", "convert", "import"],
         help="Command to execute",
     )
     parser.add_argument(
         "component",
         nargs="?",
-        choices=["ui", "core", "worker", "flow", "init", "open", "save", "yxdb", "alteryx"],
-        help="Component to run, project sub-command (init/open/save), convert format (yxdb) or import format (alteryx)",
+        choices=[
+            *("ui", "core", "worker", "flow", "init", "open", "save", "plan", "apply"),
+            *("branch", "switch", "remote", "push", "pull", "yxdb", "alteryx"),
+            *("list", "load", "remove"),
+        ],
+        help="Component to run, project sub-command (init/open/save/plan/apply/branch/switch/remote/push/pull), "
+        "convert format (yxdb), import format (alteryx) or samples sub-command (list/load/remove)",
     )
     parser.add_argument(
         "file_path", nargs="?", help="Flow file path, project folder, version message, or file/dir to convert"
     )
-    parser.add_argument("--host", default="127.0.0.1", help="Host to bind the server to")
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Host to bind the server to; for run ui, a host other machines reach needs FLOWFILE_MODE=docker, "
+        "where everyone signs in",
+    )
     parser.add_argument("--port", type=int, default=63578, help="Port to bind the server to")
     parser.add_argument("--no-browser", action="store_true", help="Don't open a browser window")
     parser.add_argument(
@@ -465,6 +605,16 @@ def main():
     parser.add_argument("--format", default="md", choices=["md", "json"], help="Format of the --inspect report")
     parser.add_argument("--csv", action="store_true", help="Convert to CSV instead of Parquet")
     parser.add_argument("--overwrite", action="store_true", help="Replace existing converted files or flows")
+    parser.add_argument(
+        "--scale",
+        type=float,
+        default=None,
+        help="TPC-H scale factor for samples load/remove (0.001 to 1000; 1 is about 6 million line items)",
+    )
+    # A server's extension reads its own flags from this command line; listed here so run ui and run core take them.
+    from shared import server_extension
+
+    server_extension.call("add_arguments", parser)
 
     args = parser.parse_args()
 
@@ -473,7 +623,7 @@ def main():
             try:
                 from flowfile.web import start_server as start_web_ui
 
-                start_web_ui(open_browser=not args.no_browser)
+                start_web_ui(host=args.host, port=args.port, open_browser=not args.no_browser)
             except KeyboardInterrupt:
                 print("\nFlowFile service stopped.")
         elif args.component == "core":
@@ -504,13 +654,12 @@ def main():
         )
     elif args.command == "project":
         _run_project_command(args.component, args.file_path)
+    elif args.command == "samples":
+        sys.exit(_run_samples_command(args.component or "list", args.file_path, args.scale, args.backend))
     elif args.command in ("seed-demo", "remove-demo"):
-        from flowfile_core.catalog.demo_seed import remove_demo_catalog, seed_demo_catalog
-
-        if args.command == "seed-demo":
-            print(f"Demo catalog seeded: {seed_demo_catalog()}")
-        else:
-            print(f"Demo catalog removed: {remove_demo_catalog()}")
+        sys.exit(
+            _run_samples_command("load" if args.command == "seed-demo" else "remove", "retail", None, args.backend)
+        )
     else:
         from shared._version import get_version
 
@@ -532,16 +681,19 @@ def main():
         print("  flowfile import alteryx ./workflows --inspect --format md --out coverage.md")
         print("  # Alteryx is a trademark of Alteryx, Inc.; Flowfile is not affiliated with or endorsed by Alteryx.")
         print("")
-        print("  # Load or remove the optional demo catalog")
-        print("  flowfile seed-demo")
-        print("  flowfile remove-demo")
+        print("  # Load sample data into the catalog: a retail starter set, or TPC-H at any scale factor")
+        print("  flowfile samples list")
+        print("  flowfile samples load retail")
+        print("  flowfile samples load tpch --scale 1")
+        print("  flowfile samples remove tpch --scale 1")
         print("")
         print("  # Advanced: Run individual components")
         print("  flowfile run core  # Start only the core service")
         print("  flowfile run worker  # Start only the worker service")
         print("")
         print("  # Options")
-        print("  flowfile run ui --host 0.0.0.0 --port 8080  # Custom host/port")
+        print("  flowfile run ui --port 8080  # Custom port")
+        print("  FLOWFILE_MODE=docker flowfile run ui --host 0.0.0.0  # Serve other machines; everyone signs in")
         print("  flowfile run ui --no-browser  # Don't open browser")
         print("")
         print("  # Python API usage examples")

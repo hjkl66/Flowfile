@@ -23,51 +23,110 @@
         <!-- Table mode -->
         <template v-if="mode === 'table'">
           <div class="catalog-field">
-            <label class="catalog-label">{{ t("catalogReader.catalogSchema") }}</label>
+            <div class="catalog-label-row">
+              <label class="catalog-label">Catalog / Schema</label>
+              <ExternalCatalogBadge v-if="outsideExternal" :external="outsideExternal" />
+            </div>
+
             <el-select
-              v-model="nodeData.catalog_namespace_id"
+              v-model="selectedNamespaceId"
               size="small"
               :placeholder="t('catalogReader.selectNamespace')"
               clearable
+              data-testid="catalog-reader-namespace"
               @change="handleNamespaceChange"
             >
-              <el-option
-                v-for="ns in catalogNamespaces"
-                :key="ns.id"
-                :label="ns.label"
-                :value="ns.id"
-              />
+              <el-option-group v-for="(group, i) in namespaceGroups" :key="i" :label="group.label">
+                <el-option
+                  v-for="ns in group.rows"
+                  :key="ns.id"
+                  :label="ns.label"
+                  :value="ns.id"
+                  :disabled="ns.unavailableReason !== null"
+                  :title="ns.unavailableReason ?? undefined"
+                >
+                  {{ ns.label }}
+                </el-option>
+              </el-option-group>
             </el-select>
+            <p v-if="selectedUnavailableReason" class="unavailable-reason">
+              {{ selectedUnavailableReason }}
+            </p>
           </div>
 
-          <div class="catalog-field">
-            <label class="catalog-label">{{ t("catalogReader.table") }}</label>
+          <div v-if="outsideSchema" class="catalog-field">
+            <label class="catalog-label">Table</label>
+
             <el-select
-              v-model="nodeData.catalog_table_id"
+              v-model="selectedOutsideName"
+              size="small"
+              placeholder="Select table"
+              filterable
+              :loading="outsideListing?.loading ?? false"
+              data-testid="catalog-reader-outside-table"
+              @change="handleOutsideTableChange"
+            >
+              <el-option v-for="name in outsideTableNames" :key="name" :label="name" :value="name">
+                <i class="fa-solid fa-table catalog-option-icon"></i>
+                {{ name }}
+              </el-option>
+            </el-select>
+            <p v-if="outsideListing?.error" class="unavailable-reason">
+              {{ outsideListing.error }}
+            </p>
+          </div>
+
+          <div v-else class="catalog-field">
+            <label class="catalog-label">Table</label>
+            <el-select
+              v-model="selectedTableId"
               size="small"
               :placeholder="t('catalogReader.selectTable')"
               filterable
               @change="handleTableChange"
             >
-              <el-option
-                v-for="table in filteredTables"
-                :key="table.id"
-                :label="tableOptionLabel(table)"
-                :value="table.id"
-              >
-                <i
-                  :class="
-                    table.table_type === 'virtual'
-                      ? 'fa-solid fa-bolt catalog-option-icon virtual-option-icon'
-                      : 'fa-solid fa-table catalog-option-icon'
-                  "
-                ></i>
-                {{ tableOptionLabel(table) }}
-              </el-option>
+              <el-option-group v-for="(group, i) in tableGroups" :key="i" :label="group.label">
+                <el-option
+                  v-for="table in group.rows"
+                  :key="table.id"
+                  :label="tableOptionLabel(table)"
+                  :value="table.id"
+                  :disabled="unusableNamespaces.has(table.namespace_id ?? 0)"
+                >
+                  <i
+                    :class="
+                      table.table_type === 'virtual'
+                        ? 'fa-solid fa-bolt catalog-option-icon virtual-option-icon'
+                        : 'fa-solid fa-table catalog-option-icon'
+                    "
+                  ></i>
+                  {{ tableOptionLabel(table) }}
+                </el-option>
+              </el-option-group>
             </el-select>
           </div>
 
+          <template v-if="outsideSchema">
+            <div
+              v-if="asksForChanges"
+              class="catalog-field"
+              data-testid="catalog-reader-outside-changes"
+            >
+              <label class="catalog-label">Read</label>
+              <p class="unavailable-reason">{{ outsideNoChanges(outsideCatalogName) }}</p>
+            </div>
+            <div
+              v-if="asksForVersion"
+              class="catalog-field"
+              data-testid="catalog-reader-outside-version"
+            >
+              <label class="catalog-label">Version</label>
+              <p class="unavailable-reason">{{ outsideNoVersion(outsideCatalogName) }}</p>
+            </div>
+          </template>
+
           <ChangeFeedReadSection
+            v-else
             :model-value="cdcSettings"
             :node-id="nodeData.node_id"
             :status="cdcSectionStatus"
@@ -83,14 +142,12 @@
             @reset-cursor="handleResetCursor"
           />
 
-          <div v-if="versionOptions.length > 0 && !selectedScd2" class="catalog-field">
-            <label class="catalog-label">{{ t("catalogReader.version") }}</label>
-            <el-select
-              v-model="nodeData.delta_version"
-              size="small"
-              :placeholder="t('catalogReader.latest')"
-              clearable
-            >
+          <div
+            v-if="!hubTarget && !outsideSchema && versionOptions.length > 0 && !selectedScd2"
+            class="catalog-field"
+          >
+            <label class="catalog-label">Version</label>
+            <el-select v-model="nodeData.delta_version" size="small" placeholder="Latest" clearable>
               <el-option
                 v-for="v in versionOptions"
                 :key="v.version"
@@ -147,6 +204,25 @@
             </div>
           </CollapsibleSection>
 
+          <div
+            v-if="outsideSchema && selectedOutsideName"
+            class="table-meta"
+            data-testid="catalog-reader-outside-columns"
+          >
+            <p class="section-hint">
+              Columns as {{ outsideCatalogName }} describes the table; rows are read when the flow
+              runs.
+            </p>
+            <p v-if="outsideColumnsError" class="unavailable-reason">{{ outsideColumnsError }}</p>
+            <p v-else-if="outsideColumnsLoading" class="section-hint">Asking for its columns…</p>
+            <div v-else-if="outsideColumns.length > 0" class="schema-list">
+              <div v-for="col in outsideColumns" :key="col.name" class="schema-col">
+                <span class="col-name">{{ col.name }}</span>
+                <span class="col-type">{{ col.dtype }}</span>
+              </div>
+            </div>
+          </div>
+
           <div v-if="selectedTableMeta" class="table-meta">
             {{ t("catalogReader.latestStats") }}
             <div class="meta-row">
@@ -194,9 +270,10 @@
           <!-- Available tables reference -->
           <div v-if="allTables.length > 0" class="available-tables">
             <label class="catalog-label">{{ t("catalogReader.availableTables") }}</label>
+
             <div class="table-chips">
               <span
-                v-for="t in allTables"
+                v-for="t in localTables"
                 :key="t.id"
                 class="table-chip"
                 :title="t.full_table_name ?? t.name"
@@ -223,6 +300,26 @@ import { useNodeSettings } from "../../../../../composables/useNodeSettings";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 import { useResourceSharing } from "../../../../../composables/useResourceSharing";
 import { CatalogApi } from "../../../../../api/catalog.api";
+import { useCatalogStore } from "../../../../../stores/catalog-store";
+import { isHubRow, isOffered, withoutHubRows } from "../../../../../views/CatalogView/hubRows";
+import ExternalCatalogBadge from "../../../../../views/CatalogView/ExternalCatalogBadge.vue";
+import {
+  outsideNoChanges,
+  outsideNoVersion,
+  isHubTarget,
+  namespaceOptions,
+  optionGroups,
+  outsideTableChoice,
+  pickable,
+  readerNamespaceChoice,
+  selectedNamespaceRow,
+  selectedOutsideTable,
+  selectedTableRow,
+  tableChoice,
+  tablePlace,
+  unusableNamespaceIds,
+  type NamespaceOption,
+} from "../catalogPick";
 import { ChangeFeedReadSection, CollapsibleSection, DateTimePicker } from "../../../../common";
 import {
   CDF_COLUMNS,
@@ -255,16 +352,21 @@ const sqlCode = ref("");
 
 // Cached state for mode switching
 const cachedTableState = ref<{
+  source: "local" | "hub";
   catalog_table_id: number | null;
   catalog_table_name: string | null;
   catalog_full_table_name: string | null;
   catalog_namespace_id: number | null;
+  selectedNamespaceId: number | null;
+  selectedTableId: number | null;
   delta_version: number | null;
   scd2_view: "active" | "all" | "active_at" | null;
   scd2_as_of: string | null;
   cdc: CdcReaderSettings;
   selectedTableMeta: CatalogTable | null;
   deltaVersions: DeltaVersionCommit[];
+  outsideName: string | null;
+  outsideColumns: OutsideColumn[];
 } | null>(null);
 const cachedSqlCode = ref<string | null>(null);
 
@@ -287,14 +389,112 @@ const { saveSettings, pushNodeData, handleGenericSettingsUpdate } = useNodeSetti
   },
 });
 
-const catalogNamespaces = ref<{ id: number; label: string }[]>([]);
+const catalogStore = useCatalogStore();
+const catalogNamespaces = ref<NamespaceOption[]>([]);
+const namespaceTree = ref<NamespaceTree[]>([]);
 const allTables = ref<CatalogTable[]>([]);
 const selectedTableMeta = ref<CatalogTable | null>(null);
 const deltaVersions = ref<DeltaVersionCommit[]>([]);
+// The selects bind tree ids (negative for a hub row); the settings hold a local id or a hub table's qualified name.
+const selectedNamespaceId = ref<number | null>(null);
+const selectedTableId = ref<number | null>(null);
+
+// A schema kept by another catalog: its tables are listed live and its columns come from that catalog's description.
+type OutsideColumn = { name: string; dtype: string };
+const selectedOption = computed(
+  () => catalogNamespaces.value.find((ns) => ns.id === selectedNamespaceId.value) ?? null,
+);
+const outsideSchema = computed(() =>
+  selectedOption.value?.keptElsewhere ? selectedOption.value : null,
+);
+const outsideCatalogName = computed(() => outsideSchema.value?.full.split(".")[0] ?? "");
+const outsideExternal = computed(() => {
+  const catalogId = outsideSchema.value?.catalogId;
+  return namespaceTree.value.find((c) => c.id === catalogId)?.external ?? null;
+});
+// A saved node may still ask for what such a table refuses; the run fails with the same sentence.
+const asksForChanges = computed(() => (nodeData.value?.cdc_mode ?? "off") !== "off");
+const asksForVersion = computed(() => nodeData.value?.delta_version != null);
+const selectedOutsideName = ref<string | null>(null);
+const outsideColumns = ref<OutsideColumn[]>([]);
+const outsideColumnsLoading = ref(false);
+const outsideColumnsError = ref<string | null>(null);
+let outsideColumnsRequest = 0;
+
+const outsideListing = computed(() => {
+  const option = outsideSchema.value;
+  return option ? (catalogStore.externalTables[`${option.catalogId}:${option.id}`] ?? null) : null;
+});
+// A saved table the listing does not hold (yet) stays in view.
+const outsideTableNames = computed(() => {
+  const names = (outsideListing.value?.tables ?? []).map((t) => t.name);
+  const saved = selectedOutsideName.value;
+  return saved && !names.includes(saved) ? [saved, ...names] : names;
+});
+
+function loadOutsideTables(option: NamespaceOption) {
+  const key = `${option.catalogId}:${option.id}`;
+  if (catalogStore.externalTables[key]?.loading) return;
+  if (
+    catalogStore.externalTables[key] &&
+    !catalogStore.externalTablesStale(option.catalogId, option.id)
+  )
+    return;
+  void catalogStore.loadExternalTables(option.catalogId, option.id);
+}
+
+async function loadOutsideColumns(option: NamespaceOption, name: string) {
+  const token = ++outsideColumnsRequest;
+  outsideColumns.value = [];
+  outsideColumnsError.value = null;
+  outsideColumnsLoading.value = true;
+  try {
+    const detail = await CatalogApi.getExternalTable(option.catalogId, option.id, name);
+    if (token !== outsideColumnsRequest) return;
+    outsideColumns.value = detail.columns;
+  } catch (e: any) {
+    if (token !== outsideColumnsRequest) return;
+    const detail = e?.response?.data?.detail;
+    outsideColumnsError.value =
+      typeof detail === "string" ? detail : "The catalog did not describe this table";
+  } finally {
+    if (token === outsideColumnsRequest) outsideColumnsLoading.value = false;
+  }
+}
+
+function clearOutsideTable() {
+  outsideColumnsRequest++;
+  selectedOutsideName.value = null;
+  outsideColumns.value = [];
+  outsideColumnsError.value = null;
+  outsideColumnsLoading.value = false;
+}
+
+function handleOutsideTableChange(name: string | null) {
+  const option = outsideSchema.value;
+  if (!nodeData.value || !option) return;
+  nodeData.value.delta_version = null;
+  nodeData.value.scd2_view = null;
+  nodeData.value.scd2_as_of = null;
+  resetCdcSettings();
+  deltaVersions.value = [];
+  selectedTableMeta.value = null;
+  if (name) {
+    Object.assign(nodeData.value, outsideTableChoice(option, name));
+    void loadOutsideColumns(option, name);
+  } else {
+    Object.assign(nodeData.value, tableChoice(null));
+    clearOutsideTable();
+  }
+}
+
+// SQL reads local tables only.
+const localTables = computed(() => withoutHubRows(allTables.value));
+const hubTarget = computed(() => !!nodeData.value && isHubTarget(nodeData.value));
 
 const tableSchema = computed(() => {
   const schema: Record<string, string[]> = {};
-  for (const t of allTables.value) {
+  for (const t of localTables.value) {
     schema[t.full_table_name ?? t.name] = (t.schema_columns ?? []).map((c) => c.name);
   }
   return schema;
@@ -305,10 +505,28 @@ const extensions = computed(() => [
   oneDark,
 ]);
 
+// A namespace or table this machine cannot use stays out of the lists unless the node already points at it.
+const unusableNamespaces = ref<Set<number>>(new Set());
+const shownNamespaceOptions = computed(() =>
+  pickable(catalogNamespaces.value, selectedNamespaceId.value),
+);
+const namespaceGroups = computed(() => optionGroups(shownNamespaceOptions.value, (o) => o.place));
+const selectedUnavailableReason = computed(
+  () =>
+    catalogNamespaces.value.find((ns) => ns.id === selectedNamespaceId.value)?.unavailableReason ??
+    null,
+);
+
 const filteredTables = computed(() => {
-  if (nodeData.value?.catalog_namespace_id == null) return allTables.value;
-  return allTables.value.filter((t) => t.namespace_id === nodeData.value?.catalog_namespace_id);
+  const usable = allTables.value.filter(
+    (t) => !unusableNamespaces.value.has(t.namespace_id ?? 0) || t.id === selectedTableId.value,
+  );
+  if (selectedNamespaceId.value == null) return usable;
+  return usable.filter((t) => t.namespace_id === selectedNamespaceId.value);
 });
+const tableGroups = computed(() =>
+  optionGroups(filteredTables.value, (t) => tablePlace(t, catalogNamespaces.value)),
+);
 
 // Whether the candidate list has any name collisions — used to force qualified
 // labels even when the user is browsing within a single namespace.
@@ -322,7 +540,7 @@ const hasNameCollisions = computed(() => {
 });
 
 function tableOptionLabel(table: CatalogTable): string {
-  if (nodeData.value?.catalog_namespace_id == null || hasNameCollisions.value) {
+  if (selectedNamespaceId.value == null || hasNameCollisions.value) {
     return table.full_table_name ?? table.name;
   }
   return table.name;
@@ -330,7 +548,9 @@ function tableOptionLabel(table: CatalogTable): string {
 
 const versionOptions = computed(() => deltaVersionOptions(deltaVersions.value));
 
-const selectedScd2 = computed(() => selectedTableMeta.value?.scd2 ?? null);
+const selectedScd2 = computed(() =>
+  hubTarget.value ? null : (selectedTableMeta.value?.scd2 ?? null),
+);
 // null on the wire means "all records" (no filter) — surface it explicitly so the
 // control is never blank. Choosing "All" writes null back (not the string "all"),
 // keeping the wire value the same as an unconfigured reader.
@@ -418,8 +638,15 @@ function resetCdcSettings() {
   applyCdcSettings({ ...DEFAULT_CDC_SETTINGS });
 }
 
+// A hub table is named by its qualified name; its cursors are asked for by the tree's (negative) id.
+const cdcTableId = computed(() =>
+  hubTarget.value
+    ? (selectedTableMeta.value?.id ?? null)
+    : (nodeData.value?.catalog_table_id ?? null),
+);
+
 async function loadCdcStatus() {
-  const tableId = nodeData.value?.catalog_table_id;
+  const tableId = cdcTableId.value;
   if (tableId == null) {
     cdcStatus.value = null;
     return;
@@ -453,7 +680,7 @@ async function enableTracking() {
 }
 
 async function handleResetCursor(cursor: CdcCursor) {
-  const tableId = nodeData.value?.catalog_table_id;
+  const tableId = cdcTableId.value;
   if (tableId == null) return;
   const target = nodeData.value?.cdc_start ?? "now";
   const targetLabel =
@@ -509,26 +736,31 @@ function switchMode(newMode: "table" | "sql") {
 
   if (newMode === "sql") {
     cachedTableState.value = {
+      source: nodeData.value.source ?? "local",
       catalog_table_id: nodeData.value.catalog_table_id,
       catalog_table_name: nodeData.value.catalog_table_name,
       catalog_full_table_name: nodeData.value.catalog_full_table_name,
       catalog_namespace_id: nodeData.value.catalog_namespace_id,
+      selectedNamespaceId: selectedNamespaceId.value,
+      selectedTableId: selectedTableId.value,
       delta_version: nodeData.value.delta_version,
       scd2_view: nodeData.value.scd2_view,
       scd2_as_of: nodeData.value.scd2_as_of,
       cdc: currentCdcSettings(),
       selectedTableMeta: selectedTableMeta.value,
       deltaVersions: [...deltaVersions.value],
+      outsideName: selectedOutsideName.value,
+      outsideColumns: [...outsideColumns.value],
     };
-    nodeData.value.catalog_table_id = null;
-    nodeData.value.catalog_table_name = null;
-    nodeData.value.catalog_full_table_name = null;
+    Object.assign(nodeData.value, tableChoice(null), { source: "local" });
+    selectedTableId.value = null;
     nodeData.value.delta_version = null;
     nodeData.value.scd2_view = null;
     nodeData.value.scd2_as_of = null;
     resetCdcSettings();
     selectedTableMeta.value = null;
     deltaVersions.value = [];
+    clearOutsideTable();
 
     if (cachedSqlCode.value != null) {
       sqlCode.value = cachedSqlCode.value;
@@ -540,16 +772,21 @@ function switchMode(newMode: "table" | "sql") {
     sqlCode.value = "";
 
     if (cachedTableState.value) {
+      nodeData.value.source = cachedTableState.value.source;
       nodeData.value.catalog_table_id = cachedTableState.value.catalog_table_id;
       nodeData.value.catalog_table_name = cachedTableState.value.catalog_table_name;
       nodeData.value.catalog_full_table_name = cachedTableState.value.catalog_full_table_name;
       nodeData.value.catalog_namespace_id = cachedTableState.value.catalog_namespace_id;
+      selectedNamespaceId.value = cachedTableState.value.selectedNamespaceId;
+      selectedTableId.value = cachedTableState.value.selectedTableId;
       nodeData.value.delta_version = cachedTableState.value.delta_version;
       nodeData.value.scd2_view = cachedTableState.value.scd2_view;
       nodeData.value.scd2_as_of = cachedTableState.value.scd2_as_of;
       applyCdcSettings(cachedTableState.value.cdc);
       selectedTableMeta.value = cachedTableState.value.selectedTableMeta;
       deltaVersions.value = cachedTableState.value.deltaVersions;
+      selectedOutsideName.value = cachedTableState.value.outsideName;
+      outsideColumns.value = cachedTableState.value.outsideColumns;
       if (nodeData.value.cdc_mode === "since_last_run") void loadCdcStatus();
     }
   }
@@ -568,11 +805,13 @@ function formatNumber(n: number | null): string {
   return n.toLocaleString();
 }
 
-function handleNamespaceChange() {
+function handleNamespaceChange(id: number | null) {
+  selectedTableId.value = null;
+  clearOutsideTable();
+  const option = catalogNamespaces.value.find((ns) => ns.id === id) ?? null;
+  if (option?.keptElsewhere) loadOutsideTables(option);
   if (nodeData.value) {
-    nodeData.value.catalog_table_id = null;
-    nodeData.value.catalog_table_name = null;
-    nodeData.value.catalog_full_table_name = null;
+    Object.assign(nodeData.value, readerNamespaceChoice(option), tableChoice(null));
     nodeData.value.delta_version = null;
     nodeData.value.scd2_view = null;
     nodeData.value.scd2_as_of = null;
@@ -591,19 +830,18 @@ async function handleTableChange(tableId: number | null) {
 
   const table = allTables.value.find((t) => t.id === tableId);
   if (table) {
-    nodeData.value.catalog_table_name = table.name;
-    nodeData.value.catalog_namespace_id = table.namespace_id;
-    nodeData.value.catalog_full_table_name = table.full_table_name ?? null;
+    Object.assign(nodeData.value, tableChoice(table));
+    selectedNamespaceId.value = table.namespace_id;
     selectedTableMeta.value = table;
     // The newly selected table may not be SCD2-tracked — drop a stale view/timestamp.
-    if (!table.scd2) {
+    if (!table.scd2 || isHubRow(table)) {
       nodeData.value.scd2_view = null;
       nodeData.value.scd2_as_of = null;
     }
-    await loadTableHistory(table.id);
+    // A hub table is read as it is now: no history to offer.
+    if (!isHubRow(table)) await loadTableHistory(table.id);
   } else {
-    nodeData.value.catalog_table_name = null;
-    nodeData.value.catalog_full_table_name = null;
+    Object.assign(nodeData.value, tableChoice(null));
     nodeData.value.scd2_view = null;
     nodeData.value.scd2_as_of = null;
     selectedTableMeta.value = null;
@@ -635,16 +873,14 @@ let catalogLoadPromise: Promise<void> | null = null;
 async function loadCatalogData() {
   try {
     const tree = await CatalogApi.getNamespaceTree();
-    for (const catalog of tree) {
-      for (const schema of catalog.children ?? []) {
-        catalogNamespaces.value.push({
-          id: schema.id,
-          label: `${catalog.name} / ${schema.name}`,
-        });
-      }
-    }
-    allTables.value = collectTablesFromTree(tree).filter(
-      (t) => t.file_exists || t.table_type === "virtual",
+    namespaceTree.value = tree;
+    catalogNamespaces.value = namespaceOptions(tree, true);
+    unusableNamespaces.value = unusableNamespaceIds(tree);
+    const outsideIds = new Set(
+      catalogNamespaces.value.filter((o) => o.keptElsewhere).map((o) => o.id),
+    );
+    allTables.value = collectTablesFromTree(tree.filter(isOffered)).filter(
+      (t) => (t.file_exists || t.table_type === "virtual") && !outsideIds.has(t.namespace_id ?? 0),
     );
   } catch {
     // Catalog not available
@@ -678,6 +914,9 @@ async function loadNodeData(nodeId: number) {
     if (nodeData.value!.cdc_mode === undefined) {
       Object.assign(nodeData.value!, DEFAULT_CDC_SETTINGS);
     }
+    if (nodeData.value!.source === undefined) {
+      nodeData.value!.source = "local";
+    }
   } else {
     nodeData.value = {
       catalog_table_id: null,
@@ -689,6 +928,7 @@ async function loadNodeData(nodeId: number) {
       scd2_as_of: null,
       sql_query: null,
       ...DEFAULT_CDC_SETTINGS,
+      source: "local",
       flow_id: nodeStore.flow_id,
       node_id: nodeId,
       cache_results: false,
@@ -710,13 +950,29 @@ async function loadNodeData(nodeId: number) {
 
   if (catalogLoadPromise) await catalogLoadPromise;
 
-  if (mode.value === "table" && nodeData.value?.catalog_table_id) {
-    const table = allTables.value.find((t) => t.id === nodeData.value?.catalog_table_id);
-    if (table) {
-      selectedTableMeta.value = table;
-      await loadTableHistory(table.id);
-      if (nodeData.value.cdc_mode === "since_last_run") await loadCdcStatus();
+  if (!nodeData.value) return;
+  clearOutsideTable();
+  const outside = selectedOutsideTable(nodeData.value, catalogNamespaces.value);
+  if (outside) {
+    selectedNamespaceId.value = outside.option.id;
+    selectedTableId.value = null;
+    selectedOutsideName.value = outside.name;
+    if (mode.value === "table") {
+      loadOutsideTables(outside.option);
+      await loadOutsideColumns(outside.option, outside.name);
     }
+    return;
+  }
+  // A row the tree no longer lists keeps the saved local id in view, as before.
+  const namespaceRow = selectedNamespaceRow(nodeData.value, catalogNamespaces.value);
+  selectedNamespaceId.value = namespaceRow ? namespaceRow.id : nodeData.value.catalog_namespace_id;
+  const table = selectedTableRow(nodeData.value, allTables.value);
+  selectedTableId.value = table ? table.id : nodeData.value.catalog_table_id;
+
+  if (mode.value === "table" && table) {
+    selectedTableMeta.value = table;
+    if (!isHubRow(table)) await loadTableHistory(table.id);
+    if (nodeData.value.cdc_mode === "since_last_run") await loadCdcStatus();
   }
 }
 
@@ -728,6 +984,12 @@ defineExpose({
 </script>
 
 <style scoped>
+.unavailable-reason {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--el-color-danger);
+}
+
 .catalog-option-icon {
   margin-right: 6px;
   font-size: 12px;
@@ -790,6 +1052,11 @@ defineExpose({
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.catalog-label-row {
+  display: flex;
+  align-items: center;
 }
 
 .catalog-label {

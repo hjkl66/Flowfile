@@ -23,6 +23,8 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from flowfile_worker import mp_context
+from flowfile_worker import utils as _plan_decryptor  # noqa: F401 (registers the $ffsec$ plan decryptor)
+from flowfile_worker.arrow_sample import sample_stream
 from flowfile_worker.flow_logger import get_worker_logger
 from flowfile_worker.task_errors import (
     WorkerEnvironmentError,
@@ -30,7 +32,6 @@ from flowfile_worker.task_errors import (
     record_task_failure,
     record_task_failure_text,
 )
-from flowfile_worker.utils import collect_lazy_frame, collect_lazy_frame_and_get_streaming_info
 from shared.storage_config import storage
 
 if TYPE_CHECKING:
@@ -216,7 +217,7 @@ def apply_model_task(
         trainer = get_trainer(model["model_type"])
         lf = pl.LazyFrame.deserialize(io.BytesIO(polars_serializable_object))
         scored_lf = trainer.apply(lf, model, output_column)
-        scored_df = collect_lazy_frame(scored_lf)
+        scored_df = scored_lf.collect()
         scored_df.write_ipc(file_path)
         flowfile_logger.info(f"apply_model_task scored {scored_df.height} rows")
     except BaseException as e:
@@ -268,7 +269,7 @@ def fuzzy_join_task(
         flowfile_logger.error(f"Error during fuzzy join operation: {str(e)}")
         return
     lf = pl.scan_ipc(file_path)
-    number_of_records = collect_lazy_frame(lf.select(pl.len()))[0, 0]
+    number_of_records = lf.select(pl.len()).collect()[0, 0]
     flowfile_logger.info(f"Number of records after fuzzy match: {number_of_records}")
     # Put raw bytes in queue - encoding happens at the transport boundary
     queue.put(lf.serialize())
@@ -288,7 +289,7 @@ def process_and_cache(
     """
     try:
         lf = _load_plan(polars_serializable_object)
-        df = collect_lazy_frame(lf)
+        df = lf.collect()
         with environment_failures():
             df.write_ipc(file_path)
         flowfile_logger.info("Process operation completed successfully")
@@ -315,7 +316,7 @@ def store_sample(
     flowfile_logger.info("Starting store sample operation")
     try:
         lf = _load_plan(polars_serializable_object)
-        df = collect_lazy_frame(lf.limit(sample_size))
+        df = lf.limit(sample_size).collect()
         with environment_failures():
             df.write_ipc(file_path)
         flowfile_logger.info("Store sample operation completed successfully")
@@ -376,19 +377,15 @@ def submit_result(
         lf = _load_plan(polars_serializable_object)
         schema = lf.collect_schema()
         if materialise:
-            df = collect_lazy_frame(lf)
+            df = lf.collect()
             with environment_failures():
                 df.write_ipc(file_path)
             row_count = df.height
             head = df.head(preview_rows) if preview_rows is not None else None
         else:
             row_count = None
-            head = collect_lazy_frame(lf.head(preview_rows)) if preview_rows is not None else None
-        sample = None
-        if head is not None:
-            buffer = io.BytesIO()
-            head.write_ipc_stream(buffer)
-            sample = buffer.getvalue()
+            head = lf.head(preview_rows).collect() if preview_rows is not None else None
+        sample = sample_stream(head) if head is not None else None
     except BaseException as e:
         flowfile_logger.error(f"Error during submit: {str(e)}")
         record_task_failure(error_message, progress, e, limit=1024)
@@ -416,22 +413,27 @@ def export_result(
 
     The task routes run it too, as the ``export_result`` operation. Nothing is collected. *credential* (a stored
     connection's ``connection_id`` and ``user_id``) becomes a ``CredentialRefProvider`` this child resolves with its
-    own catalog and master key (``credential_ref_kwargs``). A ``file:`` URI is sunk to the local path it names
+    own catalog and master key, and a hub's ``sealed`` map is opened with this node's key (``credential_body_kwargs``).
+    A ``file:`` URI is sunk to the local path it names
     (``file_uri_path``). The URI written is queued. A failure is logged with the target cut at its query, where a
     presigned URL's signature is.
     """
-    from shared.cloud_credential_provider import credential_ref_kwargs
+    from shared.cloud_credential_provider import credential_body_kwargs
     from shared.compute_protocol import file_uri_path
 
     flowfile_logger = get_worker_logger(flowfile_flow_id, flowfile_node_id)
     flowfile_logger.info("Starting export to parquet")
     try:
         lf = _load_plan(polars_serializable_object)
-        credential_kwargs = {} if credential is None else credential_ref_kwargs(**credential)
+        credential_kwargs = credential_body_kwargs(credential)
         lf.sink_parquet(file_uri_path(uri), **credential_kwargs)
     except BaseException as e:
-        target = uri.partition("?")[0]
-        flowfile_logger.error(f"Error during export to {target}: {str(e).replace(uri, target)}")
+        target, _, query = uri.partition("?")
+        message = str(e).replace(uri, target)
+        if query:
+            # Polars 2 also quotes the bucket path with its query, so drop the query wherever it appears.
+            message = message.replace(f"?{query}", "")
+        flowfile_logger.error(f"Error during export to {target}: {message}")
         record_task_failure(error_message, progress, e, limit=1024)
         if not isinstance(e, Exception):
             raise
@@ -462,7 +464,7 @@ def split_result(
     try:
         lf = _load_plan(polars_serializable_object)
         schema = lf.collect_schema()
-        df = collect_lazy_frame(lf)
+        df = lf.collect()
         total = df.height
         row_counts = []
         offset = 0
@@ -506,7 +508,7 @@ def _user_code_result(result: pl.LazyFrame | pl.DataFrame | None, file_path: str
     if result is None:
         result = pl.DataFrame()
     if isinstance(result, pl.LazyFrame) and _scans_rows_in_memory(result):
-        result = collect_lazy_frame(result)
+        result = result.collect()
     if isinstance(result, pl.DataFrame):
         with environment_failures():
             result.write_ipc(file_path)
@@ -528,13 +530,15 @@ def polars_code(
     """Run a Polars Code node's code once over its input plans, for ``POST /v1/ops/polars_code``.
 
     The code runs in the ``shared.polars_code_parser`` sandbox over the plans of *inputs*, in order, and its result
-    is queued as ``_user_code_result`` reports it. *polars_serializable_object* is not read.
+    is queued as ``_user_code_result`` reports it. *polars_serializable_object* is not read. On a multi-user server
+    the job fails with ``PermissionError`` before anything is loaded: the code runs on a kernel there.
     """
-    from shared.polars_code_parser import polars_code_parser
+    from shared.polars_code_parser import polars_code_parser, refuse_in_process_on_server
 
     flowfile_logger = get_worker_logger(flowfile_flow_id, flowfile_node_id)
     flowfile_logger.info(f"Starting Polars code over {len(inputs)} inputs")
     try:
+        refuse_in_process_on_server()
         frames = [_load_plan(plan) for plan in inputs]
         result = polars_code_parser.get_executable(code, num_inputs=len(inputs))(*frames)
         reported = _user_code_result(result, file_path)
@@ -598,26 +602,20 @@ def calculate_schema_logic(
     schema = df.collect_schema()
     schema_stats = [dict(column_name=k, pl_datatype=str(v), col_index=i) for i, (k, v) in enumerate(schema.items())]
     flowfile_logger.info("Starting to calculate the number of records")
-    collected_streaming_info = collect_lazy_frame_and_get_streaming_info(df.select(pl.len()))
-    n_records = collected_streaming_info.df[0, 0]
+    n_records = df.select(pl.len()).collect()[0, 0]
     if n_records < 10_000:
         flowfile_logger.info("Collecting the whole dataset")
-        df = collect_lazy_frame(df).lazy()
+        df = df.collect().lazy()
     if optimize_memory and n_records > 1_000_000:
         df = df.head(1_000_000)
     null_cols = [col for col, data_type in schema.items() if data_type is pl.Null]
     if not (n_records == 0 and df.width == 0):
-        if len(null_cols) == 0:
-            pl_stats = df.describe()
-        else:
+        if null_cols:
             df = df.drop(null_cols)
+        # Polars 2.1's streaming engine takes minutes on describe()'s wide plan; in-memory takes milliseconds.
+        with pl.Config(engine_affinity="in-memory"):
             pl_stats = df.describe()
-        n_unique_per_cols = list(
-            df.select(pl.all().approx_n_unique())
-            .collect(engine="streaming" if collected_streaming_info.streaming_collect_available else "auto")
-            .to_dicts()[0]
-            .values()
-        )
+        n_unique_per_cols = list(df.select(pl.all().approx_n_unique()).collect().to_dicts()[0].values())
         stats_headers = pl_stats.drop_in_place("statistic").to_list()
         stats = {
             v["column_name"]: v
@@ -683,7 +681,7 @@ def calculate_number_of_records(
     polars_serializable_object_io = io.BytesIO(polars_serializable_object)
     try:
         lf = _load_plan(polars_serializable_object_io)
-        n_records = collect_lazy_frame(lf.select(pl.len()))[0, 0]
+        n_records = lf.select(pl.len()).collect()[0, 0]
         queue.put(n_records)
         flowfile_logger.debug("Number of records calculation completed successfully")
         flowfile_logger.debug(f"n_records {n_records}")
@@ -744,7 +742,7 @@ def write_to_database(
 
     flowfile_logger = get_worker_logger(flowfile_flow_id, flowfile_node_id)
     flowfile_logger.info(f"Starting write operation to: {database_write_settings.table_name}")
-    df = collect_lazy_frame(pl.LazyFrame.deserialize(io.BytesIO(polars_serializable_object)))
+    df = pl.LazyFrame.deserialize(io.BytesIO(polars_serializable_object)).collect()
     flowfile_logger.info(f"Starting to write {len(df)} records")
     try:
         write_df_to_database(df, database_write_settings)
@@ -801,6 +799,40 @@ def write_to_cloud_storage(
             raise
 
 
+def write_iceberg(
+    polars_serializable_object: bytes,
+    progress: Value,
+    error_message: Array,
+    queue: Queue,
+    file_path: str,
+    table: dict,
+    mode: str,
+    flowfile_flow_id: int = -1,
+    flowfile_node_id: int | str = -1,
+) -> None:
+    """Append the plan's rows to an Iceberg table or replace them, with the keys its catalog hands this child.
+
+    ``table`` is an ``IcebergTableRef``'s fields: the catalog's address and warehouse, the table's name and at most
+    the ``$ffsec$`` ciphertext of a token, decrypted here.
+    """
+    from shared.iceberg_utils import IcebergTableRef, write_iceberg_table
+
+    flowfile_logger = get_worker_logger(flowfile_flow_id, flowfile_node_id)
+    try:
+        ref = IcebergTableRef(**table)
+        write_iceberg_table(
+            ref, _load_plan(polars_serializable_object), mode, flow_id=flowfile_flow_id, node_id=flowfile_node_id
+        )
+        flowfile_logger.info(f"Wrote {ref.table} ({mode})")
+        with progress.get_lock():
+            progress.value = 100
+    except BaseException as e:
+        flowfile_logger.error(f"Error during the Iceberg write: {str(e)}")
+        record_task_failure(error_message, progress, e, limit=1024)
+        if not isinstance(e, Exception):
+            raise
+
+
 def write_output(
     polars_serializable_object: bytes,
     progress: Value,
@@ -826,7 +858,7 @@ def write_output(
         if data_type == "excel":
             from shared.excel_writer import write_excel_output
 
-            frame = collect_lazy_frame(df) if isinstance(df, pl.LazyFrame) else df
+            frame = df.collect() if isinstance(df, pl.LazyFrame) else df
             write_excel_output(frame, path=path, sheet_name=sheet_name, write_mode=write_mode)
             flowfile_logger.info(f"Number of records written: {frame.height}")
             with progress.get_lock():
@@ -843,7 +875,7 @@ def write_output(
             write_method = getattr(df, "sink_" + data_type)
         elif not has_sink_method:
             if isinstance(df, pl.LazyFrame):
-                df = collect_lazy_frame(df)
+                df = df.collect()
             write_method = getattr(df, write_method_str)
         if write_method is not None:
             execute_write_method(
@@ -861,7 +893,7 @@ def write_output(
                 with open(path, "rb+") as f:
                     os.fsync(f.fileno())
             number_of_records_written = (
-                collect_lazy_frame(df.select(pl.len()))[0, 0] if isinstance(df, pl.LazyFrame) else df.height
+                df.select(pl.len()).collect()[0, 0] if isinstance(df, pl.LazyFrame) else df.height
             )
             flowfile_logger.info(f"Number of records written: {number_of_records_written}")
         else:
@@ -894,7 +926,7 @@ def write_parquet(
     flowfile_logger.info(f"Starting write_parquet operation to: {output_path}")
     try:
         lf = pl.LazyFrame.deserialize(io.BytesIO(polars_serializable_object))
-        df = collect_lazy_frame(lf)
+        df = lf.collect()
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
         df.write_parquet(output_path)
         # fsync so another process reads the whole file; "rb+" since Windows can't fsync a read-only fd.
@@ -948,7 +980,7 @@ def write_delta(
         flowfile_logger.info(f"Starting write_delta operation to: {output_path}{catalog_table}")
         storage_options = _resolve_storage_options(storage_payload)
         lf = pl.LazyFrame.deserialize(io.BytesIO(polars_serializable_object))
-        df = collect_lazy_frame(lf)
+        df = lf.collect()
         wrote = _write_delta(
             df,
             output_path,
@@ -967,13 +999,23 @@ def write_delta(
 
         size_bytes = _get_delta_size_bytes(output_path, storage_options=storage_options)
         schema = [{"name": col, "dtype": str(df[col].dtype)} for col in df.columns]
+        row_count = df.height
+        if mode == "append":
+            from deltalake import DeltaTable
+
+            from shared.delta_utils import delta_row_count
+
+            result_df = pl.scan_delta(output_path, storage_options=storage_options)
+            result_schema = result_df.collect_schema()
+            schema = [{"name": n, "dtype": str(d)} for n, d in result_schema.items()]
+            row_count = delta_row_count(DeltaTable(output_path, storage_options=storage_options), storage_options)
 
         queue.put(
             models.DeltaWriteReport(
                 table_path=output_path,
                 column_schema=schema,
-                row_count=df.height,
-                column_count=len(df.columns),
+                row_count=row_count,
+                column_count=len(schema),
                 size_bytes=size_bytes,
             ).model_dump(by_alias=True)
         )
@@ -1018,15 +1060,17 @@ def merge_delta(
     """
     flowfile_logger = get_worker_logger(flowfile_flow_id, flowfile_node_id)
     try:
+        from deltalake import DeltaTable
+
         from flowfile_worker import models
-        from shared.delta_utils import merge_into_delta
+        from shared.delta_utils import delta_row_count, merge_into_delta
 
         output_path = _delta_target(output_path, table_name, storage_payload)
         catalog_table = f" (catalog table {table_id})" if table_id is not None else ""
         flowfile_logger.info(f"Starting merge_delta ({merge_mode}) to: {output_path}{catalog_table}")
         storage_options = _resolve_storage_options(storage_payload)
         lf = pl.LazyFrame.deserialize(io.BytesIO(polars_serializable_object))
-        df = collect_lazy_frame(lf)
+        df = lf.collect()
         wrote = merge_into_delta(
             df,
             output_path,
@@ -1047,7 +1091,7 @@ def merge_delta(
         result_df = pl.scan_delta(output_path, storage_options=storage_options)
         result_schema = result_df.collect_schema()
         schema = [{"name": n, "dtype": str(d)} for n, d in result_schema.items()]
-        row_count = result_df.select(pl.len()).collect().item()
+        row_count = delta_row_count(DeltaTable(output_path, storage_options=storage_options), storage_options)
         size_bytes = _get_delta_size_bytes(output_path, storage_options=storage_options)
 
         queue.put(
@@ -1114,7 +1158,7 @@ def scd2_delta(
         flowfile_logger.info(f"Starting scd2_delta to: {output_path}{catalog_table}")
         storage_options = _resolve_storage_options(storage_payload)
         lf = pl.LazyFrame.deserialize(io.BytesIO(polars_serializable_object))
-        df = collect_lazy_frame(lf)
+        df = lf.collect()
         result = scd2_into_delta(
             df,
             output_path,
@@ -1371,6 +1415,42 @@ def add_catalog_key_column_task(
             raise
 
 
+def restore_catalog_version_task(
+    table_path: str,
+    version: int,
+    expected_version: int | None,
+    commit_metadata: dict[str, str] | None,
+    progress: Value,
+    error_message: Array,
+    queue: Queue,
+    storage_options: dict | None = None,
+):
+    """Subprocess task: restore a Delta catalog table to an earlier version."""
+    try:
+        from shared.delta_utils import DeltaEditError, DeltaEditStaleError, restore_delta_version
+
+        try:
+            result = restore_delta_version(
+                table_path,
+                version,
+                expected_version=expected_version,
+                storage_options=storage_options,
+                commit_metadata=commit_metadata,
+            )
+        except DeltaEditStaleError as e:
+            raise ValueError(f"STALE_WRITE:{e.expected}:{e.current}") from e
+        except DeltaEditError as e:
+            raise ValueError(f"EDIT_INVALID:{e}") from e
+        queue.put(result)
+        with progress.get_lock():
+            progress.value = 100
+    except BaseException as e:
+        # The route parses these sentinels by prefix, so no class name is stamped here.
+        record_task_failure_text(error_message, progress, str(e), limit=1024)
+        if not isinstance(e, Exception):
+            raise
+
+
 def execute_sql_query(
     query: str,
     tables: dict[str, str],
@@ -1509,23 +1589,17 @@ def get_delta_history(
     return models.DeltaHistoryResponse(current_version=current_version, history=entries)
 
 
-def _delta_preview_payload(dt: DeltaTable, n_rows: int) -> tuple[list[str], list[str], list[list], int]:
+def _delta_preview_payload(
+    dt: DeltaTable, n_rows: int, storage_options: dict | None = None
+) -> tuple[list[str], list[str], list[list], int]:
     """Bounded head read of an open Delta table -> (columns, dtypes, rows, total_rows)."""
     from shared.delta_utils import make_json_safe
+    from shared.delta_utils import read_delta_preview as _read_delta_preview
 
-    dataset = dt.to_pyarrow_dataset()
-    pa_table = dataset.head(n_rows)
+    pa_table, total_rows = _read_delta_preview(dt, n_rows, storage_options)
     columns = pa_table.column_names
     dtypes = [str(field.type) for field in pa_table.schema]
     row_list = [[make_json_safe(row.get(c)) for c in columns] for row in pa_table.to_pylist()]
-    try:
-        total_rows = sum(
-            v for v in dt.get_add_actions(flatten=True).to_pydict().get("num_records", []) if v is not None
-        )
-    except Exception:
-        total_rows = len(row_list)
-    if total_rows == 0:
-        total_rows = len(row_list)
     return columns, dtypes, row_list, total_rows
 
 
@@ -1536,7 +1610,7 @@ def read_delta_version_preview(
     base_uri: str | None = None,
     storage_options: dict | None = None,
 ) -> models.DeltaVersionPreviewResponse:
-    """Read a preview of a Delta table at a specific version using deltalake + PyArrow (no Polars).
+    """Read a preview of a Delta table at a specific version using a pinned Delta snapshot and Polars.
 
     *table_name* is the bare directory name inside the catalog tables directory,
     or a key under *base_uri* in object storage when set.
@@ -1547,7 +1621,7 @@ def read_delta_version_preview(
 
     target = _resolve_catalog_target(table_name, base_uri)
     dt = DeltaTable(target, version=version, storage_options=storage_options)
-    columns, dtypes, rows, total_rows = _delta_preview_payload(dt, n_rows)
+    columns, dtypes, rows, total_rows = _delta_preview_payload(dt, n_rows, storage_options)
     return models.DeltaVersionPreviewResponse(
         version=version, columns=columns, dtypes=dtypes, rows=rows, total_rows=total_rows
     )
@@ -1559,7 +1633,7 @@ def read_delta_preview(
     base_uri: str | None = None,
     storage_options: dict | None = None,
 ) -> models.DeltaPreviewResponse:
-    """Read a preview (latest version) of a Delta table using deltalake + PyArrow (no Polars).
+    """Read a preview (latest version) of a Delta table using a pinned Delta snapshot and Polars.
 
     *table_name* is the bare directory name inside the catalog tables directory,
     or a key under *base_uri* in object storage when set.
@@ -1570,7 +1644,7 @@ def read_delta_preview(
 
     target = _resolve_catalog_target(table_name, base_uri)
     dt = DeltaTable(target, storage_options=storage_options)
-    columns, dtypes, rows, total_rows = _delta_preview_payload(dt, n_rows)
+    columns, dtypes, rows, total_rows = _delta_preview_payload(dt, n_rows, storage_options)
     return models.DeltaPreviewResponse(columns=columns, dtypes=dtypes, rows=rows, total_rows=total_rows)
 
 
@@ -1597,7 +1671,7 @@ def generic_task(
             # Function already wrote to file_path (e.g. Kafka spill_path)
             flowfile_logger.info("Function returned None — file already written")
         elif isinstance(result, pl.LazyFrame):
-            df = collect_lazy_frame(result)
+            df = result.collect()
             df.write_ipc(file_path)
             number_of_records = df.height
         elif isinstance(result, pl.DataFrame):
@@ -1616,7 +1690,7 @@ def generic_task(
     lf = pl.scan_ipc(file_path)
     if number_of_records is None:
         # func wrote the file itself (no in-memory frame); count it from disk.
-        number_of_records = collect_lazy_frame(lf.select(pl.len()))[0, 0]
+        number_of_records = lf.select(pl.len()).collect()[0, 0]
     flowfile_logger.info(f"Number of records processed: {number_of_records}")
     # Ride-along row count on element 1; element 0 stays byte-identical to the plan bytes.
     queue.put((lf.serialize(), number_of_records))
@@ -1636,7 +1710,7 @@ def _resolve_virtual_table_child(plan_bytes: bytes, target_path: str, queue: Que
     """
     try:
         lf = pl.LazyFrame.deserialize(io.BytesIO(plan_bytes))
-        df = lf.collect(engine="streaming")
+        df = lf.collect()
         target = Path(target_path)
         # Unique tmp per child: concurrent same-key rebuilds must not share one.
         tmp = target.with_name(f"{target.name}.{os.getpid()}.tmp")

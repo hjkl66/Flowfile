@@ -19,6 +19,11 @@ export const CATALOG_TAB_KEYS = [
 
 export type CatalogTabKey = (typeof CATALOG_TAB_KEYS)[number];
 
+/** The APIs tab's sub-views, the ?apiView= query values. */
+export const API_VIEWS = ["endpoints", "consumers", "delta-sharing"] as const;
+
+export type ApiView = (typeof API_VIEWS)[number];
+
 export type CatalogTabGroup = "browse" | "analyze" | "operate" | "extend";
 
 /** Sidebar group-header labels (i18n keys), keyed by tab group. */
@@ -150,4 +155,10 @@ export function catalogSectionOfTab(key: string | undefined): CatalogSection | n
 
 export function catalogTabsInSection(section: CatalogSection): CatalogTabDef[] {
   return catalogTabs.filter((t) => CATALOG_SECTION_GROUPS[section].includes(t.group));
+}
+
+/** The Schedules tab's count: the schedules the tab lists, a remote catalog's included; null until the screen has
+ * loaded. The catalog stats count only this machine's own. */
+export function schedulesBadge(loaded: boolean, listed: readonly unknown[]): number | null {
+  return loaded ? listed.length : null;
 }

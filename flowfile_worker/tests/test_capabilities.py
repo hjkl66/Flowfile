@@ -47,7 +47,7 @@ def test_capabilities_reports_this_process():
     response = client.get("/capabilities")
     assert response.status_code == 200
     caps = Capabilities.model_validate(response.json())
-    assert caps.protocol_version == PROTOCOL_VERSION == 1
+    assert caps.protocol_version == PROTOCOL_VERSION == 4
     assert caps.app_version == get_version()
     assert caps.polars_version == pl.__version__
     assert caps.python_version == platform.python_version()
@@ -101,6 +101,7 @@ def test_capabilities_name_the_operations_this_worker_runs(route_client, path):
         "rest_api_read",
         "database_write",
         "cloud_write",
+        "iceberg_write",
         "file_write",
         "file_read",
         "fuzzy_join",
@@ -119,10 +120,21 @@ def test_capabilities_name_the_operations_this_worker_runs(route_client, path):
 
 @pytest.mark.worker
 @both_routes
+@pytest.mark.parametrize("mode", ["docker", "server"])
+def test_a_server_worker_declares_what_a_desktop_worker_declares(route_client, path, mode, monkeypatch):
+    """Core keeps a backend's capabilities for the life of the process, so they never depend on the mode."""
+    on_a_desktop = declared(route_client, path).operations
+    monkeypatch.setenv("FLOWFILE_MODE", mode)
+
+    assert declared(route_client, path).operations == on_a_desktop
+
+
+@pytest.mark.worker
+@both_routes
 def test_every_v1_operation_route_is_among_the_operations(route_client, path):
     routed = {p.removeprefix("/v1/ops/") for p in main.app.openapi()["paths"] if p.startswith("/v1/ops/")}
 
-    assert len(routed) == 15
+    assert len(routed) == 16
     assert routed <= declared(route_client, path).operations
 
 

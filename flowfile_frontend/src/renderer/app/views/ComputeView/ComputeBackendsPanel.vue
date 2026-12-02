@@ -98,6 +98,12 @@
                 <div class="backend-worker__identity">
                   <h4 class="backend-worker__name">
                     <code>{{ backend.id }}</code>
+                    <span
+                      v-if="backend.source === 'remote'"
+                      class="compute-chip compute-chip--neutral"
+                      :data-testid="`backend-managed-${backend.id}`"
+                      >Managed elsewhere</span
+                    >
                   </h4>
                   <div class="backends-url">{{ backend.url }}</div>
                 </div>
@@ -118,6 +124,7 @@
                     {{ t("compute.handshake") }}
                   </el-button>
                   <el-button
+                    v-if="backend.source !== 'remote'"
                     size="small"
                     type="danger"
                     plain

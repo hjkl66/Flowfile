@@ -1,6 +1,5 @@
 """User-defined (custom) nodes: placement, schema prediction, local, worker and kernel execution."""
 
-import os
 import threading
 from collections.abc import Callable
 from copy import deepcopy
@@ -47,6 +46,7 @@ from flowfile_core.kernel.execution import (
     clear_stale_parquets,
     forward_kernel_logs,
     read_kernel_outputs,
+    require_own_kernel,
     write_inputs_to_parquet,
 )
 from flowfile_core.kernel.matching import verify_kernel_for_node
@@ -377,6 +377,13 @@ class CustomNodeBuildersMixin(GraphMixinBase):
 
         return _func
 
+    def _acting_user_id(self, node_id: int) -> int | None:
+        """The person a kernel step runs as: the editor session's, else the one the server stamped on the step."""
+        if self._session_user_id is not None:
+            return self._session_user_id
+        stamped = getattr(getattr(self.get_node(node_id), "setting_input", None), "user_id", None)
+        return stamped if stamped is not None else self._owner_user_id
+
     def _execute_on_kernel(
         self,
         *,
@@ -388,17 +395,22 @@ class CustomNodeBuildersMixin(GraphMixinBase):
         declared_publishes: list[str] | None = None,
         required_dependencies: list[str] | None = None,
         node_type: str | None = None,
+        named_inputs: bool = True,
     ) -> FlowDataEngine | None:
         """Execute code on a kernel container and return the primary output.
 
         Shared logic for both custom-node kernel execution and python_script nodes.
         Handles artifact context, directory setup, input writing, kernel execution,
         log forwarding, artifact recording, and output reading.
+
+        With ``named_inputs`` off every input goes under ``"main"`` in wiring order, for code that reads its
+        inputs by position only, so no upstream ``node_reference`` is used as a name.
         """
         hold = self._kernel_hold or ambient_kernel_hold.get()
         if hold is not None:
             hold.check(self.flow_id, node_id, kernel_id)
         manager = root().get_kernel_manager()
+        require_own_kernel(manager, kernel_id, self._acting_user_id(node_id))
         if required_dependencies:
             # Fail fast on provable dependency mismatches; an unknown kernel id falls through to execute_sync.
             kernel_info = manager.get_kernel_sync(kernel_id)
@@ -417,16 +429,13 @@ class CustomNodeBuildersMixin(GraphMixinBase):
             upstream_node_ids=self._get_upstream_node_ids(node_id),
         )
 
-        shared_base = manager.shared_volume_path
-        input_dir = os.path.join(shared_base, str(flow_id), str(node_id), "inputs")
-        output_dir = os.path.join(shared_base, str(flow_id), str(node_id), "outputs")
-        os.makedirs(input_dir, exist_ok=True)
-        os.makedirs(output_dir, exist_ok=True)
-        clear_stale_parquets(input_dir)
-        clear_stale_parquets(output_dir)
+        input_dir, output_dir = manager.exchange_dirs(kernel_id, flow_id, node_id)
+        taken_dir = manager.node_outputs_dir(kernel_id, str(flow_id), str(node_id))
+        for folder in (input_dir, output_dir, taken_dir):
+            clear_stale_parquets(folder)
 
         node = self.get_node(node_id)
-        input_names = self._resolve_input_names(node, len(flow_data_engine))
+        input_names = self._resolve_input_names(node, len(flow_data_engine)) if named_inputs else None
         input_paths = write_inputs_to_parquet(
             flow_data_engine,
             manager,
@@ -434,6 +443,7 @@ class CustomNodeBuildersMixin(GraphMixinBase):
             flow_id,
             node_id,
             input_names=input_names,
+            kernel_id=kernel_id,
             graph=self,
         )
 
@@ -444,6 +454,7 @@ class CustomNodeBuildersMixin(GraphMixinBase):
             output_dir=output_dir,
             flow_id=flow_id,
             manager=manager,
+            kernel_id=kernel_id,
             source_registration_id=self._flow_settings.source_registration_id,
             available_artifacts={name: ref.source_node_id for name, ref in available.items()},
         )
@@ -485,7 +496,14 @@ class CustomNodeBuildersMixin(GraphMixinBase):
                 if name not in observed_names:
                     node_logger.warning(f"Declared artifact '{name}' (in publishes) was not published in this run.")
 
-        primary_result = read_kernel_outputs(output_dir=output_dir, output_names=output_names, result=result, node=node)
+        primary_result = read_kernel_outputs(
+            output_dir=output_dir,
+            output_names=output_names,
+            result=result,
+            node=node,
+            kernel_folder=manager.kernel_folder(kernel_id),
+            taken_dir=taken_dir,
+        )
 
         if primary_result is not None:
             return primary_result

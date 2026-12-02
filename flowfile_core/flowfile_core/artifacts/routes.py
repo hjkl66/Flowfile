@@ -29,7 +29,13 @@ from flowfile_core.artifacts.exceptions import (
     NamespaceNotFoundError,
 )
 from flowfile_core.artifacts.service import ArtifactService
-from flowfile_core.auth.jwt import get_user_or_internal_service, internal_token_valid
+from flowfile_core.auth.jwt import (
+    KernelCaller,
+    calling_kernel,
+    get_user_or_internal_service,
+    kernel_folder_id,
+    shared_token_valid,
+)
 from flowfile_core.catalog.access import AccessResolver
 from flowfile_core.catalog.exceptions import FlowNotFoundError, NotAuthorizedError
 from flowfile_core.database.connection import get_db
@@ -60,6 +66,7 @@ router = APIRouter(
 def get_artifact_service(
     db: Session = Depends(get_db),
     current_user=Depends(get_user_or_internal_service),
+    kernel_id: str | None = Depends(kernel_folder_id),
 ) -> ArtifactService:
     """FastAPI dependency that provides a configured ``ArtifactService``.
 
@@ -67,22 +74,33 @@ def get_artifact_service(
     path / presigned URL). The ``AccessResolver`` additionally makes reads
     private-by-default in multi-user mode; it is a no-op for admins, the kernel
     internal-service principal, and electron.
+
+    For a kernel the filesystem store works in the kernel's own folder (``SharedFilesystemStorage.for_kernel``):
+    it stages that kernel's uploads there, takes a finalize's file from there only, and copies a download there.
     """
     from flowfile_core.artifacts import get_storage_backend
+    from shared.artifact_storage import SharedFilesystemStorage
+    from shared.storage_config import storage as paths
 
     storage = get_storage_backend()
+    if kernel_id is not None and isinstance(storage, SharedFilesystemStorage):
+        try:
+            storage = storage.for_kernel(paths.kernel_directory(kernel_id))
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
     return ArtifactService(db, storage, access=AccessResolver(db, current_user))
 
 
 def is_internal_service_call(
     x_internal_token: str | None = Header(None, alias="X-Internal-Token"),
+    kernel: KernelCaller | None = Depends(calling_kernel),
 ) -> bool:
     """True for kernel calls, which bypass the version-safety delete guards.
 
     Released kernel images call ``delete_global_artifact(name, version=latest)``
     and must keep working unchanged.
     """
-    return internal_token_valid(x_internal_token)
+    return kernel is not None or shared_token_valid(x_internal_token)
 
 
 def _conflict(exc: ArtifactError) -> HTTPException:
@@ -101,7 +119,7 @@ def _conflict(exc: ArtifactError) -> HTTPException:
     description=(
         "Step 1 of upload: Create pending artifact record and return upload target. "
         "Kernel writes blob directly to storage, then calls /finalize. "
-        "Accepts either JWT auth or X-Internal-Token header for kernel calls."
+        "Accepts either JWT auth or a kernel's own token."
     ),
 )
 async def prepare_upload(
@@ -142,6 +160,8 @@ def finalize_upload(
         return result
     except ArtifactNotFoundError:
         raise HTTPException(404, "Artifact not found") from None
+    except NotAuthorizedError as e:
+        raise HTTPException(403, "Not authorized to finalize this artifact") from e
     except ArtifactNotActiveError as e:
         raise HTTPException(400, f"Artifact not in pending state: {e.status}") from e
     except ArtifactUploadError as e:
@@ -352,7 +372,7 @@ def prune_artifact_versions(
         "Delete a specific artifact version (soft delete in DB, hard delete blob). "
         "Refuses the current latest version (409 CANNOT_DELETE_LATEST) unless force=true, "
         "and the last remaining version (delete the whole artifact by name instead). "
-        "Accepts either JWT auth or X-Internal-Token header for kernel calls."
+        "Accepts either JWT auth or a kernel's own token."
     ),
 )
 async def delete_artifact(
@@ -381,10 +401,7 @@ async def delete_artifact(
     "/by-name/{name}",
     response_model=ArtifactDeleteResponse,
     summary="Delete all versions of artifact",
-    description=(
-        "Delete all versions of an artifact by name. "
-        "Accepts either JWT auth or X-Internal-Token header for kernel calls."
-    ),
+    description="Delete all versions of an artifact by name. Accepts either JWT auth or a kernel's own token.",
 )
 async def delete_artifact_by_name(
     name: str,

@@ -976,6 +976,33 @@ def test_add_pivot(execution_location):
     handle_run_info(run_info)
 
 
+@pytest.mark.parametrize('aggregation, expected_null_bucket', [('sum', [2, 0]), ('first', [2, None])])
+def test_add_pivot_null_pivot_value(aggregation, expected_null_bucket):
+    graph = create_graph()
+    add_manual_input(graph, data=[{'g': 'a', 'p': 'x', 'v': 1}, {'g': 'a', 'p': None, 'v': 2},
+                                  {'g': 'b', 'p': 'x', 'v': 3}])
+    add_node_promise_on_type(graph, 'pivot', 2)
+    add_connection(graph, input_schema.NodeConnection.create_from_simple_input(1, 2))
+    pivot_input = transform_schema.PivotInput(pivot_column='p', value_col='v', index_columns=['g'],
+                                              aggregations=[aggregation])
+    graph.add_pivot(input_schema.NodePivot(flow_id=1, node_id=2, pivot_input=pivot_input))
+
+    predicted_df = graph.get_node(2).get_predicted_resulting_data()
+    assert set(predicted_df.columns) == {'g', 'x', 'null'}
+    handle_run_info(graph.run_graph())
+    result = graph.get_node(2).get_resulting_data().data_frame.collect().sort('g')
+    assert set(result.columns) == set(predicted_df.columns)
+    assert result['null'].to_list() == expected_null_bucket
+
+
+def test_pivot_null_bucket_excludes_truncated_literal_null():
+    keys = [None, *(f'k{i:03}' for i in range(199)), 'null']
+    data = FlowDataEngine(pl.DataFrame({'g': ['a'] * 200 + ['b'], 'p': keys, 'v': [1] * 201}).lazy())
+    pivot = transform_schema.PivotInput(index_columns=['g'], pivot_column='p', value_col='v', aggregations=['sum'])
+    result = data.do_pivot(pivot).data_frame.collect().sort('g')
+    assert result['null'].to_list() == [1, 0]
+
+
 def test_pivot_schema_callback():
     graph = create_graph()
     input_data = (FlowDataEngine.create_random(10000).apply_flowfile_formula('random_int(0, 4)', 'groups')
@@ -3180,24 +3207,6 @@ def test_random_split_table_example_row_count_never_sample_capped():
     preview = graph.get_node(2).get_table_example(True, output_handle="output-0")
     assert preview.number_of_records in (None, 800), "either honestly unknown or exact"
     assert preview.number_of_records not in (100, 999)
-
-
-def test_multi_output_streamable_propagation():
-    """All dict-returned outputs should inherit the node's streamable flag."""
-    graph = create_graph(execution_location="local")
-    add_manual_input(graph, [{"id": i} for i in range(50)], node_id=1)
-    _add_random_split_to_graph(
-        graph,
-        [
-            input_schema.RandomSplitGroup(name="a", percentage=60.0),
-            input_schema.RandomSplitGroup(name="b", percentage=40.0),
-        ],
-    )
-    graph.run_graph()
-    node = graph.get_node(2)
-    expected = node.node_settings.streamable
-    for handle in ("output-0", "output-1"):
-        assert node.get_output(handle)._streamable == expected
 
 
 def test_random_split_returns_named_outputs():

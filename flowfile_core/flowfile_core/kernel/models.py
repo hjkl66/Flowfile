@@ -1,8 +1,21 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
+
+MANAGED_KERNEL_PREFIX = "polars-code-"
+"""Ids under this prefix are kernels Flowfile creates itself, one per person, for Polars Code on a server."""
+
+
+def managed_kernel_id(user_id: int) -> str:
+    """The id of the kernel Flowfile manages for *user_id*."""
+    return f"{MANAGED_KERNEL_PREFIX}{user_id}"
+
+
+def is_managed_kernel(kernel_id: str) -> bool:
+    """Whether *kernel_id* is in the reserved namespace, compared without case so no spelling of it can be claimed."""
+    return kernel_id.lower().startswith(MANAGED_KERNEL_PREFIX)
 
 
 class KernelState(str, Enum):
@@ -78,7 +91,7 @@ class KernelInfo(BaseModel):
     image_flavour: ImageFlavour = ImageFlavour.BASE
     custom_image: str | None = None
     image: str | None = None  # Resolved image tag, populated when the kernel starts
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     error_message: str | None = None
     kernel_version: str | None = None
     # Persistence configuration
@@ -190,7 +203,10 @@ class ExecuteRequest(BaseModel):
     source_registration_id: int | None = None
     log_callback_url: str = ""
     interactive: bool = False  # When True, auto-display last expression
-    internal_token: str | None = None  # Core→kernel auth token for artifact API calls
+    # The kernel's own token for its calls to core, stamped by KernelManager.execute_sync.
+    kernel_token: str | None = None
+    # Carries the same token for a kernel image from before a token per kernel, which reads it here.
+    internal_token: str | None = None
     # Artifact name → source node id lineage allowlist. None ⇒ no lineage context
     # (no enforcement); {} ⇒ lineage known, nothing available.
     available_artifacts: dict[str, int] | None = None

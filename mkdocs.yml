@@ -171,11 +171,13 @@ nav:
     - Slowly Changing Dimensions: users/visual-editor/catalog/slowly-changing-dimensions.md
     - Change Tracking: users/visual-editor/catalog/change-tracking.md
     - SQL Editor: users/visual-editor/catalog/sql-editor.md
+    - Semantic Models: users/visual-editor/catalog/semantic-models.md
     - Notebooks: users/visual-editor/catalog/notebooks.md
     - Visualizations: users/visual-editor/catalog/visualizations.md
     - Schedules: users/visual-editor/catalog/schedules.md
     - Alerts & Notifications: users/visual-editor/catalog/alerts.md
     - Flows as APIs: users/visual-editor/catalog/flow-api.md
+    - Delta Sharing: users/visual-editor/catalog/delta-sharing.md
     - Subflows: users/visual-editor/subflows.md
     - Projects & Git: users/projects.md
 
@@ -238,6 +240,7 @@ nav:
     - Compute Protocol: for-developers/compute-protocol.md
     - Internal API Reference: for-developers/python-api-reference.md
     - Catalog Architecture: for-developers/catalog-architecture.md
+    - Project Kinds: for-developers/project-kinds.md
     - Kernel Architecture: for-developers/kernel-architecture.md
     - AI Integration Architecture: for-developers/ai-architecture.md
     - Visualizations & Graphic Walker: for-developers/visualizations.md

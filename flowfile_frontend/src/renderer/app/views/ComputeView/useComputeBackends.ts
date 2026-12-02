@@ -11,13 +11,12 @@ import {
 } from "../../api/computeBackends.api";
 import { detailOf } from "../../utils/apiDetail";
 import i18n from "../../i18n";
+import { LOOPBACK_HOSTS } from "../../utils/loopback";
 import {
   handshakeStatus,
   type StatusSummary,
   type StatusTone,
 } from "../../components/settings/handshakeStatus";
-
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /** Whether `url` reaches a worker over plain HTTP on another host; a URL that does not parse yet is not. */
 export function plainHttpOffLoopback(url: string): boolean {

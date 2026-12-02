@@ -1,20 +1,27 @@
 """Catalog lookups while building and running: table and SQL-view resolution, access checks, virtual plans."""
 
-import io as _io
+import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Literal, NamedTuple
 
 import polars as pl
 
 from flowfile_core.auth import sharing
-from flowfile_core.catalog import CatalogService
-from flowfile_core.catalog.delta_utils import (
-    check_source_versions_current,
-    is_delta_table,
-)
+from flowfile_core.catalog import CatalogService, table_sources
+from flowfile_core.catalog.delta_utils import is_delta_table
+from flowfile_core.catalog.exceptions import KeptElsewhereError
 from flowfile_core.catalog.repository import SQLAlchemyCatalogRepository
-from flowfile_core.catalog.storage_backend import _is_cloud_uri, serialized_frame_uses_cloud
+from flowfile_core.catalog.services.external_catalogs import (
+    ensure_table_row,
+    outside_reader_table,
+    outside_table,
+    refuse_kept_elsewhere,
+    table_ref_for_run,
+)
+from flowfile_core.catalog.storage_backend import _is_cloud_uri
+from flowfile_core.catalog.text_utils import is_table_reference
 from flowfile_core.configs import logger
 from flowfile_core.configs.flow_logger import NodeLogger
 from flowfile_core.database import models as db_models
@@ -26,32 +33,18 @@ from flowfile_core.schemas.catalog_schema import scd2_system_columns_missing
 
 
 def _resolve_virtual_table(
-    is_optimized: bool,
-    serialized_lf: bytes | None,
     catalog_table_id: int,
     run_location: Literal["remote", "local"] | None = None,
     node_logger: NodeLogger = None,
-    source_table_versions: str | None = None,
     user_id: int | None = None,
 ) -> pl.LazyFrame:
-    """Resolve a virtual table to a LazyFrame.
-
-    Optimized tables deserialize a stored execution plan if source table
-    versions are still current; otherwise falls back to re-executing
-    the producer flow via CatalogService.
+    """Resolve a virtual table to a LazyFrame by running its producer flow's writer node (CatalogService).
 
     ``user_id`` (the flow's executing principal) is threaded into
     ``resolve_virtual_flow_table`` so a query virtual table's referenced-table
     grants are enforced during flow execution, not just on the API path. ``None``
     means an internal/unscoped run (scheduler, CLI, electron) → unrestricted.
     """
-    if (
-        is_optimized
-        and serialized_lf
-        and not serialized_frame_uses_cloud(serialized_lf)
-        and check_source_versions_current(source_table_versions)
-    ):
-        return pl.LazyFrame.deserialize(_io.BytesIO(serialized_lf))
     with root().get_db_context() as db:
         repo = SQLAlchemyCatalogRepository(db)
         svc = root().CatalogService(repo)
@@ -60,13 +53,33 @@ def _resolve_virtual_table(
         )
 
 
+def _producer_fingerprint(repo: SQLAlchemyCatalogRepository, table) -> str | None:
+    """sha256 of a lazy virtual table's producer flow file, which its output follows; else None.
+
+    Reads resolve the producer from its saved file, so an unsaved edit in an open editor is not seen
+    here either.
+    """
+    if not table.is_optimized or not table.producer_registration_id:
+        return None
+    registration = repo.get_flow(table.producer_registration_id)
+    if registration is None or not registration.flow_path:
+        return None
+    try:
+        return hashlib.sha256(Path(registration.flow_path).read_bytes()).hexdigest()
+    except OSError:
+        logger.debug("Producer flow file of virtual table %s is unreadable; reruns it every run", table.id)
+        return None
+
+
 class CatalogSqlTables(NamedTuple):
     """Resolved catalog tables for SQL execution."""
 
     table_paths: dict[str, str]
-    virtual_tables: dict[str, tuple[bool, bytes | None, int, str | None]]
+    # name -> (is_optimized, producer_fingerprint, table_id, source_table_versions)
+    virtual_tables: dict[str, tuple[bool, str | None, int, str | None]]
     # Each physical table's namespace_id, for per-catalog storage resolution.
     table_namespaces: dict[str, int | None]
+    materialized_tables: dict[str, dict[str, str]] | None = None
 
 
 def _accessible_catalog_table_ids(db, user_id: int | None) -> set[int] | None:
@@ -101,6 +114,10 @@ def _authorize_catalog_write(db, user_id: int | None, *, existing, namespace_id:
     ``_require_namespace_writable`` (the write then lands in the seeded public
     default namespace).
     """
+    try:
+        refuse_kept_elsewhere(db, namespace_id)
+    except KeptElsewhereError as exc:
+        raise PermissionError(str(exc)) from None
     if user_id is None or not sharing.sharing_enabled():
         return
     user = db.get(db_models.User, user_id)
@@ -118,23 +135,29 @@ def _authorize_catalog_write(db, user_id: int | None, *, existing, namespace_id:
         raise PermissionError("Not authorized to create a table in the target catalog namespace")
 
 
-def _resolve_catalog_sql_tables(node_id: int | str, user_id: int | None = None) -> CatalogSqlTables:
+def _resolve_catalog_sql_tables(
+    node_id: int | str, user_id: int | None = None, *, sql_query: str | None = None
+) -> CatalogSqlTables:
     """Resolve all catalog tables (physical Delta + virtual) for a SQL query node.
 
     In multi-user mode the registered tables are restricted to those the
     executing ``user_id`` may read, mirroring ``CatalogService.execute_sql_query``;
     a query referencing an inaccessible table simply finds it unregistered.
+    Given ``sql_query``, only the virtual tables it references are resolved, since
+    each one is fingerprinted here and runs its producer when read.
     """
     remote = metadata_lookup.get()
     if remote is not None:
-        answer = remote("catalog_sql_tables", {"node_id": node_id})
+        args = {"node_id": node_id} if sql_query is None else {"node_id": node_id, "sql_query": sql_query}
+        answer = remote("catalog_sql_tables", args)
         return CatalogSqlTables(
             table_paths=dict(answer["table_paths"]),
             virtual_tables={name: tuple(entry) for name, entry in answer["virtual_tables"].items()},
             table_namespaces=dict(answer["table_namespaces"]),
+            materialized_tables=answer.get("materialized_tables"),
         )
     table_paths: dict[str, str] = {}
-    virtual_tables: dict[str, tuple[bool, bytes | None, int, str | None]] = {}
+    virtual_tables: dict[str, tuple[bool, str | None, int, str | None]] = {}
     table_namespaces: dict[str, int | None] = {}
     try:
         with get_db_context() as db:
@@ -153,9 +176,11 @@ def _resolve_catalog_sql_tables(node_id: int | str, user_id: int | None = None) 
                     )
                 seen_names.add(t.name)
                 if t.table_type == "virtual":
+                    if sql_query is not None and not is_table_reference(t.name, sql_query):
+                        continue
                     virtual_tables[t.name] = (
                         t.is_optimized,
-                        t.serialized_lazy_frame,
+                        _producer_fingerprint(repo, t),
                         t.id,
                         t.source_table_versions,
                     )
@@ -177,7 +202,7 @@ class CatalogTableInfo(NamedTuple):
 
     file_path: str | None
     table_type: str
-    serialized_lf: bytes | None
+    producer_fingerprint: str | None
     is_optimized: bool
     source_table_versions: str | None = None
     # False when the principal may not read the table; the reader then fails closed.
@@ -190,6 +215,11 @@ class CatalogTableInfo(NamedTuple):
     scd2_config: dict | None = None
     # Persisted column schema (JSON [{name, dtype}]) to predict a change reader without opening the feed.
     schema_json: str | None = None
+    materialized: dict[str, str] | None = None
+    cdc_enabled: bool = False
+    cdc_enabled_version: int | None = None
+    # ``catalog.schema.table`` when the table is kept by another catalog; its columns are that catalog's to say.
+    kept_elsewhere: str | None = None
 
 
 _CDF_COLUMN_DTYPES = (
@@ -200,7 +230,7 @@ _CDF_COLUMN_DTYPES = (
 """Dtypes ``load_cdf`` gives the three change columns, for schema prediction."""
 
 
-def _scd2_config_is_stale(cfg: dict, table_record) -> bool:
+def _scd2_config_is_stale(cfg: dict, raw_schema: str | None) -> bool:
     """True when a table's persisted SCD2 config names columns its stored schema no longer has.
 
     Defence in depth for a record that outlived its data (a kernel or ``/refresh`` write that
@@ -208,7 +238,6 @@ def _scd2_config_is_stale(cfg: dict, table_record) -> bool:
     ``ColumnNotFoundError`` at collect time; an unreadable or absent schema is left alone rather
     than guessed at.
     """
-    raw_schema = getattr(table_record, "schema_json", None)
     if not raw_schema:
         return False
     try:
@@ -220,6 +249,35 @@ def _scd2_config_is_stale(cfg: dict, table_record) -> bool:
     return scd2_system_columns_missing(cfg, columns)
 
 
+_MATERIALIZE_FAILED = re.compile(r"Materializing catalog view '.*' failed: (?P<body>\{.*\})", re.DOTALL)
+
+
+def _core_refusal(exc: Exception) -> str | None:
+    """The sentence core refused a catalog page cell's lookup with, else ``None``.
+
+    The kernel runtime asks core's ``GET /catalog/tables/resolve`` and raises a refusal as an HTTP status error
+    carrying the response; core refuses a table kept elsewhere with a 422 whose ``detail`` is one sentence (a mistyped
+    table, a schema not yet in Flowfile's catalog, no Use). A refused ``POST .../materialize`` (what the worker was
+    refused while writing the snapshot) the runtime raises as ``RuntimeError("Materializing catalog view '<name>'
+    failed: <core's answer>")``, whose string ``detail`` is the sentence. Any other error is left as it is.
+    """
+    if isinstance(exc, RuntimeError) and getattr(exc, "response", None) is None:
+        matched = _MATERIALIZE_FAILED.fullmatch(str(exc))
+        try:
+            detail = json.loads(matched["body"]).get("detail") if matched else None
+        except (ValueError, AttributeError):
+            return None
+        return detail if isinstance(detail, str) else None
+    response = getattr(exc, "response", None)
+    if getattr(response, "status_code", None) != 422:
+        return None
+    try:
+        detail = response.json().get("detail")
+    except (ValueError, AttributeError):
+        return None
+    return detail if isinstance(detail, str) else None
+
+
 def _resolve_catalog_table_info(node_catalog_reader: "input_schema.NodeCatalogReader") -> CatalogTableInfo:
     """Resolve a single catalog table (physical or virtual) for a table reader node.
 
@@ -228,21 +286,27 @@ def _resolve_catalog_table_info(node_catalog_reader: "input_schema.NodeCatalogRe
     """
     remote = metadata_lookup.get()
     if remote is not None:
-        return CatalogTableInfo(
-            **remote(
-                "catalog_table",
-                {
-                    "node_id": node_catalog_reader.node_id,
-                    "catalog_table_id": node_catalog_reader.catalog_table_id,
-                    "catalog_full_table_name": node_catalog_reader.catalog_full_table_name,
-                    "catalog_table_name": node_catalog_reader.catalog_table_name,
-                    "catalog_namespace_id": node_catalog_reader.catalog_namespace_id,
-                },
-            )
-        )
+        args = {
+            "node_id": node_catalog_reader.node_id,
+            "catalog_table_id": node_catalog_reader.catalog_table_id,
+            "catalog_full_table_name": node_catalog_reader.catalog_full_table_name,
+            "catalog_table_name": node_catalog_reader.catalog_table_name,
+            "catalog_namespace_id": node_catalog_reader.catalog_namespace_id,
+        }
+        try:
+            answer = remote("catalog_table", args)
+        except Exception as exc:
+            sentence = _core_refusal(exc)
+            if sentence is None:
+                raise
+            raise ValueError(sentence) from None
+        info = CatalogTableInfo(**answer)
+        if info.scd2_config and _scd2_config_is_stale(info.scd2_config, info.schema_json):
+            return info._replace(scd2_config=None)
+        return info
     file_path: str | None = None
     table_type: str = "physical"
-    serialized_lf: bytes | None = None
+    producer_fingerprint: str | None = None
     is_optimized: bool = False
     source_table_versions: str | None = None
     resolved_table_id: int | None = None
@@ -250,12 +314,18 @@ def _resolve_catalog_table_info(node_catalog_reader: "input_schema.NodeCatalogRe
     resolved_table_name: str | None = None
     resolved_scd2_config: dict | None = None
     resolved_schema_json: str | None = None
+    cdc_enabled = False
+    cdc_enabled_version = None
     try:
         with get_db_context() as db:
             repo = SQLAlchemyCatalogRepository(db)
             svc = CatalogService(repo)
 
             table_record = None
+            if not node_catalog_reader.catalog_table_id:
+                outside = outside_reader_table(db, node_catalog_reader)
+                if outside is not None:
+                    return _outside_table_info(db, node_catalog_reader.user_id, outside)
             if node_catalog_reader.catalog_table_id:
                 table_record = repo.get_table(node_catalog_reader.catalog_table_id)
             else:
@@ -289,9 +359,11 @@ def _resolve_catalog_table_info(node_catalog_reader: "input_schema.NodeCatalogRe
                 resolved_namespace_id = table_record.namespace_id
                 resolved_table_name = table_record.name
                 table_type = table_record.table_type
+                cdc_enabled = table_record.cdc_enabled
+                cdc_enabled_version = table_record.cdc_enabled_version
                 if table_type == "virtual":
                     is_optimized = table_record.is_optimized
-                    serialized_lf = table_record.serialized_lazy_frame
+                    producer_fingerprint = _producer_fingerprint(repo, table_record)
                     source_table_versions = table_record.source_table_versions
                 else:
                     file_path = table_record.file_path
@@ -302,7 +374,7 @@ def _resolve_catalog_table_info(node_catalog_reader: "input_schema.NodeCatalogRe
                             resolved_scd2_config = json.loads(raw_scd2_config)
                         except (TypeError, ValueError):
                             logger.warning("Unreadable scd2_config on catalog table %s", table_record.id)
-                    if resolved_scd2_config and _scd2_config_is_stale(resolved_scd2_config, table_record):
+                    if resolved_scd2_config and _scd2_config_is_stale(resolved_scd2_config, resolved_schema_json):
                         logger.warning(
                             "Catalog table %s claims to be SCD2 but its schema no longer carries the "
                             "configured system columns; reading it unfiltered",
@@ -321,7 +393,7 @@ def _resolve_catalog_table_info(node_catalog_reader: "input_schema.NodeCatalogRe
     return CatalogTableInfo(
         file_path=file_path,
         table_type=table_type,
-        serialized_lf=serialized_lf,
+        producer_fingerprint=producer_fingerprint,
         is_optimized=is_optimized,
         source_table_versions=source_table_versions,
         table_id=resolved_table_id,
@@ -329,7 +401,73 @@ def _resolve_catalog_table_info(node_catalog_reader: "input_schema.NodeCatalogRe
         table_name=resolved_table_name,
         scd2_config=resolved_scd2_config,
         schema_json=resolved_schema_json,
+        cdc_enabled=cdc_enabled,
+        cdc_enabled_version=cdc_enabled_version,
     )
+
+
+def _outside_table_info(db, user_id: int | None, outside) -> CatalogTableInfo:
+    """A reader's resolution of a table kept elsewhere: its reference, and whether ``user_id`` has Use on its schema."""
+    return CatalogTableInfo(
+        file_path=None,
+        table_type="physical",
+        producer_fingerprint=None,
+        is_optimized=False,
+        authorized=sharing.user_id_can_use(db, user_id, "catalog_namespace", outside.namespace_id),
+        namespace_id=outside.namespace_id,
+        table_name=outside.table,
+        kept_elsewhere=outside.reference,
+    )
+
+
+def _outside_table_ref(reference: str, user_id: int | None):
+    """The ``IcebergTableRef`` of a table kept elsewhere for ``user_id``'s run: ciphertext only, Use checked.
+
+    Raises the sentence ``external_catalogs.table_ref_for_run`` words when the catalog is gone or not shared.
+    """
+    catalog, table = reference.split(".", 1)
+    with get_db_context() as db:
+        return table_ref_for_run(db, catalog, table, user_id, writes=False)
+
+
+def _outside_table_columns(reference: str, user_id: int | None) -> dict[str, pl.DataType]:
+    """The columns of a table kept elsewhere as its catalog describes them; no storage key is asked for.
+
+    Once described, the table has its lineage row (``_record_outside_table``).
+    """
+    from shared.iceberg_utils import describe_table
+
+    columns = dict(describe_table(_outside_table_ref(reference, user_id)).columns)
+    _record_outside_table(reference)
+    return columns
+
+
+def _record_outside_table(reference: str) -> None:
+    """Give a table kept elsewhere its ``catalog_tables`` row now that its catalog described it for a node.
+
+    The row is lineage only (``external_catalogs.ensure_table_row``), so a failure to write it is logged and never
+    fails the read.
+    """
+    try:
+        with get_db_context() as db:
+            ensure_table_row(db, outside_table(db, reference, None, None, source="local"))
+    except Exception:
+        logger.warning("Could not record the catalog row of %s", reference, exc_info=True)
+
+
+def unresolved_schema_refusal(svc: CatalogService, settings) -> str | None:
+    """Why a writer names no schema it can write, or ``None``: its ``namespace_full_name`` resolves nowhere here and it
+    holds no ``namespace_id`` to fall back to (a catalog removed or renamed, a flow from another install, a typo).
+
+    Without this refusal such a writer would write a table into no namespace at all. A writer on the hub names the
+    hub's schema, which resolves nowhere here by design: never refused.
+    """
+    if table_sources.is_remote(getattr(settings, "source", None)):
+        return None
+    name = getattr(settings, "namespace_full_name", None)
+    if not name or settings.namespace_id is not None or svc.resolve_namespace_id_by_full_name(name) is not None:
+        return None
+    return f"There is no catalog schema called {name} here; pick the schema again."
 
 
 def _effective_namespace_id(svc: CatalogService, settings) -> int | None:

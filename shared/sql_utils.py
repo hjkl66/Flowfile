@@ -8,7 +8,9 @@ URI-building logic across services. Per-dialect behavior lives in
 
 from __future__ import annotations
 
+import importlib
 import logging
+import re
 
 from shared.db_dialects import POSTGRES_FAMILY, get_dialect_or_generic, iter_dialects
 
@@ -39,7 +41,8 @@ def construct_sql_uri(
         username: Database username
         password: Database password as a plain string (caller handles decryption)
         database: Database name
-        url: Complete database URL (overrides other parameters if provided)
+        url: Complete database URL (overrides other parameters if provided); the dialect's
+            ``with_credentials`` merges ``password`` into it, which only Snowflake uses
         ssl_enabled: Adds sslmode=require for postgres-family databases
         connect_timeout: Connection timeout in seconds (postgres-family only)
         **kwargs: Additional connection parameters appended as query string
@@ -51,7 +54,7 @@ def construct_sql_uri(
         ValueError: If insufficient information is provided
     """
     if url:
-        return url
+        return get_dialect_or_generic(database_type).with_credentials(url, password)
 
     return get_dialect_or_generic(database_type).build_uri(
         host=host,
@@ -69,6 +72,21 @@ def construct_sql_uri(
 # connectorx uses base schemes (e.g. mysql://) while SQLAlchemy needs driver-specific schemes.
 # Built from the dialect registry; kept as a module constant for backward compatibility.
 SQLALCHEMY_DRIVER_MAP = {d.name: d.sqlalchemy_driver for d in iter_dialects() if d.sqlalchemy_driver}
+
+
+def _has_module(name: str) -> bool:
+    try:
+        importlib.import_module(name)
+    except ImportError:
+        return False
+    return True
+
+
+_PSYCOPG_SCHEME = re.compile(r"^\s*postgres(?:ql)?(?:\+psycopg)?://", re.IGNORECASE)
+
+
+def _psycopg_missing() -> bool:
+    return not _has_module("psycopg") and _has_module("psycopg2")
 
 
 def get_sqlalchemy_uri(uri: str) -> str:
@@ -90,5 +108,6 @@ def get_sqlalchemy_uri(uri: str) -> str:
         if uri.startswith(f"{base_scheme}://"):
             # The dialect owns the conversion, so it can also rewrite dialect-specific
             # parts of the URI (e.g. Oracle's service name).
-            return get_dialect_or_generic(base_scheme).sqlalchemy_uri(uri)
-    return uri
+            converted = get_dialect_or_generic(base_scheme).sqlalchemy_uri(uri)
+            return _PSYCOPG_SCHEME.sub("postgresql+psycopg2://", converted, count=1) if _psycopg_missing() else converted
+    return _PSYCOPG_SCHEME.sub("postgresql+psycopg2://", uri, count=1) if _psycopg_missing() else uri

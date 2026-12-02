@@ -1,9 +1,12 @@
 import asyncio
 import functools
+import hashlib
 import json
 import logging
 import os
+import posixpath
 import re
+import shutil
 import socket
 import tempfile
 import threading
@@ -12,7 +15,7 @@ import uuid
 from collections.abc import Iterable
 from concurrent.futures import Future
 from concurrent.futures import TimeoutError as FutureTimeoutError
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import docker
@@ -25,6 +28,7 @@ from packaging.version import Version
 from flowfile_core.auth import sharing
 from flowfile_core.configs.flow_logger import FlowLogger
 from flowfile_core.events import publish
+from flowfile_core.fileExplorer import workspace
 from flowfile_core.flowfile.execution import registry as compute_registry
 
 # Re-exported for existing callers; the tags live in docker-free images.py so matching.py can read them.
@@ -53,10 +57,12 @@ from flowfile_core.kernel.models import (
     KernelState,
     RecoveryStatus,
     ResolvedPackage,
+    is_managed_kernel,
 )
 from flowfile_core.kernel.urls import core_base_url
+from shared.path_utils import below, contained_path
 from shared.run_completion import _pid_is_alive  # cross-platform; os.kill(pid, 0) kills on Windows
-from shared.storage_config import storage
+from shared.storage_config import is_server_mode, kernel_folder, owner_folder, storage
 
 logger = logging.getLogger(__name__)
 
@@ -74,12 +80,34 @@ def _http_ssl_context():
     return httpx.create_ssl_context()
 
 
-def _async_client(timeout: float) -> httpx.AsyncClient:
-    return httpx.AsyncClient(timeout=httpx.Timeout(timeout), verify=_http_ssl_context())
+def _async_client(timeout: float, headers: dict[str, str] | None = None) -> httpx.AsyncClient:
+    return httpx.AsyncClient(timeout=httpx.Timeout(timeout), verify=_http_ssl_context(), headers=headers)
 
 
-def _sync_client(timeout: float) -> httpx.Client:
-    return httpx.Client(timeout=httpx.Timeout(timeout), verify=_http_ssl_context())
+def _sync_client(timeout: float, headers: dict[str, str] | None = None) -> httpx.Client:
+    return httpx.Client(timeout=httpx.Timeout(timeout), verify=_http_ssl_context(), headers=headers)
+
+
+def _signed(kernel_token: str | None) -> dict[str, str]:
+    """The headers of a call to a kernel: its own token as the bearer, which is the only call it takes."""
+    return {"Authorization": f"Bearer {kernel_token}"} if kernel_token else {}
+
+
+class _NoKernelToken(RuntimeError):
+    """Core could not mint or record a kernel's token. Such a kernel does not start: it would take every call on
+    its port, and core would refuse each of its own."""
+
+
+class KernelMountRefused(ValueError):
+    """Docker here cannot mount only a kernel's own folders, the kernel's id names no folder of its own, or on a server
+    no mount of core holds the folder of tables core shows it. Such a kernel does not start: it would see all of the
+    volume its folders are in, or no table."""
+
+
+_OLD_DOCKER = (
+    "Docker on this server is older than 26.0, so a kernel cannot mount only its own folders; upgrade Docker, or "
+    "bind-mount core's storage and user data from host folders."
+)
 
 
 def _resolve_image(
@@ -246,6 +274,10 @@ _IMAGE_LABEL_BASE_IMAGE = "flowfile_base_image"
 _CONTAINER_LABEL_CORE_RUNTIME = "flowfile_core_runtime"
 # That process's pid, so a later core can tell whether the owner is still alive.
 _CONTAINER_LABEL_CORE_PID = "flowfile_core_pid"
+# A digest of the mounts of a container started by a core in a container, so one with other mounts is replaced.
+_CONTAINER_LABEL_MOUNTS = "flowfile_mounts"
+# The Engine API that mounts a folder inside a named volume (Docker 26.0).
+_SUBPATH_MIN_API = "1.45"
 
 # Grace window before anything counts as an orphan.
 _GC_MIN_AGE_SECONDS = 600
@@ -269,10 +301,10 @@ def _too_young_to_reap(created: str | None) -> bool:
         head, _, frac = text.partition(".")
         text = f"{head}.{frac[:6]}"
     try:
-        stamp = datetime.fromisoformat(text).replace(tzinfo=timezone.utc)
+        stamp = datetime.fromisoformat(text).replace(tzinfo=UTC)
     except (TypeError, ValueError):
         return True
-    return (datetime.now(timezone.utc) - stamp).total_seconds() < _GC_MIN_AGE_SECONDS
+    return (datetime.now(UTC) - stamp).total_seconds() < _GC_MIN_AGE_SECONDS
 
 
 def _load_or_create_core_instance_id() -> str:
@@ -352,6 +384,7 @@ def _validate_custom_image(uri: str) -> None:
 
 _BASE_PORT = 19000
 _PORT_RANGE = 1000  # 19000-19999
+_KERNEL_PUBLISH_HOST = "127.0.0.1"
 _HEALTH_TIMEOUT = 120
 _HEALTH_POLL_INTERVAL = 2
 _START_FLIGHT_GRACE = 600
@@ -377,11 +410,18 @@ def _is_docker_mode() -> bool:
     return os.environ.get("FLOWFILE_MODE") == "docker"
 
 
+def _tables_via_core() -> bool:
+    """Whether core shows a kernel the catalog tables its owner may read, in a folder of the kernel's own mounted
+    read-only at the tables folder's path, instead of mounting the tables folder: on a multi-user server
+    (``is_server_mode``, read per call), where the catalog decides per person which tables they read."""
+    return is_server_mode()
+
+
 def _is_port_available(port: int) -> bool:
-    """Check whether a TCP port is free on localhost."""
+    """Check whether a TCP port is free on the address kernels are published on."""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         try:
-            s.bind(("127.0.0.1", port))
+            s.bind((_KERNEL_PUBLISH_HOST, port))
             return True
         except OSError:
             return False
@@ -400,6 +440,59 @@ def _rebase_to_posix(local_path: str, host_prefix: str, container_prefix: str) -
     if p.startswith(base + "/"):
         return container_prefix + "/" + p[len(base) + 1 :]
     return None
+
+
+def _folder_mount(
+    source: str, mount_type: str, mounted_at: str, folder: str, target: str | None = None, read_only: bool = False
+) -> docker.types.Mount:
+    """*folder* of the mount core has at *mounted_at*, at *target* (the path core sees *folder* at by default), and
+    nothing else of that mount.
+
+    A bind's matching subfolder or a volume's subpath; the whole mount when *folder* is where it is mounted.
+    """
+    inner = Path(os.path.relpath(folder, mounted_at)).as_posix()
+    target = target or folder
+    if inner == ".":
+        return docker.types.Mount(target=target, source=source, type=mount_type, read_only=read_only)
+    if mount_type == "bind":
+        return docker.types.Mount(target=target, source=posixpath.join(source, inner), type="bind", read_only=read_only)
+    return docker.types.Mount(target=target, source=source, type=mount_type, read_only=read_only, subpath=inner)
+
+
+def _mounts_label(mounts: list[docker.types.Mount] | dict) -> str:
+    """A digest of a container's mounts or binds, kept as a label so a container with other mounts is told apart."""
+    return hashlib.sha256(json.dumps(mounts, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def _real_folder(root: str, path: str) -> None:
+    """Make *path*, below *root*, with every folder on the way a folder and not a link: Docker follows a link it
+    mounts, and a kernel from before a folder per kernel, which had all of *root*, could have left one."""
+    current = root
+    for part in os.path.relpath(path, root).split(os.sep):
+        current = os.path.join(current, part)
+        if os.path.islink(current):
+            logger.warning("Removing %s, a link core did not make", current)
+            os.unlink(current)
+        os.makedirs(current, exist_ok=True)
+
+
+def _adopt_legacy(old: str, new: str) -> None:
+    """Move *old*, a folder a core from before a folder per kernel kept, to *new*, when *new* is not there yet.
+
+    Nothing is taken through a link. Copied where it cannot be moved (a kernel made it as root), and the old copy
+    left; a failure is logged and the kernel starts without it.
+    """
+    if os.path.realpath(old) != old or not os.path.isdir(old) or os.path.lexists(new):
+        return
+    try:
+        os.replace(old, new)
+        return
+    except OSError as exc:
+        logger.warning("Could not move %s to %s (%s); copying it and leaving the old copy", old, new, exc)
+    try:
+        shutil.copytree(old, new, symlinks=True)
+    except OSError as exc:
+        logger.warning("Could not copy %s to %s: %s", old, new, exc)
 
 
 def _notebook_env(kernel: KernelInfo) -> dict[str, str]:
@@ -466,6 +559,9 @@ def bake_failure_summary(packages: list[str], log_lines: list[str], reason: str 
 
 
 class KernelManager:
+    # Docker before 26.0 mounts no folder of a named volume by itself, so a kernel that would need one does not start.
+    _subpaths_unsupported: bool = False
+
     def __init__(self, shared_volume_path: str | None = None):
         _probe_docker()
         self._docker = docker.from_env()
@@ -474,6 +570,8 @@ class KernelManager:
         # Per-process, unlike the install id: only the starter may tear a container down.
         self._runtime_id = uuid.uuid4().hex
         self._started_here: set[str] = set()
+        # container id -> the token that container was started with, which signs core's calls to it.
+        self._container_tokens: dict[str, str | None] = {}
         self._kernels: dict[str, KernelInfo] = {}
         self._kernel_owners: dict[str, int] = {}  # kernel_id -> user_id
         # Guards the registry dicts and port allocation; reentrant, never held over Docker I/O or the scratch lock.
@@ -506,7 +604,7 @@ class KernelManager:
         # When core runs in a container, kernels join its network for service discovery.
         self._docker_network: str | None = os.environ.get("FLOWFILE_DOCKER_NETWORK") or self._detect_docker_network()
 
-        # In Docker mode kernels mount the volume covering _shared_volume at the same path, so paths match.
+        # In Docker mode a kernel mounts its folders of the volume covering _shared_volume at core's paths.
         self._kernel_volume: str | None = None
         self._kernel_volume_type: str | None = None
         self._kernel_mount_target: str | None = None  # mount point inside containers
@@ -536,7 +634,7 @@ class KernelManager:
                 )
 
             cvol_name, cvol_type, cmount_dest = self._discover_volume_for_path(self._catalog_tables_dir)
-            if cvol_name and cvol_name != self._kernel_volume:
+            if cvol_name:
                 self._catalog_volume = cvol_name
                 self._catalog_volume_type = cvol_type
                 self._catalog_mount_target = cmount_dest
@@ -547,6 +645,10 @@ class KernelManager:
                     cmount_dest,
                     self._catalog_tables_dir,
                 )
+            # The SDK does not check: an older daemon would mount the whole volume at the narrower path.
+            self._subpaths_unsupported = docker.utils.version_lt(self._docker.api.api_version, _SUBPATH_MIN_API)
+            if self._subpaths_unsupported and self._kernel_volume and "volume" in (vol_type, cvol_type):
+                logger.error("No kernel can start: %s", _OLD_DOCKER)
 
         # GC asks "is this in the registry?", so a registry that failed to load is not an answer.
         restored = self._restore_kernels_from_db()
@@ -566,6 +668,113 @@ class KernelManager:
     @property
     def shared_volume_path(self) -> str:
         return self._shared_volume
+
+    def kernel_folder(self, kernel_id: str) -> str:
+        """The kernel's own folder, ``<shared>/kernels/<kernel id>``, as core's path; every path core hands the
+        kernel lies in it. ValueError for an id that names no folder of its own (``shared.storage_config``)."""
+        return kernel_folder(self._shared_volume, kernel_id)
+
+    @staticmethod
+    def _kernel_tables_folder(kernel_id: str) -> str:
+        """Where core shows *kernel_id* the catalog tables its owner may read on a server, as core's path
+        (``storage.kernel_tables_folder``). ValueError for an id that names no folder of its own."""
+        return str(storage.kernel_tables_folder(kernel_id))
+
+    def exchange_dirs(self, kernel_id: str, flow_id: int, node_id: int) -> tuple[str, str]:
+        """The folders a node exchanges data with *kernel_id* through, as core's paths: where its inputs are written
+        and where the kernel writes its outputs, ``<kernel folder>/<flow id>/<node id>/{inputs,outputs}``.
+
+        Core makes both before the kernel runs: a kernel runs as root, and on a Linux bind mount a folder it makes
+        stays root-owned, so a later run, as core's user, could not write the node's inputs there. ValueError when
+        either leads out of the kernel's folder.
+        """
+        folder = self.kernel_folder(kernel_id)
+        base = below(folder, str(flow_id), str(node_id))
+        dirs = os.path.join(base, "inputs"), os.path.join(base, "outputs")
+        for path in dirs:
+            os.makedirs(path, exist_ok=True)
+            if contained_path(folder, path) is None:
+                raise ValueError(f"{path} leads out of kernel '{kernel_id}''s folder")
+        return dirs
+
+    def node_outputs_dir(self, kernel_id: str, *parts: str) -> str:
+        """``<shared>/node_outputs/<kernel id>/<parts>``, made: where core moves what a kernel wrote before reading
+        it, out of the kernel's folder, so the kernel cannot swap it for a link to another person's file."""
+        self.kernel_folder(kernel_id)
+        path = below(os.path.join(self._shared_volume, "node_outputs"), kernel_id, *parts)
+        os.makedirs(path, exist_ok=True)
+        return path
+
+    def _kernel_binds(self, kernel_id: str) -> list[tuple[str, str]]:
+        """What a kernel mounts of the shared folder, as ``(folder, where in the kernel's folder)`` in core's paths:
+        its own folder, and its owner's files (``owner_folder``) at ``user_files``, when the owner is known.
+
+        A Polars Code kernel (``is_managed_kernel``) mounts its own folder only, here and in
+        ``_build_run_kwargs``: the code in it may be another person's than its owner.
+
+        KernelMountRefused for an id that names no folder of its own.
+        """
+        try:
+            folder = self.kernel_folder(kernel_id)
+        except ValueError as exc:
+            raise KernelMountRefused(str(exc)) from exc
+        binds = [(folder, folder)]
+        owner = getattr(self, "_kernel_owners", {}).get(kernel_id)
+        if owner is not None and not is_managed_kernel(kernel_id):
+            binds.append((owner_folder(self._shared_volume, owner), os.path.join(folder, "user_files")))
+        return binds
+
+    def _prepare_kernel_folder(self, kernel_id: str) -> None:
+        """Make every folder *kernel_id*'s container mounts, before it starts: a folder Docker makes for a mount
+        is root's, and a link on the way is removed (``_real_folder``).
+
+        Takes in what a core from before a folder per kernel kept in the shared folder: the kernel's persisted
+        artifacts, and on a desktop (one person) the files of ``get_shared_location`` (``_adopt_legacy``). On a server
+        also the folder of tables core shows the kernel and ``catalog_writes`` in its own folder, which core makes so
+        that core owns it.
+        """
+        binds = self._kernel_binds(kernel_id)
+        folder = binds[0][0]
+        _real_folder(self._shared_volume, os.path.join(folder, "artifacts"))
+        _adopt_legacy(
+            below(os.path.join(self._shared_volume, "artifacts"), kernel_id), below(folder, "artifacts", kernel_id)
+        )
+        for source, target in binds[1:]:
+            _real_folder(self._shared_volume, os.path.dirname(source))
+            if not sharing.sharing_enabled():
+                _adopt_legacy(os.path.join(self._shared_volume, "user_files"), source)
+            _real_folder(self._shared_volume, source)
+            _real_folder(self._shared_volume, target)
+        if not self._kernel_volume:
+            os.makedirs(self._catalog_tables_dir, exist_ok=True)
+        elif self._catalog_volume:
+            owner = getattr(self, "_kernel_owners", {}).get(kernel_id)
+            if owner is not None:
+                workspace.workspace_of(owner)
+            for mount in self._user_data_mounts(kernel_id):
+                os.makedirs(mount["Target"], exist_ok=True)
+        if _tables_via_core():
+            os.makedirs(self._kernel_tables_folder(kernel_id), exist_ok=True)
+            _real_folder(self._shared_volume, os.path.join(folder, "catalog_writes"))
+
+    def _empty_kernel_tables(self, kernel_id: str) -> None:
+        """Empty the folder of tables core shows *kernel_id* on a server, for a kernel process that starts anew: what
+        core showed the run before is not this run's. The folder itself stays, as the kernel's mount is on it, and a
+        link in it is removed, never followed. An entry core cannot remove fails the start."""
+        if not _tables_via_core():
+            return
+        try:
+            entries = list(os.scandir(self._kernel_tables_folder(kernel_id)))
+        except FileNotFoundError:
+            return
+        for entry in entries:
+            try:
+                if entry.is_dir(follow_symlinks=False):
+                    shutil.rmtree(entry.path)
+                else:
+                    os.unlink(entry.path)
+            except FileNotFoundError:
+                pass
 
     # Docker-in-Docker helpers
 
@@ -608,7 +817,8 @@ class KernelManager:
             best: dict | None = None
             for mount in mounts:
                 dest = mount.get("Destination", "")
-                if path.startswith(dest) and (best is None or len(dest) > len(best.get("Destination", ""))):
+                covers = path == dest or path.startswith(dest.rstrip("/") + "/")
+                if covers and (best is None or len(dest) > len(best.get("Destination", ""))):
                     best = mount
 
             if best:
@@ -622,22 +832,50 @@ class KernelManager:
             logger.warning("Could not inspect container mounts: %s", exc)
         return None, None, None
 
+    def _mounts_changed(self, kernel_id: str, kernel: KernelInfo, container) -> bool:
+        """Whether *container*, of this install, mounts something else than the kernel gets now, as one from before
+        a kernel mounted only its own folders does. Another install's container under the name (a desktop and a
+        compose stack on one Docker) is never taken for one to replace."""
+        if not self._is_our_install_container(container):
+            return False
+        try:
+            wanted = self._build_run_kwargs(kernel_id, kernel, {})["labels"][_CONTAINER_LABEL_MOUNTS]
+        except KernelMountRefused:
+            return True
+        return self._container_label(container, _CONTAINER_LABEL_MOUNTS) != wanted
+
     def _kernel_url(self, kernel: KernelInfo) -> str:
         """Return the base URL for communicating with a kernel container.
 
         In Docker-in-Docker mode, use the container name on the shared
-        Docker network.  Otherwise, use localhost with the mapped host port.
+        Docker network.  Otherwise, use the host port, which is published on
+        ``127.0.0.1`` only (``_build_run_kwargs``). The address is spelled out
+        rather than ``localhost``: a name that resolves to ``::1`` first would
+        try an address nothing listens on before the one that answers.
         """
         if self._docker_network:
             return f"http://flowfile-kernel-{kernel.id}:9999"
-        return f"http://localhost:{kernel.port}"
+        return f"http://{_KERNEL_PUBLISH_HOST}:{kernel.port}"
 
-    def to_kernel_path(self, local_path: str) -> str:
-        """Translate a local filesystem path to the path visible inside a kernel container.
+    def to_kernel_path(self, kernel_id: str, local_path: str) -> str:
+        """Where *kernel_id*'s container sees *local_path* (:meth:`_kernel_view`), core's path of a file in the
+        kernel's own folder or, off a server, in the catalog tables folder.
 
-        In Docker-in-Docker mode the volume is mounted at the same path in all
-        containers, so paths are identical.  In local mode the host shared dir is
-        bind-mounted at ``/shared`` and the host catalog_tables dir at
+        ValueError for any other path: core hands a kernel no path outside its own folder.
+        """
+        prefixes = [self.kernel_folder(kernel_id)]
+        if not _tables_via_core():
+            prefixes.append(self._catalog_tables_dir)
+        for prefix in prefixes:
+            if _rebase_to_posix(local_path, prefix, prefix) is not None:
+                return self._kernel_view(kernel_id, local_path)
+        raise ValueError(f"{local_path} is not in kernel '{kernel_id}''s folder")
+
+    def _kernel_view(self, kernel_id: str, local_path: str) -> str:
+        """Translate a local filesystem path to the path visible inside *kernel_id*'s container.
+
+        In Docker-in-Docker mode the kernel's folders are mounted at core's paths, so paths are identical. In
+        local mode the kernel's own folder is bind-mounted at ``/shared`` and the host catalog_tables dir at
         ``/catalog_tables``; we swap whichever prefix matches, always producing
         a pure-POSIX path (Windows host paths contain backslashes the Linux
         container would treat as literal filename characters).
@@ -648,37 +886,26 @@ class KernelManager:
         # Local mode: try each known prefix
         for host_prefix, container_prefix in (
             (self._catalog_tables_dir, "/catalog_tables"),
-            (self._shared_volume, "/shared"),
+            (self.kernel_folder(kernel_id), "/shared"),
         ):
             rebased = _rebase_to_posix(local_path, host_prefix, container_prefix)
             if rebased is not None:
                 return rebased
         return local_path
 
-    def resolve_node_paths(self, request: "ExecuteRequest") -> None:
+    def resolve_node_paths(self, kernel_id: str, request: "ExecuteRequest") -> None:
         """Populate ``input_paths`` and ``output_dir`` from ``flow_id``/``node_id``.
 
         When the frontend sends only ``flow_id`` and ``node_id`` (without
         pre-built filesystem paths), this method resolves the actual paths
-        on the shared volume and translates them for the kernel container.
-        If ``input_paths`` is already populated (e.g. from the ``flow_graph`` package),
+        in *kernel_id*'s folder (:meth:`exchange_dirs`, which makes them) and translates them for the kernel
+        container. If ``input_paths`` is already populated (e.g. from the ``flow_graph`` package),
         this is a no-op.
         """
         if request.input_paths or not request.flow_id or not request.node_id:
             return
 
-        input_dir = os.path.join(
-            self._shared_volume,
-            str(request.flow_id),
-            str(request.node_id),
-            "inputs",
-        )
-        output_dir = os.path.join(
-            self._shared_volume,
-            str(request.flow_id),
-            str(request.node_id),
-            "outputs",
-        )
+        input_dir, output_dir = self.exchange_dirs(kernel_id, request.flow_id, request.node_id)
 
         # Inputs are {name}_{index}.parquet (e.g. orders_0.parquet), grouped by name.
         if os.path.isdir(input_dir):
@@ -687,7 +914,7 @@ class KernelManager:
                 input_paths: dict[str, list[str]] = {}
                 all_paths: list[str] = []
                 for f in parquet_files:
-                    kernel_path = self.to_kernel_path(os.path.join(input_dir, f))
+                    kernel_path = self.to_kernel_path(kernel_id, os.path.join(input_dir, f))
                     all_paths.append(kernel_path)
                     # Extract name from filename pattern: name_index.parquet
                     stem = f[: -len(".parquet")]
@@ -697,15 +924,60 @@ class KernelManager:
                 input_paths["main"] = all_paths
                 request.input_paths = input_paths
 
-        request.output_dir = self.to_kernel_path(output_dir)
+        request.output_dir = self.to_kernel_path(kernel_id, output_dir)
+
+    def _user_data_mounts(self, kernel_id: str) -> list["docker.types.Mount"]:
+        """The user data folders a kernel mounts, at the paths core sees them: the catalog's tables folder (off a
+        server; on one, ``_kernel_tables_mount`` instead), the uploads and outputs folders and the workspace of the
+        kernel's owner, each a bind's matching folder or a named volume's subpath (``_folder_mount``), those inside
+        the mount that holds the tables folder. None for a Polars Code kernel."""
+        if is_managed_kernel(kernel_id):
+            return []
+        target = self._catalog_mount_target or "/app/user_data"
+        folders = [storage.uploads_directory, storage.outputs_directory]
+        if not _tables_via_core():
+            folders.insert(0, Path(self._catalog_tables_dir))
+        owner = getattr(self, "_kernel_owners", {}).get(kernel_id)
+        if owner is not None:
+            folders.append(workspace.workspaces_root() / str(int(owner)))
+        return [
+            _folder_mount(self._catalog_volume, self._catalog_volume_type or "volume", target, str(folder))
+            for folder in folders
+            if not os.path.relpath(folder, target).startswith("..")
+        ]
+
+    def _kernel_tables_mount(self, kernel_id: str) -> "docker.types.Mount":
+        """On a server, the folder of tables core shows *kernel_id*, read-only at the path the kernel saw the tables
+        folder at, from whichever of core's mounts holds it: the one of the tables folder or the one of the shared
+        folder (``storage.kernel_tables_directory``).
+
+        KernelMountRefused when neither does.
+        """
+        folder = self._kernel_tables_folder(kernel_id)
+        held = [(self._kernel_volume, self._kernel_volume_type, self._kernel_mount_target)]
+        if self._catalog_volume:
+            held.insert(0, (self._catalog_volume, self._catalog_volume_type, self._catalog_mount_target))
+        for source, mount_type, mounted_at in held:
+            if source and mounted_at and not os.path.relpath(folder, mounted_at).startswith(".."):
+                return _folder_mount(
+                    source, mount_type or "volume", mounted_at, folder, self._catalog_tables_dir, read_only=True
+                )
+        raise KernelMountRefused(
+            f"The folder {os.path.dirname(folder)} is in no volume core has mounted, so no kernel can be shown "
+            "catalog tables."
+        )
 
     def _build_run_kwargs(self, kernel_id: str, kernel: KernelInfo, env: dict) -> dict:
         """Build Docker ``containers.run()`` keyword arguments.
 
-        Adapts volume mounts and networking for local vs Docker-in-Docker.
-        Always mounts the catalog_tables directory so kernel cells can read
-        and write Delta-format catalog tables directly; no other host folder
-        is ever mounted (a notebook kernel reads files through core).
+        Adapts volume mounts and networking for local vs Docker-in-Docker. Of the shared folder a kernel mounts
+        only its own folders (``_kernel_binds``), and the catalog_tables directory so kernel cells can read and
+        write Delta-format catalog tables directly; on a server instead, read-only where that directory was, the
+        folder of tables core shows the kernel (``_tables_via_core``). Makes nothing: ``_prepare_kernel_folder``
+        does, so ``_mounts_changed`` can ask for the label.
+
+        Raises:
+            KernelMountRefused: The kernel's id names no folder of its own, or Docker cannot mount only its folders.
         """
         run_kwargs: dict = {
             "detach": True,
@@ -722,39 +994,42 @@ class KernelManager:
             },
         }
 
+        binds = self._kernel_binds(kernel_id)
         if self._kernel_volume:
-            # The same volume at the same path, so file paths match in core, worker and kernel.
-            mount_type = self._kernel_volume_type or "volume"
-            mount_target = self._kernel_mount_target or "/app/internal_storage"
+            # Only the kernel's folders of its volume, at core's paths, so file paths match in core, worker and kernel.
             mounts = [
-                docker.types.Mount(
-                    target=mount_target,
-                    source=self._kernel_volume,
-                    type=mount_type,
-                    read_only=False,
+                _folder_mount(
+                    self._kernel_volume,
+                    self._kernel_volume_type or "volume",
+                    self._kernel_mount_target or "/app/internal_storage",
+                    source,
+                    target,
                 )
+                for source, target in binds
             ]
             # Catalog tables sit under the user data directory, usually a volume of its own.
             if self._catalog_volume:
-                mounts.append(
-                    docker.types.Mount(
-                        target=self._catalog_mount_target or "/app/user_data",
-                        source=self._catalog_volume,
-                        type=self._catalog_volume_type or "volume",
-                        read_only=False,
-                    )
-                )
+                mounts.extend(self._user_data_mounts(kernel_id))
+            if _tables_via_core() and not is_managed_kernel(kernel_id):
+                mounts.append(self._kernel_tables_mount(kernel_id))
+            if self._subpaths_unsupported and any(mount.get("VolumeOptions", {}).get("Subpath") for mount in mounts):
+                raise KernelMountRefused(_OLD_DOCKER)
             run_kwargs["mounts"] = mounts
+            run_kwargs["labels"][_CONTAINER_LABEL_MOUNTS] = _mounts_label(mounts)
             if self._docker_network:
                 run_kwargs["network"] = self._docker_network
         else:
-            # Local: bind-mount the shared dir + the catalog_tables dir, and map ports.
-            os.makedirs(self._catalog_tables_dir, exist_ok=True)
-            run_kwargs["volumes"] = {
-                self._shared_volume: {"bind": "/shared", "mode": "rw"},
-                self._catalog_tables_dir: {"bind": "/catalog_tables", "mode": "rw"},
-            }
-            run_kwargs["ports"] = {"9999/tcp": kernel.port}
+            # Local: bind-mount the kernel's folders at /shared + the catalog_tables dir, and map ports.
+            volumes = {source: {"bind": self._kernel_view(kernel_id, target), "mode": "rw"} for source, target in binds}
+            if not is_managed_kernel(kernel_id):
+                if _tables_via_core():
+                    volumes[self._kernel_tables_folder(kernel_id)] = {"bind": "/catalog_tables", "mode": "ro"}
+                else:
+                    volumes[self._catalog_tables_dir] = {"bind": "/catalog_tables", "mode": "rw"}
+            run_kwargs["volumes"] = volumes
+            run_kwargs["labels"][_CONTAINER_LABEL_MOUNTS] = _mounts_label(volumes)
+            # Loopback only: core on this machine is the kernel's one client.
+            run_kwargs["ports"] = {"9999/tcp": (_KERNEL_PUBLISH_HOST, kernel.port)}
             run_kwargs["extra_hosts"] = {"host.docker.internal": "host-gateway"}
 
         return run_kwargs
@@ -891,16 +1166,13 @@ class KernelManager:
                     self._kernel_owners[kernel_id] = user_id
 
     def _persist_kernel(self, kernel: KernelInfo, user_id: int) -> None:
-        """Save a kernel record to the database, then re-project the project's kernels manifest."""
+        """Save a kernel record to the database."""
         try:
             from flowfile_core.database.connection import get_db_context
             from flowfile_core.kernel.persistence import save_kernel
 
             with get_db_context() as db:
                 save_kernel(db, kernel, user_id)
-            from flowfile_core.project import project_sync
-
-            project_sync.kernels_changed(user_id)
         except Exception as exc:
             logger.warning("Could not persist kernel '%s': %s", kernel.id, exc)
 
@@ -1074,11 +1346,14 @@ class KernelManager:
     def _reclaim_running_containers(self, prune_orphans: bool = True) -> None:
         """Adopt pre-existing flowfile-kernel containers on startup: running ones
         become IDLE, stopped leftovers are recorded so the next start replaces them.
+        A run whose kernel has no running container is over, so its token ends.
 
         ``prune_orphans=False`` keeps the adoption half and skips destroying
         containers the registry doesn't know about — correct when the registry
         itself is untrustworthy.
         """
+        # Read before the listing: a run begins once its container exists, so every run read here has one listed.
+        runs = self._kernel_run_ids()
         try:
             containers = self._docker.containers.list(all=True, filters={"name": "flowfile-kernel-"})
         except (docker.errors.APIError, docker.errors.DockerException) as exc:
@@ -1090,6 +1365,19 @@ class KernelManager:
             if not name.startswith("flowfile-kernel-"):
                 continue
             kernel_id = name[len("flowfile-kernel-") :]
+            known = self._kernels.get(kernel_id)
+            running = known is not None and container.status == "running"
+            if running and self._mounts_changed(kernel_id, known, container):
+                # Its run ends below with the runs that have no running container; the next start mounts anew.
+                logger.info(
+                    "Removing the container of kernel '%s' (%s): it mounts something else than a kernel gets now",
+                    kernel_id,
+                    container.short_id,
+                )
+                self._remove_container_by_id(container.id)
+                continue
+            if container.status == "running":
+                runs.pop(kernel_id, None)
 
             if kernel_id in self._kernels:
                 kernel = self._kernels[kernel_id]
@@ -1097,9 +1385,12 @@ class KernelManager:
                     # Kernel was restored from DB — update with runtime info
                     port = self._host_port_of(container) if not self._kernel_volume else None
                     kernel.container_id = container.id
+                    self._remember_token(container)
                     if port is not None:
                         kernel.port = port
                     kernel.state = KernelState.IDLE
+                    # A kernel found running without a token gets one; its next cell hands it over.
+                    self._begin_kernel_run(kernel_id, uuid.uuid4().hex, keep_current=True)
                     # Inherit shutdown duty from a dead owner, or the container outlives every restart.
                     if self._claims_ownership(container):
                         self._started_here.add(kernel_id)
@@ -1144,6 +1435,10 @@ class KernelManager:
                     container.remove(force=True)
                 except Exception as exc:
                     logger.warning("Error stopping orphan container '%s': %s", kernel_id, exc)
+
+        # Each run left was read as the kernel's and has no running container: it died or was removed.
+        for kernel_id, token_id in runs.items():
+            self._end_kernel_token(kernel_id, token_id)
 
     @staticmethod
     def _host_port_of(container) -> int | None:
@@ -1497,7 +1792,115 @@ class KernelManager:
             except (docker.errors.APIError, docker.errors.DockerException) as exc:
                 logger.warning("Could not remove orphan build container '%s': %s", container.name, exc)
 
-    def _build_kernel_env(self, kernel_id: str, kernel: KernelInfo) -> dict[str, str]:
+    def _kernel_run(self, kernel_id: str, token_id: str | None = None) -> tuple[str | None, str | None]:
+        """The kernel's current run as ``(token id, token)``, the token minted from its row so every core process
+        answers the same one.
+
+        Given ``token_id`` it is a run the kernel has not begun, which ``_begin_kernel_run`` begins. ``(None, None)``
+        for a kernel with no row or no run, and when core has no key to sign with.
+        """
+        try:
+            from flowfile_core.auth.jwt import create_kernel_token
+            from flowfile_core.database.connection import get_db_context
+            from flowfile_core.kernel.persistence import kernel_token_identity
+
+            with get_db_context() as db:
+                identity = kernel_token_identity(db, kernel_id, token_id)
+            if identity is None:
+                return None, None
+            return identity[2], create_kernel_token(*identity)
+        except Exception as exc:
+            logger.warning("Could not mint a token for kernel '%s': %s", kernel_id, exc)
+            return None, None
+
+    def kernel_token(self, kernel_id: str) -> str | None:
+        """The token the kernel signs its calls to core with, for its current run; ``None`` while it has none."""
+        return self._kernel_run(kernel_id)[1]
+
+    def _begin_kernel_run(self, kernel_id: str, token_id: str, *, keep_current: bool = False) -> bool:
+        """Make ``token_id`` the token of the kernel's run, which ends the one before it; ``False`` when the row
+        could not be written.
+
+        A run begins with a container, so it is recorded once the container exists. With ``keep_current`` a kernel
+        that is in a run keeps it: a container found running may be mid-cell for another core process.
+        """
+        try:
+            from flowfile_core.database.connection import get_db_context
+            from flowfile_core.kernel.persistence import begin_kernel_run
+
+            with get_db_context() as db:
+                begin_kernel_run(db, kernel_id, token_id, keep_current=keep_current)
+            return True
+        except Exception as exc:
+            logger.warning("Could not record the token of kernel '%s': %s", kernel_id, exc)
+            return False
+
+    def _kernel_run_ids(self) -> dict[str, str]:
+        """Kernel id to the token id of its run, for every kernel in one; empty when the rows cannot be read."""
+        try:
+            from flowfile_core.database.connection import get_db_context
+            from flowfile_core.kernel.persistence import kernel_run_ids
+
+            with get_db_context() as db:
+                return kernel_run_ids(db)
+        except Exception as exc:
+            logger.warning("Could not read the kernels' runs: %s", exc)
+            return {}
+
+    def _call_headers(self, kernel: KernelInfo) -> dict[str, str]:
+        """Headers that sign a call to the kernel: the token its container was started with, which is the one it
+        takes calls with whatever its row says by now. Read from the container once and kept per container."""
+        container_id = kernel.container_id
+        if not container_id:
+            return {}
+        held = self._held_tokens()
+        if container_id not in held:
+            try:
+                held[container_id] = self._container_token(self._docker.containers.get(container_id))
+            except (docker.errors.APIError, docker.errors.DockerException) as exc:
+                logger.debug("Could not read the token of kernel '%s' from its container: %s", kernel.id, exc)
+                return {}
+        return _signed(held.get(container_id))
+
+    def _held_tokens(self) -> dict[str, str | None]:
+        """Container id to the token it was started with; made on first use for a manager built without ``__init__``."""
+        return self.__dict__.setdefault("_container_tokens", {})
+
+    def _remember_token(self, container) -> None:
+        """Keep the token ``container`` was started with, so calls to it need no further look at Docker."""
+        self._held_tokens()[container.id] = self._container_token(container)
+
+    @staticmethod
+    def _container_token(container) -> str | None:
+        """The token a container was started with, read from its environment; ``None`` when it has none."""
+        try:
+            env = (container.attrs.get("Config") or {}).get("Env") or []
+            if not isinstance(env, list | tuple):
+                return None
+            for entry in env:
+                name, _, value = str(entry).partition("=")
+                if name == "FLOWFILE_KERNEL_TOKEN" and value:
+                    return value
+        except Exception as exc:
+            logger.debug("Could not read a container's kernel token: %s", exc)
+        return None
+
+    def _end_kernel_token(self, kernel_id: str, token_id: str | None = None) -> None:
+        """End the token of the kernel's run, so core refuses it from here on.
+
+        Given ``token_id``, the run whose container was found dead, only while that run is still the kernel's: one
+        another core process began since is not this one's to end.
+        """
+        try:
+            from flowfile_core.database.connection import get_db_context
+            from flowfile_core.kernel.persistence import clear_kernel_token
+
+            with get_db_context() as db:
+                clear_kernel_token(db, kernel_id, token_id)
+        except Exception as exc:
+            logger.warning("Could not end the token of kernel '%s': %s", kernel_id, exc)
+
+    def _build_kernel_env(self, kernel_id: str, kernel: KernelInfo, kernel_token: str | None = None) -> dict[str, str]:
         """Build the environment dictionary for a kernel container.
 
         This centralizes all environment variables passed to kernel containers,
@@ -1507,30 +1910,28 @@ class KernelManager:
         env = {"KERNEL_PACKAGES": ""}
         # FLOWFILE_CORE_URL: how kernel reaches Core API from inside Docker.
         env["FLOWFILE_CORE_URL"] = core_base_url(bool(self._docker_network))
-        # Kernel-to-core auth; get_internal_token() mints the token in Electron mode before the kernel starts.
-        try:
-            from flowfile_core.auth.jwt import get_internal_token
-
-            env["FLOWFILE_INTERNAL_TOKEN"] = get_internal_token()
-        except (ValueError, ImportError):
-            # Token not configured (e.g. local dev without env var) – skip
-            internal_token = os.environ.get("FLOWFILE_INTERNAL_TOKEN")
-            if internal_token:
-                env["FLOWFILE_INTERNAL_TOKEN"] = internal_token
+        # Kernel-to-core auth: the kernel's own token, never the internal one.
+        if kernel_token:
+            env["FLOWFILE_KERNEL_TOKEN"] = kernel_token
         # FLOWFILE_KERNEL_ID: pass kernel ID for lineage tracking
         env["FLOWFILE_KERNEL_ID"] = kernel_id
-        # Lets the kernel translate core's paths to /shared; in Docker-in-Docker the paths already match.
+        folder = self.kernel_folder(kernel_id)
+        # Lets the kernel translate core's paths in its folder to /shared; in Docker-in-Docker the paths already match.
         if not self._kernel_volume:
-            env["FLOWFILE_HOST_SHARED_DIR"] = self._shared_volume
-        # The shared directory as the kernel sees it, for flowfile_ctx.get_shared_location().
-        env["FLOWFILE_KERNEL_SHARED_DIR"] = self.to_kernel_path(self._shared_volume)
+            env["FLOWFILE_HOST_SHARED_DIR"] = folder
+        # The kernel's folder as it sees it, for flowfile_ctx.get_shared_location() (its user_files).
+        env["FLOWFILE_KERNEL_SHARED_DIR"] = self._kernel_view(kernel_id, folder)
         # Catalog table paths translate like the shared dir: the host path (local mode only), the kernel's view.
         if not self._kernel_volume:
             env["FLOWFILE_HOST_CATALOG_TABLES_DIR"] = self._catalog_tables_dir
-        env["FLOWFILE_KERNEL_CATALOG_TABLES_DIR"] = self.to_kernel_path(self._catalog_tables_dir)
+        env["FLOWFILE_KERNEL_CATALOG_TABLES_DIR"] = self._kernel_view(kernel_id, self._catalog_tables_dir)
+        # On a server that path holds only the tables core showed the kernel, read-only.
+        if _tables_via_core():
+            env["FLOWFILE_KERNEL_TABLES_VIA_CORE"] = "1"
         env["KERNEL_ID"] = kernel_id
         env["PERSISTENCE_ENABLED"] = "true" if kernel.persistence_enabled else "false"
-        env["PERSISTENCE_PATH"] = self.to_kernel_path(os.path.join(self._shared_volume, "artifacts"))
+        # The runtime keeps a kernel's artifacts in <PERSISTENCE_PATH>/<KERNEL_ID>.
+        env["PERSISTENCE_PATH"] = self._kernel_view(kernel_id, os.path.join(folder, "artifacts"))
         env["RECOVERY_MODE"] = kernel.recovery_mode.value
         if not self._kernel_volume:
             env.update(_notebook_env(kernel))
@@ -1708,11 +2109,21 @@ class KernelManager:
         # The failure path may only remove a container this flight obtained.
         created_id: str | None = None
         try:
-            env = self._build_kernel_env(kernel_id, kernel)
+            self._prepare_kernel_folder(kernel_id)
+            token_id, token = self._kernel_run(kernel_id, uuid.uuid4().hex)
+            if token is None:
+                raise _NoKernelToken(f"Could not mint a token for kernel '{kernel_id}'; see core's log")
+            env = self._build_kernel_env(kernel_id, kernel, token)
             run_kwargs = self._build_run_kwargs(kernel_id, kernel, env)
-            container = self._create_or_adopt_container(kernel_id, kernel, image, run_kwargs)
+            container, found_running = self._create_or_adopt_container(kernel_id, kernel, image, run_kwargs)
             created_id = container.id
             kernel.container_id = container.id
+            if not found_running:
+                self._empty_kernel_tables(kernel_id)
+            # A container found running keeps the token it has: it may be mid-cell for another core process.
+            if not self._begin_kernel_run(kernel_id, token_id, keep_current=found_running):
+                raise _NoKernelToken(f"Could not record the token of kernel '{kernel_id}'; see core's log")
+            self._remember_token(container)
             # An adopted container belongs to whoever started it; shutdown must leave it running.
             if self._container_label(container, _CONTAINER_LABEL_CORE_RUNTIME) == self._runtime_id:
                 self._started_here.add(kernel_id)
@@ -1723,12 +2134,21 @@ class KernelManager:
             if flow_logger:
                 flow_logger.info(f"Kernel {kernel_id} is idle (container {container.short_id}, image {image})")
             logger.info("Kernel '%s' is idle (container %s, image %s)", kernel_id, container.short_id, image)
-        except (docker.errors.DockerException, httpx.HTTPError, TimeoutError, OSError) as exc:
+        except (
+            docker.errors.DockerException,
+            httpx.HTTPError,
+            TimeoutError,
+            OSError,
+            _NoKernelToken,
+            KernelMountRefused,
+        ) as exc:
             kernel.state = KernelState.ERROR
             kernel.error_message = str(exc)
             flow_logger.error(f"Failed to start kernel {kernel_id}: {exc}") if flow_logger else None
             logger.error("Failed to start kernel '%s': %s", kernel_id, exc)
             if created_id is not None:
+                # The run ends with its container; with none obtained, the row was never touched.
+                self._end_kernel_token(kernel_id)
                 self._remove_container_by_id(created_id)
                 if kernel.container_id == created_id:
                     kernel.container_id = None
@@ -1742,7 +2162,10 @@ class KernelManager:
         untracked leftover, a removal still in progress, or a create window.
         Resolve it by adopting the holder when it runs the desired image (start
         it if stopped), removing it otherwise, and retrying a bounded number of
-        times so transient Docker states converge instead of erroring."""
+        times so transient Docker states converge instead of erroring.
+
+        Answers the container and whether it was found running, which is the one
+        case where the kernel may be in a run already."""
         name = f"flowfile-kernel-{kernel_id}"
         desired_image_id = self._docker.images.get(image).id
         last_exc: Exception | None = None
@@ -1750,7 +2173,7 @@ class KernelManager:
             if attempt:
                 time.sleep(_CONVERGE_DELAY_S)
             try:
-                return self._docker.containers.run(image, **run_kwargs)
+                return self._docker.containers.run(image, **run_kwargs), False
             except docker.errors.APIError as exc:
                 if exc.status_code != 409:
                     raise
@@ -1764,12 +2187,13 @@ class KernelManager:
                 last_exc = exc
                 continue
 
-            if holder.attrs.get("Image") != desired_image_id:
-                # Stale container (e.g. derived image rebuilt under the same tag).
+            if holder.attrs.get("Image") != desired_image_id or self._mounts_changed(kernel_id, kernel, holder):
+                # Stale container (e.g. derived image rebuilt under the same tag, or other mounts).
                 self._remove_container_by_id(holder.id)
                 continue
 
-            if holder.status != "running":
+            found_running = holder.status == "running"
+            if not found_running:
                 try:
                     holder.start()
                 except (docker.errors.APIError, docker.errors.DockerException) as exc:
@@ -1787,7 +2211,7 @@ class KernelManager:
                     continue
                 kernel.port = port
             logger.info("Adopted container '%s' for kernel '%s'", name, kernel_id)
-            return holder
+            return holder, found_running
         raise docker.errors.DockerException(
             f"Could not start or adopt container '{name}' after {_CONVERGE_ATTEMPTS} attempts"
         ) from last_exc
@@ -1799,6 +2223,7 @@ class KernelManager:
         # Don't tear down a container an in-progress start still owns.
         await asyncio.to_thread(self._wait_out_flight, kernel_id)
         self._cleanup_container(kernel_id)
+        self._end_kernel_token(kernel_id)
         kernel.state = KernelState.STOPPED
         kernel.container_id = None
         from flowfile_core.notebook import kernel_runner  # lazy: kernel_runner imports this package
@@ -1870,7 +2295,6 @@ class KernelManager:
         kernel = self._get_kernel_or_raise(kernel_id)
         if kernel.state == KernelState.CREATING:
             raise ValueError(f"Kernel '{kernel_id}' is still being created — wait for creation to finish")
-        owner_id = self._kernel_owners.get(kernel_id)  # capture before the pop, for the project hook
         # Unconditional: a STOPPED/ERROR kernel may still track a leftover container.
         await self.stop_kernel(kernel_id)
         had_packages = bool(kernel.packages)
@@ -1880,13 +2304,46 @@ class KernelManager:
             del self._kernels[kernel_id]
             self._kernel_owners.pop(kernel_id, None)
         self._remove_kernel_from_db(kernel_id)
+        self._remove_kernel_folder(kernel_id)
         if had_packages:
             self._remove_derived_image(kernel_id)
-        # Fine after the row is gone, as the manifest is regenerated whole; a None owner (older kernel) no-ops.
-        from flowfile_core.project import project_sync
-
-        project_sync.kernels_changed(owner_id)
         logger.info("Deleted kernel '%s'", kernel_id)
+
+    def _remove_kernel_folder(self, kernel_id: str) -> None:
+        """Remove a deleted kernel's own folder, its persisted artifacts with it, what a core from before a folder
+        per kernel kept of it (``<shared>/artifacts/<kernel id>``) and the folder of tables core showed it.
+
+        The folder is first renamed to ``kernels/.removed-<kernel id>-<random>``, so a kernel made again with the id
+        starts empty. An id that names no folder of its own removes nothing. Best effort, since a kernel writes as
+        root and core may run as another user; the temp sweep takes what is left aside.
+        """
+        try:
+            folder = self.kernel_folder(kernel_id)
+        except ValueError:
+            return
+        aside = below(os.path.dirname(folder), f".removed-{kernel_id}-{uuid.uuid4().hex}")
+        removed = [below(os.path.join(self._shared_volume, "artifacts"), kernel_id)]
+        try:
+            os.replace(folder, aside)
+            removed.insert(0, aside)
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            logger.warning("Could not set the folder of kernel '%s' aside at %s: %s", kernel_id, aside, exc)
+            removed.insert(0, folder)
+        for path in removed:
+            if os.path.realpath(path) != path or not os.path.isdir(path):
+                continue
+            try:
+                shutil.rmtree(path)
+            except OSError as exc:
+                logger.warning("Could not remove the folder of kernel '%s' at %s: %s", kernel_id, path, exc)
+        try:
+            shutil.rmtree(self._kernel_tables_folder(kernel_id))
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            logger.warning("Could not remove the folder of tables of kernel '%s': %s", kernel_id, exc)
 
     def shutdown_all(self) -> None:
         """Stop and remove all running kernel containers. Called on core shutdown."""
@@ -1909,6 +2366,7 @@ class KernelManager:
                 continue
             logger.info("Shutting down kernel '%s'", kernel_id)
             self._cleanup_container(kernel_id)
+            self._end_kernel_token(kernel_id)
             kernel.state = KernelState.STOPPED
             kernel.container_id = None
             self._started_here.discard(kernel_id)
@@ -1977,14 +2435,6 @@ class KernelManager:
         if request.source_registration_id is None:
             request.source_registration_id = self.get_scratch_flow_id(kernel_id)
 
-        # Stamped server-side: client requests carry no token, and an adopted container may hold a stale one.
-        try:
-            from flowfile_core.auth.jwt import get_internal_token
-
-            request.internal_token = get_internal_token()
-        except (ValueError, ImportError):
-            pass
-
         # One token per execution, so a cancel names a cell; a flow run mints its own up front.
         if not request.exec_token:
             request.exec_token = uuid.uuid4().hex
@@ -2014,13 +2464,19 @@ class KernelManager:
         if kernel.state not in (KernelState.IDLE, KernelState.EXECUTING):
             self._ensure_running_sync(kernel_id, flow_logger=flow_logger)
 
+        # Stamped server-side, under the lock: the token of the run this cell executes in, read after any wait.
+        run_id, request.kernel_token = self._kernel_run(kernel_id)
+        # Where a kernel image from before a token per kernel reads it.
+        request.internal_token = request.kernel_token
+
         kernel.state = KernelState.EXECUTING
         try:
             url = f"{self._kernel_url(kernel)}/execute"
+            headers = self._call_headers(kernel)
 
             if cancel_event is None:
                 # Simple blocking call (no cancellation support)
-                with _sync_client(_CELL_EXECUTION_TIMEOUT) as client:
+                with _sync_client(_CELL_EXECUTION_TIMEOUT, headers) as client:
                     response = client.post(url, json=request.model_dump())
                     response.raise_for_status()
                     return ExecuteResult(**response.json())
@@ -2031,7 +2487,7 @@ class KernelManager:
 
             def _post() -> None:
                 try:
-                    with _sync_client(_CELL_EXECUTION_TIMEOUT) as client:
+                    with _sync_client(_CELL_EXECUTION_TIMEOUT, headers) as client:
                         resp = client.post(url, json=request.model_dump())
                         resp.raise_for_status()
                         result_holder[0] = ExecuteResult(**resp.json())
@@ -2058,6 +2514,8 @@ class KernelManager:
             if self._check_oom_killed(kernel_id):
                 kernel.state = KernelState.ERROR
                 kernel.error_message = "Kernel ran out of memory"
+                if run_id:
+                    self._end_kernel_token(kernel_id, run_id)
                 oom_msg = (
                     f"Kernel ran out of memory. The container exceeded its {kernel.memory_gb} GB "
                     "memory limit and was terminated. Consider increasing the kernel's memory "
@@ -2069,6 +2527,8 @@ class KernelManager:
             if not self._is_container_running(kernel_id):
                 # Keep container_id: the stopped container holds the name until the next start's cleanup.
                 kernel.state = KernelState.STOPPED
+                if run_id:
+                    self._end_kernel_token(kernel_id, run_id)
                 if flow_logger:
                     flow_logger.error(_KERNEL_DOWN_MSG)
                 return ExecuteResult(success=False, error=_KERNEL_DOWN_MSG)
@@ -2120,7 +2580,7 @@ class KernelManager:
         if should_try_http:
             try:
                 url = f"{self._kernel_url(kernel)}/interrupt"
-                with _sync_client(5.0) as client:
+                with _sync_client(5.0, self._call_headers(kernel)) as client:
                     resp = client.post(url, json={"exec_token": exec_token or ""})
                     if resp.status_code == 200:
                         logger.info("Interrupted kernel '%s' via HTTP", kernel_id)
@@ -2151,7 +2611,7 @@ class KernelManager:
             await self._ensure_running(kernel_id)
 
         url = f"{self._kernel_url(kernel)}/clear"
-        async with _async_client(30.0) as client:
+        async with _async_client(30.0, self._call_headers(kernel)) as client:
             response = await client.post(url)
             response.raise_for_status()
 
@@ -2162,7 +2622,7 @@ class KernelManager:
             self._ensure_running_sync(kernel_id)
 
         url = f"{self._kernel_url(kernel)}/clear"
-        with _sync_client(30.0) as client:
+        with _sync_client(30.0, self._call_headers(kernel)) as client:
             response = client.post(url)
             response.raise_for_status()
 
@@ -2181,7 +2641,7 @@ class KernelManager:
         payload: dict = {"node_ids": node_ids}
         if flow_id is not None:
             payload["flow_id"] = flow_id
-        async with _async_client(30.0) as client:
+        async with _async_client(30.0, self._call_headers(kernel)) as client:
             response = await client.post(url, json=payload)
             response.raise_for_status()
             return ClearNodeArtifactsResult(**response.json())
@@ -2202,7 +2662,7 @@ class KernelManager:
         payload: dict = {"node_ids": node_ids}
         if flow_id is not None:
             payload["flow_id"] = flow_id
-        with _sync_client(30.0) as client:
+        with _sync_client(30.0, self._call_headers(kernel)) as client:
             response = client.post(url, json=payload)
             response.raise_for_status()
             return ClearNodeArtifactsResult(**response.json())
@@ -2214,7 +2674,7 @@ class KernelManager:
             await self._ensure_running(kernel_id)
 
         url = f"{self._kernel_url(kernel)}/clear_namespace"
-        async with _async_client(30.0) as client:
+        async with _async_client(30.0, self._call_headers(kernel)) as client:
             response = await client.post(url, params={"flow_id": flow_id})
             response.raise_for_status()
 
@@ -2225,7 +2685,7 @@ class KernelManager:
             await self._ensure_running(kernel_id)
 
         url = f"{self._kernel_url(kernel)}/artifacts/node/{node_id}"
-        async with _async_client(30.0) as client:
+        async with _async_client(30.0, self._call_headers(kernel)) as client:
             response = await client.get(url)
             response.raise_for_status()
             return response.json()
@@ -2246,7 +2706,7 @@ class KernelManager:
             return {}
         url = f"{self._kernel_url(kernel)}/lsp/{op}"
         try:
-            async with _async_client(5.0) as client:
+            async with _async_client(5.0, self._call_headers(kernel)) as client:
                 response = await client.post(url, json=payload)
                 response.raise_for_status()
                 return response.json()
@@ -2285,7 +2745,7 @@ class KernelManager:
             await self._ensure_running(kernel_id)
 
         url = f"{self._kernel_url(kernel)}/display_outputs"
-        async with _async_client(30.0) as client:
+        async with _async_client(30.0, self._call_headers(kernel)) as client:
             response = await client.get(url, params={"flow_id": flow_id, "node_id": node_id})
             response.raise_for_status()
             return response.json()
@@ -2297,7 +2757,7 @@ class KernelManager:
             await self._ensure_running(kernel_id)
 
         url = f"{self._kernel_url(kernel)}/artifact_preview"
-        async with _async_client(30.0) as client:
+        async with _async_client(30.0, self._call_headers(kernel)) as client:
             response = await client.get(url, params={"flow_id": flow_id, "name": name})
             response.raise_for_status()
             return response.json()
@@ -2311,7 +2771,7 @@ class KernelManager:
             raise RuntimeError(f"Kernel '{kernel_id}' is not running (state: {kernel.state})")
 
         url = f"{self._kernel_url(kernel)}/recover"
-        async with _async_client(120.0) as client:
+        async with _async_client(120.0, self._call_headers(kernel)) as client:
             response = await client.post(url)
             response.raise_for_status()
             return RecoveryStatus(**response.json())
@@ -2323,7 +2783,7 @@ class KernelManager:
             raise RuntimeError(f"Kernel '{kernel_id}' is not running (state: {kernel.state})")
 
         url = f"{self._kernel_url(kernel)}/recovery-status"
-        async with _async_client(30.0) as client:
+        async with _async_client(30.0, self._call_headers(kernel)) as client:
             response = await client.get(url)
             response.raise_for_status()
             return RecoveryStatus(**response.json())
@@ -2335,7 +2795,7 @@ class KernelManager:
             raise RuntimeError(f"Kernel '{kernel_id}' is not running (state: {kernel.state})")
 
         url = f"{self._kernel_url(kernel)}/cleanup"
-        async with _async_client(60.0) as client:
+        async with _async_client(60.0, self._call_headers(kernel)) as client:
             response = await client.post(url, json=request.model_dump())
             response.raise_for_status()
             return CleanupResult(**response.json())
@@ -2347,7 +2807,7 @@ class KernelManager:
             raise RuntimeError(f"Kernel '{kernel_id}' is not running (state: {kernel.state})")
 
         url = f"{self._kernel_url(kernel)}/persistence"
-        async with _async_client(30.0) as client:
+        async with _async_client(30.0, self._call_headers(kernel)) as client:
             response = await client.get(url)
             response.raise_for_status()
             return ArtifactPersistenceInfo(**response.json())
@@ -2360,7 +2820,7 @@ class KernelManager:
 
         url = f"{self._kernel_url(kernel)}/memory"
         try:
-            async with _async_client(5.0) as client:
+            async with _async_client(5.0, self._call_headers(kernel)) as client:
                 response = await client.get(url)
                 response.raise_for_status()
                 return KernelMemoryInfo(**response.json())
@@ -2374,7 +2834,7 @@ class KernelManager:
             raise RuntimeError(f"Kernel '{kernel_id}' is not running (state: {kernel.state})")
 
         url = f"{self._kernel_url(kernel)}/artifacts"
-        async with _async_client(30.0) as client:
+        async with _async_client(30.0, self._call_headers(kernel)) as client:
             response = await client.get(url)
             response.raise_for_status()
             return response.json()
@@ -2434,6 +2894,7 @@ class KernelManager:
         self._remove_container_by_id(kernel.container_id)
 
     def _remove_container_by_id(self, container_id: str) -> None:
+        self._held_tokens().pop(container_id, None)
         try:
             container = self._docker.containers.get(container_id)
             container.stop(timeout=10)

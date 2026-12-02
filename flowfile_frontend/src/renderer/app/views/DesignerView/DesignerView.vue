@@ -9,7 +9,7 @@
             @refresh-flow="refreshFlow"
             @flow-saved="handleFlowSaved"
           />
-          <undo-redo-controls v-if="hasOpenFlow" />
+          <undo-redo-controls v-if="hasOpenFlow" ref="undoRedoControls" />
         </div>
       </div>
       <div class="header-bottom">
@@ -25,6 +25,9 @@
         </div>
         <div v-if="hasOpenFlow" class="right-section">
           <right-action-cluster ref="rightCluster" @open-settings="headerButtons?.openSettings()" />
+        </div>
+        <div class="identity-section">
+          <hub-identity />
         </div>
       </div>
     </div>
@@ -43,6 +46,8 @@
       <canvas-flow
         ref="canvasFlow"
         class="canvas"
+        @undo="undoRedoControls?.handleUndo()"
+        @redo="undoRedoControls?.handleRedo()"
         @save="headerButtons?.openSaveModal()"
         @run="rightCluster?.runFlow()"
         @new="headerButtons?.handleQuickCreate()"
@@ -56,6 +61,7 @@
         @import-flow="headerButtons?.openAlteryxDialog()"
         @open-recent="handleOpenRecent"
       />
+      <merge-conflicts-bar v-if="hasOpenFlow" />
       <div v-if="showSwitchIndicator" class="switch-indicator" aria-live="polite">
         <span class="switch-spinner" />
         <span>{{ t("designer.loadingFlow") }}</span>
@@ -97,10 +103,12 @@ import {
 } from "vue";
 import HeaderButtons from "../../components/layout/Header/HeaderButtons.vue";
 import RightActionCluster from "../../components/layout/Header/RightActionCluster.vue";
+import HubIdentity from "../../components/layout/Header/HubIdentity.vue";
 import CanvasFlow from "./Canvas.vue";
 import FlowSelector from "../FlowSelectorView/FlowSelectorView.vue";
 import UndoRedoControls from "./UndoRedoControls.vue";
 import DesignerEmptyState from "./DesignerEmptyState.vue";
+import MergeConflictsBar from "../../features/designer/components/MergeConflictsBar.vue";
 import { FlowApi } from "../../api";
 import { fetchNodes } from "../../features/designer/utils";
 import type { NodeTemplate, FlowSettings } from "../../types";
@@ -111,6 +119,13 @@ import type { RecentFlow } from "../../composables/useRecentFlows";
 import { resolveBootFlowId, resolveNextFlowAfterClose } from "./flowSessionState";
 import { clampDockWidth, dragWidth } from "./codeDockResize";
 import { useI18n } from "vue-i18n";
+import { useRoute, useRouter } from "vue-router";
+import { useFileBrowserStore } from "../../stores/fileBrowserStore";
+import {
+  OPEN_WORKSPACE_QUERY,
+  asksForWorkspace,
+  requestWorkspaceOpen,
+} from "../../components/common/FileBrowser/workspaceRoots";
 
 const getAllFlows = FlowApi.getAllFlows;
 const closeFlow = FlowApi.closeFlow;
@@ -124,6 +139,7 @@ const isSwitching = ref(false);
 const canvasFlow = ref<InstanceType<typeof CanvasFlow>>();
 const headerButtons = ref<InstanceType<typeof HeaderButtons>>();
 const rightCluster = ref<InstanceType<typeof RightActionCluster>>();
+const undoRedoControls = ref<InstanceType<typeof UndoRedoControls>>();
 const flowSelector = ref<InstanceType<typeof FlowSelector>>();
 const nodeOptions = ref<NodeTemplate[]>([]);
 const initialLoadComplete = ref(false);
@@ -398,10 +414,25 @@ const initialSetup = async () => {
   }
 };
 
+const route = useRoute();
+const router = useRouter();
+
+/** `?open=workspace` (a hub's "Open your workspace"): the Open dialog on its file tab, at the person's own folder. */
+async function openWorkspaceIfAsked() {
+  if (!asksForWorkspace(route.query)) return;
+  useFileBrowserStore().resetContext("flows");
+  requestWorkspaceOpen();
+  headerButtons.value?.openOpenDialog();
+  const query = { ...route.query };
+  delete query[OPEN_WORKSPACE_QUERY.key];
+  await router.replace({ query });
+}
+
 onMounted(async () => {
   console.log("Component mounted, starting initialization");
   window.addEventListener("resize", reclampDock);
   await initialSetup();
+  await openWorkspaceIfAsked();
 });
 
 onBeforeUnmount(() => {
@@ -596,6 +627,16 @@ onBeforeUnmount(() => {
     align-items: center;
     justify-content: flex-end;
   }
+}
+
+.identity-section {
+  display: flex;
+  align-items: center;
+  padding-right: var(--spacing-3);
+}
+
+.identity-section:empty {
+  display: none;
 }
 
 /* Mobile/tablet layout - stacked */

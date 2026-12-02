@@ -3,7 +3,7 @@
 
 import argparse
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 DEFAULT_REPO = "Edwardvaneechoud/Flowfile"
@@ -12,7 +12,6 @@ DEFAULT_REPO = "Edwardvaneechoud/Flowfile"
 def _asset_names(version: str) -> dict[str, str]:
     return {
         "darwin-aarch64": "Flowfile_aarch64.app.tar.gz",
-        "darwin-x86_64": "Flowfile_x64.app.tar.gz",
         "windows-x86_64": f"Flowfile_{version}_x64-setup.exe",
         "linux-x86_64": f"Flowfile_{version}_amd64.deb",
     }
@@ -41,7 +40,7 @@ def build_manifest(version: str, artifacts_dir: Path, repo: str = DEFAULT_REPO) 
         }
     return {
         "version": version,
-        "pub_date": datetime.now(timezone.utc).isoformat(),
+        "pub_date": datetime.now(UTC).isoformat(),
         "platforms": platforms,
     }
 

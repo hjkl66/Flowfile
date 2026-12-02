@@ -1,5 +1,5 @@
 <template>
-  <div class="notebook-panel">
+  <div class="notebook-panel" :class="{ 'notebook-panel--framed': props.flowId == null }">
     <!-- One header row: catalog tabs and "+" in catalog mode, then the tools. -->
     <div class="nb-header">
       <div class="nb-toolbar">
@@ -492,11 +492,27 @@ flowfile_ctx.explore(df)      # full explorer</code></pre>
           clearable
           style="width: 100%"
         >
-          <el-option v-for="ns in schemaNamespaces" :key="ns.id" :label="ns.label" :value="ns.id" />
+          <template v-for="group in saveTargetGroups" :key="group.label ?? ''">
+            <el-option-group v-if="group.label" :label="group.label">
+              <el-option
+                v-for="ns in group.options"
+                :key="ns.id"
+                :label="ns.label"
+                :value="ns.id"
+              />
+            </el-option-group>
+            <template v-else>
+              <el-option
+                v-for="ns in group.options"
+                :key="ns.id"
+                :label="ns.label"
+                :value="ns.id"
+              />
+            </template>
+          </template>
         </el-select>
-        <p v-if="!schemaNamespaces.length" class="nb-saveas-hint">
-          {{ t("nbPanel.noNamespaces") }}
-          catalog tree.
+        <p v-if="!schemaNamespaces.length" class="nb-saveas-hint" data-testid="nb-saveas-hint">
+          {{ noSaveTargetHint }}
         </p>
       </div>
       <template #footer>
@@ -536,7 +552,8 @@ import {
   rememberedFlowKernel,
 } from "../../stores/notebook-store";
 import { useCatalogStore } from "../../stores/catalog-store";
-import { useWritableNamespaces } from "../../composables/useWritableNamespaces";
+import { NO_HUB_SCHEMA_TO_SAVE_IN, offersOwnCatalog } from "./hubRows";
+import { groupSaveTargets, useWritableNamespaces } from "../../composables/useWritableNamespaces";
 import { catalogSaveErrorMessage, detailMessage } from "../../composables/saveError";
 import { KernelApi } from "../../api/kernel.api";
 import { NotebookApi } from "../../api/notebook.api";
@@ -627,7 +644,14 @@ const saveAsName = ref("");
 const saveAsNamespaceId = ref<number | null>(null);
 const saveAsSaving = ref(false);
 
-const { writableSchemaNamespaces: schemaNamespaces } = useWritableNamespaces();
+// This machine's schemas first, then the hub's the person may write: a notebook is saved straight into either.
+const { saveTargetNamespaces: schemaNamespaces } = useWritableNamespaces();
+const saveTargetGroups = computed(() => groupSaveTargets(schemaNamespaces.value));
+const noSaveTargetHint = computed(() =>
+  offersOwnCatalog(catalogStore.tree)
+    ? "No namespaces available — the notebook will be saved without one and won't appear in the catalog tree."
+    : NO_HUB_SCHEMA_TO_SAVE_IN,
+);
 
 // Prefer General/default when writable; otherwise the first writable schema.
 const defaultNamespaceId = computed<number | null>(() => {
@@ -1192,8 +1216,15 @@ onBeforeUnmount(() => {
   unregisterFlowHooks?.();
   for (const detach of schemaDetachers.values()) detach();
   schemaDetachers.clear();
-  if (!props.flowId) store.closeAllSessions();
   refreshSoon.cancel();
+});
+
+// A kernel that came back is a new process: ask which session its notebooks have there now.
+watch(kernelStatus, (now, before) => {
+  if (now.kind !== "ready" || !["stopped", "starting", "error"].includes(before.kind)) return;
+  for (const nb of store.openNotebooks) {
+    if (nb.kernelId === now.kernel.id) void refreshDataframeSchemas(ownerIdForNotebook(nb.tabId));
+  }
 });
 
 // A catalog panel never shows a flow's tab: fall back to a catalog tab when one was active.
@@ -1225,7 +1256,7 @@ async function openFlow() {
           confirmButtonText: trigger === "push" ? "Push" : "Sync and run",
           cancelButtonText: "Cancel",
           type: "warning",
-          customClass: "nb-lines",
+          customClass: "message-lines",
         },
       ).then(
         () => true,
@@ -1295,7 +1326,7 @@ watch(
   () => store.active?.notice,
   (notice) => {
     if (!props.flowId || !notice) return;
-    ElMessage({ type: notice.tone, message: notice.message, customClass: "nb-lines" });
+    ElMessage({ type: notice.tone, message: notice.message, customClass: "message-lines" });
   },
 );
 
@@ -1422,6 +1453,12 @@ async function confirmSaveAs() {
     ElMessage.warning(t("catalogToasts.nameRequired"));
     return;
   }
+  if (saveAsNamespaceId.value == null && !offersOwnCatalog(catalogStore.tree)) {
+    ElMessage.warning(
+      schemaNamespaces.value.length ? "Pick a namespace to save in" : NO_HUB_SCHEMA_TO_SAVE_IN,
+    );
+    return;
+  }
   saveAsSaving.value = true;
   try {
     await store.saveAs(name, saveAsNamespaceId.value);
@@ -1463,6 +1500,12 @@ async function onDelete() {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
+}
+/* On the catalog page the notebook is one card: the header is its top bar. */
+.notebook-panel--framed {
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--border-radius-lg);
+  background: var(--color-background-primary);
 }
 .nb-header {
   position: relative;
@@ -2017,6 +2060,7 @@ async function onDelete() {
 }
 
 /* Hover-to-insert zone between cells: a hairline with a small ghost "+" chip. */
+/* No opacity fade: in WebKit it blanks the editor of the cell below for a frame. */
 .nb-insert-zone {
   position: relative;
   height: 16px;
@@ -2031,7 +2075,6 @@ async function onDelete() {
   height: 1px;
   background: var(--color-accent);
   opacity: 0;
-  transition: opacity var(--transition-base) ease;
 }
 .nb-insert-plus {
   position: absolute;
@@ -2050,7 +2093,6 @@ async function onDelete() {
   color: var(--color-accent-dark);
   font-size: 9px;
   opacity: 0;
-  transition: opacity var(--transition-base) ease;
 }
 .nb-insert-zone:hover::before {
   opacity: 0.4;
@@ -2061,13 +2103,5 @@ async function onDelete() {
 .nb-insert-zone--disabled {
   pointer-events: none;
   opacity: 0;
-}
-</style>
-
-<style>
-/* Sync confirmations and notices list one reason per line. */
-.nb-lines .el-message-box__message p,
-.nb-lines .el-message__content {
-  white-space: pre-line;
 }
 </style>

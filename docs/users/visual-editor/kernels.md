@@ -67,7 +67,7 @@ A kernel's flavour matters beyond notebooks: a [kernel-environment custom node](
 
 | Setting | Description | Default |
 |---------|-------------|---------|
-| **Kernel ID** | Unique identifier: letters, numbers, hyphens and underscores | — |
+| **Kernel ID** | Unique identifier: letters, numbers, hyphens and underscores. An id that starts with `polars-code-` is refused: those are the kernels Flowfile creates for [Polars code on a multi-user server](nodes/transform.md#polars-code). | — |
 | **Name** | A human-readable display label | — |
 | **Image flavour** | Base, ML, Lite, Notebook, or a custom image URI (see [Kernel images](#kernel-images)) | `Base` |
 | **Packages** | Extra pip packages baked into the kernel's image on top of the flavour (version pins encouraged) | *(none)* |
@@ -120,6 +120,9 @@ In the node settings panel, the kernel dropdown shows all available kernels with
 
 !!! warning "Kernel Required"
     A running kernel is required to execute Python code. If no kernel is selected or the selected kernel is stopped, a warning message appears with instructions.
+
+!!! note "On a multi-user server"
+    A step runs only on a kernel of the person who runs the flow. When a flow you opened, scheduled or read through a virtual table names someone else's kernel, the step fails with `Kernel '<id>' belongs to another user`. Pick one of your own kernels in the node's settings.
 
 ### Notebook Editor
 

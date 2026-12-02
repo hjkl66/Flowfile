@@ -12,10 +12,13 @@ import asyncio
 import os
 import threading
 import time
+import uuid
 from unittest.mock import MagicMock, patch
 
 import docker.errors
+import httpx
 import pytest
+from fastapi import HTTPException
 from packaging.version import Version
 
 from flowfile_core.kernel import manager as kernel_manager
@@ -33,13 +36,13 @@ from flowfile_core.kernel.manager import (
 )
 from flowfile_core.kernel.models import (
     ExecuteRequest,
-    ExecuteResult,
     ImageFlavour,
     KernelConfig,
     KernelInfo,
     KernelState,
     ResolvedPackage,
 )
+from shared.storage_config import storage
 
 
 def _bare_manager() -> KernelManager:
@@ -73,7 +76,12 @@ def _bare_manager() -> KernelManager:
         mgr._exec_locks = {}
         mgr._exec_locks_lock = threading.Lock()
         mgr._active_execs = {}
+    mgr._build_run_kwargs = MagicMock(return_value={"labels": dict(_MOUNTS)})
     return mgr
+
+
+# The label of the mounts a kernel gets, which the reclaim fakes carry so no container is replaced for its mounts.
+_MOUNTS = {"flowfile_mounts": "the mounts a kernel gets"}
 
 
 def _kernel(
@@ -984,6 +992,319 @@ class TestCreateKernel:
 # Sanity check: __init__'s startup sequence now calls the GC
 
 
+class TestKernelFolder:
+    """A kernel's own folder: made before it starts, with what a core from before a folder per kernel kept taken
+    in, named in its environment, and removed with the kernel, nothing else. Real files."""
+
+    @pytest.fixture(autouse=True)
+    def _storage_here(self, tmp_path, monkeypatch):
+        """Core's storage and user data in *tmp_path*, where a start on a server makes the folder of tables."""
+        monkeypatch.setattr(storage, "_base_dir", tmp_path / "storage")
+        monkeypatch.setattr(storage, "_user_data_dir", tmp_path / "storage")
+
+    @staticmethod
+    def _manager(tmp_path) -> KernelManager:
+        mgr = _bare_manager()
+        mgr._shared_volume = str(tmp_path)
+        mgr._catalog_tables_dir = str(tmp_path / "catalog_tables")
+        mgr._kernel_owners = {"k1": 7}
+        mgr._remove_kernel_from_db = MagicMock()
+        mgr._discard_scratch_flow = MagicMock()
+        mgr._end_kernel_token = MagicMock()
+        return mgr
+
+    @staticmethod
+    def _file(path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x")
+        return path
+
+    def test_delete_removes_the_kernels_own_folder_and_its_old_artifacts(self, tmp_path):
+        mgr = self._manager(tmp_path)
+        mgr._kernels["k1"] = _kernel("k1")
+        self._file(tmp_path / "kernels" / "k1" / "artifacts" / "k1" / "9001" / "model" / "data.artifact")
+        self._file(tmp_path / "artifacts" / "k1" / "9001" / "model" / "data.artifact")
+        kept = [
+            self._file(tmp_path / "kernels" / "k2" / "artifacts" / "k2" / "9001" / "model" / "data.artifact"),
+            self._file(tmp_path / "artifacts" / "k2" / "9001" / "model" / "data.artifact"),
+            self._file(tmp_path / "owners" / "7" / "report.csv"),
+        ]
+
+        _run(mgr.delete_kernel("k1"))
+
+        assert sorted(p.name for p in (tmp_path / "kernels").iterdir()) == ["k2"]
+        assert not (tmp_path / "artifacts" / "k1").exists()
+        assert all(path.exists() for path in kept)
+        assert "k1" not in mgr._kernels
+
+    def test_delete_of_a_kernel_that_persisted_nothing_is_fine(self, tmp_path):
+        mgr = self._manager(tmp_path)
+        mgr._kernels["k1"] = _kernel("k1")
+
+        _run(mgr.delete_kernel("k1"))
+
+        assert "k1" not in mgr._kernels
+
+    @pytest.mark.parametrize("kernel_id", ["..", ".", "", "k2/9001", "../user_files"])
+    def test_an_id_that_names_no_folder_of_its_own_removes_nothing(self, tmp_path, kernel_id):
+        mgr = self._manager(tmp_path)
+        kept = [
+            self._file(tmp_path / "kernels" / "k2" / "artifacts" / "k2" / "data.artifact"),
+            self._file(tmp_path / "artifacts" / "k2" / "9001" / "model" / "data.artifact"),
+            self._file(tmp_path / "user_files" / "report.csv"),
+        ]
+
+        mgr._remove_kernel_folder(kernel_id)
+
+        assert all(path.exists() for path in kept)
+
+    def test_a_folder_core_may_not_remove_is_set_aside_and_does_not_fail_the_delete(
+        self, tmp_path, monkeypatch, caplog
+    ):
+        mgr = self._manager(tmp_path)
+        mgr._kernels["k1"] = _kernel("k1")
+        self._file(tmp_path / "kernels" / "k1" / "artifacts" / "k1" / "data.artifact")
+        # A kernel writes as root; a core that runs as another user is refused, which a test cannot be.
+        monkeypatch.setattr(kernel_manager.shutil, "rmtree", MagicMock(side_effect=PermissionError("root owns it")))
+
+        with caplog.at_level("WARNING", logger=kernel_manager.logger.name):
+            _run(mgr.delete_kernel("k1"))
+
+        assert "k1" not in mgr._kernels
+        assert "Could not remove the folder of kernel 'k1'" in caplog.text
+        [aside] = (tmp_path / "kernels").iterdir()
+        assert aside.name.startswith(".removed-k1-"), "a kernel made again with the id starts empty"
+
+    def test_a_start_makes_the_folders_the_kernel_mounts(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("FLOWFILE_MODE", "docker")
+        mgr = self._manager(tmp_path)
+
+        mgr._prepare_kernel_folder("k1")
+
+        for folder in ("kernels/k1/artifacts", "kernels/k1/user_files", "owners/7", "catalog_tables"):
+            assert (tmp_path / folder).is_dir(), folder
+
+    def test_a_link_where_a_mounted_folder_goes_is_removed(self, tmp_path, monkeypatch):
+        """An old kernel had all of the shared folder, as root; Docker would follow a link it left."""
+        monkeypatch.setenv("FLOWFILE_MODE", "docker")
+        mgr = self._manager(tmp_path)
+        elsewhere = self._file(tmp_path.parent / f"{tmp_path.name}-elsewhere" / "secret.txt").parent
+        (tmp_path / "kernels").mkdir()
+        (tmp_path / "kernels" / "k1").symlink_to(elsewhere)
+        (tmp_path / "owners").symlink_to(elsewhere)
+
+        mgr._prepare_kernel_folder("k1")
+
+        assert not (tmp_path / "kernels" / "k1").is_symlink() and not (tmp_path / "owners").is_symlink()
+        assert (tmp_path / "owners" / "7").is_dir() and (elsewhere / "secret.txt").exists()
+
+    def test_the_old_artifacts_folder_is_taken_in_once(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("FLOWFILE_MODE", "docker")
+        mgr = self._manager(tmp_path)
+        self._file(tmp_path / "artifacts" / "k1" / "9001" / "model" / "data.artifact")
+
+        mgr._prepare_kernel_folder("k1")
+        self._file(tmp_path / "artifacts" / "k1" / "9001" / "model" / "data.artifact").write_text("an old core's")
+        mgr._prepare_kernel_folder("k1")
+
+        moved = tmp_path / "kernels" / "k1" / "artifacts" / "k1" / "9001" / "model" / "data.artifact"
+        assert moved.read_text() == "x", "what the kernel has is never overwritten"
+
+    def test_an_old_artifacts_folder_core_cannot_move_is_copied(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("FLOWFILE_MODE", "docker")
+        mgr = self._manager(tmp_path)
+        old = self._file(tmp_path / "artifacts" / "k1" / "9001" / "model" / "data.artifact")
+        monkeypatch.setattr(kernel_manager.os, "replace", MagicMock(side_effect=PermissionError("root owns it")))
+
+        mgr._prepare_kernel_folder("k1")
+
+        assert (tmp_path / "kernels" / "k1" / "artifacts" / "k1" / "9001" / "model" / "data.artifact").exists()
+        assert old.exists()
+
+    @pytest.mark.parametrize(("mode", "adopted"), [("electron", True), ("package", False), ("docker", False)])
+    def test_the_old_user_files_become_the_owners_on_a_desktop_only(self, tmp_path, monkeypatch, mode, adopted):
+        monkeypatch.setenv("FLOWFILE_MODE", mode)
+        mgr = self._manager(tmp_path)
+        self._file(tmp_path / "user_files" / "reports" / "monthly.csv")
+
+        mgr._prepare_kernel_folder("k1")
+
+        assert (tmp_path / "owners" / "7" / "reports" / "monthly.csv").exists() is adopted
+        assert (tmp_path / "user_files" / "reports" / "monthly.csv").exists() is not adopted
+
+    def test_a_kernel_on_this_machine_gets_its_folder_as_shared(self, tmp_path):
+        mgr = self._manager(tmp_path)
+        env = mgr._build_kernel_env("k1", _kernel("k1"))
+
+        assert env["FLOWFILE_HOST_SHARED_DIR"] == str(tmp_path / "kernels" / "k1")
+        assert env["FLOWFILE_KERNEL_SHARED_DIR"] == "/shared"
+        assert env["PERSISTENCE_PATH"] == "/shared/artifacts"
+        assert env["FLOWFILE_KERNEL_CATALOG_TABLES_DIR"] == "/catalog_tables"
+
+    def test_a_kernel_of_a_core_in_a_container_gets_its_folder_at_cores_path(self, tmp_path):
+        mgr = self._manager(tmp_path)
+        mgr._kernel_volume = "flowfile-internal-storage"
+        env = mgr._build_kernel_env("k1", _kernel("k1"))
+
+        assert "FLOWFILE_HOST_SHARED_DIR" not in env
+        assert env["FLOWFILE_KERNEL_SHARED_DIR"] == str(tmp_path / "kernels" / "k1")
+        assert env["PERSISTENCE_PATH"] == str(tmp_path / "kernels" / "k1" / "artifacts")
+        assert env["KERNEL_ID"] == env["FLOWFILE_KERNEL_ID"] == "k1"
+
+    @pytest.mark.parametrize(
+        ("mode", "via_core"), [("server", "1"), ("docker", "1"), ("electron", None), ("package", None)]
+    )
+    def test_a_kernel_on_this_machine_sees_the_tables_at_one_path_and_is_told_who_fills_it(
+        self, tmp_path, monkeypatch, mode, via_core
+    ):
+        monkeypatch.setenv("FLOWFILE_MODE", mode)
+        env = self._manager(tmp_path)._build_kernel_env("k1", _kernel("k1"))
+
+        assert env["FLOWFILE_HOST_CATALOG_TABLES_DIR"] == str(tmp_path / "catalog_tables")
+        assert env["FLOWFILE_KERNEL_CATALOG_TABLES_DIR"] == "/catalog_tables"
+        assert env.get("FLOWFILE_KERNEL_TABLES_VIA_CORE") == via_core
+
+    def test_a_start_on_a_server_makes_the_folder_of_tables_and_catalog_writes(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("FLOWFILE_MODE", "server")
+        mgr = self._manager(tmp_path)
+
+        mgr._prepare_kernel_folder("k1")
+
+        assert (tmp_path / "storage" / "kernel_tables" / "k1").is_dir()
+        assert (tmp_path / "kernels" / "k1" / "catalog_writes").is_dir()
+
+    @pytest.mark.parametrize("mode", ["electron", "package"])
+    def test_a_start_off_a_server_makes_neither(self, tmp_path, monkeypatch, mode):
+        monkeypatch.setenv("FLOWFILE_MODE", mode)
+        mgr = self._manager(tmp_path)
+
+        mgr._prepare_kernel_folder("k1")
+
+        assert not (tmp_path / "storage" / "kernel_tables").exists()
+        assert not (tmp_path / "kernels" / "k1" / "catalog_writes").exists()
+
+    def test_a_link_where_catalog_writes_goes_is_removed(self, tmp_path, monkeypatch):
+        """The kernel writes in its own folder, so core makes ``catalog_writes`` there itself, a folder of its own."""
+        monkeypatch.setenv("FLOWFILE_MODE", "server")
+        mgr = self._manager(tmp_path)
+        elsewhere = self._file(tmp_path.parent / f"{tmp_path.name}-elsewhere" / "secret.txt").parent
+        (tmp_path / "kernels" / "k1").mkdir(parents=True)
+        (tmp_path / "kernels" / "k1" / "catalog_writes").symlink_to(elsewhere, target_is_directory=True)
+
+        mgr._prepare_kernel_folder("k1")
+
+        made = tmp_path / "kernels" / "k1" / "catalog_writes"
+        assert made.is_dir() and not made.is_symlink()
+        assert [p.name for p in elsewhere.iterdir()] == ["secret.txt"]
+
+    def test_delete_removes_the_folder_of_tables_core_showed_the_kernel(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("FLOWFILE_MODE", "server")
+        mgr = self._manager(tmp_path)
+        mgr._kernels["k1"] = _kernel("k1")
+        table = self._file(tmp_path / "storage" / "catalog_tables" / "t" / "part-0.parquet")
+        shown = tmp_path / "storage" / "kernel_tables" / "k1" / "t" / "part-0.parquet"
+        shown.parent.mkdir(parents=True)
+        os.link(table, shown)
+        kept = self._file(tmp_path / "storage" / "kernel_tables" / "k2" / "t" / "part-0.parquet")
+
+        _run(mgr.delete_kernel("k1"))
+
+        assert not (tmp_path / "storage" / "kernel_tables" / "k1").exists()
+        assert table.read_text() == "x" and kept.exists()
+
+
+def _api_error(status_code: int) -> docker.errors.APIError:
+    response = MagicMock()
+    response.status_code = status_code
+    return docker.errors.APIError("conflict", response=response, explanation="conflict")
+
+
+class TestTheFolderOfTablesAtAStart:
+    """On a server the folder of tables core shows a kernel is emptied when a kernel process starts anew (a container
+    made, or a stopped one started again) and left as it is for a container found running. Real files; Docker is a
+    fake, and the kernel has no row, so the token calls are stubbed."""
+
+    @staticmethod
+    def _manager(tmp_path, monkeypatch, mode: str = "server") -> KernelManager:
+        monkeypatch.setenv("FLOWFILE_MODE", mode)
+        monkeypatch.setattr(storage, "_base_dir", tmp_path / "storage")
+        mgr = _bare_manager()
+        mgr._shared_volume = str(tmp_path / "shared")
+        mgr._catalog_tables_dir = str(tmp_path / "storage" / "catalog_tables")
+        kernel = _kernel("k1")
+        kernel.port = 19005
+        mgr._kernels["k1"] = kernel
+        mgr._kernel_owners["k1"] = 7
+        mgr._kernel_run = MagicMock(return_value=("run-id", "run-token"))
+        mgr._begin_kernel_run = MagicMock(return_value=True)
+        mgr._wait_for_healthy_sync = MagicMock()
+        mgr._docker.images.get.return_value = MagicMock(id="sha256:desired")
+        return mgr
+
+    @staticmethod
+    def _shown(tmp_path):
+        """What core showed k1's run before: a table's file hard-linked, a stray file, and a link out."""
+        table = tmp_path / "storage" / "catalog_tables" / "t" / "part-0.parquet"
+        table.parent.mkdir(parents=True)
+        table.write_text("rows")
+        folder = tmp_path / "storage" / "kernel_tables" / "k1"
+        (folder / "t").mkdir(parents=True)
+        os.link(table, folder / "t" / "part-0.parquet")
+        (folder / "stray.txt").write_text("x")
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        (elsewhere / "kept.txt").write_text("kept")
+        (folder / "planted").symlink_to(elsewhere, target_is_directory=True)
+        return folder, table, elsewhere
+
+    @staticmethod
+    def _container(status: str):
+        container = MagicMock()
+        container.id = container.short_id = f"c-{status}"
+        container.status = status
+        ports = {"9999/tcp": [{"HostPort": "19005"}]}
+        container.attrs = {"Image": "sha256:desired", "NetworkSettings": {"Ports": ports}}
+        container.labels = {"flowfile_core_instance": "test-core-id", **_MOUNTS}
+        return container
+
+    @pytest.mark.parametrize("holder", [None, "exited"], ids=["a new container", "a stopped one started again"])
+    def test_a_kernel_process_that_starts_anew_finds_the_folder_empty(self, tmp_path, monkeypatch, holder):
+        mgr = self._manager(tmp_path, monkeypatch)
+        folder, table, elsewhere = self._shown(tmp_path)
+        inode = folder.stat().st_ino
+        if holder is None:
+            mgr._docker.containers.run.return_value = self._container("running")
+        else:
+            mgr._docker.containers.run.side_effect = _api_error(409)
+            mgr._docker.containers.get.return_value = self._container(holder)
+
+        mgr.start_kernel_sync("k1")
+
+        assert mgr._kernels["k1"].state == KernelState.IDLE
+        assert list(folder.iterdir()) == []
+        assert folder.stat().st_ino == inode, "the folder the kernel's mount is on stays"
+        assert table.read_text() == "rows" and (elsewhere / "kept.txt").exists(), "a link is never followed"
+
+    def test_a_container_found_running_keeps_what_core_showed_it(self, tmp_path, monkeypatch):
+        mgr = self._manager(tmp_path, monkeypatch)
+        folder, _, _ = self._shown(tmp_path)
+        mgr._docker.containers.run.side_effect = _api_error(409)
+        mgr._docker.containers.get.return_value = self._container("running")
+
+        mgr.start_kernel_sync("k1")
+
+        assert sorted(p.name for p in folder.iterdir()) == ["planted", "stray.txt", "t"]
+
+    def test_off_a_server_nothing_is_emptied(self, tmp_path, monkeypatch):
+        mgr = self._manager(tmp_path, monkeypatch, mode="package")
+        folder, _, _ = self._shown(tmp_path)
+        mgr._docker.containers.run.return_value = self._container("running")
+
+        mgr.start_kernel_sync("k1")
+
+        assert sorted(p.name for p in folder.iterdir()) == ["planted", "stray.txt", "t"]
+
+
 class TestStartupSequence:
     def test_init_calls_orphan_gc(self, monkeypatch):
         """Document the contract: any new startup helper must be wired in."""
@@ -1252,58 +1573,209 @@ class TestExecuteKernelDown:
         assert k.container_id == "abc"
 
 
-class TestExecuteSyncInternalTokenStamp:
-    """execute_sync is the one choke point where the live token gets attached.
+class TestExecuteSyncKernelTokenStamp:
+    """execute_sync is the one choke point where the kernel's own token gets attached.
 
     The notebook /execute and /execute_cell routes deserialize the ExecuteRequest
     straight from the client body (no token), and a reclaimed or adopted
-    container may still carry a stale baked FLOWFILE_INTERNAL_TOKEN.
+    container may still hold the token of an earlier run.
     """
 
+    @pytest.fixture
+    def kernel_row(self):
+        """A kernel row of user 1 in the test database, in a run; yields its id."""
+        from flowfile_core.database import models as db_models
+        from flowfile_core.database.connection import get_db_context
+
+        kernel_id = f"k-{uuid.uuid4().hex[:8]}"
+        with get_db_context() as db:
+            db.add(db_models.Kernel(id=kernel_id, name="k", user_id=1, token_id="run-1"))
+            db.commit()
+        yield kernel_id
+        with get_db_context() as db:
+            db.query(db_models.Kernel).filter(db_models.Kernel.id == kernel_id).delete()
+            db.commit()
+
     @staticmethod
-    def _manager_capturing_request(monkeypatch):
+    def _manager_capturing_request(monkeypatch, kernel_id: str = "k1", fail_with: Exception | None = None):
+        """A manager with one idle kernel; ``captured["request"]`` is what the kernel was sent.
+
+        ``fail_with`` is raised once the request was captured, as a kernel that died under the call would."""
         mgr = _bare_manager()
-        kernel = KernelInfo(id="k1", name="k1", state=KernelState.IDLE)
-        mgr._kernels["k1"] = kernel
+        kernel = KernelInfo(id=kernel_id, name="k1", state=KernelState.IDLE, port=19001)
+        mgr._kernels[kernel_id] = kernel
 
         captured = {}
 
-        def fake_execute_locked(kernel_id, kernel_info, request, flow_logger, cancel_event):
-            captured["request"] = request
-            return ExecuteResult(success=True)
+        class _Answer:
+            def raise_for_status(self):
+                return None
 
-        monkeypatch.setattr(mgr, "_execute_locked", fake_execute_locked)
+            def json(self):
+                return {"success": True}
+
+        class _Client:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def post(self, url, json=None):
+                captured["request"] = ExecuteRequest(**json)
+                if fail_with is not None:
+                    raise fail_with
+                return _Answer()
+
+        monkeypatch.setattr(httpx, "Client", _Client)
         return mgr, captured
 
-    def test_execute_sync_stamps_internal_token(self, monkeypatch):
-        from flowfile_core.auth.jwt import get_internal_token
+    def test_execute_sync_stamps_the_kernels_token(self, monkeypatch, kernel_row):
+        from flowfile_core.auth.jwt import create_kernel_token, get_internal_token
 
-        mgr, captured = self._manager_capturing_request(monkeypatch)
-        expected = get_internal_token()
+        mgr, captured = self._manager_capturing_request(monkeypatch, kernel_row)
+        expected = create_kernel_token(1, kernel_row, "run-1")
 
-        mgr.execute_sync("k1", ExecuteRequest(node_id=1, code="", source_registration_id=1))
-        assert captured["request"].internal_token == expected
+        mgr.execute_sync(kernel_row, ExecuteRequest(node_id=1, code="", source_registration_id=1))
+        assert captured["request"].kernel_token == expected
+        assert captured["request"].internal_token == expected, "where an older kernel image reads its token"
+        assert expected != get_internal_token()
 
         # A client-supplied token in the request body is overwritten, not forwarded.
-        mgr.execute_sync(
-            "k1",
-            ExecuteRequest(node_id=1, code="", source_registration_id=1, internal_token="attacker-supplied"),
+        supplied = ExecuteRequest(
+            node_id=1, code="", source_registration_id=1, internal_token="supplied", kernel_token="supplied"
         )
-        assert captured["request"].internal_token == expected
+        mgr.execute_sync(kernel_row, supplied)
+        assert (captured["request"].kernel_token, captured["request"].internal_token) == (expected, expected)
 
-    def test_execute_sync_stamp_tolerates_unconfigured_token(self, monkeypatch):
-        """An unconfigured token must not break execution — it stays unstamped."""
-        import flowfile_core.auth.jwt as jwt_module
-
+    def test_execute_sync_stamp_tolerates_a_kernel_without_a_token(self, monkeypatch):
+        """A kernel core has no row for must not break execution — it stays unstamped."""
         mgr, captured = self._manager_capturing_request(monkeypatch)
-        monkeypatch.setenv("FLOWFILE_MODE", "docker")
-        monkeypatch.delenv("FLOWFILE_INTERNAL_TOKEN", raising=False)
-        monkeypatch.setattr(jwt_module, "_internal_token", None)
 
-        result = mgr.execute_sync("k1", ExecuteRequest(node_id=1, code="", source_registration_id=1))
+        request = ExecuteRequest(node_id=1, code="", source_registration_id=1, internal_token="supplied")
+        result = mgr.execute_sync("k1", request)
 
         assert result.success is True
-        assert captured["request"].internal_token is None
+        assert captured["request"].kernel_token is None and captured["request"].internal_token is None
+
+    def test_a_start_begins_a_token_and_a_stop_ends_it(self, kernel_row):
+        from flowfile_core.auth.jwt import create_kernel_token, kernel_caller
+        from flowfile_core.database.connection import get_db_context
+
+        mgr = _bare_manager()
+        before = create_kernel_token(1, kernel_row, "run-1")
+        assert mgr.kernel_token(kernel_row) == before
+
+        run_id, started = mgr._kernel_run(kernel_row, "run-2")
+        assert run_id == "run-2" and started and started != before
+        assert mgr.kernel_token(kernel_row) == before, "a run that has not begun changes nothing"
+        with get_db_context() as db, pytest.raises(HTTPException):
+            kernel_caller(started, db)
+
+        assert mgr._begin_kernel_run(kernel_row, "run-2") and mgr.kernel_token(kernel_row) == started
+        with get_db_context() as db:
+            assert kernel_caller(started, db).kernel_id == kernel_row
+            with pytest.raises(HTTPException):
+                kernel_caller(before, db)
+
+        mgr._end_kernel_token(kernel_row)
+        assert mgr.kernel_token(kernel_row) is None
+        with get_db_context() as db, pytest.raises(HTTPException):
+            kernel_caller(started, db)
+
+    def test_a_kernel_in_a_run_keeps_it_when_asked_and_only_its_own_run_is_ended(self, kernel_row):
+        from flowfile_core.auth.jwt import create_kernel_token
+
+        mgr = _bare_manager()
+        current = create_kernel_token(1, kernel_row, "run-1")
+
+        assert mgr._begin_kernel_run(kernel_row, "run-2", keep_current=True)
+        assert mgr.kernel_token(kernel_row) == current, "it is in a run, so it keeps it"
+        mgr._end_kernel_token(kernel_row, "run-0")
+        assert mgr.kernel_token(kernel_row) == current, "run-0 is not its run any more, so nothing ends"
+        assert mgr._kernel_run_ids()[kernel_row] == "run-1"
+
+        mgr._end_kernel_token(kernel_row, "run-1")
+        assert mgr.kernel_token(kernel_row) is None and kernel_row not in mgr._kernel_run_ids()
+        assert mgr._begin_kernel_run(kernel_row, "run-2", keep_current=True)
+        assert mgr.kernel_token(kernel_row) == create_kernel_token(1, kernel_row, "run-2"), "in none, so it begins"
+
+    def test_a_cell_that_waited_is_sent_with_the_token_of_the_run_it_executes_in(self, monkeypatch, kernel_row):
+        """The kernel can start again, here or in another core process, while a cell waits for the one before it."""
+        from flowfile_core.auth.jwt import create_kernel_token
+
+        mgr, captured = self._manager_capturing_request(monkeypatch, kernel_row)
+        request = ExecuteRequest(node_id=1, code="", source_registration_id=1)
+        lock = mgr._exec_lock_for(kernel_row)
+        lock.acquire()
+        waiting = threading.Thread(target=mgr.execute_sync, args=(kernel_row, request))
+        waiting.start()
+        try:
+            deadline = time.monotonic() + 5
+            while not request.exec_token and time.monotonic() < deadline:
+                time.sleep(0.01)
+            assert request.exec_token, "the cell reached the wait for the kernel"
+            assert mgr._begin_kernel_run(kernel_row, "run-2")
+        finally:
+            lock.release()
+            waiting.join(timeout=5)
+
+        assert captured["request"].kernel_token == create_kernel_token(1, kernel_row, "run-2")
+
+    @pytest.mark.parametrize("oom_killed", [False, True], ids=["its container is gone", "it ran out of memory"])
+    def test_a_kernel_found_dead_under_a_cell_has_its_token_ended(self, monkeypatch, kernel_row, oom_killed):
+        """The token has no expiry of its own, so a dead kernel's would stay good until its next start or stop."""
+        mgr, _ = self._manager_capturing_request(monkeypatch, kernel_row, fail_with=httpx.ConnectError("down"))
+        mgr._check_oom_killed = MagicMock(return_value=oom_killed)
+        mgr._is_container_running = MagicMock(return_value=False)
+
+        result = mgr.execute_sync(kernel_row, ExecuteRequest(node_id=1, code="", source_registration_id=1))
+
+        assert result.success is False
+        assert mgr._kernels[kernel_row].state == (KernelState.ERROR if oom_killed else KernelState.STOPPED)
+        assert mgr.kernel_token(kernel_row) is None
+
+    def test_a_dead_container_does_not_end_a_run_begun_since(self, monkeypatch, kernel_row):
+        """This process's container was replaced by another core process's start, whose run is not over."""
+        from flowfile_core.auth.jwt import create_kernel_token
+
+        mgr, _ = self._manager_capturing_request(monkeypatch, kernel_row, fail_with=httpx.ConnectError("down"))
+        mgr._check_oom_killed = MagicMock(return_value=False)
+        mgr._is_container_running = MagicMock(side_effect=lambda _: not mgr._begin_kernel_run(kernel_row, "run-2"))
+
+        result = mgr.execute_sync(kernel_row, ExecuteRequest(node_id=1, code="", source_registration_id=1))
+
+        assert result.success is False and mgr._kernels[kernel_row].state == KernelState.STOPPED
+        assert mgr.kernel_token(kernel_row) == create_kernel_token(1, kernel_row, "run-2")
+
+    def test_a_cell_that_only_failed_keeps_the_kernels_token(self, monkeypatch, kernel_row):
+        from flowfile_core.auth.jwt import create_kernel_token
+
+        mgr, _ = self._manager_capturing_request(monkeypatch, kernel_row, fail_with=httpx.ReadTimeout("slow"))
+        mgr._check_oom_killed = MagicMock(return_value=False)
+        mgr._is_container_running = MagicMock(return_value=True)
+        mgr.interrupt_execution_sync = MagicMock(return_value=True)
+
+        result = mgr.execute_sync(kernel_row, ExecuteRequest(node_id=1, code="", source_registration_id=1))
+
+        assert result.success is False
+        assert mgr.kernel_token(kernel_row) == create_kernel_token(1, kernel_row, "run-1")
+
+    @pytest.mark.parametrize("mode", ["electron", "package", "docker", "server"])
+    def test_a_kernels_environment_holds_its_token_and_never_the_internal_one(self, monkeypatch, mode):
+        monkeypatch.setenv("FLOWFILE_MODE", mode)
+        monkeypatch.setenv("FLOWFILE_INTERNAL_TOKEN", "the-internal-token")
+        mgr = _bare_manager()
+        kernel = KernelInfo(id="k1", name="k1", port=19001)
+
+        env = mgr._build_kernel_env("k1", kernel, "the-kernels-token")
+
+        assert env["FLOWFILE_KERNEL_TOKEN"] == "the-kernels-token"
+        assert "FLOWFILE_INTERNAL_TOKEN" not in env and "the-internal-token" not in env.values()
+        assert "FLOWFILE_KERNEL_TOKEN" not in mgr._build_kernel_env("k1", kernel)
 
 
 class TestCoreCallbackUrl:
@@ -1374,31 +1846,32 @@ class TestCoreCallbackUrl:
             node_id=1,
             code="",
             input_paths={},
-            output_dir="/tmp",
+            output_dir="/tmp/test/kernels/k1/1/1/outputs",
             flow_id=1,
             manager=mgr,
+            kernel_id="k1",
             source_registration_id=1,
         )
 
         assert request.log_callback_url == f"{api_url}/raw_logs"
         assert "63580" in request.log_callback_url
 
-    def test_execute_request_carries_the_token_raw_logs_requires(self):
-        """The kernel signs its /raw_logs posts with this token; core refuses them without it."""
-        from flowfile_core.auth.jwt import verify_internal_token
+    def test_execute_request_is_built_without_a_token(self):
+        """``execute_sync`` stamps the kernel's token, since only it knows which kernel the request goes to."""
         from flowfile_core.kernel.execution import build_execute_request
 
         request = build_execute_request(
             node_id=1,
             code="",
             input_paths={},
-            output_dir="/tmp",
+            output_dir="/tmp/test/kernels/k1/1/1/outputs",
             flow_id=1,
             manager=_bare_manager(),
+            kernel_id="k1",
             source_registration_id=1,
         )
 
-        assert request.internal_token and verify_internal_token(request.internal_token)
+        assert request.kernel_token is None and request.internal_token is None
 
 
 class TestStartupGcSafety:
@@ -1543,7 +2016,7 @@ class TestAdoptedOwnership:
         container.name = "flowfile-kernel-k1"
         container.status = "running"
         container.id = "c-1"
-        container.labels = labels
+        container.labels = {**labels, **_MOUNTS}
         container.attrs = {"Created": "2020-01-01T00:00:00Z", "NetworkSettings": {"Ports": {}}}
         mgr._docker.containers.list.return_value = [container]
         return container
@@ -1682,3 +2155,97 @@ def test_bake_failure_summary_caps_characters_and_handles_an_empty_log():
     assert kernel_manager.bake_failure_summary(["x"], []) == "Installing x into the kernel image failed."
     summary = kernel_manager.bake_failure_summary(["x"], ["E" * 5000])
     assert len(summary.splitlines()[1]) == 1500
+
+
+class TestCallsToAKernelAreSigned:
+    """Core signs every call to a kernel with the kernel's own token; the runtime takes no other call."""
+
+    @pytest.fixture
+    def running_kernel(self, monkeypatch):
+        """A manager with one idle kernel that has a row and a run; yields ``(manager, kernel id, client kwargs)``."""
+        from flowfile_core.database import models as db_models
+        from flowfile_core.database.connection import get_db_context
+
+        kernel_id = f"k-{uuid.uuid4().hex[:8]}"
+        with get_db_context() as db:
+            db.add(db_models.Kernel(id=kernel_id, name="k", user_id=1, token_id="run-1"))
+            db.commit()
+        mgr = _bare_manager()
+        mgr._kernels[kernel_id] = KernelInfo(
+            id=kernel_id, name="k", state=KernelState.IDLE, port=19001, container_id="c-1"
+        )
+        mgr._docker.containers.get.return_value.attrs = {"Config": {"Env": ["FLOWFILE_KERNEL_TOKEN=token-of-its-start"]}}
+        made: list[dict] = []
+
+        class _Answer:
+            status_code = 200
+
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"success": True, "used": 1, "limit": 2, "percent": 50.0}
+
+        class _Client:
+            def __init__(self, *args, **kwargs):
+                made.append(kwargs)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                return False
+
+            def post(self, *args, **kwargs):
+                return _Answer()
+
+        class _AsyncClient(_Client):
+            async def get(self, *args, **kwargs):
+                return _Answer()
+
+            async def post(self, *args, **kwargs):
+                return _Answer()
+
+        monkeypatch.setattr(httpx, "Client", _Client)
+        monkeypatch.setattr(httpx, "AsyncClient", _AsyncClient)
+        yield mgr, kernel_id, made
+        with get_db_context() as db:
+            db.query(db_models.Kernel).filter(db_models.Kernel.id == kernel_id).delete()
+            db.commit()
+
+    def test_an_execution_a_clear_an_interrupt_and_an_async_call_carry_the_kernels_token(self, running_kernel):
+        mgr, kernel_id, made = running_kernel
+        signed = {"Authorization": "Bearer token-of-its-start"}
+
+        mgr.execute_sync(kernel_id, ExecuteRequest(node_id=1, code="", source_registration_id=1))
+        mgr.clear_artifacts_sync(kernel_id)
+        _run(mgr.clear_namespace(kernel_id, 1))
+        mgr._kernels[kernel_id].state = KernelState.EXECUTING
+        assert mgr.interrupt_execution_sync(kernel_id) is True
+
+        assert len(made) == 4
+        assert [kwargs.get("headers") for kwargs in made] == [signed] * 4
+        assert mgr._docker.containers.get.call_count == 1, "the container is asked for its token once"
+
+    def test_a_kernel_without_a_token_is_called_unsigned(self):
+        from flowfile_core.kernel.manager import _signed
+
+        assert _signed(None) == {} and _signed("t") == {"Authorization": "Bearer t"}
+        assert _bare_manager()._call_headers(KernelInfo(id="k", name="k")) == {}
+        started_without = _bare_manager()
+        started_without._docker.containers.get.return_value.attrs = {"Config": {"Env": ["KERNEL_PACKAGES="]}}
+        assert started_without._call_headers(KernelInfo(id="k", name="k", container_id="c-1")) == {}
+
+    def test_the_token_a_container_was_started_with_is_read_from_its_environment(self):
+        container = MagicMock()
+        container.attrs = {"Config": {"Env": ["A=b", "FLOWFILE_KERNEL_TOKEN=a.b.c", "C"]}}
+        assert KernelManager._container_token(container) == "a.b.c"
+        container.attrs = {"Config": {"Env": ["A=b"]}}
+        assert KernelManager._container_token(container) is None
+        assert KernelManager._container_token(MagicMock()) is None

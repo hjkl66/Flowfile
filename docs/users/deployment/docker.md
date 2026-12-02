@@ -142,7 +142,7 @@ A flow you run in the designer computes on the worker container. A scheduled run
 | `FLOWFILE_ADMIN_USER` | Admin username | `admin` |
 | `FLOWFILE_ADMIN_PASSWORD` | Admin password | `changeme` |
 | `JWT_SECRET_KEY` | Token signing secret. Required in Docker mode. | Insecure dev fallback in compose |
-| `FLOWFILE_INTERNAL_TOKEN` | Shared secret that core, the worker and the kernels sign their calls to each other with; set the same value on core and the worker. Required in Docker mode. | Insecure dev fallback in compose |
+| `FLOWFILE_INTERNAL_TOKEN` | Shared secret that core and the worker sign their calls to each other with; set the same value on core and the worker. Required in Docker mode. A kernel signs with a token of its own, which core mints when it starts the kernel. | Insecure dev fallback in compose |
 | `FLOWFILE_MASTER_KEY` | Encryption key for secrets | Empty (setup wizard prompts) |
 | `FLOWFILE_SCHEDULER_ENABLED` | Auto-start the flow scheduler | `true` in the bundled compose (the code default when the var is entirely unset is off) |
 | `FLOWFILE_ENABLE_PROJECTS` | Enable git project tracking (admin-only in Docker; the `/project` router 404s when off). Accepts `true`/`1`/`yes`/`on`. | `true` in the bundled compose |
@@ -151,6 +151,8 @@ A flow you run in the designer computes on the worker container. A scheduled run
 | `WORKER_HOST` | Worker hostname | `flowfile-worker` |
 | `CORE_HOST` | Core hostname | `flowfile-core` |
 | `FLOWFILE_KERNEL_IMAGE` | Override the base kernel image for Python-script nodes | Registry default (unset ⇒ the tag in `kernel/images.py`) |
+| `FLOWFILE_POLARS_CODE_KERNEL_CPU` | CPU cores of the kernel Flowfile creates for each person's Polars code ([where it runs](where-flows-run.md)). Read when the kernel is created; a kernel that already exists keeps its size. | `2` |
+| `FLOWFILE_POLARS_CODE_KERNEL_MEMORY_GB` | Memory in GB of that kernel, read at the same moment. | `4` |
 | `FLOWFILE_TELEMETRY` | Disables usage telemetry for the whole deployment when set to `0`/`false`/`no`/`off`. Other values have no effect; users still have to opt in. | `0` in the bundled compose |
 | `FLOWFILE_TELEMETRY_ENDPOINT` | Send telemetry to a different collector URL. Unset or empty means the default `https://events.flowfile.app/events`. Blanking it does not disable telemetry. | Empty in the bundled compose ⇒ the built-in collector |
 
@@ -287,40 +289,53 @@ flowfile-core:
 
 Leave `FLOWFILE_KERNEL_IMAGE` empty to use the registry default, or set it to point at a local or alternative image. Kernels default to 4 GB of memory.
 
+### What a kernel mounts
+
+A kernel mounts these folders, at the paths `flowfile-core` has them:
+
+- its own folder of the kernels' shared folder, `/app/internal_storage/temp/kernel_shared/kernels/<kernel id>`: its node inputs and outputs, its persisted artifacts and the files core hands it;
+- its owner's files, `temp/kernel_shared/owners/<user id>`, at `user_files` in that folder: what `flowfile_ctx.get_shared_location()` writes, shared by that person's kernels only;
+- of the user data folder, `/app/user_data`: the `uploads` and `outputs` folders and its owner's own workspace (`workspaces/<user id>`);
+- read-only at `/app/user_data/catalog_tables`, the path of the catalog's tables, a folder of its own that holds only the tables its owner may use ([Catalog tables in a kernel](#catalog-tables-in-a-kernel)).
+
+It mounts nothing else of either volume, so one person's kernel cannot read another person's kernel folder or files. A file elsewhere in user data is read with a Read node.
+
+!!! warning "A named volume needs Docker 26.0"
+    Mounting one folder of a named volume needs Docker Engine 26.0 or newer. On an older Docker, with internal storage or user data on a named volume as in the bundled compose, a kernel does not start and its error says so. Upgrade Docker, or bind-mount core's internal storage and user data from host folders, which works on any Docker.
+
+!!! note "Upgrading from a release with one shared kernel folder"
+    A kernel's persisted artifacts move into its own folder the first time it starts. Files written with `get_shared_location()` stay in `temp/kernel_shared/user_files`, which no kernel mounts any more: an administrator moves each person's files into `temp/kernel_shared/owners/<user id>`.
+
+### Catalog tables in a kernel
+
+A kernel does not mount the catalog's tables folder. When kernel code asks for a table (`flowfile_ctx.read_catalog_table`, `TableRef.read()`) and the kernel's owner may use it, `flowfile-core` puts the table's files into the kernel's folder of tables as hard links, at the place the table has in `catalog_tables`, so the kernel reads it at the path the catalog answers. A read stays lazy and reads an earlier version with `delta_version`, as on a desktop, and through hard links it copies no data. A table leaves the folder when the kernel starts again, when the table is deleted, and when a share, a group membership, a group or the owner's account is removed or disabled.
+
+The folders are in `kernel_tables`, one per kernel, beside `catalog_tables` in the user data folder (`./flowfile_data/kernel_tables` with the bundled compose). Like `catalog_tables`, it is one of Flowfile's own folders: it is not part of the workspace's **Shared** folder and a Read node does not read it. When `catalog_tables` is a mount of its own, `kernel_tables` is in the kernels' shared folder of internal storage instead, and the files are copied there, as a hard link cannot cross filesystems.
+
+A kernel writes a table through `flowfile-core`: `flowfile_ctx.write_catalog_table` hands core the frame as a Parquet file in the kernel's own folder, core checks that the owner may write the table, and the worker writes it as a Write to Catalog node would. See [The flowfile_ctx API](../visual-editor/kernel-api.md#catalog-tables).
+
+!!! note "Kernel image 0.7.2"
+    Writing a catalog table from a kernel on a server needs kernel image 0.7.2 or newer. A kernel on an older image reads the tables it names and cannot write one, as the folder it sees is read-only; starting the kernel again runs it on the image this release pins. A custom image built on an older Flowfile kernel image needs rebuilding on 0.7.2.
+
 ### Adding extra packages
 
 When you create a kernel from the UI, packages listed in the **Extra Python packages** field are baked into a per-kernel Docker image at creation time (a `FROM <flavour> + RUN pip install` layer pinned against the flavour's constraints file). Subsequent kernel starts reuse that image and boot quickly. The derived image is removed when you delete the kernel.
 
 ---
 
-## File Manager
+## Workspace
 
-*Docker mode only.*
+*Docker and server mode only.*
 
-The File Manager provides a web-based interface for uploading and downloading data files when running Flowfile in Docker (where users cannot browse the host filesystem).
+Each person on the server has a folder of their own, beside a **Shared** folder everyone uses. Open **Settings** (the gear icon in the left sidebar) and choose **Workspace → Workspace** to browse both.
 
-![File Manager](../../assets/images/guides/docker-deployment/file-manager.png)
+- Open folders, make a **New folder**, **Upload** files of any type (or drop them on the page) and **Download** a file.
+- An upload whose name a file in the folder already has asks first: **Replace** it, or **Keep both**.
+- **Delete** a file, or a folder with what is in it. The top folders themselves cannot be deleted, also where one is a link to another disk.
+- The flows folder is Flowfile's own: it is shown in **Shared**, and nothing is uploaded into it or deleted from it there.
+- Double-click a flow file, or select it and click **Open in designer**, to open it in the designer.
 
-*The File Manager showing uploaded files*
-
-### Supported formats
-
-CSV, Parquet, Excel (`.xlsx` and `.xls`), JSON, TSV, TXT
-
-### File size limit
-
-Maximum **500 MB** per file.
-
-### Usage
-
-1. Open **Settings** (the gear icon in the left sidebar) and choose **Workspace → File Manager**
-2. Click **Upload** to add a file
-3. Uploaded files appear in the file list and can be used in **Read Data** input nodes
-4. Click the delete icon to remove a file
-
-### Access
-
-The File Manager is only available when `FLOWFILE_MODE=docker` is set.
+Files uploaded before this page existed are in the `uploads` folder inside **Shared**. A single upload is at most **500 MB**.
 
 ## Troubleshooting
 

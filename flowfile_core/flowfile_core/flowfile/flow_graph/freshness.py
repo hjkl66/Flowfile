@@ -1,6 +1,8 @@
-"""Source fingerprints that decide whether a catalog or cloud Delta reader must re-run."""
+"""Source fingerprints that decide whether a catalog or cloud Delta reader must re-run.
 
-import hashlib
+A reader of a table kept by another catalog is fingerprinted by the metadata file that catalog reports now.
+"""
+
 import json
 import os
 import re
@@ -11,6 +13,7 @@ from flowfile_core.catalog.delta_utils import (
 )
 from flowfile_core.catalog.storage_backend import _is_cloud_uri, resolve_for_namespace
 from flowfile_core.flowfile.flow_graph.catalog_resolution import (
+    _outside_table_ref,
     _resolve_catalog_sql_tables,
     _resolve_catalog_table_info,
 )
@@ -21,6 +24,7 @@ from flowfile_core.flowfile.parameter_resolver import (
     resolve_parameters,
 )
 from flowfile_core.schemas import input_schema
+from shared.iceberg_utils import metadata_fingerprint
 
 
 def _probe_version_entry(path: str, storage_options: dict | None, version_cache: dict[str, int]) -> int:
@@ -32,21 +36,21 @@ def _probe_version_entry(path: str, storage_options: dict | None, version_cache:
 
 def _fingerprint_virtual_source(
     is_optimized: bool,
-    serialized_lf: bytes | None,
+    producer_fingerprint: str | None,
     source_table_versions: str | None,
     version_cache: dict[str, int],
 ) -> tuple[list[dict], bool]:
     """Fingerprint entries for a virtual-table source, or force=True.
 
-    An optimized virtual is identified by its stored plan (rotates when the
-    producer re-writes) plus live versions of its recorded Delta sources
-    (rotate on out-of-band writes). A non-optimized or fingerprint-less
-    virtual re-runs its producer flow at resolution, so its output can change
-    with nothing observable here — always invalidate, like run_flow nodes.
+    A virtual table reads through its producer flow at resolution, so a lazy one whose
+    sources are all recorded Delta tables is identified by its producer's flow
+    file (rotates on any edit to it) plus the live versions of those sources
+    (rotate on out-of-band writes). Any other virtual can change with nothing
+    observable here — always invalidate, like run_flow nodes.
     """
-    if not is_optimized or not serialized_lf or source_table_versions is None:
+    if not is_optimized or not producer_fingerprint or source_table_versions is None:
         return [], True
-    entries: list[dict] = [{"plan": hashlib.sha256(serialized_lf).hexdigest()}]
+    entries: list[dict] = [{"producer": producer_fingerprint}]
     for entry in json.loads(source_table_versions):
         entries.append(
             {
@@ -103,7 +107,7 @@ def _catalog_reader_source_fingerprint(
     entries: list[dict] = []
 
     if settings.sql_query:
-        resolved = _resolve_catalog_sql_tables(settings.node_id, settings.user_id)
+        resolved = _resolve_catalog_sql_tables(settings.node_id, settings.user_id, sql_query=settings.sql_query)
 
         def _referenced(name: str) -> bool:
             return re.search(rf"\b{re.escape(name)}\b", settings.sql_query, re.IGNORECASE) is not None
@@ -122,8 +126,8 @@ def _catalog_reader_source_fingerprint(
                     opts_by_namespace[ns] = resolve_for_namespace(ns).storage_options or None
                 opts = opts_by_namespace[ns]
             entries.append({"name": name, "path": path, "version": _probe_version_entry(path, opts, version_cache)})
-        for name, (is_optimized, serialized_lf, _vid, versions_json) in sorted(virtual.items()):
-            sub_entries, force = _fingerprint_virtual_source(is_optimized, serialized_lf, versions_json, version_cache)
+        for name, (is_optimized, producer, _vid, versions_json) in sorted(virtual.items()):
+            sub_entries, force = _fingerprint_virtual_source(is_optimized, producer, versions_json, version_cache)
             if force:
                 return None, True
             entries.append({"name": name, "virtual": sub_entries})
@@ -132,9 +136,11 @@ def _catalog_reader_source_fingerprint(
     info = _resolve_catalog_table_info(settings)
     if not info.authorized:
         return None, True
+    if info.kept_elsewhere is not None:
+        return metadata_fingerprint(_outside_table_ref(info.kept_elsewhere, settings.user_id)), False
     if info.table_type == "virtual":
         sub_entries, force = _fingerprint_virtual_source(
-            info.is_optimized, info.serialized_lf, info.source_table_versions, version_cache
+            info.is_optimized, info.producer_fingerprint, info.source_table_versions, version_cache
         )
         if force:
             return None, True

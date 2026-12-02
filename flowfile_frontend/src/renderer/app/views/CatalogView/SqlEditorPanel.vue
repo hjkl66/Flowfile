@@ -286,6 +286,14 @@
           <i class="fa-solid fa-bolt"></i>
           <span>{{ t("sqlEditor.saveDialogHint") }}</span>
         </div>
+        <el-alert
+          v-if="!ownCatalogOffered"
+          :title="QUERY_VIEW_NOT_ON_HUB"
+          type="info"
+          :closable="false"
+          show-icon
+          data-testid="query-view-not-on-hub"
+        />
         <el-form label-position="top" @submit.prevent="saveAsVirtualTable">
           <el-form-item :label="t('sqlEditor.tableName')" required :error="sqlNameError">
             <el-input v-model="saveForm.name" :placeholder="t('sqlEditor.tableNamePlaceholder')" />
@@ -319,7 +327,7 @@
         <el-button @click="showSaveDialog = false">{{ t("common.cancel") }}</el-button>
         <el-button
           type="primary"
-          :disabled="!saveForm.name.trim() || !!sqlNameError"
+          :disabled="!saveForm.name.trim() || !!sqlNameError || !ownCatalogOffered"
           :loading="savingVirtual"
           @click="saveAsVirtualTable"
         >
@@ -340,11 +348,10 @@ import { ref, reactive, computed, nextTick, onMounted, onBeforeUnmount } from "v
 import { EditorView, keymap, type ViewUpdate } from "@codemirror/view";
 import { Extension, Prec } from "@codemirror/state";
 import { Codemirror } from "vue-codemirror";
-import { sql } from "@codemirror/lang-sql";
-import { oneDark } from "@codemirror/theme-one-dark";
 import { ElMessage, ElMessageBox, type TabPaneName } from "element-plus";
 import { CatalogApi } from "../../api/catalog.api";
 import { useCatalogStore } from "../../stores/catalog-store";
+import { QUERY_VIEW_NOT_ON_HUB, offersOwnCatalog } from "./hubRows";
 import {
   MIN_EDITOR_HEIGHT,
   clampEditorHeight,
@@ -362,6 +369,7 @@ import { useWritableNamespaces } from "../../composables/useWritableNamespaces";
 import { catalogSaveErrorMessage } from "../../composables/saveError";
 import { validateCatalogName } from "../../composables/catalogNameValidation";
 import SqlExplorePanel from "./SqlExplorePanel.vue";
+import { catalogTableSchema, sqlEditorExtensions } from "./sqlCompletion";
 import { useI18n } from "vue-i18n";
 
 const { t } = useI18n();
@@ -528,19 +536,10 @@ const runKeymap = keymap.of([
   },
 ]);
 
-const tableSchema = computed(() => {
-  const schema: Record<string, string[]> = {};
-  for (const t of catalogStore.allTables) {
-    const cols = (t.schema_columns ?? []).map((c) => c.name);
-    schema[t.full_table_name ?? t.name] = cols;
-    if (t.qualified_name) schema[t.qualified_name] = cols;
-  }
-  return schema;
-});
+const tableSchema = computed(() => catalogTableSchema(catalogStore.allTables));
 
 const extensions = computed<Extension[]>(() => [
-  sql({ schema: tableSchema.value, upperCaseKeywords: true }),
-  oneDark,
+  ...sqlEditorExtensions(tableSchema.value),
   Prec.highest(runKeymap),
 ]);
 
@@ -652,6 +651,8 @@ const canUpdateLinked = computed(
 const sqlNameError = computed(() => validateCatalogName(saveForm.name, "Table") ?? "");
 
 const { writableSchemaNamespaces: schemaNamespaces } = useWritableNamespaces();
+// A query view is kept by the catalog that runs its SQL: this machine's, never a hub's.
+const ownCatalogOffered = computed(() => offersOwnCatalog(catalogStore.tree));
 
 function openSaveDialog() {
   const tab = active.value;
@@ -667,7 +668,7 @@ function openSaveDialog() {
 async function saveAsVirtualTable() {
   const trimmedName = saveForm.name.trim();
   const tab = active.value;
-  if (!trimmedName || sqlNameError.value || !tab) return;
+  if (!trimmedName || sqlNameError.value || !tab || !ownCatalogOffered.value) return;
   const tabId = tab.id;
   const query = tab.query.trim();
 

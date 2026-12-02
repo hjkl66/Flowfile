@@ -25,9 +25,11 @@
         <el-input id="project-name" v-model="projectName" placeholder="my-project" />
         <p v-if="fullPath" class="picker-fullpath">
           <i class="fa-solid fa-folder-plus"></i>
-          <span
-            >{{ t("projectPicker.willCreateBefore") }} <code>{{ fullPath }}</code></span
-          >
+          A new folder will be created at <code>{{ fullPath }}</code>
+        </p>
+        <p class="picker-hint">
+          Nothing is overwritten — your flows and connections are written as files when you save a
+          version.
         </p>
         <p class="picker-hint">{{ t("projectPicker.hint") }}</p>
         <div class="picker-actions">
@@ -70,6 +72,7 @@ import { joinPath } from "../../components/common/FileBrowser/fileSystemApi";
 import { useProjectStore } from "../../stores/project-store";
 import { useMultiUser } from "../../composables/useMultiUser";
 import { ProjectApi } from "../../api/project.api";
+import { alertIncomplete } from "../../components/project/importNotice";
 import { useI18n } from "vue-i18n";
 
 const { t } = useI18n();
@@ -161,6 +164,7 @@ const handleOpen = async (folder: string) => {
       position: "top-left",
       duration: 6000,
     });
+    await alertIncomplete(res, "Open not finished");
     close();
     emit("done");
   } catch (e: any) {

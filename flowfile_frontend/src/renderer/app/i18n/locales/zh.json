@@ -393,11 +393,11 @@
       "overview": "概览",
       "overviewBody": "数据目录是你管理表、流程和调度的中心。用命名空间组织资产，并用内置 SQL 编辑器探索数据。",
       "registerTables": "注册表",
-      "registerTablesBody": "把外部数据源注册为目录表，便于查找与复用",
+      "registerTablesBody": "把数据集注册为目录表，集中预览与跟踪；流程产出的数据产物会按版本保存，并关联到产生它的那次运行",
       "registerFlows": "注册流程",
       "registerFlowsBody": "把流程发布到目录，即可对它们设置调度并监控运行",
       "schedules": "调度",
-      "schedulesBody": "用 cron 调度自动运行已注册的流程",
+      "schedulesBody": "用 cron 调度或表触发调度自动运行已注册的流程",
       "sqlExplorer": "SQL 浏览器",
       "sqlExplorerBody": "直接用 SQL 查询目录表，探索并校验你的数据",
       "quickTips": "小提示",
@@ -406,7 +406,11 @@
       "runHistoryTitle": "排查问题时看运行历史",
       "runHistoryBody": "运行历史面板会显示每个已注册流程的执行日志与错误。",
       "saveFirstTitle": "注册前必须先保存流程",
-      "saveFirstBody": "请先在设计器中保存流程，再到这里注册以便设置调度。"
+      "saveFirstBody": "请先在设计器中保存流程，再到这里注册以便设置调度。",
+      "virtualTables": "虚拟流程表",
+      "virtualTablesBody": "不在磁盘上存数据：查询时按需运行已注册的流程。树中会显示闪电图标和「虚拟」标记",
+      "runHistorySection": "运行历史",
+      "runHistorySectionBody": "每个已注册流程都会记录运行情况：状态、耗时、节点级进度，以及历史状态快照"
     },
     "connections": {
       "title": "连接",
@@ -458,8 +462,8 @@
       "stopTitle": "停止跟踪",
       "stopBody": "随时可以断开该目录。文件仍留在磁盘上——Flowfile 只是不再镜像它们。",
       "quickTips": "小提示",
-      "restoreSafeTitle": "还原是安全的",
-      "restoreSafeBody": "Flowfile 在还原前会自动保存快照，所以你总能回到之前的状态。",
+      "restoreSafeTitle": "还原前会先预览",
+      "restoreSafeBody": "在真正执行前，你会先看到这次还原将新增、修改和删除哪些内容。",
       "secretsLocalTitle": "密钥不会离开你的机器",
       "secretsLocalBody": "密码和密钥不会写入项目目录。换新电脑时会要求你重新填写。",
       "outsideTitle": "在 Flowfile 之外被改过？",
@@ -520,7 +524,7 @@
       "untiedTitle": "未绑定的筛选器需要指定数据源",
       "untiedBody": "显示“未绑定”标记的筛选器还没有绑定数据源——点击铅笔图标即可绑定。",
       "editorWorkflow": "编辑流程",
-      "editorWorkflowBody": "编辑模式下，侧栏用于插入磁贴，筛选栏管理仪表盘级筛选器，工具栏用于保存或丢弃修改。",
+      "editorWorkflowBody": "编辑模式下，侧栏用于插入磁贴，筛选栏管理仪表盘级筛选器，工具栏提供撤销、重做与还原。所有修改都会自动保存。",
       "insertSidebar": "插入侧栏",
       "insertSidebarBody": "一键添加 Markdown 文本块、分隔线或 KPI，也可以选择任意已保存的可视化。已在画布上的磁贴会变暗，但仍可再次添加。",
       "filterBar": "筛选栏",
@@ -530,7 +534,7 @@
       "saveDiscard": "保存与丢弃",
       "saveDiscardBody": "在点击保存之前，修改都只存在本地。「有未保存修改」标记会跟踪与已保存副本的差异。",
       "closePromptTitle": "有未保存修改时关闭会要求确认",
-      "closePromptBody": "在「有未保存修改」标记存在时离开编辑器，会先要求你确认再丢弃。",
+      "closePromptBody": "如果保存失败，离开编辑器时会先要求你确认，避免改动丢失。",
       "tileStateTitle": "磁贴状态在布局调整后保留",
       "tileStateBody": "磁贴 ID 在多次保存之间保持稳定，因此调整位置时文本框焦点与筛选值都会保留。",
       "viewing": "查看",
@@ -545,7 +549,9 @@
       "dblClickTitle": "双击文本磁贴即可编辑",
       "dblClickBody": "也可以点击标题上的铅笔图标。点击文本框外部或按对勾图标即可提交。",
       "tileMenuTitle": "磁贴菜单 → 编辑图表、从仪表盘移除",
-      "tileMenuBody": "编辑模式下，磁贴标题上的三点菜单提供编辑图表与移除磁贴。"
+      "tileMenuBody": "编辑模式下，磁贴标题上的三点菜单提供编辑图表与移除磁贴。",
+      "autosave": "自动保存",
+      "autosaveBody": "修改会自动保存；名称旁的圆点表示是否已保存。新建的仪表盘在第一次修改时才创建，所以没动过的新仪表盘不会留下空壳。还原会把仪表盘恢复到打开时的状态。"
     }
   },
   "layoutControls": {
@@ -909,7 +915,9 @@
     "changesBadge": "变更流",
     "sqlVisualization": "基于 SQL 的可视化",
     "visualization": "可视化",
-    "sqlSource": "SQL 源"
+    "sqlSource": "SQL 源",
+    "lastRunCancelled": "最近一次运行已取消",
+    "lastRunRunning": "正在运行"
   },
   "catalogOverview": {
     "title": "数据目录总览",

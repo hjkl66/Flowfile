@@ -1,6 +1,8 @@
 import { defineStore } from "pinia";
 import i18n from "../i18n";
 import authService from "../services/auth.service";
+import { useGlobalSearchStore } from "./global-search-store";
+import { endSession } from "./sessionScoped";
 import { useTelemetryStore } from "./telemetry-store";
 
 export interface User {
@@ -89,8 +91,8 @@ export const useAuthStore = defineStore("auth", {
       }
     },
 
-    logout() {
-      authService.logout();
+    async logout() {
+      await authService.signOut();
       this.user = null;
       this.isAuthenticated = false;
       this.error = null;
@@ -101,10 +103,14 @@ export const useAuthStore = defineStore("auth", {
      * Drop per-user state that outlives a client-side user switch. Telemetry
      * status is load-once and carries `can_manage`, which is per-user in docker
      * mode — keeping it would let the next user be judged by the previous
-     * user's authority.
+     * user's authority. The search palette's query and recent searches are the
+     * previous user's too. Stores that register through `onSessionEnd` (the AI
+     * dashboard builder's last build log) are reset here as well.
      */
     clearSessionScopedStores() {
       useTelemetryStore().$reset();
+      useGlobalSearchStore().reset();
+      endSession();
     },
 
     clearError() {

@@ -53,12 +53,12 @@ logger = logging.getLogger(__name__)
 # reference: "catalog.schema::name". Split on the LAST occurrence.
 REFERENCE_SEPARATOR = "::"
 
+_EXTENSIONS = {"parquet": ".parquet", "joblib": ".joblib", "pickle": ".pkl"}
 
-def _project_sync_artifacts(owner_id: int) -> None:
-    """Mirror an artifact finalize/delete into the active project's models.yaml (no-op when none active)."""
-    from flowfile_core.project import project_sync
 
-    project_sync.artifacts_changed(owner_id)
+def _blob_filename(name: str, serialization_format: str | None) -> str:
+    """The file name an artifact version's blob is stored under, which its storage key ends in."""
+    return f"{name}{_EXTENSIONS.get(serialization_format, '.bin')}"
 
 
 class ArtifactService:
@@ -243,15 +243,7 @@ class ArtifactService:
                 ),
             )
 
-        ext_map = {
-            "parquet": ".parquet",
-            "joblib": ".joblib",
-            "pickle": ".pkl",
-        }
-        ext = ext_map.get(request.serialization_format, ".bin")
-        filename = f"{request.name}{ext}"
-
-        target = self.storage.prepare_upload(artifact.id, filename)
+        target = self.storage.prepare_upload(artifact.id, _blob_filename(request.name, request.serialization_format))
 
         return PrepareUploadResponse(
             artifact_id=artifact.id,
@@ -290,8 +282,12 @@ class ArtifactService:
         if not artifact:
             raise ArtifactNotFoundError(artifact_id=artifact_id)
 
+        self._require_readable(artifact)
+        self._require_manage(artifact)
         if artifact.status != "pending":
             raise ArtifactStateError(artifact_id, artifact.status, expected_status="pending")
+        if storage_key != f"{artifact.id}/{_blob_filename(artifact.name, artifact.serialization_format)}":
+            raise ArtifactUploadError(artifact_id, "The storage key is not the one prepare-upload gave this artifact")
 
         try:
             verified_size = self.storage.finalize_upload(storage_key, sha256)
@@ -315,7 +311,6 @@ class ArtifactService:
         artifact.sha256 = sha256
         artifact.size_bytes = verified_size
         self.db.commit()
-        _project_sync_artifacts(artifact.owner_id)
 
         return FinalizeUploadResponse(
             status="ok",
@@ -668,10 +663,8 @@ class ArtifactService:
             if not force and artifact.version > max(s.version for s in siblings):
                 raise CannotDeleteLatestVersionError(artifact.id, artifact.name, artifact.version)
 
-        owner_id = artifact.owner_id
         self._delete_row(artifact)
         self.db.commit()
-        _project_sync_artifacts(owner_id)
 
         return 1
 
@@ -765,7 +758,6 @@ class ArtifactService:
                 continue
 
             self.db.refresh(promoted)
-            _project_sync_artifacts(promoted.owner_id)
             return self._artifact_to_out(promoted, include_download=True)
 
         raise ArtifactUploadError(
@@ -812,11 +804,9 @@ class ArtifactService:
         if dry_run or not candidates:
             return ArtifactPruneResponse(would_delete=would_delete, freed_bytes=freed_bytes, deleted=0)
 
-        owner_id = candidates[0].owner_id
         for artifact in candidates:
             self._delete_row(artifact)
         self.db.commit()
-        _project_sync_artifacts(owner_id)
 
         return ArtifactPruneResponse(
             would_delete=would_delete,
@@ -857,14 +847,12 @@ class ArtifactService:
         for artifact in artifacts:
             self._require_manage(artifact)
 
-        owner_id = artifacts[0].owner_id
         count = 0
         for artifact in artifacts:
             self._delete_row(artifact)
             count += 1
 
         self.db.commit()
-        _project_sync_artifacts(owner_id)
         return count
 
     # ------------------------------------------------------------------ #

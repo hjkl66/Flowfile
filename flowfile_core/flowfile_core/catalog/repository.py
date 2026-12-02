@@ -10,10 +10,11 @@ from collections.abc import Collection
 from datetime import datetime, timedelta
 from typing import Protocol, runtime_checkable
 
-from sqlalchemy import case, func
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
 from flowfile_core.auth import sharing
+from flowfile_core.catalog.constants import KEPT_ELSEWHERE_FORMAT
 from flowfile_core.database.models import (
     ApiConsumer,
     ApiConsumerEndpoint,
@@ -24,6 +25,8 @@ from flowfile_core.database.models import (
     CatalogTable,
     CatalogTableReadLink,
     CatalogVisualization,
+    DeltaShareTable,
+    ExternalCatalog,
     FlowApiEndpoint,
     FlowApiKey,
     FlowFavorite,
@@ -37,6 +40,18 @@ from flowfile_core.database.models import (
     ScheduleTriggerTable,
     TableFavorite,
 )
+from shared.storage_config import flow_file_key, flow_path_spellings
+
+
+def tables_kept_here():
+    """The clause that leaves out the rows of tables a catalog kept elsewhere keeps.
+
+    Such a row exists only so read and write lineage can name the table: it has no path, no row count and no
+    Delta log, and the tree lists those tables live from their catalog. Every listing, count and name lookup of
+    tables applies this; reads by id and the lineage queries do not.
+    """
+    return CatalogTable.storage_format != KEPT_ELSEWHERE_FORMAT
+
 
 # ---------------------------------------------------------------------------
 # Repository Protocol
@@ -74,6 +89,20 @@ class CatalogRepository(Protocol):
     def get_root_namespace(self, namespace_id: int) -> CatalogNamespace | None: ...
 
     def count_physical_tables_under_namespace(self, namespace_id: int) -> int: ...
+
+    # -- Catalogs kept elsewhere --
+
+    def get_external_catalog(self, namespace_id: int) -> ExternalCatalog | None: ...
+
+    def get_external_catalog_by_name(self, name: str) -> list[ExternalCatalog]: ...
+
+    def list_external_catalogs(self) -> list[ExternalCatalog]: ...
+
+    def create_external_catalog(self, row: ExternalCatalog) -> ExternalCatalog: ...
+
+    def update_external_catalog(self, row: ExternalCatalog) -> ExternalCatalog: ...
+
+    def delete_external_catalog(self, namespace_id: int) -> None: ...
 
     # -- Flow registration operations ----------------------------------------
 
@@ -130,6 +159,11 @@ class CatalogRepository(Protocol):
         run_type: RunType | None = None,
         limit: int = 50,
         offset: int = 0,
+        search: str | None = None,
+        *,
+        visible_user_id: int | None = None,
+        visible_flow_ids: Collection[int] = (),
+        visible_namespace_ids: Collection[int] = (),
     ) -> list[FlowRun]: ...
 
     def create_run(self, run: FlowRun) -> FlowRun: ...
@@ -141,6 +175,10 @@ class CatalogRepository(Protocol):
         registration_id: int | None = None,
         schedule_id: int | None = None,
         run_type: RunType | None = None,
+        *,
+        visible_user_id: int | None = None,
+        visible_flow_ids: Collection[int] = (),
+        visible_namespace_ids: Collection[int] = (),
     ) -> int: ...
 
     def count_runs_by_status(
@@ -148,6 +186,11 @@ class CatalogRepository(Protocol):
         registration_id: int | None = None,
         schedule_id: int | None = None,
         run_type: RunType | None = None,
+        search: str | None = None,
+        *,
+        visible_user_id: int | None = None,
+        visible_flow_ids: Collection[int] = (),
+        visible_namespace_ids: Collection[int] = (),
     ) -> dict[str, int]: ...
 
     # -- Favorites -----------------------------------------------------------
@@ -195,6 +238,8 @@ class CatalogRepository(Protocol):
     def list_tables(self, namespace_id: int | None = None) -> list[CatalogTable]: ...
 
     def list_tables_for_namespace(self, namespace_id: int) -> list[CatalogTable]: ...
+
+    def list_table_locations(self) -> list[tuple[int, str]]: ...
 
     def create_table(self, table: CatalogTable) -> CatalogTable: ...
 
@@ -295,7 +340,15 @@ class CatalogRepository(Protocol):
 
     # -- Active run operations -----------------------------------------------
 
-    def list_active_runs(self) -> list[FlowRun]: ...
+    def list_active_runs(
+        self,
+        *,
+        visible_user_id: int | None = None,
+        visible_flow_ids: Collection[int] = (),
+        visible_namespace_ids: Collection[int] = (),
+    ) -> list[FlowRun]: ...
+
+    def cancel_active_run(self, run_id: int, now: datetime) -> bool: ...
 
     def has_active_run(self, registration_id: int) -> bool: ...
 
@@ -306,6 +359,8 @@ class CatalogRepository(Protocol):
     def list_visualizations(self, catalog_table_id: int) -> list[CatalogVisualization]: ...
 
     def list_all_visualizations(self) -> list[CatalogVisualization]: ...
+
+    def list_dashboard_visualizations(self, dashboard_id: int) -> list[CatalogVisualization]: ...
 
     def get_visualization(self, viz_id: int) -> CatalogVisualization | None: ...
 
@@ -434,6 +489,39 @@ class SQLAlchemyCatalogRepository:
     def count_children(self, namespace_id: int) -> int:
         return self._db.query(CatalogNamespace).filter_by(parent_id=namespace_id).count()
 
+    # -- Catalogs kept elsewhere ---------------------------------------------
+
+    def get_external_catalog(self, namespace_id: int) -> ExternalCatalog | None:
+        return self._db.query(ExternalCatalog).filter_by(namespace_id=namespace_id).first()
+
+    def get_external_catalog_by_name(self, name: str) -> list[ExternalCatalog]:
+        """Every catalog kept elsewhere whose level-0 namespace has this name, lowest id first."""
+        return (
+            self._db.query(ExternalCatalog)
+            .join(CatalogNamespace, CatalogNamespace.id == ExternalCatalog.namespace_id)
+            .filter(CatalogNamespace.name == name, CatalogNamespace.parent_id.is_(None))
+            .order_by(ExternalCatalog.id)
+            .all()
+        )
+
+    def list_external_catalogs(self) -> list[ExternalCatalog]:
+        return self._db.query(ExternalCatalog).order_by(ExternalCatalog.id).all()
+
+    def create_external_catalog(self, row: ExternalCatalog) -> ExternalCatalog:
+        self._db.add(row)
+        self._db.commit()
+        self._db.refresh(row)
+        return row
+
+    def update_external_catalog(self, row: ExternalCatalog) -> ExternalCatalog:
+        self._db.commit()
+        self._db.refresh(row)
+        return row
+
+    def delete_external_catalog(self, namespace_id: int) -> None:
+        self._db.query(ExternalCatalog).filter_by(namespace_id=namespace_id).delete()
+        self._db.commit()
+
     def get_root_namespace(self, namespace_id: int) -> CatalogNamespace | None:
         """Walk parent links to the level-0 catalog (returns the row itself when already a root)."""
         ns = self._db.get(CatalogNamespace, namespace_id)
@@ -450,7 +538,7 @@ class SQLAlchemyCatalogRepository:
         ids = [namespace_id, *child_ids]
         return (
             self._db.query(CatalogTable)
-            .filter(CatalogTable.namespace_id.in_(ids), CatalogTable.table_type == "physical")
+            .filter(CatalogTable.namespace_id.in_(ids), CatalogTable.table_type == "physical", tables_kept_here())
             .count()
         )
 
@@ -476,10 +564,20 @@ class SQLAlchemyCatalogRepository:
         return q.order_by(FlowRegistration.id).all()
 
     def get_flow_by_path(self, flow_path: str) -> FlowRegistration | None:
-        return self._db.query(FlowRegistration).filter_by(flow_path=flow_path).first()
+        """The lowest-id registration at ``flow_path``, under any spelling a server may have stored it."""
+        return (
+            self._db.query(FlowRegistration)
+            .filter(FlowRegistration.flow_path.in_(flow_path_spellings(flow_path)))
+            .order_by(FlowRegistration.id)
+            .first()
+        )
 
     def count_flows_by_path(self, flow_path: str) -> int:
-        return self._db.query(FlowRegistration).filter_by(flow_path=flow_path).count()
+        """Registrations whose file is ``flow_path``. On a server two spellings of one file (``flows/./a.yaml``,
+        a link) are one file; a desktop compares as given, as it always did."""
+        target = flow_file_key(flow_path)
+        rows = self._db.query(FlowRegistration.flow_path).filter(FlowRegistration.flow_path.isnot(None)).all()
+        return sum(1 for (stored,) in rows if flow_file_key(stored) == target)
 
     def list_flows(
         self,
@@ -515,6 +613,11 @@ class SQLAlchemyCatalogRepository:
         # Read-lineage links don't cascade either; a stale one would attribute this
         # flow's reads to whichever future registration reuses the SQLite rowid.
         self._db.query(CatalogTableReadLink).filter_by(registration_id=registration_id).delete()
+        # Same for write lineage; self-assigning updated_at keeps table triggers from firing.
+        self._db.query(CatalogTable).filter(CatalogTable.source_registration_id == registration_id).update(
+            {CatalogTable.source_registration_id: None, CatalogTable.updated_at: CatalogTable.updated_at},
+            synchronize_session=False,
+        )
         # Schedules don't FK-cascade; a flow can't have schedules without the flow, so drop them
         # (and their trigger-table links) — otherwise they'd be orphaned on the flow's deletion.
         schedule_ids = [
@@ -623,8 +726,18 @@ class SQLAlchemyCatalogRepository:
         schedule_id: int | None = None,
         run_type: RunType | None = None,
         search: str | None = None,
+        visible_user_id: int | None = None,
+        visible_flow_ids: Collection[int] = (),
+        visible_namespace_ids: Collection[int] = (),
     ):
-        """Apply the standard run filters to a FlowRun query."""
+        """Apply the standard run filters to a FlowRun query.
+
+        ``visible_user_id`` limits the query to the runs that user may see: runs
+        they started, runs of a flow in ``visible_flow_ids``, and runs of a flow
+        registered in a namespace in ``visible_namespace_ids``. ``None`` leaves
+        the query unrestricted. The filter is part of the SQL, so pagination and
+        counts are computed over the visible set.
+        """
         if registration_id is not None:
             q = q.filter(self._runs_of_registration(registration_id))
         if schedule_id is not None:
@@ -633,6 +746,17 @@ class SQLAlchemyCatalogRepository:
             q = q.filter(FlowRun.run_type == run_type)
         if search:
             q = q.filter(FlowRun.flow_name.ilike(f"%{search}%"))
+        if visible_user_id is not None:
+            flows_in_visible_namespaces = select(FlowRegistration.id).where(
+                FlowRegistration.namespace_id.in_(list(visible_namespace_ids))
+            )
+            q = q.filter(
+                or_(
+                    FlowRun.user_id == visible_user_id,
+                    FlowRun.registration_id.in_(list(visible_flow_ids)),
+                    FlowRun.registration_id.in_(flows_in_visible_namespaces),
+                )
+            )
         return q
 
     def count_flows_in_namespace(self, namespace_id: int) -> int:
@@ -731,6 +855,10 @@ class SQLAlchemyCatalogRepository:
         limit: int = 50,
         offset: int = 0,
         search: str | None = None,
+        *,
+        visible_user_id: int | None = None,
+        visible_flow_ids: Collection[int] = (),
+        visible_namespace_ids: Collection[int] = (),
     ) -> list[FlowRun]:
         q = self._apply_run_filters(
             self._db.query(FlowRun),
@@ -738,6 +866,9 @@ class SQLAlchemyCatalogRepository:
             schedule_id=schedule_id,
             run_type=run_type,
             search=search,
+            visible_user_id=visible_user_id,
+            visible_flow_ids=visible_flow_ids,
+            visible_namespace_ids=visible_namespace_ids,
         )
         return q.order_by(FlowRun.started_at.desc()).offset(offset).limit(limit).all()
 
@@ -757,12 +888,19 @@ class SQLAlchemyCatalogRepository:
         registration_id: int | None = None,
         schedule_id: int | None = None,
         run_type: RunType | None = None,
+        *,
+        visible_user_id: int | None = None,
+        visible_flow_ids: Collection[int] = (),
+        visible_namespace_ids: Collection[int] = (),
     ) -> int:
         return self._apply_run_filters(
             self._db.query(FlowRun),
             registration_id=registration_id,
             schedule_id=schedule_id,
             run_type=run_type,
+            visible_user_id=visible_user_id,
+            visible_flow_ids=visible_flow_ids,
+            visible_namespace_ids=visible_namespace_ids,
         ).count()
 
     def count_runs_by_status(
@@ -771,23 +909,37 @@ class SQLAlchemyCatalogRepository:
         schedule_id: int | None = None,
         run_type: RunType | None = None,
         search: str | None = None,
+        *,
+        visible_user_id: int | None = None,
+        visible_flow_ids: Collection[int] = (),
+        visible_namespace_ids: Collection[int] = (),
     ) -> dict[str, int]:
-        from sqlalchemy import case, func
+        from sqlalchemy import and_, case, func
 
         q = self._apply_run_filters(
             self._db.query(
                 func.count().label("total"),
                 func.count(case((FlowRun.success.is_(True), 1))).label("success"),
-                func.count(case((FlowRun.success.is_(False), 1))).label("failed"),
+                func.count(case((and_(FlowRun.success.is_(False), FlowRun.cancelled.is_(False)), 1))).label("failed"),
+                func.count(case((and_(FlowRun.success.is_(False), FlowRun.cancelled.is_(True)), 1))).label("cancelled"),
                 func.count(case((FlowRun.success.is_(None), 1))).label("running"),
             ),
             registration_id=registration_id,
             schedule_id=schedule_id,
             run_type=run_type,
             search=search,
+            visible_user_id=visible_user_id,
+            visible_flow_ids=visible_flow_ids,
+            visible_namespace_ids=visible_namespace_ids,
         )
         row = q.one()
-        return {"total": row.total, "success": row.success, "failed": row.failed, "running": row.running}
+        return {
+            "total": row.total,
+            "success": row.success,
+            "failed": row.failed,
+            "running": row.running,
+            "cancelled": row.cancelled,
+        }
 
     # -- Favorites -----------------------------------------------------------
 
@@ -868,7 +1020,7 @@ class SQLAlchemyCatalogRepository:
     def get_table_by_name(
         self, name: str, namespace_id: int | None, owner_id: int | None = None
     ) -> CatalogTable | None:
-        q = self._db.query(CatalogTable).filter_by(name=name, namespace_id=namespace_id)
+        q = self._db.query(CatalogTable).filter_by(name=name, namespace_id=namespace_id).filter(tables_kept_here())
         if owner_id is not None:
             q = q.filter(CatalogTable.owner_id == owner_id)
         return q.first()
@@ -877,18 +1029,30 @@ class SQLAlchemyCatalogRepository:
         return (
             self._db.query(CatalogTable)
             .filter_by(name=name)
+            .filter(tables_kept_here())
             .order_by(CatalogTable.namespace_id.asc(), CatalogTable.id.asc())
             .all()
         )
 
     def list_tables(self, namespace_id: int | None = None) -> list[CatalogTable]:
-        q = self._db.query(CatalogTable)
+        q = self._db.query(CatalogTable).filter(tables_kept_here())
         if namespace_id is not None:
             q = q.filter_by(namespace_id=namespace_id)
         return q.order_by(CatalogTable.name).all()
 
     def list_tables_for_namespace(self, namespace_id: int) -> list[CatalogTable]:
-        return self._db.query(CatalogTable).filter_by(namespace_id=namespace_id).order_by(CatalogTable.name).all()
+        return (
+            self._db.query(CatalogTable)
+            .filter_by(namespace_id=namespace_id)
+            .filter(tables_kept_here())
+            .order_by(CatalogTable.name)
+            .all()
+        )
+
+    def list_table_locations(self) -> list[tuple[int, str]]:
+        """Every table row's id and stored location, hidden rows included, for the rows that have one."""
+        rows = self._db.query(CatalogTable.id, CatalogTable.file_path).filter(CatalogTable.file_path.isnot(None))
+        return [(row.id, row.file_path) for row in rows if row.file_path]
 
     def create_table(self, table: CatalogTable) -> CatalogTable:
         self._db.add(table)
@@ -913,6 +1077,7 @@ class SQLAlchemyCatalogRepository:
         self._db.query(CatalogTableReadLink).filter_by(table_id=table_id).delete()
         self._db.query(TableFavorite).filter_by(table_id=table_id).delete()
         self._db.query(CatalogCdcCursor).filter_by(table_id=table_id).delete()
+        self._db.query(DeltaShareTable).filter_by(table_id=table_id).delete()
         # Drop grants on the table's visualizations before the bulk delete (this is a
         # second viz-delete path that bypasses delete_visualization).
         viz_ids = [row[0] for row in self._db.query(CatalogVisualization.id).filter_by(catalog_table_id=table_id)]
@@ -1014,10 +1179,11 @@ class SQLAlchemyCatalogRepository:
         return bool(deleted)
 
     def count_tables_in_namespace(self, namespace_id: int) -> int:
+        """Every row in the namespace, a table kept elsewhere's too: its deletion removes those rows first."""
         return self._db.query(CatalogTable).filter_by(namespace_id=namespace_id).count()
 
     def count_all_tables(self) -> int:
-        return self._db.query(CatalogTable).count()
+        return self._db.query(CatalogTable).filter(tables_kept_here()).count()
 
     # -- Virtual table helpers -----------------------------------------------
 
@@ -1281,6 +1447,10 @@ class SQLAlchemyCatalogRepository:
         return schedule
 
     def delete_schedule(self, schedule_id: int) -> None:
+        # Its runs stay as the flow's history, no longer pointing at the schedule.
+        self._db.query(FlowRun).filter_by(schedule_id=schedule_id).update(
+            {FlowRun.schedule_id: None}, synchronize_session=False
+        )
         self._db.query(ScheduleTriggerTable).filter_by(schedule_id=schedule_id).delete()
         # Rules scoped to this schedule die with it — a stale rule would alert the old
         # owner's webhook about whichever future schedule reuses the SQLite rowid.
@@ -1295,9 +1465,49 @@ class SQLAlchemyCatalogRepository:
 
     # -- Active run operations -----------------------------------------------
 
-    def list_active_runs(self) -> list[FlowRun]:
+    def list_active_runs(
+        self,
+        *,
+        visible_user_id: int | None = None,
+        visible_flow_ids: Collection[int] = (),
+        visible_namespace_ids: Collection[int] = (),
+    ) -> list[FlowRun]:
         """Return runs that have not yet ended (ended_at IS NULL)."""
-        return self._db.query(FlowRun).filter(FlowRun.ended_at.is_(None)).order_by(FlowRun.started_at.desc()).all()
+        q = self._apply_run_filters(
+            self._db.query(FlowRun).filter(FlowRun.ended_at.is_(None)),
+            visible_user_id=visible_user_id,
+            visible_flow_ids=visible_flow_ids,
+            visible_namespace_ids=visible_namespace_ids,
+        )
+        return q.order_by(FlowRun.started_at.desc()).all()
+
+    def cancel_active_run(self, run_id: int, now: datetime) -> bool:
+        """Close run *run_id* as cancelled at *now* if it has not ended; False when it already had.
+
+        A keyed conditional UPDATE, so a completion that landed first keeps its outcome. The run is stamped as
+        evaluated for notifications in the same statement: a cancel is deliberate and alerts nobody.
+        """
+        run = self._db.get(FlowRun, run_id)
+        if run is None:
+            return False
+        values = {
+            FlowRun.ended_at: now,
+            FlowRun.success: False,
+            FlowRun.cancelled: True,
+            FlowRun.notification_processed_at: now,
+        }
+        if run.started_at:
+            # SQLite stores naive datetimes, so compare both sides without tzinfo.
+            started = run.started_at.replace(tzinfo=None)
+            values[FlowRun.duration_seconds] = (now.replace(tzinfo=None) - started).total_seconds()
+        matched = (
+            self._db.query(FlowRun)
+            .filter(FlowRun.id == run_id, FlowRun.ended_at.is_(None))
+            .update(values, synchronize_session=False)
+        )
+        self._db.commit()
+        self._db.refresh(run)
+        return bool(matched)
 
     def has_active_run(self, registration_id: int) -> bool:
         """Check if a flow already has an active (unfinished) run."""
@@ -1367,6 +1577,15 @@ class SQLAlchemyCatalogRepository:
 
     def list_all_visualizations(self) -> list[CatalogVisualization]:
         return self._db.query(CatalogVisualization).order_by(CatalogVisualization.created_at.desc()).all()
+
+    def list_dashboard_visualizations(self, dashboard_id: int) -> list[CatalogVisualization]:
+        """The charts that belong to a dashboard."""
+        return (
+            self._db.query(CatalogVisualization)
+            .filter_by(dashboard_id=dashboard_id)
+            .order_by(CatalogVisualization.id)
+            .all()
+        )
 
     def get_visualization(self, viz_id: int) -> CatalogVisualization | None:
         return self._db.get(CatalogVisualization, viz_id)
@@ -1455,6 +1674,10 @@ class SQLAlchemyCatalogRepository:
         dashboard = self._db.get(CatalogDashboard, dashboard_id)
         if dashboard is not None:
             sharing.delete_grants_for_resource(self._db, "dashboard", dashboard_id)
+            # SQLite does not enforce the foreign key, and a reused row id would hand a chart to a new dashboard.
+            self._db.query(CatalogVisualization).filter_by(dashboard_id=dashboard_id).update(
+                {CatalogVisualization.dashboard_id: None}
+            )
             self._db.delete(dashboard)
             self._db.commit()
 

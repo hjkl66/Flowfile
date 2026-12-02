@@ -64,7 +64,7 @@ defineExpose({
 
     <pop-over :content="t('designerHeader.codeToggle')" placement="bottom">
       <button
-        class="action-btn"
+        class="header-btn action-btn"
         data-tutorial="generate-code-btn"
         :class="{ active: nodeStore.showCodeGenerator }"
         :aria-label="
@@ -87,7 +87,7 @@ defineExpose({
 
     <pop-over :content="t('designerHeader.shareLink')" placement="bottom">
       <button
-        class="action-btn action-btn--icon-only"
+        class="header-btn action-btn action-btn--icon-only"
         type="button"
         :aria-label="t('designerHeader.shareLinkAria')"
         @click="showShareLink = true"
@@ -98,7 +98,7 @@ defineExpose({
 
     <pop-over :content="t('designerHeader.flowSettings')" placement="bottom">
       <button
-        class="action-btn action-btn--icon-only"
+        class="header-btn action-btn action-btn--icon-only"
         data-tutorial="settings-btn"
         type="button"
         :aria-label="t('designerHeader.flowSettings')"
@@ -110,7 +110,7 @@ defineExpose({
 
     <pop-over :content="t('designerHeader.toggleResults')" placement="bottom">
       <button
-        class="action-btn action-btn--icon-only"
+        class="header-btn action-btn action-btn--icon-only"
         :class="{ active: showFlowResult }"
         type="button"
         :aria-label="
@@ -136,24 +136,6 @@ defineExpose({
   height: 50px;
   padding-right: var(--spacing-3);
   font-family: var(--font-family-base);
-}
-
-.action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  background-color: var(--color-background-primary);
-  border: 1px solid var(--color-border-light);
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-  color: var(--color-text-primary);
-  font-size: 12px;
-  font-weight: var(--font-weight-medium);
-  box-shadow: var(--shadow-xs);
-  white-space: nowrap;
 }
 
 .action-btn:hover {

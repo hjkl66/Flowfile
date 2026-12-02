@@ -1,9 +1,5 @@
-from dataclasses import dataclass
-
-import polars as pl
-from polars.exceptions import PanicException
-
 from shared.cloud_credential_provider import register_secret_decryptor
+from shared.iceberg_utils import register_run_log
 
 
 def _decrypt_plan_credentials(encrypted: str) -> str:
@@ -17,23 +13,11 @@ def _decrypt_plan_credentials(encrypted: str) -> str:
 register_secret_decryptor(_decrypt_plan_credentials)
 
 
-def collect_lazy_frame(lf: pl.LazyFrame) -> pl.DataFrame:
-    try:
-        return lf.collect(engine="streaming")
-    except PanicException:
-        return lf.collect(engine="in-memory")
+def _log_for_node(flow_id: int, node_id: int | str, message: str) -> None:
+    """Write a line an Iceberg read or write says about itself to the node's run log."""
+    from flowfile_worker.flow_logger import get_worker_logger
+
+    get_worker_logger(flow_id, node_id).info(message)
 
 
-@dataclass
-class CollectStreamingInfo:
-    __slots__ = "df", "streaming_collect_available"
-    df: pl.DataFrame
-    streaming_collect_available: bool
-
-
-def collect_lazy_frame_and_get_streaming_info(lf: pl.LazyFrame) -> CollectStreamingInfo:
-    try:
-        df = lf.collect(engine="streaming")
-        return CollectStreamingInfo(df, True)
-    except PanicException:
-        return CollectStreamingInfo(lf.collect(), False)
+register_run_log(_log_for_node)

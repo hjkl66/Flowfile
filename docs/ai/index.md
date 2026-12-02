@@ -103,6 +103,36 @@ When a node fails, the run report's **Fix With AI** button streams a diagnosis �
 
 Streams a markdown spec for every node (what it does, input/output schemas, key settings). Drop into a wiki, README, or runbook.
 
+### Dashboard page from a question
+
+In the Catalog's **Visuals** tab, **Build with AI** (beside **New dashboard**, and in the dashboard editor's toolbar) builds a whole dashboard page. Select up to six catalog tables or saved queries, ask a question, and press **Build page**. The build runs in three stages, each shown as it happens:
+
+1. **Plan.** The model reads a profile of every selected table and plans a title, up to four KPIs and up to eight charts, each with what it is there to test. When the question asks to filter by something ("…that I can filter per month", "for a region I pick"), it also plans up to three dashboard filters.
+2. **Build.** Each chart is built the way the chart builder's prompt bar builds one, a few at a time. Each chart reads one of the selected tables; to chart two tables together, save a query that joins them and select it.
+3. **Write.** Flowfile runs each built chart's query and reads the result: the highest and lowest group of every measure, the KPI values, and for a scatter of two number columns their correlation. The model writes the page from those numbers: a summary that answers the question, the order of the charts, one finding per chart, and which charts to leave off.
+
+A planned filter becomes an ordinary dashboard filter in the strip above the page: a date column gives a period picker (the way to filter per month, week or year), a text column a list of values, a number column a range. It starts empty and reaches the page's tiles that read its table; on a dashboard that already holds tiles it targets only the new page's tiles.
+
+The page lands as one undo step: on the dashboard itself when it is empty, otherwise on a new tab named after the page. A new dashboard takes the page's title as its name. The charts of the page belong to the dashboard: they stay out of the Charts list, and a build you undo or replace takes its charts with it when you leave the editor (see [Charts that belong to a dashboard](../users/visual-editor/catalog/visualizations.md#charts-that-belong-to-a-dashboard)). The dialog then lists the relations that were measured, the charts that were built and left off with the reason, and the charts that could not be built. Each chart's finding is the note behind the ⓘ on its tile.
+
+A relation the data does not support is reported as such ("no linear relation (r = 0.04)"), not left out silently. Only aggregated results are read: a chart of raw rows contributes no rows, only the correlation of its two columns.
+
+With **Send data values** off under Settings → AI → Assistant (or `FLOWFILE_AI_SEND_DATA=0` on the server), the model gets table and column names and types only, no query is run for it, and the page's text describes each chart without stating what it shows; the summary tile says so.
+
+The plan and the text run on the **Dashboards** model under Settings → AI → Assistant, the charts on the **Charts** model; both default to the main model.
+
+---
+
+## AI in semantic models
+
+A [semantic model](../users/visual-editor/catalog/semantic-models.md) records what a schema's columns, joins and metrics mean. Three things use AI:
+
+- **Draft.** **Suggest** proposes column roles, joins and metrics from rules, with no AI. With AI usable, the model also writes the descriptions and metric names, one small call per table.
+- **Ask.** A question box in the **Ask** tab turns a sentence into a query of one approved metric. The model only picks from the approved metrics and the dimensions listed for them; it never writes SQL.
+- **Specific suggestions.** The header's **Suggest** box, with words in it (and the **Suggest joins / metrics / descriptions and roles** buttons of each tab), asks the model for exactly what a person writes, such as "a metric for average order value" or other words for a column. Flowfile checks every suggestion before storing it: names against the catalog, metrics compiled and tried, joins measured (turned round when reversed, refused when they would multiply rows), and sends what fails back once; see [Ask for something specific](../users/visual-editor/catalog/semantic-models.md#ask-for-something-specific).
+
+All three are sized for the small [on-device model](providers.md#on-device-model-no-key-required), which is the default and is offered in the panel when no AI is set up. Two per-task choices under Settings → AI → Assistant pick the model: **Semantic model: questions** (Ask) and **Semantic model: suggestions** (Draft and specific suggestions); both can also be changed from the question box and the request box ("Uses … · Change"). AI facts wait in **Review**. Flowfile checks the model's query against the semantic model and the data (the metric, its groupings, filter columns and values, the time grain), not against the question's wording, and states which query ran; the distinct values used for checking filter values stay in Flowfile and are not sent to the model. Columns marked Confidential or Restricted in a semantic model are kept from every AI surface that reads catalog tables (the draft and question box, the chart prompt bar, the dashboard builder and its story): the model gets their name and type only, whatever the **Send data values** setting says. Result rows are never sent to the model, and each draft and answer is recorded in the AI audit log. With **Send data values** off, the draft receives names and types only.
+
 ---
 
 ## Diff preview & accept/reject
@@ -147,7 +177,7 @@ In the drawer, per conversation:
 
 Under **Settings → AI → Assistant**, for every AI feature on this device:
 
-- **Default provider and model**, plus an optional cheaper model for simple tasks (schedule text, settings autocomplete).
+- **Default provider and model**, plus an optional model of its own for single tasks (charts, dashboards, schedule text, settings suggestions).
 - **Agent variant** — *Live (REPL)*, *Staged*, or *Single-shot full* (see [Agent](#agent-multi-step-builder)).
 - **Verify plan completion** — extra LLM round at the end of an agent run for self-check.
 

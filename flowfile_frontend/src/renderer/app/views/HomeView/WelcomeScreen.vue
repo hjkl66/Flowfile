@@ -70,7 +70,12 @@
               <span class="tile-title">{{ t("home.browseTemplates") }}</span>
               <span class="tile-sub">{{ t("home.browseTemplatesSub") }}</span>
             </button>
-            <div class="tile-footer"></div>
+            <div class="tile-footer">
+              <span></span>
+              <button class="tile-link" data-testid="welcome-sample-data" @click="goSampleData">
+                Load sample data…
+              </button>
+            </div>
           </article>
         </div>
       </section>
@@ -274,7 +279,7 @@ import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { MODIFIER_LABEL } from "../../utils/shortcuts";
 import { desktop, isDesktop } from "../../../lib/desktop";
-import { DOCS_BASE_URL } from "../../lib/docsLinks";
+import { DISCUSSIONS_URL, DOCS_BASE_URL, REPO_URL } from "../../lib/docsLinks";
 import { recentDisplayName, type RecentFlow } from "../../composables/useRecentFlows";
 import type { FlowSettings } from "../../types";
 import { useTutorialStore } from "../../stores/tutorial-store";
@@ -342,9 +347,12 @@ onMounted(() => {
 
 const goCatalog = () => router.push({ name: "catalog" });
 const goVisuals = () => router.push({ name: "catalog", query: { tab: "visuals" } });
+const goSampleData = () =>
+  router.push({ name: "catalog", query: { tab: "catalog", samples: "1" } });
 const goSchedules = () => router.push({ name: "catalog", query: { tab: "schedules" } });
 const goSecrets = () => router.push({ name: "connections", query: { tab: "secrets" } });
 const goDocs = () => void desktop.openExternal(DOCS_BASE_URL);
+const openLink = (url: string) => void desktop.openExternal(url);
 
 const viewInCatalog = (flow: RecentFlow) => {
   if (flow.catalogId === undefined) return;

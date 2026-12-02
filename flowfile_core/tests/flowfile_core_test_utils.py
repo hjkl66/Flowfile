@@ -20,6 +20,16 @@ def is_docker_available():
         return False
 
 
+def local_user_token() -> str:
+    """A real JWT for the desktop's local user, signed in through ``POST /auth/token``."""
+    from fastapi.testclient import TestClient
+
+    from flowfile_core import main
+
+    with TestClient(main.app) as client:
+        return client.post("/auth/token").json()["access_token"]
+
+
 def ensure_password_is_available():
     if not get_encrypted_secret(1, 'test_database_pw'):
         secret = SecretInput(name='test_database_pw', value='testpass')
@@ -62,3 +72,16 @@ def run_generator():
         sleep(1)
 
     print(os.environ["TESTING"])
+
+
+def as_server(monkeypatch, mode: str) -> None:
+    """Make the flow-folder checks see a multi-user server in ``mode`` (``docker`` or ``server``).
+
+    The test clients sign in as the desktop (electron) and their tokens would not verify under another
+    ``FLOWFILE_MODE``, so the environment is left alone and ``storage_config.is_server_mode`` is replaced by
+    the answer it gives under ``mode``, read from ``storage_config.SERVER_MODES``. The replacement runs on
+    request threads, where writing ``os.environ`` would race native code reading it.
+    """
+    from shared import storage_config
+
+    monkeypatch.setattr(storage_config, "is_server_mode", lambda: mode in storage_config.SERVER_MODES)

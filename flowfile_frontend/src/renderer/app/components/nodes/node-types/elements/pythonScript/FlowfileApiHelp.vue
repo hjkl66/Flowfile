@@ -136,8 +136,12 @@
           </section>
 
           <section class="api-section">
-            <h4>{{ t("pyApi.fileUtils") }}</h4>
-            <p class="section-description">{{ t("pyApi.fileUtilsDesc") }}</p>
+            <h4>File Utilities</h4>
+            <p class="section-description">
+              Convenience helpers for working with your own files. Files written here are shared by
+              all of your kernels, no one else's, and persist across kernel executions.
+            </p>
+
             <div class="api-item">
               <code>flowfile_ctx.get_shared_location("test_file.csv")</code>
               <p>{{ t("pyApi.sharedLocation") }}</p>

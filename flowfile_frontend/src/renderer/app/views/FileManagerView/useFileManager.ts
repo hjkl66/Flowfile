@@ -1,7 +1,30 @@
 import { ref, computed } from "vue";
 import type { Ref } from "vue";
-import { FileManagerApi } from "../../api/fileManager.api";
-import type { ManagedFile } from "../../api/fileManager.api";
+import axios from "../../services/axios.config";
+import { FileManagerApi as UploadApi } from "../../api/fileManager.api";
+
+export interface ManagedFile {
+  name: string;
+  path: string;
+  is_directory: boolean;
+  size: number;
+  file_type: string;
+  last_modified: string;
+  created_date: string;
+  is_hidden: boolean;
+  exists?: boolean;
+}
+
+// 后端仍提供 GET /file_manager/files 与 DELETE /file_manager/files/{name}，
+// 官方前端已不再封装这两个方法，这里就地补上。
+const FileManagerApi = {
+  listFiles: async (): Promise<ManagedFile[]> =>
+    (await axios.get<ManagedFile[]>("/file_manager/files")).data,
+  uploadFile: UploadApi.uploadFile.bind(UploadApi),
+  deleteFile: async (filename: string): Promise<void> => {
+    await axios.delete(`/file_manager/files/${encodeURIComponent(filename)}`);
+  },
+};
 
 export function useFileManager() {
   const files: Ref<ManagedFile[]> = ref([]);

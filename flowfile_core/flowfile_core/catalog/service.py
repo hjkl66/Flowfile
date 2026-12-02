@@ -8,7 +8,10 @@ raises ``HTTPException`` — only domain-specific exceptions from
 
 from __future__ import annotations
 
+import functools
 import logging
+import threading
+from contextlib import nullcontext
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -33,6 +36,9 @@ from flowfile_core.catalog.exceptions import (
     NamespaceNotFoundError,
     NotAuthorizedError,
     NotebookNotFoundError,
+    TableExistsError,
+    TableLocationTakenError,
+    TableNotFoundError,
     VisualizationNotFoundError,
 )
 from flowfile_core.catalog.repository import CatalogRepository
@@ -40,11 +46,13 @@ from flowfile_core.catalog.repository import CatalogRepository
 if TYPE_CHECKING:
     from flowfile_core.catalog.access import AccessResolver
     from flowfile_core.catalog.storage_backend import CatalogStorageTarget
+    from flowfile_core.flowfile.execution.protocol import ComputeBackend
 from flowfile_core.catalog.serializers import (
     VizEnrichment,
     format_pyarrow_preview,
 )
 from flowfile_core.catalog.services.engagement import FlowEngagementService
+from flowfile_core.catalog.services.external_catalogs import ExternalCatalogService, refuse_kept_elsewhere
 from flowfile_core.catalog.services.flows import FlowRegistrationService
 from flowfile_core.catalog.services.namespaces import STORAGE_UNSET, NamespaceService
 from flowfile_core.catalog.services.notebooks import NotebookService
@@ -60,8 +68,9 @@ from flowfile_core.catalog.services.tables import (
     TableService,
 )
 from flowfile_core.catalog.services.virtual_tables import _UNSET as _VERSIONS_UNSET
-from flowfile_core.catalog.services.virtual_tables import VirtualTableService
+from flowfile_core.catalog.services.virtual_tables import VirtualTableService, stored_table_scan
 from flowfile_core.catalog.services.visualizations import VisualizationService
+from flowfile_core.catalog.table_sources import remote_of, table_row
 
 # Re-exported under the underscore names external callers and tests still use.
 from flowfile_core.catalog.text_utils import hash_source_versions as _hash_source_versions  # noqa: F401
@@ -107,18 +116,29 @@ from flowfile_core.schemas.catalog_schema import (
     CatalogTableMaterializeResult,
     CatalogTableOut,
     CatalogTablePreview,
+    CatalogTableRestoreResponse,
+    CdcCursorCommitRequest,
     CdcCursorOut,
     CdcStatusOut,
     ColumnStatsResponse,
+    DashboardChartPruneOut,
     DashboardCreate,
     DashboardOut,
     DashboardUpdate,
     DeltaTableHistory,
+    ExternalCatalogCreate,
+    ExternalCatalogSyncResult,
+    ExternalCatalogTest,
+    ExternalCatalogTestResult,
+    ExternalCatalogUpdate,
+    ExternalTableDetail,
+    ExternalTableList,
     FlowRegistrationOut,
     FlowRunDetail,
     FlowRunOut,
     FlowScheduleOut,
     GlobalArtifactOut,
+    NamespaceOut,
     NamespaceTree,
     NotebookCreate,
     NotebookOut,
@@ -136,9 +156,25 @@ from flowfile_core.schemas.catalog_schema import (
     VizSourceDescriptor,
 )
 from flowfile_core.schemas.sharing_schema import AccessInfo
-from shared.storage_config import storage
+from shared.storage_config import registered_flow_path, storage
 
 logger = logging.getLogger(__name__)
+
+_TABLE_LOCATIONS = threading.Lock()
+
+
+def _one_location_at_a_time(method):
+    """Run *method* under one lock per core process when its caller names the table location
+    (``location_from_caller``), so no second caller checks a location between the first one's check and its write."""
+
+    @functools.wraps(method)
+    def locked(self, *args, location_from_caller: bool = False, **kwargs):
+        with _TABLE_LOCATIONS if location_from_caller else nullcontext():
+            return method(self, *args, location_from_caller=location_from_caller, **kwargs)
+
+    return locked
+
+
 viz_logger = logger.getChild("viz")
 
 _OWNER_ACCESS = AccessInfo(is_owner=True, access_level="owner")
@@ -168,8 +204,9 @@ class CatalogService:
         # None (internal callers, electron mode, tests) is unrestricted; routes/catalog.py sets one per request.
         self.access = access
         self._namespaces = NamespaceService(repo)
+        self._external = ExternalCatalogService(repo)
         self._flows = FlowRegistrationService(repo, self._namespaces)
-        self._runs = FlowRunService(repo)
+        self._runs = FlowRunService(repo, access=access)
         self._engagement = FlowEngagementService(repo, self._flows)
         self._schedules = ScheduleService(repo, self._runs, self._namespaces)
         self._tables = TableService(repo, self._namespaces, self._flows, self._schedules, access=access)
@@ -182,7 +219,7 @@ class CatalogService:
 
         self._previews = TablePreviewService(repo, self._tables, self._virtual_tables)
         self._visualizations = VisualizationService(
-            repo, self._namespaces, self._tables, self._virtual_tables, self._sql
+            repo, self._namespaces, self._tables, self._virtual_tables, self._sql, access=access
         )
         # Bound to the facade, so tests that patch its methods reach these sub-services.
         self._visualizations.bind_facade(self)
@@ -204,16 +241,20 @@ class CatalogService:
         return (self.access.user_id if self.access is not None else None) or -1
 
     def _require_use(self, resource_type: str, resource_id: int) -> None:
-        if self._restricted:
+        """A table of a remote catalog (``table_sources.remote_of``) is that catalog's to refuse, not this one's."""
+        if self._restricted and not (resource_type == "catalog_table" and remote_of(resource_id) is not None):
             self.access.require_use(resource_type, resource_id)
 
     def _require_manage(self, resource_type: str, resource_id: int) -> None:
-        if self._restricted:
+        """As ``_require_use``: a remote catalog refuses the write of its own table."""
+        if self._restricted and not (resource_type == "catalog_table" and remote_of(resource_id) is not None):
             self.access.require_manage(resource_type, resource_id)
 
     def _require_namespace_writable(self, namespace_id: int | None) -> None:
         """Creating/moving items requires write access to the target namespace:
-        public, owned, or manage-granted. A use-level grant is read-only."""
+        public, owned, or manage-granted. A use-level grant is read-only. Nothing is
+        saved into a namespace another catalog keeps, whoever asks."""
+        refuse_kept_elsewhere(self.repo._db, namespace_id)
         if self._restricted and namespace_id is not None and namespace_id not in self.access.writable_namespace_ids():
             raise NotAuthorizedError(self.access.user_id or -1, "create items in this namespace")
 
@@ -224,6 +265,11 @@ class CatalogService:
         ns = self.repo.get_namespace(namespace_id)
         if ns is None or ns.owner_id != self.access.user_id:
             raise NotAuthorizedError(self.access.user_id or -1, f"{action} this catalog")
+
+    def _require_admin_on_a_server(self, action: str) -> None:
+        """Where several people share a server, only an administrator may do this; on a desktop the one user may."""
+        if self._restricted:
+            raise NotAuthorizedError(self._access_user_id(), action)
 
     def _require_use_run(self, run_id: int) -> None:
         """A run is accessible to its actor or to anyone who can use its flow."""
@@ -248,8 +294,8 @@ class CatalogService:
         raise NotAuthorizedError(self.access.user_id or -1, "modify this schedule")
 
     def _require_manage_cdc_cursor(self, table_id: int, consumer_key: str) -> None:
-        """Editing a change cursor needs cursor ownership, manage on its table, or admin."""
-        if not self._restricted:
+        """Editing a change cursor needs cursor ownership, manage on its table, or admin; a remote catalog's is its."""
+        if not self._restricted or remote_of(table_id) is not None:
             return
         self._require_use("catalog_table", table_id)
         cursor = self.repo.get_cdc_cursor(table_id, consumer_key)
@@ -259,9 +305,27 @@ class CatalogService:
             return
         self._require_manage("catalog_table", table_id)
 
+    def _require_commit_cdc_cursor(self, table_id: int, consumer_key: str, cursor) -> None:
+        """Who may advance ``cursor`` (``None`` for one this commit creates), beyond reading its table.
+
+        A named cursor is shared by every reader of the table. A flow's cursor (``flow:<flow_uuid>:node:<id>``) is
+        advanced by whoever may use that flow, since a flow has one cursor whoever runs it; that of a flow this
+        catalog does not hold by its owner. Whoever manages the table advances any, as they may reset it.
+        """
+        if not self._restricted or remote_of(table_id) is not None or not consumer_key.startswith("flow:"):
+            return
+        flow = self.repo.get_flow_by_uuid(consumer_key.split(":")[1])
+        if flow is not None:
+            allowed = self.access.can_use("flow", flow.id)
+        else:
+            allowed = cursor is None or cursor.owner_id in (None, self.access.user_id)
+        if not allowed and not self.access.can_manage("catalog_table", table_id):
+            raise NotAuthorizedError(self.access.user_id or -1, "advance this flow's change cursor")
+
     def _require_use_visualization(self, viz_id: int) -> None:
-        """Viz read: creator, a use/manage grant, or read on its parent table."""
-        if not self._restricted:
+        """Viz read: creator, a use/manage grant, or read on its parent table. A chart of a remote catalog
+        (``table_sources.remote_of``) is that catalog's to refuse when its row is read."""
+        if not self._restricted or remote_of(viz_id) is not None:
             return
         viz = self.repo.get_visualization(viz_id)
         if viz is None:
@@ -306,6 +370,18 @@ class CatalogService:
             return
         if not self.access.can_manage("dashboard", dashboard_id, owner_id=dashboard.created_by):
             raise NotAuthorizedError(self.access.user_id or -1, "modify this dashboard")
+
+    def caller_can_read(self, resource_type: str, resource_id: int) -> bool:
+        """Whether this request's caller may read an existing chart (``"visualization"``) or table
+        (``"catalog_table"``); always True unrestricted."""
+        try:
+            if resource_type == "visualization":
+                self._require_use_visualization(resource_id)
+            else:
+                self._require_use(resource_type, resource_id)
+        except NotAuthorizedError:
+            return False
+        return True
 
     def _require_use_viz_source(self, source) -> None:
         """Guard an ad-hoc viz source. Table sources require read on that table."""
@@ -386,6 +462,16 @@ class CatalogService:
             elif item.id in details:
                 item.access = details[item.id]
         return items
+
+    def _charts_out(self, charts: list[VisualizationOut]) -> list[VisualizationOut]:
+        """Stamp each chart's access, and name a chart's dashboard only to a caller the dashboards list shows it
+        to: reading a chart, or its table, is not reading the dashboard it belongs to."""
+        if self._restricted and any(chart.dashboard_name for chart in charts):
+            readable = self.access.accessible_ids("dashboard")
+            for chart in charts:
+                if chart.dashboard_id not in readable:
+                    chart.dashboard_name = None
+        return self._stamp_access(charts, "visualization")
 
     # Private helpers
 
@@ -514,9 +600,14 @@ class CatalogService:
             bulk_enrich_tables=self._tables.bulk_enrich_tables,
             bulk_enrich_flows=self._flows.bulk_enrich_flows,
         )
+        from flowfile_core.catalog.semantic.service import tree_summaries, visible_summaries
+
+        tree_summaries(tree)
         if not self._restricted:
             return tree
-        return self._filter_namespace_tree(tree)
+        filtered = self._filter_namespace_tree(tree)
+        visible_summaries(filtered, self.access)
+        return filtered
 
     def _filter_namespace_tree(self, tree: list[NamespaceTree]) -> list[NamespaceTree]:
         """Private-by-default tree: per-namespace items filtered to accessible ones
@@ -524,6 +615,7 @@ class CatalogService:
         stamped with its `.access`. A namespace is kept when it is visible
         (public/owned/granted) OR still has any visible child (context-only ancestor)."""
         visible_ns = self.access.visible_namespace_ids()
+        writable_ns = self.access.writable_namespace_ids()
         accessible = {
             t: self.access.accessible_ids(t)
             for t in ("flow", "catalog_table", "visualization", "global_artifact", "catalog_notebook")
@@ -567,6 +659,9 @@ class CatalogService:
             )
             node.children = [c for c in (_prune(child) for child in node.children) if c is not None]
             self._stamp_access([node], "catalog_namespace", details["catalog_namespace"])
+            # The rule of ``_require_manage("catalog_namespace")``: a public namespace grants writing, never managing.
+            node.can_manage = node.access is not None and (node.access.is_owner or node.access.access_level == "manage")
+            node.can_write = node.id in writable_ns
             has_items = bool(
                 node.flows or node.tables or node.visualizations or node.notebooks or node.artifacts or node.children
             )
@@ -584,6 +679,41 @@ class CatalogService:
         """Return the ID of the ``General > default`` schema."""
         return self._namespaces.get_default_namespace_id()
 
+    # Catalogs kept elsewhere
+
+    def test_external_catalog(self, body: ExternalCatalogTest, user_id: int) -> ExternalCatalogTestResult:
+        """Try an address and sign-in; on a server the server calls the address, so only an administrator may."""
+        self._require_admin_on_a_server("test a catalog kept elsewhere")
+        if body.namespace_id is not None:
+            self._require_namespace_owner(body.namespace_id, "test the sign-in of")
+        return self._external.test(body, user_id)
+
+    def create_external_catalog(self, body: ExternalCatalogCreate, owner_id: int) -> NamespaceOut:
+        self._require_admin_on_a_server("add a catalog kept elsewhere")
+        return self._external.namespace_out(self._external.create(body, owner_id))
+
+    def update_external_catalog(self, namespace_id: int, body: ExternalCatalogUpdate) -> NamespaceOut:
+        """Change a catalog kept elsewhere, whatever the grants say. On a server only an administrator may, as for
+        adding one: the server calls the new address. An owner who was an administrator once is not enough."""
+        self._require_admin_on_a_server("change how Flowfile reaches this catalog")
+        return self._external.namespace_out(self._external.update(namespace_id, body))
+
+    def delete_external_catalog(self, namespace_id: int) -> None:
+        self._require_namespace_owner(namespace_id, "remove")
+        self._external.delete(namespace_id)
+
+    def sync_external_catalog(self, namespace_id: int, *, force: bool = False) -> ExternalCatalogSyncResult:
+        self._require_use("catalog_namespace", namespace_id)
+        return self._external.sync(namespace_id, force=force)
+
+    def list_external_tables(self, namespace_id: int, schema_id: int, *, refresh: bool = False) -> ExternalTableList:
+        self._require_use("catalog_namespace", schema_id)
+        return self._external.tables(namespace_id, schema_id, refresh=refresh)
+
+    def get_external_table(self, namespace_id: int, schema_id: int, name: str) -> ExternalTableDetail:
+        self._require_use("catalog_namespace", schema_id)
+        return self._external.table(namespace_id, schema_id, name)
+
     # Flow registration operations
 
     def register_flow(
@@ -593,10 +723,11 @@ class CatalogService:
         owner_id: int,
         namespace_id: int | None = None,
         description: str | None = None,
+        flow_uuid: str | None = None,
     ) -> FlowRegistrationOut:
-        """Register a new flow in the catalog."""
+        """Register a new flow in the catalog, under ``flow_uuid`` when the caller supplies one."""
         self._require_namespace_writable(namespace_id)
-        return self._flows.register_flow(name, flow_path, owner_id, namespace_id, description)
+        return self._flows.register_flow(name, flow_path, owner_id, namespace_id, description, flow_uuid=flow_uuid)
 
     def update_flow(
         self,
@@ -696,23 +827,14 @@ class CatalogService:
         offset: int = 0,
         search: str | None = None,
     ) -> PaginatedFlowRuns:
-        """List run summaries (without snapshots) with total count for pagination."""
-        if self._restricted and registration_id is not None:
-            self._require_use("flow", registration_id)
-        elif self._restricted and schedule_id is not None:
-            schedule = self._schedules.get_schedule(schedule_id)
-            self._require_use("flow", schedule.registration_id)
-        result = self._runs.list_runs(registration_id, schedule_id, run_type, limit, offset, search)
-        if self._restricted and registration_id is None and schedule_id is None:
-            # Best-effort page filter, so totals may drift; by-id run reads are guarded separately.
-            allowed_flows = self.access.accessible_ids("flow")
-            user_id = self.access.user_id
-            result.items = [r for r in result.items if r.user_id == user_id or (r.registration_id in allowed_flows)]
-        return result
+        """List run summaries (without snapshots) with total count for pagination.
+
+        Restricted callers get only their visible runs; the filter is in the query, so totals match.
+        """
+        return self._runs.list_runs(registration_id, schedule_id, run_type, limit, offset, search)
 
     def get_run_detail(self, run_id: int) -> FlowRunDetail:
-        """Get a single run including the YAML snapshot."""
-        self._require_use_run(run_id)
+        """Get a single run including the YAML snapshot; a run the caller may not see is not found."""
         return self._runs.get_run_detail(run_id)
 
     def get_run(self, run_id: int) -> FlowRun:
@@ -741,9 +863,12 @@ class CatalogService:
         nodes_completed: int,
         number_of_nodes: int | None = None,
         node_results_json: str | None = None,
+        cancelled: bool = False,
     ) -> FlowRun:
-        """Mark a run as completed."""
-        return self._runs.complete_run(run_id, success, nodes_completed, number_of_nodes, node_results_json)
+        """Mark a run as completed; ``cancelled`` when it was stopped on purpose and nothing in it failed."""
+        return self._runs.complete_run(
+            run_id, success, nodes_completed, number_of_nodes, node_results_json, cancelled=cancelled
+        )
 
     def create_completed_run(
         self,
@@ -759,6 +884,7 @@ class CatalogService:
         run_type: RunType,
         node_results_json: str | None = None,
         flow_snapshot: str | None = None,
+        cancelled: bool = False,
     ) -> FlowRun:
         """Record a fully completed run in one step (fallback when start_run was skipped)."""
         return self._runs.create_completed_run(
@@ -774,6 +900,7 @@ class CatalogService:
             run_type,
             node_results_json,
             flow_snapshot,
+            cancelled=cancelled,
         )
 
     def auto_register_flow(self, flow_path: str, name: str, user_id: int) -> FlowRegistration | None:
@@ -804,9 +931,10 @@ class CatalogService:
                 ROOT_CATALOG.name,
             )
             return None
-        existing = self.repo.get_flow_by_path(flow_path)
-        if existing:
+        # The lookup takes the path as given, so a row from before the rule is found under its own spelling.
+        if self.repo.get_flow_by_path(flow_path):
             return None
+        flow_path = registered_flow_path(flow_path)
         reg = FlowRegistration(
             name=name or Path(flow_path).stem,
             flow_path=flow_path,
@@ -901,6 +1029,7 @@ class CatalogService:
             name, file_path, owner_id, namespace_id, description, source_registration_id, source_run_id
         )
 
+    @_one_location_at_a_time
     def register_table_from_data(
         self,
         name: str,
@@ -917,9 +1046,16 @@ class CatalogService:
         size_bytes: int | None = None,
         partition_columns: list[str] | None = None,
         scd2_config: dict | None = None,
+        location_from_caller: bool = False,
     ) -> CatalogTableOut:
-        """Register an already-materialized table (Delta or Parquet) without copying its data."""
+        """Register an already-materialized table (Delta or Parquet) without copying its data.
+
+        With ``location_from_caller`` (a route's caller names the location) a location another table's record
+        holds, lies in or contains is refused (``TableLocationTakenError``).
+        """
         self._require_namespace_writable(namespace_id)
+        if location_from_caller and self._tables.location_taken(table_path):
+            raise TableLocationTakenError()
         return self._tables.register_table_from_data(
             name,
             table_path,
@@ -960,6 +1096,7 @@ class CatalogService:
             storage_format="parquet",
         )
 
+    @_one_location_at_a_time
     def overwrite_table_data(
         self,
         table_id: int,
@@ -975,9 +1112,17 @@ class CatalogService:
         size_bytes: int | None = None,
         partition_columns: list[str] | None = None,
         scd2_config: dict | None | object = _KEEP_SCD2,
+        cdc_enabled_version: int | None = None,
+        data_changed: bool = True,
+        location_from_caller: bool = False,
     ) -> CatalogTableOut:
-        """Replace the data of an existing catalog table in-place, preserving its ID."""
+        """Replace the data of an existing catalog table in-place, preserving its ID.
+
+        With ``location_from_caller`` a reported ``table_path`` is checked by ``require_reported_location``.
+        """
         self._require_manage("catalog_table", table_id)
+        if location_from_caller and table_path is not None:
+            self._tables.require_reported_location(table_id, table_path, self._access_user_id())
         return self._tables.overwrite_table_data(
             table_id,
             table_path,
@@ -992,6 +1137,8 @@ class CatalogService:
             size_bytes,
             partition_columns,
             scd2_config,
+            cdc_enabled_version=cdc_enabled_version,
+            data_changed=data_changed,
         )
 
     def _fire_table_trigger_schedules(self, table_id: int, table_updated_at: datetime) -> int:
@@ -1007,6 +1154,43 @@ class CatalogService:
     ) -> tuple[CatalogTable | None, str, str]:
         """Resolve the destination (local path or object-storage URI) and Delta write mode."""
         return self._tables.resolve_write_destination(table_name, namespace_id, write_mode, target)
+
+    def table_write_target(self, name: str, namespace_id: int, write_mode: str) -> CatalogTable | None:
+        """The table *name* of namespace *namespace_id* a write in *write_mode* changes, ``None`` for a new one, after
+        every check that needs no data, so nothing is read before the caller may write.
+
+        The namespace must exist. An existing table needs manage on it, is no view, is not written in ``error`` mode
+        and is not changed incrementally while SCD2-tracked; a new one needs a writable namespace, and ``update`` and
+        ``delete`` need a table.
+        """
+        reject_dot_in_name(name, "Table")
+        if "/" in name or "\\" in name:
+            raise ValueError(f"Table name '{name}' must not contain a path separator.")
+        if self.repo.get_namespace(namespace_id) is None:
+            raise NamespaceNotFoundError(namespace_id=namespace_id)
+        existing = self.repo.get_table_by_name(name, namespace_id)
+        if existing is None:
+            self._require_namespace_writable(namespace_id)
+            if write_mode in ("update", "delete"):
+                raise TableNotFoundError(name=name)
+            return None
+        try:
+            self._require_manage("catalog_table", existing.id)
+        except NotAuthorizedError:
+            # Where the caller may not write the schema either, the answer is a new name's.
+            self._require_namespace_writable(namespace_id)
+            raise
+        if existing.table_type == "virtual":
+            raise ValueError(f"Catalog table '{name}' is a view (virtual table); views cannot be written to.")
+        if write_mode == "error":
+            raise TableExistsError(name=name, namespace_id=namespace_id)
+        if write_mode in ("append", "upsert", "update", "delete") and existing.scd2_config:
+            raise ValueError(
+                f"Catalog table '{name}' is SCD2-tracked (managed by an SCD2 catalog writer). Kernel writes would "
+                "corrupt its history: use the catalog-writer node's scd2 mode, or overwrite to rebuild it as a normal "
+                "table."
+            )
+        return existing
 
     def resolve_table_file_path(
         self,
@@ -1054,7 +1238,13 @@ class CatalogService:
             self._require_use("catalog_table", prediction_table_id)
         if namespace_id is not None:
             self._require_namespace_writable(namespace_id)
-        return self._tables.update_table(table_id, name, description, namespace_id, prediction_table_id)
+        updated = self._tables.update_table(table_id, name, description, namespace_id, prediction_table_id)
+        if namespace_id is not None:
+            # Who reads a table follows its namespace, so the kernels' folders are checked again.
+            from flowfile_core.catalog.services import kernel_tables
+
+            kernel_tables.recheck()
+        return updated
 
     def delete_table(self, table_id: int, delete_file: bool = False) -> None:
         """Delete a catalog table; optionally delete its managed storage (Delta dir / Parquet)."""
@@ -1070,7 +1260,6 @@ class CatalogService:
         producer_registration_id: int,
         namespace_id: int | None = None,
         description: str | None = None,
-        serialized_lazy_frame: bytes | None = None,
         is_optimized: bool = False,
         schema_json: str | None = None,
         polars_plan: str | None = None,
@@ -1084,7 +1273,6 @@ class CatalogService:
             producer_registration_id,
             namespace_id,
             description,
-            serialized_lazy_frame,
             is_optimized,
             schema_json,
             polars_plan,
@@ -1098,7 +1286,6 @@ class CatalogService:
         description: str | None = None,
         namespace_id: int | None = None,
         producer_registration_id: int | None = None,
-        serialized_lazy_frame: bytes | None = None,
         is_optimized: bool | None = None,
         schema_json: str | None = None,
         polars_plan: str | None = None,
@@ -1118,7 +1305,6 @@ class CatalogService:
             description,
             namespace_id,
             producer_registration_id,
-            serialized_lazy_frame,
             is_optimized,
             schema_json,
             polars_plan,
@@ -1136,10 +1322,17 @@ class CatalogService:
         sql_query: str,
         namespace_id: int | None = None,
         description: str | None = None,
+        schema: list[dict] | None = None,
     ) -> CatalogTableOut:
-        """Create a query-based virtual table from a SQL expression."""
+        """Create a query-based virtual table from a SQL expression.
+
+        A caller that already knows the result's columns passes them as ``schema`` (``[{"name", "dtype"}]``), and the
+        query is not run to learn them.
+        """
         self._require_namespace_writable(namespace_id)
-        return self._virtual_tables.create_query_virtual_table(name, owner_id, sql_query, namespace_id, description)
+        return self._virtual_tables.create_query_virtual_table(
+            name, owner_id, sql_query, namespace_id, description, schema=schema
+        )
 
     def update_query_virtual_table(
         self,
@@ -1189,10 +1382,13 @@ class CatalogService:
             table_id, user_id=user_id, run_location=run_location, node_logger=node_logger
         )
 
-    def materialize_table(self, table_id: int, user_id: int | None = None) -> CatalogTableMaterializeResult:
-        """Materialise a virtual table to a kernel-readable IPC file (worker-executed)."""
+    def materialize_table(
+        self, table_id: int, user_id: int | None = None, kernel_id: str | None = None
+    ) -> CatalogTableMaterializeResult:
+        """Materialise a virtual table to a kernel-readable IPC file (worker-executed), in ``kernel_id``'s own
+        folder when a kernel asks."""
         self._require_use("catalog_table", table_id)
-        return self._virtual_tables.materialize_virtual_table(table_id, user_id=user_id)
+        return self._virtual_tables.materialize_virtual_table(table_id, user_id=user_id, kernel_id=kernel_id)
 
     def get_table_preview(
         self,
@@ -1215,15 +1411,19 @@ class CatalogService:
         self._require_use("catalog_table", table_id)
         return self._previews.resolve_virtual_flow_table_preview(table_id, limit, user_id)
 
-    def get_table_history(self, table_id: int, limit: int | None = None) -> DeltaTableHistory:
+    def get_table_history(
+        self, table_id: int, limit: int | None = None, user_id: int | None = None
+    ) -> DeltaTableHistory:
         """Return the version history for a Delta catalog table."""
         self._require_use("catalog_table", table_id)
-        return self._previews.get_table_history(table_id, limit)
+        return self._previews.get_table_history(table_id, limit, user_id)
 
-    def optimize_table(self, table_id: int, z_order_columns: list[str] | None = None) -> OptimizeTableResponse:
+    def optimize_table(
+        self, table_id: int, z_order_columns: list[str] | None = None, user_id: int | None = None
+    ) -> OptimizeTableResponse:
         """Compact (and optionally Z-order) a Delta catalog table."""
         self._require_manage("catalog_table", table_id)
-        return self._tables.optimize_table(table_id, z_order_columns)
+        return self._tables.optimize_table(table_id, z_order_columns, user_id=user_id)
 
     def vacuum_table(
         self,
@@ -1231,25 +1431,49 @@ class CatalogService:
         retention_hours: int = 168,
         dry_run: bool = True,
         force: bool = False,
+        user_id: int | None = None,
     ) -> VacuumTableResponse:
         """Vacuum tombstoned files from a Delta catalog table."""
         self._require_manage("catalog_table", table_id)
-        return self._tables.vacuum_table(table_id, retention_hours=retention_hours, dry_run=dry_run, force=force)
+        return self._tables.vacuum_table(
+            table_id, retention_hours=retention_hours, dry_run=dry_run, force=force, user_id=user_id
+        )
 
-    def get_table_cdc_status(self, table_id: int) -> CdcStatusOut:
+    def get_table_cdc_status(self, table_id: int, user_id: int | None = None) -> CdcStatusOut:
         """Change-tracking state and cursor positions for a catalog table."""
         self._require_use("catalog_table", table_id)
-        return self._tables.get_cdc_status(table_id)
+        return self._tables.get_cdc_status(table_id, user_id=user_id)
 
-    def enable_table_cdc(self, table_id: int) -> CdcStatusOut:
+    def enable_table_cdc(self, table_id: int, user_id: int | None = None) -> CdcStatusOut:
         """Turn change tracking on for a catalog table (idempotent)."""
         self._require_manage("catalog_table", table_id)
-        return self._tables.enable_cdc(table_id)
+        return self._tables.enable_cdc(table_id, user_id=user_id)
 
-    def reset_table_cdc_cursor(self, table_id: int, consumer_key: str, to: str | int = "now") -> CdcCursorOut:
+    def reset_table_cdc_cursor(
+        self, table_id: int, consumer_key: str, to: str | int = "now", user_id: int | None = None
+    ) -> CdcCursorOut:
         """Move one consumer's cursor to head, to the start of the tracked history, or a version."""
         self._require_manage_cdc_cursor(table_id, consumer_key)
-        return self._tables.reset_cdc_cursor(table_id, consumer_key, to)
+        return self._tables.reset_cdc_cursor(table_id, consumer_key, to, user_id=user_id)
+
+    def commit_table_cdc_cursor(
+        self, table_id: int, commit: CdcCursorCommitRequest, owner_id: int | None
+    ) -> CdcCursorOut:
+        """Record a consumer's read of the table's changes up to ``commit.last_version``, as a run's reader does.
+
+        ``owner_id`` owns a cursor this commit creates, or one nobody owns yet; a cursor that has an owner keeps it,
+        so a commit never hands the caller the owner's right to reset or delete it. A flow's cursor takes more than
+        reading the table (``_require_commit_cdc_cursor``).
+        """
+        self.get_table(table_id)
+        fields = commit.model_dump(exclude={"consumer_key", "last_version"})
+        existing = self.repo.get_cdc_cursor(table_id, commit.consumer_key)
+        self._require_commit_cdc_cursor(table_id, commit.consumer_key, existing)
+        owner = owner_id if existing is None or existing.owner_id is None else None
+        cursor = self.repo.upsert_cdc_cursor(
+            table_id, commit.consumer_key, commit.last_version, owner_id=owner, **fields
+        )
+        return CdcCursorOut.model_validate(cursor)
 
     def delete_table_cdc_cursor(self, table_id: int, consumer_key: str) -> None:
         """Forget one consumer's cursor."""
@@ -1260,8 +1484,10 @@ class CatalogService:
         """Re-read a table as a fully enriched, access-stamped DTO after a write.
 
         ``overwrite_table_data`` knows neither the caller nor the sharing filter, so its
-        DTO carries ``is_favorite=False`` and no ``access``.
+        DTO carries ``is_favorite=False`` and no ``access``. A remote catalog's row is read again from it.
         """
+        if remote_of(table_id) is not None:
+            return table_row(self.repo, table_id, user_id)
         return self._stamp_access([self._tables.get_table(table_id, user_id)], "catalog_table")[0]
 
     def apply_table_edits(
@@ -1282,6 +1508,7 @@ class CatalogService:
             new_columns=[c.model_dump() for c in edits.new_columns],
             delete_keys=edits.delete_keys,
             edited_by=edited_by,
+            user_id=user_id,
         )
         return CatalogTableEditsResponse(
             table=self._reloaded_table_out(table_id, user_id),
@@ -1300,11 +1527,30 @@ class CatalogService:
         """Mint a sequential row-id column so a keyless table becomes editable."""
         self._require_manage("catalog_table", table_id)
         _, result = self._tables.add_table_key_column(
-            table_id, column_name=column_name, expected_version=expected_version
+            table_id, column_name=column_name, expected_version=expected_version, user_id=user_id
         )
         return CatalogTableKeyColumnResponse(
             table=self._reloaded_table_out(table_id, user_id),
             column_name=column_name,
+            new_version=result.get("new_version"),
+        )
+
+    def restore_table_version(
+        self,
+        table_id: int,
+        version: int,
+        expected_version: int | None = None,
+        restored_by: str | None = None,
+        user_id: int | None = None,
+    ) -> CatalogTableRestoreResponse:
+        """Restore a table to an earlier Delta version (manage-gated, like overwrite)."""
+        self._require_manage("catalog_table", table_id)
+        _, result = self._tables.restore_table_version(
+            table_id, version, expected_version=expected_version, restored_by=restored_by
+        )
+        return CatalogTableRestoreResponse(
+            table=self._reloaded_table_out(table_id, user_id),
+            restored_version=result.get("restored_version", version),
             new_version=result.get("new_version"),
         )
 
@@ -1339,6 +1585,7 @@ class CatalogService:
         enabled: bool = True,
         name: str | None = None,
         description: str | None = None,
+        backend: str | None = None,
     ) -> FlowScheduleOut:
         """Create a new schedule (interval, cron, table_trigger or table_set_trigger) for a flow."""
         # Use suffices: the schedule runs as its creator, so it resolves secrets and connections as them.
@@ -1355,6 +1602,7 @@ class CatalogService:
             enabled=enabled,
             name=name,
             description=description,
+            backend=backend,
         )
 
     def update_schedule(
@@ -1366,8 +1614,9 @@ class CatalogService:
         cron_timezone: str | None = None,
         name: str | None = None,
         description: str | None = None,
+        backend: str | None = None,
     ) -> FlowScheduleOut:
-        """Update a schedule's enabled flag, interval, cron expression/timezone, name or description."""
+        """Update a schedule's enabled flag, interval, cron expression/timezone, name, description or backend."""
         self._require_manage_schedule(schedule_id)
         return self._schedules.update_schedule(
             schedule_id=schedule_id,
@@ -1377,6 +1626,7 @@ class CatalogService:
             cron_timezone=cron_timezone,
             name=name,
             description=description,
+            backend=backend,
         )
 
     def delete_schedule(self, schedule_id: int) -> None:
@@ -1434,16 +1684,11 @@ class CatalogService:
     # Active runs + cancel
 
     def list_active_runs(self) -> list[ActiveFlowRun]:
-        """List all currently running flows (``ended_at IS NULL``)."""
-        runs = self._runs.list_active_runs()
-        if self._restricted:
-            allowed = self.access.accessible_ids("flow")
-            user_id = self.access.user_id
-            runs = [r for r in runs if r.user_id == user_id or r.registration_id in allowed]
-        return runs
+        """List all currently running flows (``ended_at IS NULL``) the caller may see."""
+        return self._runs.list_active_runs()
 
     def cancel_run(self, run_id: int) -> None:
-        """Cancel a running flow by terminating its subprocess and marking the run failed."""
+        """Cancel a run that has not ended: mark it cancelled and terminate its subprocess."""
         self._require_use_run(run_id)
         self._runs.cancel_run(run_id)
 
@@ -1463,12 +1708,6 @@ class CatalogService:
     def resolve_all_queryable_tables(self) -> tuple[dict[str, str], dict[str, int]]:
         """Return Delta + virtual name maps, keyed by qualified name and by bare name (when unique)."""
         return self._virtual_tables.resolve_all_queryable_tables()
-
-    def resolve_cloud_only_table_aliases(self, exclude: set[str] | frozenset = frozenset()) -> dict[str, str]:
-        """Map SQL names of object-storage-backed physical tables (not queryable in the SQL editor)
-        to their fully-qualified display name. Virtual tables are excluded — they materialize
-        through their flow (with the flow's credentials) and do resolve."""
-        return self._virtual_tables.resolve_cloud_only_table_aliases(exclude=exclude)
 
     def execute_sql_query(
         self, query: str, max_rows: int = DEFAULT_SQL_MAX_ROWS, user_id: int | None = None
@@ -1499,9 +1738,7 @@ class CatalogService:
     def list_visualizations_for_table(self, table_id: int, user_id: int | None = None) -> list[VisualizationOut]:
         """List visualizations bound to a specific catalog table."""
         self._require_use("catalog_table", table_id)
-        return self._stamp_access(
-            self._visualizations.list_visualizations_for_table(table_id, user_id), "visualization"
-        )
+        return self._charts_out(self._visualizations.list_visualizations_for_table(table_id, user_id))
 
     def list_visualization_library(self, user_id: int | None = None) -> list[VisualizationOut]:
         """Return all saved visualizations as catalog library entries (specs omitted)."""
@@ -1510,12 +1747,12 @@ class CatalogService:
             viz_ids = self.access.accessible_ids("visualization")  # own ∪ granted (+ ns-inherited)
             table_ids = self.access.accessible_ids("catalog_table")
             vizzes = [v for v in vizzes if v.id in viz_ids or (v.catalog_table_id in table_ids)]
-        return self._stamp_access(vizzes, "visualization")
+        return self._charts_out(vizzes)
 
     def get_visualization(self, viz_id: int, user_id: int | None = None) -> VisualizationOut:
         """Get a single visualization by ID."""
         self._require_use_visualization(viz_id)
-        return self._stamp_access([self._visualizations.get_visualization(viz_id, user_id)], "visualization")[0]
+        return self._charts_out([self._visualizations.get_visualization(viz_id, user_id)])[0]
 
     _validate_thumbnail = staticmethod(validate_thumbnail)
     _validate_viz_source = staticmethod(validate_viz_source)
@@ -1526,7 +1763,9 @@ class CatalogService:
             self._require_use("catalog_table", payload.catalog_table_id)
         # A None namespace_id defaults to the source table's, which the use check above covers.
         self._require_namespace_writable(payload.namespace_id)
-        return self._stamp_access([self._visualizations.create_visualization(payload, user_id)], "visualization")[0]
+        if payload.dashboard_id is not None:
+            self._require_manage_dashboard(payload.dashboard_id)
+        return self._charts_out([self._visualizations.create_visualization(payload, user_id)])[0]
 
     def update_visualization(self, viz_id: int, payload: VisualizationUpdate, user_id: int) -> VisualizationOut:
         """Update a visualization's spec, name, namespace or thumbnail."""
@@ -1535,14 +1774,23 @@ class CatalogService:
             self._require_use("catalog_table", payload.catalog_table_id)
         if payload.namespace_id is not None:
             self._require_namespace_writable(payload.namespace_id)
-        return self._stamp_access(
-            [self._visualizations.update_visualization(viz_id, payload, user_id)], "visualization"
-        )[0]
+        return self._charts_out([self._visualizations.update_visualization(viz_id, payload, user_id)])[0]
 
     def delete_visualization(self, viz_id: int, user_id: int) -> None:
         """Delete a visualization by ID."""
         self._require_manage_visualization(viz_id)
         self._visualizations.delete_visualization(viz_id, user_id)
+
+    def detach_visualization(self, viz_id: int, user_id: int) -> VisualizationOut:
+        """Make a dashboard's chart a chart of its own. Open to whoever manages the chart or its dashboard."""
+        try:
+            self._require_manage_visualization(viz_id)
+        except NotAuthorizedError:
+            viz = self.repo.get_visualization(viz_id)
+            if viz is None or viz.dashboard_id is None:
+                raise
+            self._require_manage_dashboard(viz.dashboard_id)
+        return self._charts_out([self._visualizations.detach_visualization(viz_id, user_id)])[0]
 
     def list_notebooks(self, user_id: int | None = None) -> list[NotebookSummaryOut]:
         """List saved notebooks (own ∪ granted in restricted mode)."""
@@ -1602,9 +1850,14 @@ class CatalogService:
         ]
 
     def delete_dashboard(self, dashboard_id: int, user_id: int) -> None:
-        """Delete a dashboard by ID."""
+        """Delete a dashboard by ID, with the charts that belong to it."""
         self._require_manage_dashboard(dashboard_id)
         self._visualizations.delete_dashboard(dashboard_id, user_id)
+
+    def prune_dashboard_charts(self, dashboard_id: int, user_id: int) -> DashboardChartPruneOut:
+        """Remove the dashboard's own charts that its layout no longer uses."""
+        self._require_manage_dashboard(dashboard_id)
+        return self._visualizations.prune_dashboard_charts(dashboard_id, user_id)
 
     # Compute
 
@@ -1650,6 +1903,19 @@ class CatalogService:
         """Return distinct values plus min/max for a single column on a catalog table."""
         self._require_use("catalog_table", table_id)
         return self._visualizations.get_table_column_stats(table_id, column, limit, user_id)
+
+    def stored_table_plan(
+        self, table_id: int, user_id: int | None, backend: ComputeBackend | None = None
+    ) -> pl.LazyFrame:
+        """A lazy scan of a stored table's rows for a caller who may use it; a plan to send to ``backend``.
+
+        Raises:
+            ValueError: The table is virtual, names no stored data, or is on local disk while ``backend`` does not
+                read this server's files.
+            ComputeError: ``backend`` had to be asked what it reads and did not answer.
+        """
+        self._require_use("catalog_table", table_id)
+        return stored_table_scan(table_row(self.repo, table_id, user_id), user_id, backend)
 
 
 # Backward-compatible re-export under the underscore name.

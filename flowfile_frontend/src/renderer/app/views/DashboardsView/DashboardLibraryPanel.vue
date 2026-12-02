@@ -17,6 +17,16 @@
             <el-icon><Search /></el-icon>
           </template>
         </el-input>
+        <el-button
+          v-if="aiDashboardStore.available"
+          size="small"
+          data-testid="dashboard-ai-new"
+          title="Ask a question over your tables; the AI builds a dashboard that answers it"
+          @click="onNewWithAi"
+        >
+          <span class="material-icons dash-library-ai-icon" aria-hidden="true">auto_awesome</span>
+          <span>Build with AI</span>
+        </el-button>
         <el-button type="primary" size="small" @click="onNew">
           <el-icon><Plus /></el-icon>
           <span>{{ t("dashLibrary.new") }}</span>
@@ -29,10 +39,14 @@
     </div>
 
     <div v-else-if="!filtered.length" class="dash-library-state">
-      <el-empty :description="search ? t('dashLibrary.noMatch') : t('dashLibrary.empty')">
-        <el-button v-if="!search" type="primary" @click="onNew">{{
-          t("dashLibrary.create")
-        }}</el-button>
+      <el-empty
+        :description="
+          search
+            ? 'No dashboards match your filter.'
+            : 'No dashboards yet. Start one and drop saved visualizations onto the canvas.'
+        "
+      >
+        <el-button v-if="!search" type="primary" @click="onNew">New dashboard</el-button>
       </el-empty>
     </div>
 
@@ -41,7 +55,7 @@
         v-for="d in filtered"
         :key="d.id"
         :dashboard="d"
-        :thumbnails="thumbnails"
+        :charts="chartsReady ? previewCharts : undefined"
         @view="onView(d)"
         @edit="onEdit(d)"
         @delete="onDelete(d)"
@@ -67,7 +81,10 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus, Search } from "@element-plus/icons-vue";
 import { useDashboardsStore } from "../../stores/dashboards-store";
 import { useCatalogStore } from "../../stores/catalog-store";
+import { useAiDashboardStore } from "../../stores/ai-dashboard-store";
+import { useAiStore } from "../../stores/ai-store";
 import DashboardCard from "./DashboardCard.vue";
+import type { PreviewChart } from "./layoutPreview";
 import ShareDialog from "../../components/sharing/ShareDialog.vue";
 import { useResourceSharing } from "../../composables/useResourceSharing";
 import type { Dashboard } from "../../types";
@@ -78,12 +95,14 @@ const { t } = useI18n();
 const router = useRouter();
 const store = useDashboardsStore();
 const catalogStore = useCatalogStore();
+const aiDashboardStore = useAiDashboardStore();
 const search = ref("");
 
-const thumbnails = computed<Record<number, string>>(() => {
-  const out: Record<number, string> = {};
+const chartsReady = ref(catalogStore.visualizationLibrary.length > 0);
+const previewCharts = computed<Record<number, PreviewChart>>(() => {
+  const out: Record<number, PreviewChart> = {};
   for (const v of catalogStore.visualizationLibrary) {
-    if (v.thumbnail_data_url) out[v.id] = v.thumbnail_data_url;
+    out[v.id] = { thumbnail: v.thumbnail_data_url, chartType: v.chart_type };
   }
   return out;
 });
@@ -108,17 +127,27 @@ const filtered = computed(() => {
 });
 
 onMounted(() => {
+  useAiStore()
+    .loadProviders()
+    .catch(() => undefined);
   store.loadLibrary().catch(() => {
     ElMessage.error(store.error ?? "Failed to load dashboards");
   });
-  // Thumbnails are a nicety: a failed library load just leaves the tinted fallback.
-  if (!catalogStore.visualizationLibrary.length) {
-    catalogStore.loadVisualizationLibrary().catch(() => undefined);
+  // Chart previews are a nicety: a failed library load just leaves the bar sketches.
+  if (!chartsReady.value) {
+    catalogStore
+      .loadVisualizationLibrary()
+      .catch(() => undefined)
+      .finally(() => (chartsReady.value = true));
   }
 });
 
 const onNew = () => {
   router.push({ name: "dashboard-new" });
+};
+
+const onNewWithAi = () => {
+  router.push({ name: "dashboard-new", query: { ai: "1" } });
 };
 
 const onView = (d: Dashboard) => {
@@ -130,18 +159,22 @@ const onEdit = (d: Dashboard) => {
 };
 
 const onDelete = async (d: Dashboard) => {
+  // The charts made on a dashboard are its own and go with it.
+  const own = catalogStore.visualizationLibrary.filter((v) => v.dashboard_id === d.id).length;
+  const charts = own ? ` and the ${own === 1 ? "chart" : `${own} charts`} made on it` : "";
   try {
-    await ElMessageBox.confirm(t("dashToasts.deleteBody", { name: d.name }), "Delete dashboard", {
-      type: "warning",
-      confirmButtonText: "Delete",
-      cancelButtonText: "Cancel",
-    });
+    await ElMessageBox.confirm(
+      `Delete dashboard "${d.name}"${charts}? This cannot be undone.`,
+      "Delete dashboard",
+      { type: "warning", confirmButtonText: "Delete", cancelButtonText: "Cancel" },
+    );
   } catch {
     return;
   }
   try {
     await store.deleteDashboard(d.id);
-    ElMessage.success(t("catalogToasts.deleted", { name: d.name }));
+    if (own) catalogStore.loadVisualizationLibrary().catch(() => undefined);
+    ElMessage.success(`Deleted "${d.name}"`);
   } catch {
     ElMessage.error(store.error ?? "Failed to delete");
   }
@@ -149,6 +182,11 @@ const onDelete = async (d: Dashboard) => {
 </script>
 
 <style scoped>
+.dash-library-ai-icon {
+  margin-right: 4px;
+  font-size: 15px;
+  color: var(--color-accent);
+}
 .dash-library {
   display: flex;
   flex-direction: column;

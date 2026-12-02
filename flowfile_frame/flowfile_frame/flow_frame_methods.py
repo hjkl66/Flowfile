@@ -400,15 +400,13 @@ def _build_polars_code_args(
         "schema": (None, lambda x: repr(x) if x is not None else "None"),
         "schema_overrides": (None, lambda x: repr(x) if x is not None else "None"),
         "null_values": (None, lambda x: repr(x) if x is not None else "None"),
-        "missing_utf8_is_empty_string": (False, str),
+        "empty_string_is_null": (True, str),
         "ignore_errors": (False, str),
-        "cache": (True, str),
         "with_column_names": (None, lambda x: repr(x) if x is not None else "None"),
         "infer_schema_length": (100, lambda x: str(x) if x is not None else "None"),
         "n_rows": (None, lambda x: str(x) if x is not None else "None"),
         "encoding": ("utf8", lambda x: repr(str(x))),
         "low_memory": (False, str),
-        "rechunk": (False, str),
         "skip_rows_after_header": (0, str),
         "row_index_name": (None, lambda x: repr(str(x)) if x is not None else "None"),
         "row_index_offset": (0, str),
@@ -422,6 +420,7 @@ def _build_polars_code_args(
         "storage_options": (None, lambda x: repr(x) if x is not None else "None"),
     }
 
+    empty_string_is_null = not missing_utf8_is_empty_string
     all_vars = locals()
     kwargs_list = []
 
@@ -1153,6 +1152,32 @@ def scan_delta(
             cdc_from_version=cdc_from_version,
             cdc_from_timestamp=cdc_from_timestamp,
             cdc_include_preimage=include_change_preimage,
+        ),
+        user_id=get_current_user_id(),
+        description=description,
+        output_field_config=output_field_config,
+    )
+    flow_graph.add_cloud_storage_reader(settings)
+    return source_frame(flow_graph, node_id)
+
+
+def _scan_iceberg_table(
+    table: str,
+    catalog: cloud_storage_schemas.IcebergCatalogSettings,
+    *,
+    flow_graph: FlowGraph | None = None,
+    description: str | None = None,
+    output_field_config: input_schema.OutputFieldConfig | None = None,
+) -> FlowFrame:
+    """A FlowFrame over an Iceberg table its REST catalog keeps (``ff.read_from_cloud_storage``'s Iceberg read)."""
+    node_id = generate_node_id()
+    if flow_graph is None:
+        flow_graph = _implicit_graph()
+    settings = input_schema.NodeCloudStorageReader(
+        flow_id=flow_graph.flow_id,
+        node_id=node_id,
+        cloud_storage_settings=cloud_storage_schemas.CloudStorageReadSettings(
+            resource_path=table, file_format="iceberg", iceberg_catalog=catalog
         ),
         user_id=get_current_user_id(),
         description=description,

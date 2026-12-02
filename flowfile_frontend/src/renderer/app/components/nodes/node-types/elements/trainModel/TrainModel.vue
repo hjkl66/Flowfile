@@ -143,6 +143,7 @@ import { useNodeStore } from "../../../../../stores/node-store";
 import { useNodeSettings } from "../../../../../composables/useNodeSettings";
 import { useWritableNamespaces } from "../../../../../composables/useWritableNamespaces";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
+import { withoutHubRows } from "../../../../../views/CatalogView/hubRows";
 import DynamicParams from "./DynamicParams.vue";
 
 const { t } = useI18n();
@@ -165,6 +166,7 @@ function flattenNamespaceTree(
 ): NamespaceOption[] {
   const out: NamespaceOption[] = [];
   for (const node of tree) {
+    if (node.kept_elsewhere) continue; // another catalog keeps it; nothing is saved into it
     const label = parentLabel ? `${parentLabel} > ${node.name}` : node.name;
     // The backend stamps direct grants only; an unstamped schema inherits its
     // catalog's grant level.
@@ -174,7 +176,11 @@ function flattenNamespaceTree(
       // writable namespaces are offered as a publish target.
       if (
         !(parentLabel === "General" && SYSTEM_NAMESPACE_NAMES.has(node.name)) &&
-        isWritableNamespace({ access: effectiveAccess })
+        isWritableNamespace({
+          access: effectiveAccess,
+          source: node.source,
+          can_write: node.can_write,
+        })
       ) {
         out.push({
           id: node.id,
@@ -257,7 +263,7 @@ const loadNodeData = async (nodeId: number) => {
     loadingNamespaces.value = true;
     try {
       const resp = await axios.get<CatalogNamespaceTree[]>("/catalog/namespaces/tree");
-      namespaceTree.value = resp.data;
+      namespaceTree.value = withoutHubRows(resp.data);
     } catch (e) {
       console.error("Failed to load /catalog/namespaces/tree", e);
     } finally {

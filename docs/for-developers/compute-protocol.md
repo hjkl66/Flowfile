@@ -58,7 +58,7 @@ Invariant 1 binds a core that serves: the desktop sidecar, the Docker image, the
 `ComputeBackend` is a `runtime_checkable` `Protocol` in `flowfile_core/flowfile_core/flowfile/execution/protocol.py`. `Capabilities` and `PROTOCOL_VERSION` live in `shared/compute_protocol.py`, which core and the worker both import.
 
 ```python
-PROTOCOL_VERSION = 1                         # the worker contract: everything core and a worker exchange
+PROTOCOL_VERSION = 4                         # the worker contract: everything core and a worker exchange
 
 class ComputeBackend(Protocol):
     id: str                                  # "local", "worker", "worker:team"
@@ -169,19 +169,21 @@ The worker materialises when `must_materialise or (wide and (preview_rows is not
 
 | Kind | Returns |
 |---|---|
-| `database_read`, `kafka_read`, `google_analytics_read`, `rest_api_read`, `file_read` | one reference; `kafka_read` adds its offsets as `metadata` |
+| `database_read`, `kafka_read`, `google_analytics_read`, `rest_api_read`, `file_read` | one reference; `kafka_read` adds its offsets as `metadata`, `rest_api_read` the requests it sent (`trace`, secrets masked) and, for a read with a `sample_size`, its first response's `suggested_paths`, `response_tree` and `response_text` |
 | `fuzzy_join`, `ml_apply` | one reference |
 | `polars_code`, `sql_query` | one reference, its schema from running the code on the backend |
 | `random_split` | one reference per split |
 | `custom_node` | one reference per named output |
 | `ml_train` | the model as a `blob` reference, its digest in `metadata` |
-| `file_write`, `database_write`, `cloud_write` | nothing |
+| `file_write`, `database_write`, `cloud_write`, `iceberg_write` | nothing; `iceberg_write` names a table and its REST catalog, and the compute asks the catalog for the table's keys |
 | `delta_write`, `delta_merge`, `delta_scd2` | the Delta version and counts as `metadata` |
 | `viz_session` | the visualisation session's answer as `metadata` |
 
 With the protocol on, every kind except the three Delta kinds and `viz_session` goes to `POST /v1/ops/{kind}`. Those four stay on the worker's task routes (`/submit_query/`, `/catalog/visualize_*`).
 
 **User code runs on the backend, never in core.** A Polars Code node's code is the `polars_code` payload, and a SQL Query node's statement is the `sql_query` payload, its inputs registered as `input_1`, `input_2`, … in a `pl.SQLContext`. The backend that holds the inputs runs it once and answers a reference carrying the resulting schema, so eager code and side effects behave as they would in a script on that host. The designer predicts the schema with the same operation over empty frames. A result over sources is held deferred; one over rows in memory is written and held as a file, so no rows travel to core. With the protocol off, core runs both itself to build a plan.
+
+**On a multi-user server Polars Code runs in no server process.** The sandbox cannot hold code that means to leave it, so with `FLOWFILE_MODE` docker or server the node's builder runs the code on a kernel of the person the node is stamped with (`kernel/polars_code.py`), in both flag states, and its columns are known once it has run, like any kernel node's. That kernel's id is `polars-code-<user id>`, and `POST /kernels/` answers 422 for any id under that prefix, so nobody takes a person's id before their first run. `requirements_for` then answers a kernel node's requirements for it, and `execute_polars_code` and the worker's `polars_code` job raise `PermissionError` before anything is loaded, which is the node's failure for a core elsewhere that sends such a worker the job. The worker still declares `polars_code`: core keeps a backend's capabilities for the life of the process, so they do not depend on the mode.
 
 **A fitted model is a `blob` result**, addressed, checked and released like any reference and never sampled, counted or planned over. Publishing it to the catalog is `export` to the artifact store's upload target; using a catalog model is `import_uri` of its download source. Core writes the catalog row and never carries the bytes. `flowfile_core/artifacts/publish.py` holds the two moves: `publish_result` has the backend `export` the held model to the store's upload target, then writes the version; `fetch_artifact` answers the blob the backend's `import_uri(kind="blob")` holds from the store's download source. The URI is a `file://` path or a presigned URL, never a credential. `plan_for`, `sample` and `count` refuse a blob with `OperationUnsupported`.
 
@@ -193,7 +195,7 @@ With the protocol on a catalog table is named by identity, not a path: the Delta
 
 ## Credentials
 
-A plan carries `CredentialRef(connection_id, user_id)` inside a `CredentialRefProvider`, plus a per-plan nonce that keeps Polars' credential cache to one plan, and no secret. The process that runs the plan resolves it: the worker reads the connection row from the shared catalog, decrypts it with its master key, and exchanges an Azure service-principal secret or a GCS service-account key for a bearer token on the spot. Neither backend attaches anything.
+A plan carries `CredentialRef(connection_id, user_id)` inside a `CredentialRefProvider`, plus a per-plan nonce that keeps Polars' credential cache to one plan, and no secret. The process that runs the plan resolves it: the worker reads the connection row from the shared catalog, decrypts it with its master key, and exchanges an Azure service-principal secret or a GCS service-account key for a bearer token on the spot. Neither backend attaches anything. It resolves the connection only for the reference's `user_id`, the connection's owner or a member of a group it was shared with, read from the same catalog in the same query (`shared.database.cloud_connection_record`), so a reference that outlived its check (a share removed since the plan was built, an id SQLite gave another person's connection) is refused with `CredentialResolutionError` rather than resolved. Polars keeps what a provider answered for the life of the process, so the check runs once per process that resolves the plan.
 
 A worker on another host therefore needs core's catalog database (the shared PostgreSQL behind `FLOWFILE_DATABASE_URL`) and the same master key; [Remote workers](../users/deployment/remote-worker.md#the-shared-catalog-and-the-master-key) has the setup. What follows from resolving where the plan runs:
 
@@ -203,6 +205,7 @@ A worker on another host therefore needs core's catalog database (the shared Pos
 - The catalog's own object-storage work stays in core, with core's identity: the freshness probe at the start of a run, enabling a change feed, scanning an SCD2 result. A deployment's core therefore needs access to the buckets of its object-storage catalogs.
 - A GCS connection with a custom endpoint is read on the executor by a native scan too. Core's gcsfs read remains only for the protocol off and for the writers.
 - With the protocol off, a plan carries a `$ffsec$` ciphertext in an `EncryptedCredentialProvider` instead, and Azure and GCS secrets travel in its `storage_options`.
+- **`credential_resolution: vended`.** A worker on a server whose extension opens what an issuer seals to it (`shared.sealed.can_open`) declares it: besides what its master key opens, it opens what was sealed to that server. Such a credential travels in place of the plain one and core never opens it: `SealedCredentialBody` in the export and import bodies, `sealed` on a cloud storage connection, a `shared.sealed.SealedDeltaSource` scan in a plan, and a `$ffseal$1$` string where a step carried a `$ffsec$` ciphertext. `shared/sealed.py` carries them and opening one is the server extension's (`open_sealed`), so a machine with no extension carries these and opens none. Placement sends a sealed step only to a backend that declares `vended` and whose server it was sealed to (`placement.unsealed_for`).
 - A write to a backend whose verdict declares `credential_resolution: ambient` carries its connection's transport options only: `WorkerBackend` sends the cloud write's and the Delta operations' connection with every credential field `None` (`_transport_only`). Placement already keeps every connection but `env_vars` and `managed_identity` off such a backend, and those hold no secret, so this only keeps ciphertext the backend could not decrypt off the wire.
 
 ## Where data lives
@@ -238,7 +241,7 @@ class Placement:
 | a plugin | its expressions use one; every formula node needs `polars_ds` and `polars_expr_transformer` | lacks it, has another version, or cannot load it |
 | Python functions in its plan | it is a formula node (formula, multi-field formula, advanced filter, formula gate, formula rename) or a cloud or catalog change read | failed the handshake's Python probe |
 | an operation kind | it runs one; Explore Data needs `viz_session` | does not declare it |
-| the kernel shared volume | it runs on a notebook kernel | does not write `file` |
+| the kernel shared volume | it runs on a kernel: Python Script, a kernel custom node, or Polars Code on a multi-user server | does not write `file` |
 | a stored connection | it names one whose method holds a credential (anything but `env_vars` and `managed_identity`) | resolves storage with its own identity (`credential_resolution="ambient"`) |
 
 `requirements_for` does no I/O: a catalog node's scheme and connection, and a model node's artifact scheme, come from the target its caller resolves. `place` reads each node's settings with the flow's parameters resolved, through a copy, so `${dir}/x.csv` is placed by what `dir` resolves to, and a node whose needs cannot be read from its resolved settings is refused before the run starts.
@@ -294,7 +297,13 @@ A refusal is a `VersionMismatch`, raised before the backend is sent any work and
 
 Core and a worker of different app releases work together while they speak one contract. Workers upgrade when the number changes, and when Polars does.
 
+Version 2 added `cursor_request_location` to the REST API read's `PaginationConfig` (the `rest_api_read` operation and `POST /store_rest_api_read_result`), so a version 1 worker is refused by a version 2 core and the other way round.
+
+Version 3 lets a credential cross sealed or encrypted in place of a stored connection's reference: `sealed` on a cloud storage connection (cloud and Delta writes, and the catalog routes' `storage`), and `SealedCredentialBody` and `EncryptedCredentialBody` in the export and import bodies.
+
 The worker serves its capabilities at `GET /capabilities` and `GET /v1/capabilities`. `POST /shutdown` takes the internal token like every other route; without it, the worker answers only a loopback peer while the desktop shell supervises it (`FLOWFILE_SUPERVISOR_PID`).
+
+`GET /health` takes no token and answers `{"status": "ok", "version": "<the worker's Flowfile version>"}` and nothing more, so whatever watches the worker can tell it is up and which release it runs; core never calls it, and it is not part of the contract.
 
 ## Bounded reads
 
@@ -342,10 +351,15 @@ A worker's serving process does nothing but bounded reads of the results it hold
 
 - Backends register through the `flowfile.compute_backends` entry-point group. Configured workers live in the `compute_backends` table in core's catalog database: id, URL, bearer token (stored through the secret manager) and an optional `ca_cert`. An administrator fills it on **Settings → Execution → Backends**, or a control plane through `/compute_backends`. Core does not host, register, lease or scale workers; that is the control plane's job.
 - A running core reads a row the first time it uses that id and keeps the backend it built, so a row edited directly in the database takes effect on restart; removing one on the settings page drops it at once. `GET /compute_backends` shows every user the ids and their last verdicts, and only administrators the URLs.
-- A configured backend's own token signs its `/v1` requests, its submit socket and its `capabilities()`, handshake probes included. The task routes core still calls (the Delta operations, the visualisation session, the catalog services, the custom-node dry run) sign with core's `FLOWFILE_INTERNAL_TOKEN`, so a configured worker is started with core's token.
+- A configured backend's own token signs its `/v1` requests, its submit socket and its `capabilities()`, handshake probes included, and the task routes core still calls on it (the Delta operations, the visualisation session). The catalog services and the custom-node dry run call the default worker, which takes core's `FLOWFILE_INTERNAL_TOKEN`.
+- A server may be extended by the one module its configuration names (`FLOWFILE_SERVER_EXTENSION`, `shared/server_extension.py`), loaded on first use and never because it happens to be installed, and absent on every desktop. The module may add flags, bind the socket, run something while the server serves, mount routes, say how people sign in and who else may call the worker ([A node that trusts an issuer](#a-node-that-trusts-an-issuer)), and open what an issuer seals to the server. `flowfile run ui` serves other machines only with `FLOWFILE_MODE=docker`, where people sign in; in the default mode it refuses any host but a loopback one.
 
 !!! warning "A worker token grants code execution"
     Plans carry user code and operations run it, so whoever holds a worker's token can run code on that worker. The worker serves TLS itself when `FLOWFILE_WORKER_TLS_CERT` and `FLOWFILE_WORKER_TLS_KEY` name a certificate and key, and a row's `ca_cert` names the CA core trusts for that URL on every call. Plans are not signed; TLS carries their integrity. The Backends page warns while a worker's URL is plain `http` to a host other than loopback. [TLS](../users/deployment/remote-worker.md#tls) has the setup.
+
+### A node that trusts an issuer
+
+A worker takes, beside the internal token, a token its server's extension vouches for (`caller_claims`): the worker's `auth.py` asks the extension about any `X-Flowfile-Internal` value that is not the internal token and answers a refusal's reason, never the token. A worker with no extension takes only the internal token. Core signs every call to a `compute_backends` row's URL with that row's token, the task routes and the legacy socket included, and, on a server whose extension joined a controller, asks for each call's token for a row that controller filled (`WorkerBackend(token_source=)`). A refused token is a 401 whose detail names the reason (`expired`, `wrong audience`, `unknown key`, ...), and a run placed on such a node fails with that answer before anything is sent.
 
 ### The registry
 
@@ -357,7 +371,7 @@ Core reaches a backend through an `ExecutionContext(backend_id, parallelism, pre
 
 ## Headless runs
 
-`flowfile run flow` (`--run-flow` in a packaged build), and the scheduler, which spawns it, compute on the worker embedded in the runner's own process unless a backend is named. To a headless run, `"auto"` and `"remote"` mean its own process, so a scheduled run in Docker computes in core's container, with that container's memory and CPU. A backend is named by `--backend <id>`, else by a specific backend id saved in the flow, else by `FLOWFILE_COMPUTE_BACKEND` in the runner's environment, which a scheduled run inherits from core, so a deployment that sets the variable sends every scheduled run to that backend; the runner makes it the process's default (`registry.set_default_override`) and the run goes there through the same `ExecutionContext` the designer uses; if it cannot be reached, the nodes fail with `ComputeUnavailable` and nothing computes locally instead. The Google Analytics reader always runs on the default worker. The scheduler stays free of core imports and only spawns `flowfile run flow`, which reads the flow's setting from its YAML. [Headless runs](../users/deployment/cli.md) covers the CLI.
+`flowfile run flow` (`--run-flow` in a packaged build), and the scheduler, which spawns it, compute on the worker embedded in the runner's own process unless a backend is named. To a headless run, `"auto"` and `"remote"` mean its own process, so a scheduled run in Docker computes in core's container, with that container's memory and CPU. A backend is named by `--backend <id>` (which the scheduler, Run now and the push trigger pass from a schedule's `flow_schedules.backend` when it is set, and leave out when it is NULL), else by a specific backend id saved in the flow, else by `FLOWFILE_COMPUTE_BACKEND` in the runner's environment, which a scheduled run inherits from core, so a deployment that sets the variable sends every scheduled run to that backend; the runner makes it the process's default (`registry.set_default_override`) and the run goes there through the same `ExecutionContext` the designer uses; if it cannot be reached, the nodes fail with `ComputeUnavailable` and nothing computes locally instead. The Google Analytics reader always runs on the default worker. The scheduler stays free of core imports and only spawns `flowfile run flow`, which reads the flow's setting from its YAML. [Headless runs](../users/deployment/cli.md) covers the CLI.
 
 ## Where it is tested
 
@@ -373,6 +387,7 @@ Paths are under `flowfile_core/tests/flowfile/execution/` unless given in full.
 | the handshake, refusing whole or narrowing what a backend offers | `test_handshake.py` |
 | the worker contract pin and unknown-field refusal | `shared/tests/test_worker_contract.py` |
 | a worker over TLS with a self-signed certificate | `test_worker_tls.py` |
+| a worker that takes the token its server's extension vouches for, and refuses one it does not | `flowfile_worker/tests/test_server_extension.py` |
 | no inline `execution_location` branch, no worker-setting read outside the registry | `test_inline_location_branches.py` |
 | no collect over a `plan_for` leaf in core or the pip server's app | `test_serving_app_ratchet.py` |
 | the embedded worker's typed errors and in-process jobs, with no port | `test_embedded_backend.py`, `test_local_backend.py` |

@@ -18,21 +18,35 @@
         </div>
 
         <div class="catalog-field">
-          <label class="catalog-label">{{ t("createSync.catalogSchema") }}</label>
+          <div class="catalog-label-row">
+            <label class="catalog-label">Catalog / Schema</label>
+            <ExternalCatalogBadge v-if="outsideExternal" :external="outsideExternal" />
+          </div>
+
           <el-select
-            v-model="nodeData.catalog_write_settings.namespace_id"
+            v-model="selectedNamespaceId"
             size="small"
             :placeholder="t('catalogReader.selectNamespace')"
             clearable
             @change="onNamespaceChange"
           >
-            <el-option
-              v-for="ns in catalogNamespaces"
-              :key="ns.id"
-              :label="ns.label"
-              :value="ns.id"
-            />
+            <el-option-group v-for="(group, i) in namespaceGroups" :key="i" :label="group.label">
+              <el-option
+                v-for="ns in group.rows"
+                :key="ns.id"
+                :label="ns.label"
+                :value="ns.id"
+                :disabled="writeBlock(ns) !== null"
+                :title="writeBlock(ns) ?? undefined"
+              >
+                {{ ns.label }}
+                <span v-if="ns.readOnly" class="option-note">{{ READ_ONLY }}</span>
+              </el-option>
+            </el-option-group>
           </el-select>
+          <p v-if="selectedUnavailableReason" class="field-error">
+            {{ selectedUnavailableReason }}
+          </p>
         </div>
 
         <!-- Target table status: exists vs new -->
@@ -60,6 +74,15 @@
           </div>
         </DeltaTableStatusLine>
 
+        <div
+          v-if="outsideLine"
+          class="status-line status-warn"
+          data-testid="catalog-writer-outside-note"
+        >
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>{{ outsideLine }}</span>
+        </div>
+
         <!-- Tabs: Physical Write vs Virtual Table -->
         <el-tabs v-model="activeTab" class="writer-tabs" @tab-change="handleTabChange">
           <el-tab-pane :label="t('catalogWriter.writeToCatalog')" name="physical">
@@ -67,13 +90,14 @@
               <div class="catalog-field">
                 <label class="catalog-label">{{ t("catalogWriter.writeMode") }}</label>
                 <el-select v-model="physicalWriteMode" size="small" @change="handleWriteModeChange">
-                  <el-option :label="t('catalogWriter.overwrite')" value="overwrite" />
-                  <el-option :label="t('catalogWriter.errorIfExists')" value="error" />
-                  <el-option :label="t('catalogWriter.append')" value="append" />
-                  <el-option :label="t('catalogWriter.upsert')" value="upsert" />
-                  <el-option :label="t('catalogWriter.update')" value="update" />
-                  <el-option :label="t('catalogWriter.delete')" value="delete" />
-                  <el-option :label="t('catalogWriter.scd2')" value="scd2" />
+                  <el-option
+                    v-for="m in shownWriteModes"
+                    :key="m.value"
+                    :label="m.label"
+                    :value="m.value"
+                    :disabled="outsideRefusal(outsideCatalog, m.value) !== null"
+                    :title="outsideRefusal(outsideCatalog, m.value) ?? undefined"
+                  />
                 </el-select>
               </div>
 
@@ -93,7 +117,11 @@
                   size="small"
                   multiple
                   filterable
-                  :placeholder="t('cloudFile.selectPartitionColumns')"
+                  placeholder="Select partition columns"
+                  :disabled="
+                    outsideCatalog !== null && !nodeData.catalog_write_settings.partition_by.length
+                  "
+                  :title="outsideRefusal(outsideCatalog, 'partition_by') ?? undefined"
                 >
                   <el-option
                     v-for="col in partitionColumnOptions"
@@ -188,7 +216,8 @@
                 </CollapsibleSection>
               </template>
 
-              <div class="catalog-field">
+              <p v-if="hubTarget" class="partition-hint">{{ HUB_CHANGE_TRACKING_NOTE }}</p>
+              <div v-else class="catalog-field">
                 <el-tooltip
                   :disabled="trackChangesDisabledReason === null"
                   :content="trackChangesDisabledReason ?? ''"
@@ -198,7 +227,7 @@
                     <el-checkbox
                       v-model="nodeData.catalog_write_settings.track_changes"
                       size="small"
-                      :disabled="trackChangesDisabledReason !== null"
+                      :disabled="trackChangesDisabledReason !== null && !outsideTrackChangesSaved"
                     >
                       {{ t("cloudWriter.trackChanges") }}
                     </el-checkbox>
@@ -215,7 +244,11 @@
             </div>
           </el-tab-pane>
 
-          <el-tab-pane :label="t('catalogWriter.virtualTable')" name="virtual">
+          <el-tab-pane name="virtual" :disabled="hubTarget || outsideCatalog !== null">
+            <template #label>
+              <span :title="virtualTabTitle">Virtual Table</span>
+            </template>
+
             <div class="tab-content">
               <div class="virtual-info">
                 <i class="fa-solid fa-bolt"></i>
@@ -279,12 +312,31 @@ import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 import { useWritableNamespaces } from "../../../../../composables/useWritableNamespaces";
 import { validateCatalogName } from "../../../../../composables/catalogNameValidation";
 import { CatalogApi } from "../../../../../api/catalog.api";
-import { SYSTEM_NAMESPACE_NAMES } from "../../../../../types";
+import { isHubRow, withoutHubRows } from "../../../../../views/CatalogView/hubRows";
+import {
+  READ_ONLY,
+  isHubTarget,
+  namespaceChoice,
+  namespaceOptions,
+  optionGroups,
+  pickable,
+  selectedNamespaceRow,
+  writeBlock,
+  writerDefault,
+  type NamespaceOption,
+} from "../catalogPick";
 import axios from "../../../../../services/axios.config";
 import { buildOutputHandles } from "../../../../../utils/nodeHandles";
 import * as writeModes from "../../../../../utils/deltaWriteModes";
 import { CollapsibleSection, DeltaTableStatusLine, MergeKeysSelect } from "../../../../common";
-import type { CatalogTable } from "../../../../../types/catalog.types";
+import type { CatalogTable, NamespaceTree } from "../../../../../types/catalog.types";
+import ExternalCatalogBadge from "../../../../../views/CatalogView/ExternalCatalogBadge.vue";
+import {
+  outsideCatalogNode,
+  outsideFallback,
+  outsideRefusal,
+  outsideSavedRefusal,
+} from "./outsideTarget";
 import {
   DEFAULT_SCD2_SETTINGS,
   type CatalogWriteMode,
@@ -332,27 +384,133 @@ const { saveSettings, saveSettingsDroppingEdges, pushNodeData, handleGenericSett
     },
   });
 
-const catalogNamespaces = ref<{ id: number; label: string; full: string }[]>([]);
+const HUB_VIRTUAL_NOTE = "Virtual tables are kept in the local catalog.";
+const HUB_CHANGE_TRACKING_NOTE = "Change tracking is set on the hub.";
+
+const catalogNamespaces = ref<NamespaceOption[]>([]);
 // System-stripped but unpruned — for restoring a configured target the pruned list hides.
-const allCatalogNamespaces = ref<{ id: number; label: string; full: string }[]>([]);
+const allCatalogNamespaces = ref<NamespaceOption[]>([]);
 const { pruneNonWritable } = useWritableNamespaces();
+// The select binds the tree id (negative for a hub schema); the settings hold a local id or a hub schema's name.
+const selectedNamespaceId = ref<number | null>(null);
+// The hub's tables, for the exists-or-new line of a hub target.
+const hubTables = ref<CatalogTable[]>([]);
+
+const hubTarget = computed(
+  () => !!nodeData.value && isHubTarget(nodeData.value.catalog_write_settings),
+);
+
+// The tree as core listed it, to tell a schema of a catalog kept elsewhere.
+const namespaceTree = ref<NamespaceTree[]>([]);
+// The catalog kept elsewhere that holds the target schema, and its name; null for any other target.
+const outsideCatalogRow = computed(() =>
+  outsideCatalogNode(namespaceTree.value, nodeData.value?.catalog_write_settings),
+);
+const outsideCatalog = computed(() => outsideCatalogRow.value?.name ?? null);
+const outsideExternal = computed(() => outsideCatalogRow.value?.external ?? null);
+// Why the drawer moved a saved setting off what such a catalog refuses; shown until the target changes.
+const outsideFallbackNote = ref<string | null>(null);
+
+const WRITE_MODE_OPTIONS: { label: string; value: CatalogWriteMode }[] = [
+  { label: "Overwrite", value: "overwrite" },
+  { label: "Error if exists", value: "error" },
+  { label: "Append", value: "append" },
+  { label: "Upsert", value: "upsert" },
+  { label: "Update", value: "update" },
+  { label: "Delete", value: "delete" },
+  { label: "SCD2 (slowly changing dimension)", value: "scd2" },
+];
+const shownWriteModes = computed(() =>
+  hubTarget.value ? WRITE_MODE_OPTIONS.filter((m) => m.value !== "scd2") : WRITE_MODE_OPTIONS,
+);
+
+const virtualTabTitle = computed(() => {
+  if (hubTarget.value) return HUB_VIRTUAL_NOTE;
+  return outsideRefusal(outsideCatalog.value, "virtual") ?? undefined;
+});
+
+// Opening the drawer changes no setting: a saved choice the target refuses stays, with core's sentence.
+watch(outsideCatalog, (catalog) => {
+  if (!catalog) outsideFallbackNote.value = null;
+});
+const outsideLine = computed(() => {
+  const settings = nodeData.value?.catalog_write_settings;
+  if (!settings) return null;
+  return outsideFallbackNote.value ?? outsideSavedRefusal(outsideCatalog.value, settings);
+});
+
+// A schema this machine cannot use shows only when the node points at it; a read-only one greyed.
+const shownNamespaceOptions = computed(() =>
+  pickable(catalogNamespaces.value, selectedNamespaceId.value),
+);
+const namespaceGroups = computed(() => optionGroups(shownNamespaceOptions.value, (o) => o.place));
+const selectedUnavailableReason = computed(() => {
+  const selected = catalogNamespaces.value.find((ns) => ns.id === selectedNamespaceId.value);
+  return selected ? writeBlock(selected) : null;
+});
 
 // Keep the portable name in sync with the numeric selection. ``namespace_full_name`` ("catalog.schema")
-// is what survives recreation on another machine; the id is install-local. Mirrors the catalog reader.
-function onNamespaceChange(id: number | null) {
+// is what survives recreation on another machine; the id is install-local. A hub schema is its name only.
+async function onNamespaceChange(id: number | null) {
   const settings = nodeData.value?.catalog_write_settings;
   if (!settings) return;
-  const match = catalogNamespaces.value.find((ns) => ns.id === id);
-  settings.namespace_full_name = match ? match.full : null;
+  const match = catalogNamespaces.value.find((ns) => ns.id === id) ?? null;
+  Object.assign(settings, namespaceChoice(match));
+  if (match?.source === "hub") await leaveLocalOnlyModes();
+  else await applyOutsideFallback();
+}
+
+// On a person's pick, fall back to what a catalog kept elsewhere takes, say so, and offer to drop a dead SCD2 edge.
+async function applyOutsideFallback() {
+  const settings = nodeData.value?.catalog_write_settings;
+  if (!settings) return;
+  const { patch, note } = outsideFallback(outsideCatalog.value, settings);
+  // Each pick says only what it changed, so an earlier catalog's note goes.
+  outsideFallbackNote.value = note;
+  if (!note) return;
+  Object.assign(settings, patch);
+  if (patch.write_mode) {
+    activeTab.value = "physical";
+    physicalWriteMode.value = "overwrite";
+  }
+  if (patch.write_mode) await handleWriteModeChange("overwrite");
+}
+
+// A hub target takes no virtual table, SCD2 write or change tracking, so a saved node always validates.
+async function leaveLocalOnlyModes() {
+  const settings = nodeData.value?.catalog_write_settings;
+  if (!settings) return;
+  settings.track_changes = false;
+  const wasScd2 = physicalWriteMode.value === "scd2";
+  if (wasScd2) physicalWriteMode.value = "overwrite";
+  if (activeTab.value === "virtual") {
+    activeTab.value = "physical";
+    settings.write_mode = physicalWriteMode.value;
+  } else if (wasScd2) {
+    settings.write_mode = "overwrite";
+    await handleWriteModeChange("overwrite");
+  }
 }
 
 // On load, an imported flow may carry only ``namespace_full_name`` (id nulled by projection). Restore
 // the numeric selection from the name so the dropdown shows it; runs once both options + data exist.
 function reconcileNamespaceSelection() {
   const settings = nodeData.value?.catalog_write_settings;
-  if (!settings || settings.namespace_id != null || !settings.namespace_full_name) return;
-  const match = allCatalogNamespaces.value.find((ns) => ns.full === settings.namespace_full_name);
-  if (match) settings.namespace_id = match.id;
+  if (!settings) return;
+  preselectDefault();
+  const match = selectedNamespaceRow(settings, allCatalogNamespaces.value);
+  if (match?.source === "local" && settings.namespace_id == null) settings.namespace_id = match.id;
+  selectedNamespaceId.value = match ? match.id : settings.namespace_id;
+}
+
+// A new writer with no target takes the writer's default: the hub's default schema where only a hub's are offered.
+function preselectDefault() {
+  const node = nodeData.value;
+  const settings = node?.catalog_write_settings;
+  if (!node || !settings || node.is_setup || allCatalogNamespaces.value.length === 0) return;
+  if (settings.namespace_id != null || settings.namespace_full_name) return;
+  const preset = writerDefault(allCatalogNamespaces.value);
+  if (preset) Object.assign(settings, namespaceChoice(preset));
 }
 
 // A pre-configured target outside the writable list (manage-granted table in a
@@ -361,11 +519,7 @@ function reconcileNamespaceSelection() {
 function ensureConfiguredOption() {
   const settings = nodeData.value?.catalog_write_settings;
   if (!settings) return;
-  const current = allCatalogNamespaces.value.find(
-    (ns) =>
-      ns.id === settings.namespace_id ||
-      (settings.namespace_full_name != null && ns.full === settings.namespace_full_name),
-  );
+  const current = selectedNamespaceRow(settings, allCatalogNamespaces.value);
   if (current && !catalogNamespaces.value.some((ns) => ns.id === current.id)) {
     catalogNamespaces.value.push(current);
   }
@@ -428,10 +582,17 @@ const keyColumnsLabel = computed(() =>
   physicalWriteMode.value === "scd2" ? "Business key columns" : "Key columns",
 );
 
-const trackChangesDisabledReason = computed(() =>
-  writeModes.trackChangesDisabledReason(physicalWriteMode.value, {
-    virtual: activeTab.value === "virtual",
-  }),
+const trackChangesDisabledReason = computed(
+  () =>
+    outsideRefusal(outsideCatalog.value, "track_changes") ??
+    writeModes.trackChangesDisabledReason(physicalWriteMode.value, {
+      virtual: activeTab.value === "virtual",
+    }),
+);
+
+// A saved tick a target kept elsewhere refuses can be unticked, never ticked again.
+const outsideTrackChangesSaved = computed(
+  () => outsideCatalog.value !== null && !!nodeData.value?.catalog_write_settings.track_changes,
 );
 
 const canPartition = computed(() => writeModes.canPartition(physicalWriteMode.value));
@@ -550,7 +711,30 @@ async function lookupExistingTable() {
     tableLookupDone.value = false;
     return;
   }
-  const namespaceId = nodeData.value?.catalog_write_settings.namespace_id ?? null;
+  const settings = nodeData.value!.catalog_write_settings;
+  if (outsideCatalog.value) {
+    // The catalog kept elsewhere lists its own tables; core keeps no row to look up here.
+    existingTable.value = null;
+    tableLookupDone.value = false;
+    return;
+  }
+  if (isHubTarget(settings)) {
+    // The hub's own listing answers whether the table is there; no local lookup.
+    const schema = settings.namespace_full_name;
+    const listed =
+      !!schema &&
+      allCatalogNamespaces.value.some((ns) => ns.source === "hub" && ns.full === schema);
+    if (!listed) {
+      existingTable.value = null;
+      tableLookupDone.value = false;
+      return;
+    }
+    existingTable.value =
+      hubTables.value.find((t) => t.qualified_name === `${schema}.${name}`) ?? null;
+    tableLookupDone.value = true;
+    return;
+  }
+  const namespaceId = settings.namespace_id ?? null;
   try {
     existingTable.value = await CatalogApi.resolveTableByName(name, namespaceId);
     tableLookupDone.value = true;
@@ -575,6 +759,9 @@ watch(
   () => [
     nodeData.value?.catalog_write_settings.table_name,
     nodeData.value?.catalog_write_settings.namespace_id,
+    nodeData.value?.catalog_write_settings.namespace_full_name,
+    nodeData.value?.catalog_write_settings.source,
+    outsideCatalog.value,
   ],
   () => scheduleLookup(),
 );
@@ -638,34 +825,30 @@ async function fetchLazinessCheck() {
   }
 }
 
-function collectSchemaOptions(tree: { name: string; children?: { id: number; name: string }[] }[]) {
-  const options: { id: number; label: string; full: string }[] = [];
-  for (const catalog of tree) {
-    for (const schema of catalog.children ?? []) {
-      // Hide system-managed schemas so only "default" + user-created
-      // namespaces are offered as a write target.
-      if (catalog.name === "General" && SYSTEM_NAMESPACE_NAMES.has(schema.name)) continue;
-      options.push({
-        id: schema.id,
-        label: `${catalog.name} / ${schema.name}`,
-        full: `${catalog.name}.${schema.name}`,
-      });
-    }
-  }
-  return options;
+function collectHubTables(tree: NamespaceTree[]): CatalogTable[] {
+  return tree
+    .filter(isHubRow)
+    .flatMap((catalog) => [catalog, ...(catalog.children ?? [])])
+    .flatMap((ns) => ns.tables ?? []);
 }
 
 onMounted(async () => {
   try {
     const fetched = await CatalogApi.getNamespaceTree();
-    allCatalogNamespaces.value = collectSchemaOptions(fetched);
-    // Read-only ("use" grant) schemas are pruned — the backend refuses writes there.
-    catalogNamespaces.value = collectSchemaOptions(pruneNonWritable(fetched));
+    namespaceTree.value = fetched;
+    allCatalogNamespaces.value = namespaceOptions(fetched);
+    // Read-only local schemas are pruned; a hub schema stays, since the hub decides at run time.
+    catalogNamespaces.value = namespaceOptions([
+      ...pruneNonWritable(withoutHubRows(fetched)),
+      ...fetched.filter(isHubRow),
+    ]);
+    hubTables.value = collectHubTables(fetched);
   } catch {
     // Catalog not available
   }
   reconcileNamespaceSelection();
   ensureConfiguredOption();
+  if (hubTarget.value) scheduleLookup();
 });
 
 async function loadNodeData(nodeId: number) {
@@ -685,6 +868,9 @@ async function loadNodeData(nodeId: number) {
     }
     if (nodeData.value!.catalog_write_settings.track_changes === undefined) {
       nodeData.value!.catalog_write_settings.track_changes = false;
+    }
+    if (nodeData.value!.catalog_write_settings.source === undefined) {
+      nodeData.value!.catalog_write_settings.source = "local";
     }
     if (
       nodeData.value!.catalog_write_settings.scd2 &&
@@ -710,6 +896,7 @@ async function loadNodeData(nodeId: number) {
         partition_by: [],
         scd2: null,
         track_changes: false,
+        source: "local",
       },
       flow_id: nodeStore.flow_id,
       node_id: nodeId,
@@ -775,6 +962,11 @@ defineExpose({
   flex-basis: 100%;
 }
 
+.catalog-label-row {
+  display: flex;
+  align-items: center;
+}
+
 .catalog-label {
   font-size: 12px;
   font-weight: 500;
@@ -785,6 +977,11 @@ defineExpose({
   margin: 0;
   font-size: 11px;
   color: var(--el-color-danger);
+}
+
+.option-note {
+  margin-left: 8px;
+  font-size: 11px;
 }
 
 .writer-tabs {

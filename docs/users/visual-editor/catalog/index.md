@@ -21,27 +21,37 @@ Click the **Catalog** icon in the left sidebar menu to open the Catalog page.
 
 ## Start with a populated catalog
 
-A fresh install starts with an empty catalog (only the `General > default` namespace). To explore the catalog with real content, seed the optional **Demo** catalog from the command line:
+A fresh install starts with an empty catalog (only the `General > default` namespace). To explore it with real content, or to benchmark your flows, load a **sample dataset**: open **Catalog** and choose **New → Sample data…**, or **Load sample data…** on the home page's *Browse templates* tile.
+
+Sample data is generated on your machine in seconds, so nothing is downloaded. Everything lands in a `Samples` catalog, one schema per dataset:
+
+| Dataset | Schema | What you get |
+|---|---|---|
+| **Retail starter** | `Samples > sales_analytics`, `Samples > market` | 250,000 orders over the last two years with `customers`, `products` and `regions`; a **Sales by Region** flow that runs once to fill `sales_by_region`; a **Daily FX Sync** flow scheduled with a `0 6 * * *` cron. |
+| **TPC-H benchmark** | `Samples > tpch_sf<scale>` | The eight TPC-H tables (`lineitem`, `orders`, `customer`, `part`, `partsupp`, `supplier`, `nation`, `region`) at the scale factor you pick: 0.01, 0.1, 1, 10 or 100 (about 60 thousand to 600 million line items). Each scale is its own schema, so several can sit side by side. SF 100 takes about 28 GB of disk and a while to generate, and queries over it need a machine with plenty of memory. |
+
+The gallery shows each scale's row count and disk size before you load it, a live progress bar while it loads (closing the window doesn't stop it), and **Remove** to take a dataset out again with its tables, flows and schedules.
+
+Each TPC-H scale also gets four **benchmark flows** in its schema, a mix of the queries below: *TPC-H Q1 · Pricing summary* (a full scan with heavy aggregation), *Q3 · Shipping priority* (a three-way join and top 10), *Q6 · Forecasting revenue change* (a selective scan) and *Q9 · Product type profit* (a six-way join). They are built from the designer's own nodes (catalog readers, filters, joins, formulas, group-bys, sorts and a catalog writer), run in Performance mode and write their answer to a `bench_*` table. They aren't run when the data loads: run one from its catalog page or open it in the designer, and the run history shows how long it took on that scale. In Performance mode the steps before the writer only build the query, so nearly all of the time shows on the Catalog Writer, which runs it.
+
+TPC-H queries 1, 3, 5, 6, 7, 9, 10, 12, 14 and 19 come with each scale as [virtual tables](virtual-tables.md) beside the data (`q01_pricing_summary_report`, `q03_shipping_priority`, ...), so you can preview them, read them in a flow or open their SQL. The other twelve need correlated subqueries, which the SQL editor doesn't run.
+
+!!! note "TPC-H-shaped, not dbgen output"
+    The TPC-H tables follow the specification's keys, cardinalities, value domains and dependencies, and the same scale gives the same rows on every machine. The text columns and some distributions differ from the official `dbgen` tool, and prices are floating-point numbers, so timings on this data are useful for comparing your own setups but are not comparable with published TPC-H results.
+
+From the command line:
 
 ```bash
-flowfile seed-demo
+flowfile samples list
+flowfile samples load retail
+flowfile samples load tpch --scale 1
+flowfile samples remove tpch --scale 1
 ```
 
-This one command:
+A `Demo` catalog made by an older Flowfile counts as the retail dataset; remove it from the gallery to load the larger version.
 
-- Creates a `Demo` catalog with two schemas — `sales_analytics` and `market`
-- Writes four Delta tables under `Demo > sales_analytics` — `regions`, `products`, `customers`, and `sales`
-- Registers a **Sales by Region** flow (under `sales_analytics`) and runs it once so its output table is populated
-- Registers a **Daily FX Sync** flow (under `market`), schedules it with a `0 6 * * *` cron, and triggers an immediate first run
-
-`seed-demo` is idempotent — running it again skips tables and flows that already exist. To remove everything under the `Demo` catalog (tables, flows, schedules, and namespaces) in one call:
-
-```bash
-flowfile remove-demo
-```
-
-!!! note "Demo flows are the source of truth"
-    The seeded flows are imported from bundled YAML. Edit those flows in the designer and re-run them — they persist like any other registered flow until you run `flowfile remove-demo`.
+!!! note "Sample flows are the source of truth"
+    The retail flows are imported from bundled YAML. Edit them in the designer and re-run them; they persist like any other registered flow until you remove the dataset.
 
 ---
 
@@ -211,19 +221,22 @@ Virtual tables can be created in two ways: via a [Catalog Writer node](../nodes/
 
 Click a table to view:
 
-- **Metadata**: name, namespace, row count, column count, file size, creation date
+- **Metadata**: name, namespace, row count, column count, file size, creation date (a virtual table has no row count or size)
 - **Schema**: column names and data types
 - **Data Preview**: scrollable preview of the first 100 rows
 - **Lineage**: source flow, producing flow, and consumer flows (see [Lineage](#lineage))
+- **Query table** opens the table in the SQL editor
+- **Share**: **With people or groups…** on a multi-user server, and **Outside Flowfile (Delta Sharing)…** to add the table to a [Delta share](delta-sharing.md). When only one applies, the button opens it directly
 - **Favorite** toggle (star icon) to bookmark the table
-- **Delete** button with confirmation
+- **More actions** (⋯): **Optimize…**, **Vacuum…** and **Track changes…** (see [Change tracking](#change-tracking)) for a physical table, and **Delete table** with confirmation
 
 For virtual tables, the detail panel also shows:
 
 - **Table type**: "virtual" badge
 - **Producer flow**: the registered flow that produces this table
 - **Optimization status**: whether the table uses optimized or standard resolution
-- **Laziness blockers**: if not optimized, which nodes prevent lazy execution
+- **Table Definition** (flow-based): the producer flow's nodes up to its Catalog Writer, drawn as a tree
+- **SQL Definition** (query-based): the stored SQL query
 
 ![Table detail](../../../assets/images/guides/catalog/table-detail.png)
 
@@ -232,6 +245,129 @@ For virtual tables, the detail panel also shows:
 ### Using Catalog Tables in Flows
 
 Use the **Catalog Reader** input node to read a catalog table (physical or virtual) and the **Catalog Writer** output node to write results back. See [Input Nodes](../nodes/input.md#catalog-reader) and [Output Nodes](../nodes/output.md#catalog-writer).
+
+---
+
+## A catalog from elsewhere
+
+Give Flowfile the address of the Iceberg catalog your company already runs and a sign-in, and its schemas and tables
+show up in Flowfile's catalog beside your own: nothing is copied, nobody types a storage key, and what you see is what
+the other catalog holds right now.
+
+Such a catalog carries a green **Iceberg REST** badge; clicking it shows what a catalog from elsewhere is and its
+limits.
+
+**New → Add a catalog from elsewhere** opens the form:
+
+| Field | What to enter |
+|---|---|
+| **Name** | How Flowfile names the catalog, in the tree and in a flow (`polaris`). No dot. |
+| **Address** | The catalog's Iceberg REST address, such as `https://…/api/catalog`. |
+| **Warehouse** | The catalog's warehouse (Polaris calls it the catalog's name). |
+| **Sign in with** | *No sign-in*, *A token* (a bearer token you paste), or *A client id and secret*. |
+| **Scope** (under More) | Polaris: `PRINCIPAL_ROLE:ALL`. |
+| **Token endpoint** (under More) | Empty: the catalog's own (`<address>/v1/oauth/tokens`). |
+
+**Test** asks the catalog for its namespaces with that sign-in and says in one sentence what happened: "Signed in. 2
+schemas.", or why not (the catalog asks for a sign-in, refused the client id and secret, has no such warehouse, or
+nothing answers at the address). **Add catalog** tests again, stores the sign-in as one secret of yours, encrypted, and
+brings the catalog's schemas in. The secret is never shown again and never sent to the browser; editing the catalog
+keeps it unless you type a new one, and changing the address, the token endpoint or the kind of sign-in asks for it
+again.
+
+A token is not renewed: a flow that runs longer than the token lives fails, and says so. A client id and secret is
+renewed during a run, so use it for anything that runs on a schedule.
+
+**Schemas are kept in line.** The catalog's top-level namespaces are its schemas in Flowfile. Opening the catalog in
+the tree, or its panel, brings them in line (at most once every half minute); **Refresh** does it now. A schema the
+other catalog added appears; one it dropped is marked *gone*: it shows only under **Show unavailable**, and you can
+remove it. A schema that comes back is the same schema, with the same shares. A catalog that cannot be reached keeps
+the schemas it had, and its panel says why. Namespaces nested inside another, and names with a dot, are not shown;
+the panel counts them.
+
+**Tables are listed live.** Opening a schema asks the other catalog for its tables and shows them as that catalog
+lists them now. The list is kept a minute; the schema's Tables section says when it was listed ("listed 14:05"), and
+the ↻ beside that time lists them again at once. The ↻ on the catalog's own row, always visible, brings its schemas in
+line now.
+
+### Using its tables in a flow
+
+A table kept elsewhere is read and written with the ordinary catalog nodes:
+
+- [Read from Catalog](../nodes/input.md#a-table-kept-by-another-catalog) offers the catalog's schemas beside your own.
+  Picking a table shows its columns at once, before anything runs.
+- [Write to Catalog](../nodes/output.md#a-table-kept-by-another-catalog) offers the same schemas to someone who may
+  write them, with **Overwrite** and **Append**. The table is created when it does not exist yet.
+
+In Python, the same two calls as for any catalog table, with the schema named `catalog.schema`:
+
+```python
+orders = ff.read_catalog_table("orders", namespace_full_name="polaris.sales")
+ff.write_catalog_table(orders.filter(ff.col("grp") == 3), "orders_grp3", namespace_full_name="polaris.sales")
+```
+
+Each run, the process that reads or writes asks the other catalog for a temporary storage key for that one table,
+with the stored sign-in. Nobody types a storage key, and none is saved with the flow. Flows, notebooks and registered
+tables are not saved into such a catalog's schemas: the pickers that save those leave it out.
+
+### A table's panel
+
+Click a table under the schema to see what the other catalog says about it:
+
+- its columns, as Flowfile types;
+- its Iceberg format version, its location and its partition columns;
+- when it last changed: the time of the last commit, and how many snapshots the table keeps (an Append from
+  Flowfile adds one; an Overwrite of a table that holds rows adds two, a delete and an append, and of an empty or new
+  table one);
+- **Read by**: the saved flows that read it, and **Written by**: the flow that last wrote it;
+- two Python lines, ready to copy: an import, and a line that reads the table into `frame`:
+
+```python
+import flowfile as ff
+frame = ff.read_catalog_table("orders", namespace_full_name="polaris.sales")
+```
+
+The panel shows no row count, on purpose. Iceberg keeps a count in each snapshot's summary, but that count is wrong
+once rows have been deleted, and Flowfile would rather show none than a wrong one. Rows are read when a flow runs.
+
+In the catalog's [notebook](notebooks.md#a-table-kept-by-another-catalog) a cell reads such a table with these two
+lines; `flowfile_ctx.read_catalog_table("polaris.sales.orders")` reads the same rows. Each run of the cell reads the
+table as it is now, as a snapshot of the whole table, so a very large table is better read in a flow. On a shared
+server such a table is read in a flow, not in this notebook. Such a table is written by a flow, with a Write to
+Catalog node.
+
+### What such a table does not have
+
+A table kept by another catalog is that catalog's to look after, so some of what a Flowfile table has is not offered:
+
+- no [change tracking](change-tracking.md): a flow reads the whole table, never only what changed;
+- no versions and no time travel: a flow reads the table as it is now;
+- no optimise or vacuum: the other catalog looks after the table's files;
+- no [table trigger](schedules.md#table-trigger): give the flow an interval or cron schedule instead;
+- no preview outside a flow, no [SQL editor](sql-editor.md) or SQL mode, and no [charts](visualizations.md);
+- for writes: only Overwrite and Append, no virtual table and no partitioning; a write never changes the table's
+  columns.
+
+Which tables Flowfile reads: Iceberg format version 2 and 3. A table with equality deletes (rows deleted by value, as
+Flink writes them) is refused with a sentence that says so. Writes go to format version 2 tables; a version 3 table
+is refused before any file is written.
+
+### What it does not do yet
+
+In plain words:
+
+- Tested with Apache Polaris, with a sign-in, and Lakekeeper, without one. Signing in by token or by client id and
+  secret only: not AWS request signing, so not AWS Glue; a separate identity provider's token endpoint (Keycloak,
+  Entra, Okta) is the same client code with another address and was not run against one.
+- One level of schemas, and names without a dot.
+- Tables on S3-compatible storage whose keys the catalog hands out.
+- The cloud storage nodes' own forms do not offer Iceberg; use Read from Catalog and Write to Catalog, or
+  `ff.read_from_cloud_storage(..., file_format="iceberg", catalog="polaris")` from Python (see
+  [An Iceberg table kept by a REST catalog](../../python-api/reference/reading-data.md#an-iceberg-table-kept-by-a-rest-catalog)).
+- On a multi-user server only an administrator adds, tests or edits one; its owner or an administrator removes it. It
+  is private until shared like any catalog: Use lets a person see it, list its tables and read them in a flow; Manage
+  also lets them write. Neither changes the address or the sign-in.
+- A project does not carry these catalogs: the address and the sign-in are this install's own.
 
 ---
 
@@ -305,6 +441,15 @@ In the table detail panel, the **History** section shows:
 
 !!! info "Delta versioning is only available for physical tables"
     Virtual tables have no physical storage and therefore no version history. If you need historical snapshots, use a physical table.
+
+### Restoring a version
+
+To roll a table back, click **restore** on a row of the version list, or **Restore this version** while you preview an older version. The restore adds a new version that holds the data and schema the table had at the version you picked. The versions after it stay in the list, so you can restore one of them to undo the restore.
+
+- You need **manage** access to the table.
+- A restore counts as a write: [table trigger schedules](schedules.md#table-trigger) watching the table fire, and Catalog Readers read the restored data on their next run.
+- A version whose files a vacuum removed can no longer be restored.
+- On a table with [change tracking](change-tracking.md), you cannot restore a version from before tracking was turned on, because that would turn the change feed off.
 
 ### Change tracking
 

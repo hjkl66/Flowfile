@@ -6,60 +6,15 @@ can remain format-agnostic.
 
 from __future__ import annotations
 
-import json
 import logging
 import shutil
 from pathlib import Path
 
-import pyarrow as pa
 from deltalake import DeltaTable
 
-from shared.delta_models import SourceTableVersion
 from shared.delta_utils import get_delta_size_bytes
 
 logger = logging.getLogger(__name__)
-
-
-def check_source_versions_current(source_table_versions_json: str | None) -> bool:
-    """Return True if all source delta tables are still at their recorded versions.
-
-    Returns False when no versions are recorded: without a fingerprint currency
-    can't be proven, and a serialized plan pins the Delta file set at
-    scan-construction time — trusting it replays the first snapshot forever.
-    Callers fall back to re-executing the producer flow, whose write re-stamps
-    a proper fingerprint when the sources allow one.
-    Returns False if any source table has been updated, deleted, or is unreadable.
-
-    Note: There is a known TOCTOU (time-of-check-time-of-use) race condition here.
-    A source table could be updated between this staleness check and the actual
-    query execution (collect). This is acceptable for now but means stale reads
-    are possible in rare concurrent-write scenarios.
-    """
-    if not source_table_versions_json:
-        return False
-    try:
-        raw = json.loads(source_table_versions_json)
-        versions = [SourceTableVersion(**entry) for entry in raw]
-    except (ValueError, KeyError, TypeError):
-        logger.warning("Could not parse source_table_versions JSON, treating as stale")
-        return False
-
-    for sv in versions:
-        try:
-            current_version = DeltaTable(sv.file_path, without_files=True).version()
-            if current_version != sv.version:
-                logger.info(
-                    "Source table %d at %s changed: expected version %d, current %d",
-                    sv.table_id,
-                    sv.file_path,
-                    sv.version,
-                    current_version,
-                )
-                return False
-        except Exception:
-            logger.warning("Could not read delta version for source table %d at %s", sv.table_id, sv.file_path)
-            return False
-    return True
 
 
 def get_live_delta_version(path: str | Path, storage_options: dict | None = None) -> int:
@@ -97,19 +52,15 @@ def get_delta_table_size_bytes(path: str | Path) -> int:
     return get_delta_size_bytes(path)
 
 
-def read_delta_preview(path: str, n_rows: int = 100) -> pa.Table:
-    """Read the first N rows from a Delta table using PyArrow."""
-    dt = DeltaTable(str(path))
-
-    dataset = dt.to_pyarrow_dataset()
-
-    return dataset.head(n_rows)
-
-
 def delete_table_storage(path: str | Path) -> None:
-    """Delete either a Delta directory or a single Parquet file."""
+    """Delete either a Delta directory or a single Parquet file, and what the kernels were shown of it."""
+    from flowfile_core.catalog.services import kernel_tables
+
     p = Path(path)
-    if p.is_dir():
-        shutil.rmtree(p)
-    elif p.is_file():
-        p.unlink()
+    try:
+        if p.is_dir():
+            shutil.rmtree(p)
+        elif p.is_file():
+            p.unlink()
+    finally:
+        kernel_tables.forget(p)

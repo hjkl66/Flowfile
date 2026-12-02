@@ -73,7 +73,8 @@ class CatalogStorageTarget:
     keeps the connection owner-encrypted for the core→worker hand-off. With
     ``FLOWFILE_COMPUTE_PROTOCOL`` on, ``credential_ref`` names the namespace connection for the
     owner and ``plan_storage_options`` are its options without a secret: what a scan's plan
-    carries (:meth:`scan_kwargs`).
+    carries (:meth:`scan_kwargs`). ``kept_elsewhere`` marks a table another catalog keeps: its
+    ``base`` is only the scheme, and the process that reads it asks that catalog for its keys.
     """
 
     is_cloud: bool
@@ -83,6 +84,7 @@ class CatalogStorageTarget:
     worker_interface: FullCloudStorageConnectionWorkerInterface | None = None
     credential_ref: CredentialRef | None = None
     plan_storage_options: dict[str, str] = field(default_factory=dict)
+    kept_elsewhere: bool = False
 
     def to_worker_payload(self) -> dict | None:
         """Serialize a ``CatalogStorageInterface`` for the worker, or ``None`` for local.
@@ -197,6 +199,18 @@ def resolve_for_namespace(namespace_id: int | None, *, db: Session | None = None
         )
     with get_db_context() as own_db:
         return _resolve_in_session(own_db, namespace_id)
+
+
+def resolve_for_table(file_path: str | None, namespace_id: int | None) -> CatalogStorageTarget:
+    """The storage of an existing table's data, for a read or maintenance that starts from its row.
+
+    A path on local disk answers the local target, one on object storage its namespace's
+    (:func:`resolve_for_namespace`). Registration, overwrite and ``CatalogTableOut.is_remote_storage`` answer by
+    namespace alone.
+    """
+    if not file_path or not _is_cloud_uri(file_path):
+        return _local_target()
+    return resolve_for_namespace(namespace_id)
 
 
 def resolve_catalog_storage(_user_id: int, *, namespace_id: int | None = None) -> CatalogStorageTarget:

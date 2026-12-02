@@ -11,13 +11,15 @@ module pins it: the number and one sha256 per entry. An entry is one of:
 - ``operation <kind>``: a ``POST /v1/ops/<kind>`` route, and ``operation task:<type>`` the keyword parameters of the
   task function a legacy submit dispatches by its operation type, minus those the worker fills in itself, with the
   shape of each model a parameter is annotated with and of each report the task answers (``TASK_RESULTS``).
-- ``catalog cloud_storage_connections``: the columns ``shared.database.cloud_connection_record`` reads from the catalog.
+- ``catalog cloud_storage_connections``: the columns ``shared.database.cloud_connection_record`` reads from the catalog,
+  those that decide who may use the connection included.
 
 Descriptions, summaries, titles and operation ids are not shape and are left out. A changed or removed entry, or a new
 entry that is no operation, fails until ``PROTOCOL_VERSION`` is bumped and the pin rewritten
 (``python shared/tests/test_worker_contract.py``); a new operation passes without a bump, as a worker that does not
 declare it is refused only that operation's nodes. Not pinned, as no model describes them: the sockets' frame envelopes
-(``type``, ``progress``, the error frame), the legacy submit's ``X-*`` header names and its socket's metadata keys.
+(``type``, ``progress``, the error frame), the legacy submit's ``X-*`` header names and its socket's metadata keys. Nor
+``GET /health``, which core never calls: it answers whoever watches the worker, without a token.
 
 Every model a worker route's request reaches refuses an unknown field, so a field core sends that a worker does not know
 fails the request instead of being dropped; ``FuzzyMapping``, a third-party dataclass inside ``FuzzyJoinInput``, is the
@@ -65,7 +67,7 @@ BUMP = (
 
 
 def worker_routes() -> list[Sequence]:
-    """The worker's routes, one sequence per router, and the app's own ``/shutdown``."""
+    """The worker's routes, one sequence per router, and the app's own ``/shutdown`` (not ``/health``)."""
     from fastapi.routing import APIRoute
 
     from flowfile_worker import main, protocol_routes, routes, streaming
@@ -75,7 +77,7 @@ def worker_routes() -> list[Sequence]:
         protocol_routes.router.routes,
         streaming.streaming_router.routes,
         streaming.v1_streaming_router.routes,
-        [route for route in main.app.routes if isinstance(route, APIRoute)],
+        [route for route in main.app.routes if isinstance(route, APIRoute) and route.path != "/health"],
     ]
 
 
@@ -155,10 +157,13 @@ def _task_operations() -> dict[str, dict]:
 def _catalog() -> dict[str, dict]:
     from shared import database
 
+    access = {table: list(columns) for table, columns in database._CLOUD_CONNECTION_ACCESS.items()}
     return {
         "catalog cloud_storage_connections": {
+            **access,
             "cloud_storage_connections": [*database._CLOUD_CONNECTION_FIELDS]
-            + [f"{name}_id" for name in database._CLOUD_CONNECTION_SECRETS],
+            + [f"{name}_id" for name in database._CLOUD_CONNECTION_SECRETS]
+            + access["cloud_storage_connections"],
             "secrets": ["id", "encrypted_value"],
         }
     }
@@ -455,6 +460,7 @@ def test_every_task_operation_and_the_catalog_columns_have_an_entry():
             "scd2_delta",
             "polars_code",
             "sql_query",
+            "write_iceberg",
         )
     }
     assert "catalog cloud_storage_connections" in entries

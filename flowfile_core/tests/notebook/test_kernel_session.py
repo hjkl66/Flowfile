@@ -56,7 +56,7 @@ def test_core_creates_the_sessions_results_folder_at_open(orders_flow, client, k
     its container) created on the bind mount would be one core cannot write its own files into."""
     from flowfile_core.notebook import kernel_runner
 
-    results = Path(kernel_runner._results_dir(kernel_sim, orders_flow.flow_id))
+    results = Path(kernel_runner._results_dir(kernel_sim, kernel_sim.kernel.id, orders_flow.flow_id))
     assert not results.exists()
     assert client.post("/notebook/session/open", json=_body(orders_flow, kernel_sim)).status_code == 200
     assert results.is_dir()
@@ -75,8 +75,14 @@ def test_a_cell_with_an_import_and_a_loop_runs_in_the_session(orders_flow, clien
     assert result["namespace_generation"] and result["revision"] == 1
 
     schemas = client.post("/notebook/session/schemas", json=_body(orders_flow, kernel_sim)).json()
-    assert schemas["state"] == "ready"
+    assert schemas["state"] == "ready" and schemas["answered"]
+    assert schemas["namespace_generation"] == result["namespace_generation"]
     assert "last" in {frame["name"] for frame in schemas["dataframes"]}
+
+
+def test_schemas_say_that_the_kernel_holds_no_session(orders_flow, client, kernel_sim):
+    schemas = client.post("/notebook/session/schemas", json=_body(orders_flow, kernel_sim)).json()
+    assert schemas["state"] == "unavailable" and schemas["namespace_generation"] == "" and schemas["answered"]
 
 
 def test_execute_opens_the_session_and_reports_a_failing_line(orders_flow, client, kernel_sim):
@@ -285,7 +291,7 @@ def test_a_close_that_lands_after_the_flow_reopened_leaves_the_new_session(
         return queued[0]
 
     assert _execute(client, orders_flow, kernel_sim, "x = 1")["success"]
-    results = Path(kernel_runner._results_dir(kernel_sim, orders_flow.flow_id))
+    results = Path(kernel_runner._results_dir(kernel_sim, kernel_sim.kernel.id, orders_flow.flow_id))
     results.mkdir(parents=True, exist_ok=True)
     (results / "canvas.parquet").touch()
     stale = close_flow()

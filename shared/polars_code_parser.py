@@ -4,6 +4,8 @@ import ast
 import base64
 import datetime as _datetime
 import decimal
+import json
+import os
 import re
 import textwrap
 import time
@@ -192,7 +194,7 @@ def remove_comments_and_docstrings(source: str) -> str:
             return self.generic_visit(node)
 
         def visit_Expr(self, node):
-            if isinstance(node.value, ast.Str | ast.Constant) and isinstance(getattr(node.value, "value", None), str):
+            if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
                 return None
             return self.generic_visit(node)
 
@@ -297,6 +299,177 @@ def _assigns_attribute(target: ast.AST) -> bool:
     return False
 
 
+STALE_PLAN_MESSAGE = (
+    "This Polars Code step holds a query plan saved by an older Polars, which this version cannot load. "
+    "flowfile_frame writes such a plan for an operation it cannot express as code: rebuild the step from code."
+)
+
+_STALE_PLAN_MARKERS = ("DSL_SCHEMA_HASH", "DSL_VERSION", "could not deserialize input into an expression")
+
+
+def _stale_plan_guard(function: Callable) -> Callable:
+    """``function``, with a Polars error loading a plan saved by another Polars raised as ``STALE_PLAN_MESSAGE``."""
+
+    def _guarded(*frames):
+        try:
+            return function(*frames)
+        except pl.exceptions.ComputeError as e:
+            if any(marker in str(e) for marker in _STALE_PLAN_MARKERS):
+                raise ValueError(STALE_PLAN_MESSAGE) from e
+            raise
+
+    return _guarded
+
+
+PLAN_LOAD_REFUSED_MESSAGE = (
+    "This Polars Code step loads a serialized Polars plan, which can run arbitrary code, so this server does not "
+    "allow it: rebuild the step from code."
+)
+
+
+def plan_loads_refused() -> bool:
+    """Whether the sandbox refuses ``deserialize``: on a multi-user server (``FLOWFILE_MODE`` docker or server).
+
+    Read per call, like ``flowfile_core.auth.sharing``. A desktop or pip user already runs their own Python, and
+    flowfile_frame writes a pickled plan for a function it cannot spell as code.
+    """
+    return os.environ.get("FLOWFILE_MODE", "electron") in ("docker", "server")
+
+
+IN_PROCESS_REFUSED_MESSAGE = "On a multi-user server Polars Code runs on a kernel, never in a server process."
+
+
+def refuse_in_process_on_server() -> None:
+    """Raise ``IN_PROCESS_REFUSED_MESSAGE`` on a multi-user server, the mode ``plan_loads_refused`` reads.
+
+    The sandbox limits the names code can use, which is no boundary for code that means to leave it, so the
+    processes that hold a server's secrets (core, the worker, a run's children) call this before they run Polars
+    Code. A kernel's environment has no ``FLOWFILE_MODE``, so the same sandbox runs the code in the person's own
+    kernel.
+    """
+    if plan_loads_refused():
+        raise PermissionError(IN_PROCESS_REFUSED_MESSAGE)
+
+
+_PLAN_BYTE_KEYS = frozenset({"List", "Series", "Binary"})
+_CALLABLE_PLAN_KEYS = frozenset({"AnonymousFunction", "callback", "Map"})
+_CALLABLE_KEY_FRAGMENTS = ("python", "opaque", "udf", "pickle", "plugin")
+_PLAN_NAMES = frozenset({"pl", "BytesIO"})
+
+
+def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    keys = [key for key, _ in pairs]
+    if len(set(keys)) != len(keys):
+        raise ValueError("duplicate key in plan")
+    return dict(pairs)
+
+
+def _is_byte_list(value: list) -> bool:
+    return bool(value) and all(type(item) is int and 0 <= item <= 255 for item in value)
+
+
+def _plan_part_is_inert(value: Any, key: str | None = None) -> bool:
+    if isinstance(value, dict):
+        return all(
+            name not in _CALLABLE_PLAN_KEYS
+            and not any(fragment in name.lower() for fragment in _CALLABLE_KEY_FRAGMENTS)
+            and _plan_part_is_inert(part, name)
+            for name, part in value.items()
+        )
+    if isinstance(value, list):
+        if _is_byte_list(value) and key not in _PLAN_BYTE_KEYS:
+            return False
+        return all(_plan_part_is_inert(part) for part in value)
+    return True
+
+
+def expression_plan_is_inert(plan: str | bytes) -> bool:
+    """Whether a JSON expression plan holds nothing Polars would unpickle or load as a plugin.
+
+    Polars unpickles a Python function wherever its plan carries one (``map_elements``, ``fold``, ``name.map``),
+    as bytes. Bytes are accepted only as the value of a literal (``List``, ``Series``, ``Binary``, which Polars reads
+    as Arrow IPC or raw bytes), and no key may name a callable. The plan is parsed, not searched, so whitespace or
+    ``\\u`` escapes cannot hide a key, and a duplicated key refuses it.
+    """
+    try:
+        return _plan_part_is_inert(json.loads(plan, object_pairs_hook=_unique_keys))
+    except (ValueError, TypeError, RecursionError):
+        return False
+
+
+def _bound_names(tree: ast.AST) -> set[str]:
+    """Every name ``tree`` binds anywhere: assignment targets, parameters, definitions, ``global``, handlers."""
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and not isinstance(node.ctx, ast.Load):
+            names.add(node.id)
+        elif isinstance(node, ast.arg):
+            names.add(node.arg)
+        elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            names.add(node.name)
+        elif isinstance(node, ast.Global | ast.Nonlocal):
+            names.update(node.names)
+        elif isinstance(node, ast.ExceptHandler | ast.MatchAs | ast.MatchStar) and node.name:
+            names.add(node.name)
+        elif isinstance(node, ast.MatchMapping) and node.rest:
+            names.add(node.rest)
+        elif type(node).__name__ in ("TypeVar", "ParamSpec", "TypeVarTuple"):
+            names.add(node.name)
+    return names
+
+
+def _is_inert_expression_load(call: ast.Call) -> bool:
+    """Whether ``call`` is ``pl.Expr.deserialize(BytesIO(<bytes literal>), format='json')`` over an inert plan.
+
+    This is the form flowfile_frame writes for an expression it cannot spell as code; every other
+    ``deserialize`` can unpickle, so the validator refuses it.
+    """
+    func = call.func
+    if not (
+        isinstance(func, ast.Attribute)
+        and func.attr == "deserialize"
+        and isinstance(func.value, ast.Attribute)
+        and func.value.attr == "Expr"
+        and isinstance(func.value.value, ast.Name)
+        and func.value.value.id == "pl"
+    ):
+        return False
+    if len(call.args) != 1 or len(call.keywords) != 1:
+        return False
+    keyword = call.keywords[0]
+    if keyword.arg != "format" or not (isinstance(keyword.value, ast.Constant) and keyword.value.value == "json"):
+        return False
+    source = call.args[0]
+    if not (
+        isinstance(source, ast.Call)
+        and isinstance(source.func, ast.Name)
+        and source.func.id == "BytesIO"
+        and len(source.args) == 1
+        and not source.keywords
+        and isinstance(source.args[0], ast.Constant)
+        and isinstance(source.args[0].value, bytes)
+    ):
+        return False
+    return expression_plan_is_inert(source.args[0].value)
+
+
+def _refuse_plan_loads(tree: ast.AST) -> None:
+    """Raise ``PLAN_LOAD_REFUSED_MESSAGE`` for any ``deserialize`` in ``tree`` but an inert expression load.
+
+    A class pattern's keyword (``case pl.LazyFrame(deserialize=load)``) reads that attribute too, so it counts.
+    """
+    inert_loads = {
+        id(node.func) for node in ast.walk(tree) if isinstance(node, ast.Call) and _is_inert_expression_load(node)
+    }
+    if inert_loads and _PLAN_NAMES & _bound_names(tree):
+        raise ValueError(PLAN_LOAD_REFUSED_MESSAGE)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and node.attr == "deserialize" and id(node) not in inert_loads:
+            raise ValueError(PLAN_LOAD_REFUSED_MESSAGE)
+        if isinstance(node, ast.MatchClass) and "deserialize" in node.kwd_attrs:
+            raise ValueError(PLAN_LOAD_REFUSED_MESSAGE)
+
+
 class PolarsCodeParser:
     """
     Securely executes Polars code with restricted access to Python functionality.
@@ -397,6 +570,8 @@ class PolarsCodeParser:
         }
         try:
             tree = ast.parse(code)
+            if plan_loads_refused():
+                _refuse_plan_loads(tree)
             for node in ast.walk(tree):
                 if isinstance(node, ast.Import | ast.ImportFrom):
                     raise ValueError("Import statements are not allowed")
@@ -409,6 +584,12 @@ class PolarsCodeParser:
                 if isinstance(node, ast.Attribute):
                     if node.attr.startswith("_"):
                         raise ValueError(f"Access to '{node.attr}' is not allowed")
+
+                if isinstance(node, ast.MatchClass):
+                    # A class pattern's keyword reads that attribute of the subject.
+                    for name in node.kwd_attrs:
+                        if name.startswith("_"):
+                            raise ValueError(f"Access to '{name}' is not allowed")
 
                 if isinstance(node, ast.Assign | ast.AugAssign | ast.AnnAssign | ast.Delete):
                     targets = node.targets if isinstance(node, ast.Assign | ast.Delete) else [node.target]
@@ -486,9 +667,10 @@ class PolarsCodeParser:
             exec(wrapped_code, self._fresh_globals(), local_namespace)
 
             transform_func = local_namespace["_transform"]
-            return transform_func
         except Exception as e:
             raise ValueError(f"Error executing code: {str(e)}") from e
+
+        return _stale_plan_guard(transform_func)
 
     def _fresh_globals(self) -> dict[str, Any]:
         """A copy of the sandbox globals for one executable, builtins included.
@@ -520,7 +702,7 @@ class PolarsCodeParser:
                 raise ValueError(f"`{name}` returned {type(result).__name__}, not a Polars LazyFrame or DataFrame")
             return result
 
-        return _call
+        return _stale_plan_guard(_call)
 
     def validate_code(self, code: str):
         """
