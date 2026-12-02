@@ -17,7 +17,9 @@
     "test:all": "playwright test",
     "test:cloud": "playwright test tests/cloud-storage-flow.spec.ts",
     "test:unit": "vitest run --config vitest.config.ts",
-    "test:unit:watch": "vitest --config vitest.config.ts"
+    "test:unit:watch": "vitest --config vitest.config.ts",
+    "check:i18n": "node scripts/check-english-toasts.mjs",
+    "check:i18n:strict": "node scripts/check-english-toasts.mjs --strict"
   },
   "repository": "https://github.com/Edwardvaneechoud/Flowfile",
   "author": {
