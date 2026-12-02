@@ -261,9 +261,9 @@ const handleReload = async () => {
         )
         .join("\n");
       try {
-        await ElMessageBox.confirm(lines, "Reload applies these changes", {
-          confirmButtonText: "Reload",
-          cancelButtonText: "Cancel",
+        await ElMessageBox.confirm(lines, t("projectToasts.reloadTitle"), {
+          confirmButtonText: t("catalogToasts.reload"),
+          cancelButtonText: t("common.cancel"),
           type: "warning",
           customStyle: { whiteSpace: "pre-line" },
         });
@@ -276,7 +276,7 @@ const handleReload = async () => {
     if (e instanceof ProjectUnsavedChanges) {
       await reloadKeepingRecoveryPoint(e);
     } else {
-      ElMessage.error(e?.message || "Could not reload project");
+      ElMessage.error(e?.message || t("projectToasts.reloadFailed"));
     }
   } finally {
     reloading.value = false;
@@ -284,8 +284,8 @@ const handleReload = async () => {
 };
 
 const reportReload = async (res: ImportResult) => {
-  if (!(await alertIncomplete(res, "Reload not finished"))) {
-    ElMessage.success("Project reloaded from disk");
+  if (!(await alertIncomplete(res, t("projectToasts.reloadTitle")))) {
+    ElMessage.success(t("projectToasts.reloaded"));
   }
 };
 
@@ -300,10 +300,11 @@ const reloadKeepingRecoveryPoint = async (unsaved: ProjectUnsavedChanges) => {
 
 const handleClose = async () => {
   try {
-    await ElMessageBox.confirm(
-      "Stop tracking this project? Your files stay on disk; Flowfile just stops versioning this folder.",
-      "Stop tracking",
-      { confirmButtonText: "Stop tracking", cancelButtonText: "Cancel", type: "info" },
+    await ElMessageBox.confirm(t("projectToasts.stopBody"), t("projectToasts.stopTitle"), {
+      confirmButtonText: t("projectToasts.stopTitle"),
+      cancelButtonText: t("common.cancel"),
+      type: "info",
+    },
     );
   } catch {
     return;

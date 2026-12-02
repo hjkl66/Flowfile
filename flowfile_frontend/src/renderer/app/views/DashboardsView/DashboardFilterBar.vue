@@ -40,9 +40,9 @@
         <span
           v-else-if="mode === 'edit' && targetsNoTile(f)"
           class="filter-chip-source-untied"
-          title="The tiles this filter applied to were removed, so it filters nothing — click the pencil to choose tiles"
+          :title="t('dashFilter.tilesRemoved')"
         >
-          no tiles
+          {{ t("dashFilter.noTiles") }}
         </span>
         <span
           v-else-if="mode === 'edit' && noTileHints?.[f.id]"
@@ -76,8 +76,8 @@
           v-if="mode === 'edit'"
           type="button"
           class="filter-chip-icon-btn"
-          title="Place on canvas"
-          aria-label="Place on canvas"
+          :title="t('dashFilter.placeOnCanvas')"
+          :aria-label="t('dashFilter.placeOnCanvas')"
           @click="emit('place', f.id)"
         >
           <el-icon><Grid /></el-icon>
@@ -100,7 +100,7 @@
         v-if="mode === 'view' && canReset"
         size="small"
         text
-        title="Back to the filters this dashboard was saved with"
+        :title="t('dashFilter.resetToSaved')"
         @click="emit('reset')"
       >
         Reset
@@ -118,7 +118,7 @@
         <el-form-item :label="t('dashFilter.datasource')">
           <el-select
             v-model="draft.source_key"
-            placeholder="Select a table or a SQL chart"
+            :placeholder="t('dashFilter.selectTable')"
             filterable
             :loading="tablesLoading"
             :disabled="dialogMode === 'edit' && boundAtOpen"
@@ -218,12 +218,12 @@
             </el-radio-button>
           </el-radio-group>
         </el-form-item>
-        <el-form-item v-if="draft.kind === 'categorical'" label="Values">
+        <el-form-item v-if="draft.kind === 'categorical'" :label="t('dashFilter.values')">
           <el-checkbox v-model="draft.multiple" data-testid="filter-allow-several">
-            Allow several values
+            {{ t("dashFilter.allowSeveral") }}
           </el-checkbox>
         </el-form-item>
-        <el-form-item label="Apply to">
+        <el-form-item :label="t('dashFilter.applyTo')">
           <el-select
             v-model="draft.target_tile_ids"
             multiple

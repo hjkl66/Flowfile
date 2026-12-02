@@ -4998,7 +4998,13 @@
     "applyTo": "应用于",
     "tableNumber": "表 #{id}",
     "chipUntied": "{head}——未绑定（未绑定数据源）",
-    "filters": "筛选条件"
+    "filters": "筛选条件",
+    "tilesRemoved": "该筛选器作用的磁贴已被删除，因此不再筛选任何内容——点铅笔重新选择磁贴",
+    "noTiles": "无磁贴",
+    "placeOnCanvas": "放置到画布",
+    "resetToSaved": "恢复到该仪表盘上次保存时的筛选器",
+    "values": "取值",
+    "allowSeveral": "允许多个取值"
   },
   "cdc": {
     "upToDate": "已是最新",
