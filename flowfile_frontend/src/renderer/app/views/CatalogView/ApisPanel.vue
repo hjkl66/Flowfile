@@ -3,7 +3,7 @@
     <div class="apis-subnav">
       <el-radio-group v-model="view" size="small">
         <el-radio-button value="endpoints">{{ t("apis.endpoints") }}</el-radio-button>
-        <el-radio-button value="consumers">Consumers</el-radio-button>
+        <el-radio-button value="consumers">{{ t("apis.consumers") }}</el-radio-button>
         <el-radio-button value="delta-sharing" data-testid="apis-delta-sharing">
           Delta Sharing
         </el-radio-button>
@@ -41,7 +41,7 @@
         <el-table-column :label="t('runDetail.flow')" min-width="160">
           <template #default="{ row }">{{ row.flow_name ?? `#${row.registration_id}` }}</template>
         </el-table-column>
-        <el-table-column label="URL" min-width="240">
+        <el-table-column :label="t('apis.urlColumn')" min-width="240">
           <template #default="{ row }">
             <!-- Stop propagation so selecting/copying the URL doesn't trigger the row's navigation. -->
             <div class="api-url-cell" @click.stop>

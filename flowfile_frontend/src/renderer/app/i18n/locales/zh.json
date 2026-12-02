@@ -93,7 +93,9 @@
     "test": "测试",
     "remove": "移除",
     "saving": "保存中…",
-    "warning": "警告"
+    "warning": "警告",
+    "undo": "撤销",
+    "redo": "重做"
   },
   "ga": {
     "title": "Google Analytics 连接",
@@ -748,7 +750,18 @@
     "shareTable": "分享表",
     "moreActions": "更多操作",
     "producedBy": "产生自",
-    "trackChangesHint": "记录插入、更新与删除，读者可只读取发生变化的部分"
+    "trackChangesHint": "记录插入、更新与删除，读者可只读取发生变化的部分",
+    "refreshing": "正在刷新…",
+    "loadingPreviewEllipsis": "正在加载预览…",
+    "semanticHint": "在语义模型中描述这张表",
+    "colTimestamp": "时间戳",
+    "colOperation": "操作",
+    "colParameters": "参数",
+    "dataPreviewTitle": "数据预览",
+    "restoreVersion": "把表还原到这个版本",
+    "editDataHint": "就地编辑表数据（单元格、行、列）",
+    "loadingPreview": "正在加载预览",
+    "colType": "类型"
   },
   "flowDetail": {
     "rename": "重命名",
@@ -823,7 +836,8 @@
     "showAllRuns": "显示全部 {count} 次运行",
     "pageInfo": "第 {page} / {total} 页",
     "cancelled": "已取消",
-    "dispatchedRuns": "派发运行"
+    "dispatchedRuns": "派发运行",
+    "showAll": "显示全部运行"
   },
   "scheduleDetail": {
     "scheduleNamePlaceholder": "调度名称…",
@@ -930,7 +944,11 @@
     "visualization": "可视化",
     "sqlSource": "SQL 源",
     "lastRunCancelled": "最近一次运行已取消",
-    "lastRunRunning": "正在运行"
+    "lastRunRunning": "正在运行",
+    "semanticModel": "语义模型",
+    "refreshRemote": "刷新：立即向对端目录请求 schema",
+    "tablesTip": "数据表",
+    "favorites": "收藏"
   },
   "catalogOverview": {
     "title": "数据目录总览",
@@ -1139,7 +1157,8 @@
     "statusSuccess": "成功",
     "statusFailure": "失败",
     "notStarted": "未开始",
-    "statusCancelled": "已取消"
+    "statusCancelled": "已取消",
+    "dismiss": "关闭提示"
   },
   "compute": {
     "privacyTitle": "隐私",
@@ -1401,7 +1420,22 @@
     "singleShotName": "Single-shot full",
     "singleShotDesc": "一次性把整个工具目录交给模型。适合能很好处理复杂提示词的大模型。",
     "dataSent": "发送给 AI 的数据",
-    "buildingFlows": "构建流程"
+    "buildingFlows": "构建流程",
+    "mainModel": "主模型",
+    "modelsPerTask": "按任务分配模型",
+    "colTask": "任务",
+    "colProvider": "服务商",
+    "colModel": "模型",
+    "sendDataValues": "发送数据取值",
+    "simpleBuildLabel": "简单构建",
+    "agentLabel": "Agent",
+    "sameAsMain": "与主模型相同",
+    "taskNodeSettings": "节点设置",
+    "taskSchedules": "调度",
+    "taskQuestions": "提问",
+    "taskSuggestions": "建议",
+    "taskCharts": "图表",
+    "taskDashboardPages": "仪表盘页面"
   },
   "templates": {
     "title": "流程模板",
@@ -1517,7 +1551,14 @@
     "signOut": "退出登录",
     "language": "语言",
     "languageEnglish": "English",
-    "languageChinese": "简体中文"
+    "languageChinese": "简体中文",
+    "reportIssue": "反馈问题",
+    "askQuestion": "提问",
+    "browseIssues": "浏览未关闭的问题",
+    "github": "GitHub 上的 Flowfile",
+    "githubHint": "会在浏览器中打开 GitHub。",
+    "search": "搜索",
+    "feedback": "反馈与社区"
   },
   "home": {
     "tutorialAria": "教程",
@@ -1707,7 +1748,8 @@
     "onlyUnavailableMatches": "勾选“显示不可用项”——仅有的匹配项对应的文件已不存在。",
     "loadFailed": "无法加载目录。",
     "loadFailedDetail": "无法加载目录：{error}",
-    "loadFailedKind": "无法加载该{kind}：{error}"
+    "loadFailedKind": "无法加载该{kind}：{error}",
+    "schedules": "调度"
   },
   "telemetry": {
     "headline": "帮助改进 Flowfile？",
@@ -2802,7 +2844,9 @@
     "slugPlaceholder": "例如：sales",
     "publish": "发布",
     "loadFailed": "加载 API 失败",
-    "urlCopied": "URL 已复制"
+    "urlCopied": "URL 已复制",
+    "urlColumn": "URL",
+    "urlPlaceholder": "URL"
   },
   "telemetryCard": {
     "title": "匿名使用统计",
@@ -4117,7 +4161,11 @@
     "sendAs": "发送方式",
     "cursorRequired": "发送令牌需要填写。",
     "pageDelay": "每页间隔（秒）",
-    "columns": "列"
+    "columns": "列",
+    "tokenFound": "下一页令牌位于 ",
+    "initialToken": "初始令牌",
+    "columnsHint": "先测试请求即可查看列；否则列会在首次运行时推断",
+    "sentAsPrefix": "发送方式："
   },
   "cloudFile": {
     "fileSettings": "文件设置",
@@ -4541,7 +4589,8 @@
     "pickDate": "选择日期和时间",
     "versionTitle": "表版本（时间旅行）",
     "latestShort": "最新",
-    "sqlPlaceholder": "SELECT * FROM my_table LIMIT 100"
+    "sqlPlaceholder": "SELECT * FROM my_table LIMIT 100",
+    "read": "读取"
   },
   "readExcel": {
     "sheetName": "工作表名称",
@@ -4654,7 +4703,11 @@
     "size_sm": "小",
     "size_md": "中",
     "size_lg": "大",
-    "size_xl": "特大"
+    "size_xl": "特大",
+    "trend": "趋势",
+    "dateColumn": "日期列",
+    "selectDateColumn": "选择日期列",
+    "per": "按"
   },
   "cloudConn": {
     "connectionName": "连接名称",
@@ -4977,7 +5030,11 @@
     "scd2": "SCD2（缓慢变化维度）",
     "virtualTable": "虚拟表",
     "allChangedRecords": "全部变更记录",
-    "allActiveRecords": "全部有效记录"
+    "allActiveRecords": "全部有效记录",
+    "surrogateKey": "代理键列",
+    "validFrom": "生效起始列",
+    "validTo": "生效结束列",
+    "isCurrent": "是否当前列"
   },
   "dashFilter": {
     "dragToReorder": "拖动以重新排序",
@@ -5079,7 +5136,17 @@
     "loadDemo": "加载演示数据",
     "removeDemo": "移除演示数据",
     "openInEditor": "在编辑器中打开流程",
-    "flowOverview": "流程概览"
+    "flowOverview": "流程概览",
+    "favoritesTitle": "收藏",
+    "actViewTable": "查看表",
+    "actUseInFlow": "在流程中使用",
+    "actInsertNotebook": "插入到笔记本",
+    "actQuerySql": "用 SQL 查询",
+    "actCreateVisual": "创建可视化",
+    "actCopyReference": "复制引用",
+    "actViewModel": "查看模型",
+    "actReadInFlow": "在流程中读取",
+    "actDeleteModel": "删除模型"
   },
   "labeling": {
     "title": "标注行",
@@ -5363,7 +5430,11 @@
     "keptElsewhere": "存放在别处",
     "address": "地址",
     "warehouse": "仓库",
-    "broughtInLine": "已对齐"
+    "broughtInLine": "已对齐",
+    "signIn": "登录",
+    "region": "区域",
+    "account": "账号",
+    "project": "项目"
   },
   "vtModal": {
     "title": "创建虚拟表",
@@ -5488,5 +5559,43 @@
     "loading": "正在加载命名空间…",
     "loadFailed": "命名空间加载失败",
     "chooseNamespace": "选择命名空间"
+  },
+  "dashboards": {
+    "buildWithAi": "用 AI 构建",
+    "newDashboard": "新建仪表盘"
+  },
+  "dashboardTile": {
+    "listInCharts": "在「图表」中列出这张图，并在仪表盘删除后保留",
+    "imgFit": "完整显示图片",
+    "imgFill": "铺满磁贴",
+    "colorDefault": "默认",
+    "colorSlate": "石板灰",
+    "colorAmber": "琥珀",
+    "colorGreen": "绿色",
+    "colorPurple": "紫色",
+    "colorBlack": "黑色",
+    "colorLine": "线条",
+    "colorText": "文字"
+  },
+  "vizEditor": {
+    "restore": "还原",
+    "discard": "放弃",
+    "saveIn": "保存位置"
+  },
+  "dashboardEditor": {
+    "unfinished": "你上次有一个未完成的仪表盘。",
+    "continueDraft": "继续草稿",
+    "startFresh": "重新开始",
+    "namePlaceholder": "仪表盘名称",
+    "descPlaceholder": "描述（可选）",
+    "newViz": "新建可视化"
+  },
+  "flowSelector": {
+    "scrollLeft": "向左滚动标签页",
+    "scrollRight": "向右滚动标签页",
+    "moreTabs": "更多标签页"
+  },
+  "notebook": {
+    "push": "推送"
   }
 }

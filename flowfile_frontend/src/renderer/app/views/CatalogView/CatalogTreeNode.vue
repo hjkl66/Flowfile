@@ -31,14 +31,18 @@
       <button
         v-if="!isHub && node.level === 0 && keptElsewhere"
         class="action-btn external-refresh"
-        title="Refresh: ask the other catalog for its schemas now"
+        :title="t('catalogTree.refreshRemote')"
         data-testid="external-refresh"
         @click.stop="$emit('syncExternal', { id: node.id, force: true })"
       >
         <i class="fa-solid fa-rotate"></i>
       </button>
       <div v-if="isHub && canShare(node)" class="tree-actions" @click.stop>
-        <button class="action-btn" title="Share namespace" @click="$emit('namespaceShare', node)">
+        <button
+          class="action-btn"
+          :title="t('catalogTree.shareNamespace')"
+          @click="$emit('namespaceShare', node)"
+        >
           <i class="fa-solid fa-share-nodes"></i>
         </button>
       </div>
@@ -108,7 +112,7 @@
         @click.stop="$emit('selectSemanticModel', node.id)"
       >
         <i class="fa-solid fa-sitemap table-icon"></i>
-        <span class="table-name">Semantic model</span>
+        <span class="table-name">{{ t("catalogTree.semanticModel") }}</span>
         <span
           v-if="semanticPending > 0"
           class="semantic-pending-badge"
@@ -155,7 +159,7 @@
 
       <TreeSection
         v-if="showExternalTables"
-        title="Tables"
+        :title="t('catalogTree.tablesTip')"
         :count="externalState?.tables.length ?? 0"
         :storage-key="sectionKey('tables')"
         :default-expanded="true"

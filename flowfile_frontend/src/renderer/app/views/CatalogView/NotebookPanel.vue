@@ -278,7 +278,7 @@
           @click="onPush"
         >
           <i :class="pushing ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-upload'"></i>
-          <span>Push</span>
+          <span>{{ t("notebook.push") }}</span>
         </button>
         <!-- Save split-button (canvas-style): Save + File menu (Save As / Rename / Delete) -->
         <div v-else class="nb-split" data-tutorial="save-btn">
@@ -293,7 +293,7 @@
                 store.active?.saving ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-floppy-disk'
               "
             ></i>
-            <span>Save</span>
+            <span>{{ t("common.save") }}</span>
           </button>
           <el-dropdown trigger="click" placement="bottom-end" :hide-on-click="true">
             <button
@@ -479,7 +479,7 @@ flowfile_ctx.explore(df)      # full explorer</code></pre>
       append-to-body
     >
       <div class="nb-saveas">
-        <label class="nb-saveas-label">Name</label>
+        <label class="nb-saveas-label">{{ t("common.name") }}</label>
         <el-input
           v-model="saveAsName"
           :placeholder="t('nbPanel.notebookName')"
@@ -517,7 +517,9 @@ flowfile_ctx.explore(df)      # full explorer</code></pre>
       </div>
       <template #footer>
         <el-button @click="saveAsVisible = false">{{ t("common.cancel") }}</el-button>
-        <el-button type="primary" :loading="saveAsSaving" @click="confirmSaveAs">Save</el-button>
+        <el-button type="primary" :loading="saveAsSaving" @click="confirmSaveAs">{{
+          t("common.save")
+        }}</el-button>
       </template>
     </el-dialog>
 

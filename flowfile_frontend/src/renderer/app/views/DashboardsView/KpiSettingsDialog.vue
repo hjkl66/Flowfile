@@ -7,7 +7,7 @@
     @update:model-value="emit('update:modelValue', $event)"
   >
     <el-form label-width="100px" size="small" @submit.prevent>
-      <el-form-item label="Source">
+      <el-form-item :label="t('kpi.source')">
         <TileSourcePicker
           :viz-id="draft.viz_id"
           :table-id="draft.table_id"
@@ -113,7 +113,7 @@
           <el-radio-button :value="false">{{ t("kpi.lower") }}</el-radio-button>
         </el-radio-group>
       </el-form-item>
-      <el-form-item label="Trend">
+      <el-form-item :label="t('kpi.trend')">
         <el-switch
           v-model="trendOn"
           :disabled="!hasSource"
@@ -128,17 +128,17 @@
         </div>
       </el-form-item>
       <template v-if="trendOn && draft.kpi.trend && dateFields.length">
-        <el-form-item label="Date column">
+        <el-form-item :label="t('kpi.dateColumn')">
           <el-select
             v-model="draft.kpi.trend.field"
-            placeholder="Select a date column"
+            :placeholder="t('kpi.selectDateColumn')"
             filterable
             data-testid="kpi-trend-field"
           >
             <el-option v-for="f in dateFields" :key="f.fid" :value="f.fid" :label="f.fid" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Per">
+        <el-form-item :label="t('kpi.per')">
           <el-select v-model="draft.kpi.trend.grain" data-testid="kpi-trend-grain">
             <el-option
               v-for="opt in KPI_TREND_GRAIN_OPTIONS"

@@ -304,8 +304,7 @@ const handleClose = async () => {
       confirmButtonText: t("projectToasts.stopTitle"),
       cancelButtonText: t("common.cancel"),
       type: "info",
-    },
-    );
+    });
   } catch {
     return;
   }

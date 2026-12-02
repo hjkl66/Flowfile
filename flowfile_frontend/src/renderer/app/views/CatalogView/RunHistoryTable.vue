@@ -64,7 +64,11 @@
         <el-option :label="t('runHistory.scheduledRuns')" value="scheduled" />
         <el-option :label="t('runHistory.manualRuns')" value="manual" />
         <el-option :label="t('runHistory.onDemandRuns')" value="on_demand" />
-        <el-option v-if="showDispatched" :label="t('runHistory.dispatchedRuns')" value="dispatched" />
+        <el-option
+          v-if="showDispatched"
+          :label="t('runHistory.dispatchedRuns')"
+          value="dispatched"
+        />
         <el-option :label="t('runHistory.designerRuns')" value="in_designer_run" />
 
         <el-option-group
@@ -91,7 +95,9 @@
 
     <div v-if="listFailed" class="overview-error" role="alert">
       <span>Couldn't load runs: {{ listError }}</span>
-      <button class="btn btn-secondary btn-sm" @click="retryList">Retry</button>
+      <button class="btn btn-secondary btn-sm" @click="retryList">
+        {{ t("common.retry") }}
+      </button>
     </div>
     <!-- Empty state -->
     <div v-else-if="!listPending && runs.length === 0" class="empty-state">
@@ -195,7 +201,9 @@
     </div>
 
     <div v-if="listPending && pendingExpandable" class="expand-bar" aria-hidden="true">
-      <button class="expand-btn pending-expand" tabindex="-1" disabled>Show all runs</button>
+      <button class="expand-btn pending-expand" tabindex="-1" disabled>
+        {{ t("runHistory.showAll") }}
+      </button>
     </div>
 
     <!-- Expand / Collapse toggle -->

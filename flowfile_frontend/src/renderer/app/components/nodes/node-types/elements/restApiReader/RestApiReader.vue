@@ -182,9 +182,12 @@
           <div class="helper-text">
             <span v-if="!secretsLoading && secrets.length === 0">
               {{ t("restApi.noSecretsBefore") }}
-              <a class="hint-link" @click="openSecretsManager">{{ t("restApi.createOne") }}</a>{{ t("restApi.noSecretsAfter") }}
+              <a class="hint-link" @click="openSecretsManager">{{ t("restApi.createOne") }}</a
+              >{{ t("restApi.noSecretsAfter") }}
             </span>
-            <a v-else class="hint-link" @click="openSecretsManager">{{ t("restApi.manageSecrets") }}</a>
+            <a v-else class="hint-link" @click="openSecretsManager">{{
+              t("restApi.manageSecrets")
+            }}</a>
           </div>
         </div>
       </section>
@@ -276,7 +279,7 @@
           data-testid="rest-detected-paging"
         >
           <span
-            >Next-page token found at <code>{{ detectedCursor }}</code
+            >{{ t("restApi.tokenFound") }}<code>{{ detectedCursor }}</code
             >.</span
           >
           <button type="button" class="add-btn" @click="followCursor(detectedCursor)">
@@ -441,7 +444,8 @@
           >
             <i class="fa-solid fa-arrow-right"></i>
             <span
-              >Sent as <code>{{ tokenExample.code }}</code> in {{ tokenExample.place }}.</span
+              >{{ t("restApi.sentAsPrefix") }} <code>{{ tokenExample.code }}</code> in
+              {{ tokenExample.place }}.</span
             >
           </div>
           <div
@@ -525,7 +529,7 @@
         </div>
         <div v-if="settings.pagination.pagination_type === 'cursor'" class="form-group">
           <div class="field-label">
-            <label for="rest-initial-cursor">Initial token</label>
+            <label for="rest-initial-cursor">{{ t("restApi.initialToken") }}</label>
             <field-info :help="FIELD_HELP.initialToken" />
           </div>
           <input
@@ -580,9 +584,7 @@
         </div>
         <div v-else class="helper-text">
           <i class="fa-solid fa-info-circle"></i>
-          <span
-            >Test the request to see the columns. Otherwise they are found on the first run.</span
-          >
+          <span>{{ t("restApi.columnsHint") }}</span>
         </div>
       </section>
     </generic-node-settings>

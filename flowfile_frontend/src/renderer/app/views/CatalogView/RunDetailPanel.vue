@@ -181,7 +181,7 @@
         <pre class="snapshot-code">{{ logElsewhereNote }}</pre>
       </div>
       <div v-else-if="loadingLog || detailLoading" class="log-viewer">
-        <pre class="snapshot-code">Loading...</pre>
+        <pre class="snapshot-code">{{ t("common.loading") }}</pre>
       </div>
       <div v-else-if="logContent !== null" class="log-viewer">
         <pre class="snapshot-code">{{ logContent }}</pre>

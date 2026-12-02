@@ -4,7 +4,7 @@
       <div class="footer-btn-wrapper" :data-tooltip="`Search (${searchShortcut})`">
         <button
           class="info-button"
-          aria-label="Search"
+          :aria-label="t('sidebar.search')"
           data-testid="sidebar-search"
           @click="globalSearch.open()"
         >
@@ -33,7 +33,7 @@
           <template #reference>
             <button
               class="info-button"
-              aria-label="Feedback and community"
+              :aria-label="t('sidebar.feedback')"
               data-testid="sidebar-feedback"
             >
               <i class="fa-solid fa-comment-dots"></i>
@@ -47,26 +47,26 @@
               @click="handleReportIssue"
             >
               <i class="fa-solid fa-bug"></i>
-              <span>Report an issue</span>
+              <span>{{ t("sidebar.reportIssue") }}</span>
             </button>
             <button class="sidebar-more-item" @click="handleRequestNode">
               <i class="fa-solid fa-lightbulb"></i>
-              <span>Request a node</span>
+              <span>{{ t("sidebar.requestNode") }}</span>
             </button>
             <button class="sidebar-more-item" @click="openLink(DISCUSSIONS_URL)">
               <i class="fa-solid fa-comments"></i>
-              <span>Ask a question</span>
+              <span>{{ t("sidebar.askQuestion") }}</span>
             </button>
             <button class="sidebar-more-item" @click="openLink(ISSUES_URL)">
               <i class="fa-solid fa-list-check"></i>
-              <span>Browse open issues</span>
+              <span>{{ t("sidebar.browseIssues") }}</span>
             </button>
             <div class="sidebar-more-divider" aria-hidden="true"></div>
             <button class="sidebar-more-item" @click="openLink(REPO_URL)">
               <i class="fa-brands fa-github"></i>
-              <span>Flowfile on GitHub</span>
+              <span>{{ t("sidebar.github") }}</span>
             </button>
-            <p class="sidebar-more-status">Opens GitHub in your browser.</p>
+            <p class="sidebar-more-status">{{ t("sidebar.githubHint") }}</p>
           </div>
         </el-popover>
       </div>

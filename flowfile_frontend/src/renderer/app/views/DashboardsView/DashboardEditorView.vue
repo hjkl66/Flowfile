@@ -9,7 +9,7 @@
           v-if="store.current"
           v-model="nameDraft"
           size="small"
-          placeholder="Dashboard name"
+          :placeholder="t('dashboardEditor.namePlaceholder')"
           class="editor-name"
           maxlength="120"
         />
@@ -17,7 +17,7 @@
           v-if="store.current"
           v-model="descriptionDraft"
           size="small"
-          placeholder="Description (optional)"
+          :placeholder="t('dashboardEditor.descPlaceholder')"
           class="editor-description"
           maxlength="300"
         />
@@ -51,7 +51,7 @@
             <span class="history-btn-wrap">
               <el-button
                 class="history-btn"
-                aria-label="Undo"
+                :aria-label="t('common.undo')"
                 data-testid="dashboard-undo"
                 :disabled="!canUndo || reverting"
                 @click="onUndo"
@@ -64,7 +64,7 @@
             <span class="history-btn-wrap">
               <el-button
                 class="history-btn"
-                aria-label="Redo"
+                :aria-label="t('common.redo')"
                 data-testid="dashboard-redo"
                 :disabled="!canRedo || reverting"
                 @click="onRedo"
@@ -128,10 +128,14 @@
     />
 
     <el-alert v-if="restoreAvailable" type="info" :closable="false" show-icon class="draft-banner">
-      <template #title>You have an unfinished dashboard from last time.</template>
+      <template #title>{{ t("dashboardEditor.unfinished") }}</template>
       <div class="draft-banner-actions">
-        <el-button size="small" type="primary" @click="onRestoreDraft">Continue draft</el-button>
-        <el-button size="small" @click="onDiscardDraft">Start fresh</el-button>
+        <el-button size="small" type="primary" @click="onRestoreDraft">{{
+          t("dashboardEditor.continueDraft")
+        }}</el-button>
+        <el-button size="small" @click="onDiscardDraft">{{
+          t("dashboardEditor.startFresh")
+        }}</el-button>
       </div>
     </el-alert>
 
@@ -244,7 +248,7 @@
 
     <el-dialog
       v-model="vizCreatorOpen"
-      title="New visualization"
+      :title="t('dashboardEditor.newViz')"
       width="92vw"
       destroy-on-close
       append-to-body

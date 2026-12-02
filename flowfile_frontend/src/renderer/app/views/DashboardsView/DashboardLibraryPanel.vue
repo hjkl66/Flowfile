@@ -25,7 +25,7 @@
           @click="onNewWithAi"
         >
           <span class="material-icons dash-library-ai-icon" aria-hidden="true">auto_awesome</span>
-          <span>Build with AI</span>
+          <span>{{ t("dashboards.buildWithAi") }}</span>
         </el-button>
         <el-button type="primary" size="small" @click="onNew">
           <el-icon><Plus /></el-icon>
@@ -46,7 +46,9 @@
             : 'No dashboards yet. Start one and drop saved visualizations onto the canvas.'
         "
       >
-        <el-button v-if="!search" type="primary" @click="onNew">New dashboard</el-button>
+        <el-button v-if="!search" type="primary" @click="onNew">{{
+          t("dashboards.newDashboard")
+        }}</el-button>
       </el-empty>
     </div>
 

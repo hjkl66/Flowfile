@@ -11,8 +11,10 @@
         Pick up where you left off? Your unsaved chart from this source is still here.
       </template>
       <div class="viz-draft-actions">
-        <el-button size="small" type="primary" @click="onRestoreDraft">Restore</el-button>
-        <el-button size="small" @click="onDiscardDraft">Discard</el-button>
+        <el-button size="small" type="primary" @click="onRestoreDraft">{{
+          t("vizEditor.restore")
+        }}</el-button>
+        <el-button size="small" @click="onDiscardDraft">{{ t("vizEditor.discard") }}</el-button>
       </div>
     </el-alert>
 
@@ -37,7 +39,7 @@
         </span>
       </div>
       <div v-if="saveTargets.asks" class="viz-target-field">
-        <label class="viz-name-label">Save in</label>
+        <label class="viz-name-label">{{ t("vizEditor.saveIn") }}</label>
         <el-select
           v-model="targetId"
           size="small"
@@ -59,7 +61,9 @@
         <el-tooltip v-if="disabledReason" :content="disabledReason" placement="top">
           <span class="viz-disabled-hint">{{ disabledReason }}</span>
         </el-tooltip>
-        <el-button size="small" :disabled="saving" @click="onCancel">Cancel</el-button>
+        <el-button size="small" :disabled="saving" @click="onCancel">{{
+          t("common.cancel")
+        }}</el-button>
         <el-button
           type="primary"
           size="small"

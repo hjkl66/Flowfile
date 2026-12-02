@@ -61,7 +61,7 @@
       </div>
       <button
         class="perf-mode-notice__dismiss"
-        aria-label="Dismiss notice"
+        :aria-label="t('results.dismiss')"
         @click="placementNoticeDismissed = true"
       >
         ×

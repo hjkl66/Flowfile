@@ -41,7 +41,7 @@
         </div>
 
         <template v-else>
-          <span class="option-group__label">Main model</span>
+          <span class="option-group__label">{{ t("aiSettings.mainModel") }}</span>
           <p class="hint-text models-intro">
             Used by the assistant on the canvas and by every task below that has no model of its
             own. The chat drawer's model switcher changes this same selection.
@@ -105,16 +105,18 @@
               </el-select>
             </div>
           </div>
-          <span class="option-group__label option-group__label--spaced">Models per task</span>
+          <span class="option-group__label option-group__label--spaced">{{
+            t("aiSettings.modelsPerTask")
+          }}</span>
           <p class="hint-text models-intro">
             A task on "Same as main" follows the main model. Give it a provider to use another.
           </p>
 
-          <div class="task-table" role="table" aria-label="Models per task">
+          <div class="task-table" role="table" :aria-label="t('aiSettings.modelsPerTask')">
             <div class="task-row task-row--head" role="row">
-              <span role="columnheader">Task</span>
-              <span role="columnheader">Provider</span>
-              <span role="columnheader">Model</span>
+              <span role="columnheader">{{ t("aiSettings.colTask") }}</span>
+              <span role="columnheader">{{ t("aiSettings.colProvider") }}</span>
+              <span role="columnheader">{{ t("aiSettings.colModel") }}</span>
             </div>
             <template v-for="group in TASK_GROUPS" :key="group.key">
               <div class="task-group" role="row">
@@ -152,13 +154,13 @@
                   <el-select
                     :id="`ai-task-provider-${task.surface}`"
                     size="default"
-                    placeholder="Same as main"
+                    :placeholder="t('aiSettings.sameAsMain')"
                     popper-class="model-select-dropdown"
                     :aria-label="`${group.name}, ${task.label}: provider`"
                     :model-value="ownPick(task.surface)?.provider ?? ''"
                     @change="(value: string) => setTaskProvider(task.surface, value)"
                   >
-                    <el-option value="" label="Same as main" />
+                    <el-option value="" :label="t('aiSettings.sameAsMain')" />
                     <el-option
                       v-for="opt in providerOptions"
                       :key="opt.value"
@@ -180,13 +182,13 @@
                     v-if="ownPick(task.surface)"
                     :id="`ai-task-model-${task.surface}`"
                     size="default"
-                    placeholder="Provider default"
+                    :placeholder="t('aiSettings.providerDefault')"
                     popper-class="model-select-dropdown"
                     :aria-label="`${group.name}, ${task.label}: model`"
                     :model-value="ownPick(task.surface)?.model ?? ''"
                     @change="(value: string) => setTaskModel(task.surface, value)"
                   >
-                    <el-option value="" label="Provider default" />
+                    <el-option value="" :label="t('aiSettings.providerDefault')" />
                     <el-option
                       v-for="m in taskModels(task.surface)"
                       :key="m"
@@ -234,7 +236,7 @@
               @change="aiStore.setShareData(($event.target as HTMLInputElement).checked)"
             />
             <span class="option__body">
-              <span class="option__name">Send data values</span>
+              <span class="option__name">{{ t("aiSettings.sendDataValues") }}</span>
               <span class="option__desc">
                 {{
                   aiStore.sendDataAllowed
@@ -264,7 +266,7 @@
         <h3 class="card-title">{{ t("aiSettings.buildingFlows") }}</h3>
       </button>
       <div v-show="isOpen('card-flows')" class="card-content">
-        <h4 class="block-title">Simple build</h4>
+        <h4 class="block-title">{{ t("aiSettings.simpleBuildLabel") }}</h4>
         <p class="hint-text models-intro">
           What the model writes when the chat drawer's Simple build generates a flow from one
           message. Flowfile turns either form into nodes for you to add to the canvas; nothing the
@@ -289,7 +291,7 @@
 
         <!-- Agent behaviour. Used whenever Send dispatches an agent run (Auto-agent
              or Agent mode), including auto-promotion from chat. -->
-        <h4 class="block-title block-title--spaced">Agent</h4>
+        <h4 class="block-title block-title--spaced">{{ t("aiSettings.agentLabel") }}</h4>
         <p class="hint-text models-intro">
           How the agent plans and executes changes when a message runs as an agent (Auto-agent or
           Agent mode in the chat drawer).
@@ -459,10 +461,14 @@ const TASK_GROUPS: ReadonlyArray<TaskGroup> = [
     tasks: [
       {
         surface: "settings_autocomplete",
-        label: "Node settings",
+        label: t("aiSettings.taskNodeSettings"),
         hint: "Suggestions inside a node's settings, such as join keys.",
       },
-      { surface: "cron", label: "Schedules", hint: "Turns a schedule in words into cron." },
+      {
+        surface: "cron",
+        label: t("aiSettings.taskSchedules"),
+        hint: "Turns a schedule in words into cron.",
+      },
     ],
   },
   {
@@ -471,12 +477,12 @@ const TASK_GROUPS: ReadonlyArray<TaskGroup> = [
     tasks: [
       {
         surface: "semantic_ask",
-        label: "Questions",
+        label: t("aiSettings.taskQuestions"),
         hint: "Answers a question about your data by picking an approved metric.",
       },
       {
         surface: "semantic_suggest",
-        label: "Suggestions",
+        label: t("aiSettings.taskSuggestions"),
         hint: "Writes descriptions and proposes metrics, joins and column roles.",
       },
     ],
@@ -485,10 +491,14 @@ const TASK_GROUPS: ReadonlyArray<TaskGroup> = [
     key: "dashboards",
     name: "Dashboards",
     tasks: [
-      { surface: "chart", label: "Charts", hint: "Builds a chart from a description." },
+      {
+        surface: "chart",
+        label: t("aiSettings.taskCharts"),
+        hint: "Builds a chart from a description.",
+      },
       {
         surface: "dashboard",
-        label: "Dashboard pages",
+        label: t("aiSettings.taskDashboardPages"),
         hint: "Plans and writes a page; each chart on it is built by the Charts model.",
       },
     ],

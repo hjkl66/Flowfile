@@ -84,7 +84,7 @@
           <span class="meta-value">{{ external.warehouse || "--" }}</span>
         </div>
         <div class="meta-card">
-          <span class="meta-label">Sign-in</span>
+          <span class="meta-label">{{ t("nsDetail.signIn") }}</span>
           <span class="meta-value">
             {{ signInLabel(external.sign_in) }}
             <template v-if="external.client_id"> ({{ external.client_id }})</template>
@@ -435,10 +435,12 @@ const providerIcon = computed(() => {
 const location = computed<{ label: string; value: string } | null>(() => {
   const c = connection.value;
   if (!c) return null;
-  if (c.storageType === "s3" && c.awsRegion) return { label: "Region", value: c.awsRegion };
+  if (c.storageType === "s3" && c.awsRegion)
+    return { label: t("nsDetail.region"), value: c.awsRegion };
   if (c.storageType === "adls" && c.azureAccountName)
-    return { label: "Account", value: c.azureAccountName };
-  if (c.storageType === "gcs" && c.gcsProjectId) return { label: "Project", value: c.gcsProjectId };
+    return { label: t("nsDetail.account"), value: c.azureAccountName };
+  if (c.storageType === "gcs" && c.gcsProjectId)
+    return { label: t("nsDetail.project"), value: c.gcsProjectId };
   return null;
 });
 

@@ -24,7 +24,7 @@
         <template v-if="mode === 'table'">
           <div class="catalog-field">
             <div class="catalog-label-row">
-              <label class="catalog-label">Catalog / Schema</label>
+              <label class="catalog-label">{{ t("createSync.catalogSchema") }}</label>
               <ExternalCatalogBadge v-if="outsideExternal" :external="outsideExternal" />
             </div>
 
@@ -55,12 +55,12 @@
           </div>
 
           <div v-if="outsideSchema" class="catalog-field">
-            <label class="catalog-label">Table</label>
+            <label class="catalog-label">{{ t("catalogReader.table") }}</label>
 
             <el-select
               v-model="selectedOutsideName"
               size="small"
-              placeholder="Select table"
+              :placeholder="t('catalogReader.selectTable')"
               filterable
               :loading="outsideListing?.loading ?? false"
               data-testid="catalog-reader-outside-table"
@@ -77,7 +77,7 @@
           </div>
 
           <div v-else class="catalog-field">
-            <label class="catalog-label">Table</label>
+            <label class="catalog-label">{{ t("catalogReader.table") }}</label>
             <el-select
               v-model="selectedTableId"
               size="small"
@@ -112,7 +112,7 @@
               class="catalog-field"
               data-testid="catalog-reader-outside-changes"
             >
-              <label class="catalog-label">Read</label>
+              <label class="catalog-label">{{ t("catalogReader.read") }}</label>
               <p class="unavailable-reason">{{ outsideNoChanges(outsideCatalogName) }}</p>
             </div>
             <div
@@ -120,7 +120,7 @@
               class="catalog-field"
               data-testid="catalog-reader-outside-version"
             >
-              <label class="catalog-label">Version</label>
+              <label class="catalog-label">{{ t("catalogReader.version") }}</label>
               <p class="unavailable-reason">{{ outsideNoVersion(outsideCatalogName) }}</p>
             </div>
           </template>
@@ -146,8 +146,13 @@
             v-if="!hubTarget && !outsideSchema && versionOptions.length > 0 && !selectedScd2"
             class="catalog-field"
           >
-            <label class="catalog-label">Version</label>
-            <el-select v-model="nodeData.delta_version" size="small" placeholder="Latest" clearable>
+            <label class="catalog-label">{{ t("catalogReader.version") }}</label>
+            <el-select
+              v-model="nodeData.delta_version"
+              size="small"
+              :placeholder="t('catalogReader.latest')"
+              clearable
+            >
               <el-option
                 v-for="v in versionOptions"
                 :key="v.version"

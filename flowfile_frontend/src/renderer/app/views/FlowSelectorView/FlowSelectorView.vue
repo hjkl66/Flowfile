@@ -4,8 +4,8 @@
       v-if="canScrollLeft"
       type="button"
       class="tab-scroll-btn left"
-      aria-label="Scroll tabs left"
-      title="More tabs"
+      :aria-label="t('flowSelector.scrollLeft')"
+      :title="t('flowSelector.moreTabs')"
       @click="scrollStrip(-1)"
     >
       <span class="material-icons">chevron_left</span>
@@ -84,8 +84,8 @@
       v-if="canScrollRight"
       type="button"
       class="tab-scroll-btn right"
-      aria-label="Scroll tabs right"
-      title="More tabs"
+      :aria-label="t('flowSelector.scrollRight')"
+      :title="t('flowSelector.moreTabs')"
       @click="scrollStrip(1)"
     >
       <span class="material-icons">chevron_right</span>

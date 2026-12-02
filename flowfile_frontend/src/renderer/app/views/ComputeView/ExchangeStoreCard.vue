@@ -191,9 +191,11 @@ const statusTone = computed(() => {
 
 const statusSummary = computed<StatusSummary | null>(() => {
   if (!state.value) return null;
-  if (state.value.source === "none") return { tone: "neutral", label: t("compute.summaryNotConfigured") };
+  if (state.value.source === "none")
+    return { tone: "neutral", label: t("compute.summaryNotConfigured") };
   if (!state.value.connection) return { tone: "warning", label: t("compute.summaryConnRequired") };
-  if (state.value.maxRowsError) return { tone: "warning", label: t("compute.exchangeMaxRowsAttention") };
+  if (state.value.maxRowsError)
+    return { tone: "warning", label: t("compute.exchangeMaxRowsAttention") };
   if (state.value.source === "hub") return { tone: "success", label: t("compute.summaryHubSet") };
   return { tone: "success", label: t("compute.summaryConfigured") };
 });

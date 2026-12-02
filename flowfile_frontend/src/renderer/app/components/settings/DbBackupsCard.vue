@@ -78,7 +78,8 @@
     </div>
     <p v-else-if="undoListed" class="backup-retention" data-testid="db-restore-done">
       Restored {{ lastRestoreLabel }}. The database from before it is listed as
-      <em>Before restore</em>.
+      <em>{{ t("backupsCard.reasonPreRestore") }}</em
+      >.
     </p>
 
     <p v-if="loading && !status" class="backup-loading">{{ t("backupsCard.loading") }}</p>
@@ -258,20 +259,9 @@ const restoreMessage = (entry: DbBackup) =>
         "li",
         "Connections, secrets, schedules, users, catalog entries and run history added or changed since then are lost.",
       ),
-      h(
-        "li",
-        t("backupsCard.tableDataUntouched"),
-      ),
-      h(
-        "li",
-        t("backupsCard.beforeRestoreHint"),
-      ),
-      isDesktop
-        ? h(
-            "li",
-            t("backupsCard.restartWarning"),
-          )
-        : null,
+      h("li", t("backupsCard.tableDataUntouched")),
+      h("li", t("backupsCard.beforeRestoreHint")),
+      isDesktop ? h("li", t("backupsCard.restartWarning")) : null,
     ]),
   ]);
 

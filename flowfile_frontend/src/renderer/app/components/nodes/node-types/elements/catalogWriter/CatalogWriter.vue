@@ -117,7 +117,7 @@
                   size="small"
                   multiple
                   filterable
-                  placeholder="Select partition columns"
+                  :placeholder="t('cloudFile.selectPartitionColumns')"
                   :disabled="
                     outsideCatalog !== null && !nodeData.catalog_write_settings.partition_by.length
                   "
@@ -412,13 +412,13 @@ const outsideExternal = computed(() => outsideCatalogRow.value?.external ?? null
 const outsideFallbackNote = ref<string | null>(null);
 
 const WRITE_MODE_OPTIONS: { label: string; value: CatalogWriteMode }[] = [
-  { label: "Overwrite", value: "overwrite" },
-  { label: "Error if exists", value: "error" },
-  { label: "Append", value: "append" },
-  { label: "Upsert", value: "upsert" },
-  { label: "Update", value: "update" },
-  { label: "Delete", value: "delete" },
-  { label: "SCD2 (slowly changing dimension)", value: "scd2" },
+  { label: t("catalogWriter.overwrite"), value: "overwrite" },
+  { label: t("catalogWriter.errorIfExists"), value: "error" },
+  { label: t("catalogWriter.append"), value: "append" },
+  { label: t("catalogWriter.upsert"), value: "upsert" },
+  { label: t("catalogWriter.update"), value: "update" },
+  { label: t("catalogWriter.delete"), value: "delete" },
+  { label: t("catalogWriter.scd2"), value: "scd2" },
 ];
 const shownWriteModes = computed(() =>
   hubTarget.value ? WRITE_MODE_OPTIONS.filter((m) => m.value !== "scd2") : WRITE_MODE_OPTIONS,
@@ -601,10 +601,10 @@ const canPartition = computed(() => writeModes.canPartition(physicalWriteMode.va
 const partitionColumnOptions = computed(() => availableColumns.value);
 
 const scd2ColumnFields: { key: keyof Scd2Settings; label: string; def: string }[] = [
-  { key: "surrogate_key_column", label: "Surrogate key column", def: "sk" },
-  { key: "valid_from_column", label: "Valid from column", def: "valid_from" },
-  { key: "valid_to_column", label: "Valid to column", def: "valid_to" },
-  { key: "is_current_column", label: "Is current column", def: "is_current" },
+  { key: "surrogate_key_column", label: t("catalogWriter.surrogateKey"), def: "sk" },
+  { key: "valid_from_column", label: t("catalogWriter.validFrom"), def: "valid_from" },
+  { key: "valid_to_column", label: t("catalogWriter.validTo"), def: "valid_to" },
+  { key: "is_current_column", label: t("catalogWriter.isCurrent"), def: "is_current" },
 ];
 
 // The live names, not the defaults — renaming a generated column re-opens the one it vacated.

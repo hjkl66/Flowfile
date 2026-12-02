@@ -41,7 +41,7 @@
             {{ semanticLink.facts === 1 ? "fact" : "facts" }}
             <template v-if="semanticLink.pending"> · {{ semanticLink.pending }} to review</template>
           </template>
-          <template v-else>Describe this table in the semantic model</template>
+          <template v-else>{{ t("tableDetail.semanticHint") }}</template>
         </button>
       </div>
       <div class="header-actions">
@@ -78,7 +78,11 @@
           placement="bottom-end"
           popper-class="table-actions-popper"
         >
-          <button class="action-btn-lg" data-testid="table-share" :title="t('tableDetail.shareTable')">
+          <button
+            class="action-btn-lg"
+            data-testid="table-share"
+            :title="t('tableDetail.shareTable')"
+          >
             <i class="fa-solid fa-share-nodes"></i>
             {{ t("tableDetail.share") }}
             <i class="fa-solid fa-angle-down caret"></i>
@@ -128,7 +132,7 @@
             class="action-btn-lg icon-only"
             data-testid="table-more"
             :title="t('tableDetail.moreActions')"
-            aria-label="More actions"
+            :aria-label="t('tableDetail.moreActions')"
           >
             <i class="fa-solid fa-ellipsis"></i>
           </button>
@@ -499,7 +503,7 @@
                   v-if="canRestore && entry.version !== tableHistory!.current_version"
                   class="version-view-link version-restore-link"
                   :data-testid="`restore-version-${entry.version}`"
-                  title="Restore the table to this version"
+                  :title="t('tableDetail.restoreVersion')"
                   @click.stop="confirmRestore(entry.version)"
                   >restore</span
                 >
@@ -513,16 +517,16 @@
         ref="historySkeleton"
         class="version-table-wrapper skeleton-wrapper"
         aria-busy="true"
-        aria-label="Loading version history"
+        :aria-label="t('tableDetail.loadingHistory')"
         data-testid="history-skeleton"
       >
         <table class="styled-table version-table">
           <thead>
             <tr>
-              <th>Version</th>
-              <th>Timestamp</th>
-              <th>Operation</th>
-              <th>Parameters</th>
+              <th>{{ t("flowDetail.version") }}</th>
+              <th>{{ t("tableDetail.colTimestamp") }}</th>
+              <th>{{ t("tableDetail.colOperation") }}</th>
+              <th>{{ t("tableDetail.colParameters") }}</th>
               <th></th>
             </tr>
           </thead>
@@ -572,7 +576,7 @@
     <!-- Schema -->
     <div v-if="table.schema_columns && table.schema_columns.length > 0" class="section">
       <div class="schema-heading">
-        <h3>Schema</h3>
+        <h3>{{ t("catalogReader.schema") }}</h3>
         <button
           v-if="semanticLink && semanticTable"
           class="schema-semantic-link"
@@ -591,7 +595,7 @@
           <thead>
             <tr>
               <th>{{ t("tableDetail.column") }}</th>
-              <th>Type</th>
+              <th>{{ t("tableDetail.colType") }}</th>
             </tr>
           </thead>
           <tbody>
@@ -624,7 +628,7 @@
         </span>
       </div>
       <div class="section-header">
-        <h3>Data Preview</h3>
+        <h3>{{ t("tableDetail.dataPreviewTitle") }}</h3>
         <span
           v-if="loadingPreview"
           class="preview-info preview-loading"
@@ -632,7 +636,7 @@
           data-testid="preview-loading"
         >
           <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
-          {{ preview ? "Refreshing…" : "Loading preview…" }}
+          {{ preview ? t("tableDetail.refreshing") : t("tableDetail.loadingPreviewEllipsis") }}
         </span>
         <span v-else-if="preview" class="preview-info">
           Showing {{ preview.rows.length }} of {{ preview.total_rows }} rows
@@ -641,7 +645,7 @@
           v-if="canEditData"
           class="btn btn-sm btn-primary edit-data-btn"
           data-testid="edit-data"
-          title="Edit table data (cells, rows, columns) in place"
+          :title="t('tableDetail.editDataHint')"
           @click="showTableEditor = true"
         >
           <i class="fa-solid fa-pen-to-square"></i>
@@ -652,7 +656,7 @@
         v-if="loadingPreview && !preview"
         class="preview-table-wrapper skeleton-wrapper"
         aria-busy="true"
-        aria-label="Loading preview"
+        :aria-label="t('tableDetail.loadingPreview')"
         data-testid="preview-skeleton"
       >
         <table class="styled-table preview-table">

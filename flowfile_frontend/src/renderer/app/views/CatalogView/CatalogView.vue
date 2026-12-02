@@ -148,10 +148,12 @@
           >
             <span>{{ t("catalog.loadFailed") }}</span>
             <button class="btn btn-secondary btn-sm" @click="retryOverview">
-            {{ t("common.retry") }}
-          </button>
+              {{ t("common.retry") }}
+            </button>
           </div>
-          <div v-else-if="!catalogStore.treeLoaded" class="loading-state">{{ t("catalog.loading") }}</div>
+          <div v-else-if="!catalogStore.treeLoaded" class="loading-state">
+            {{ t("catalog.loading") }}
+          </div>
 
           <div v-else-if="catalogStore.tree.length === 0" class="empty-state">
             <p>{{ t("catalog.noCatalogs") }}</p>
@@ -232,8 +234,8 @@
           <div v-if="catalogStore.overviewFailed" class="overview-error" role="alert">
             <span>{{ t("catalog.loadFailedDetail", { error: catalogStore.overviewError }) }}</span>
             <button class="btn btn-secondary btn-sm" @click="retryOverview">
-            {{ t("common.retry") }}
-          </button>
+              {{ t("common.retry") }}
+            </button>
           </div>
           <div v-else class="loading-state">{{ t("catalog.loading") }}</div>
         </div>
@@ -258,7 +260,9 @@
             <h2>{{ pendingDetail.title }}</h2>
           </div>
           <div v-if="pendingDetail.error" class="overview-error" role="alert">
-            <span>{{ t("catalog.loadFailedKind", { kind: pendingDetail.kind, error: pendingDetail.error }) }}</span>
+            <span>{{
+              t("catalog.loadFailedKind", { kind: pendingDetail.kind, error: pendingDetail.error })
+            }}</span>
             <button class="btn btn-secondary btn-sm" @click="pendingDetail.retry()">
               {{ t("common.retry") }}
             </button>
@@ -405,13 +409,13 @@
         <AlertsPanel v-else-if="catalogStore.activeTab === 'alerts'" />
         <!-- Favorites list -->
         <div v-else-if="catalogStore.activeTab === 'favorites'" class="favorites-panel">
-          <h2>Favorites</h2>
+          <h2>{{ t("catalogView.favoritesTitle") }}</h2>
           <template v-if="catalogStore.favorites.length === 0 && !catalogStore.overviewLoaded">
             <div v-if="catalogStore.overviewFailed" class="overview-error" role="alert">
               <span>Couldn't load favorites: {{ catalogStore.overviewError }}</span>
               <button class="btn btn-secondary btn-sm" @click="retryOverview">
-            {{ t("common.retry") }}
-          </button>
+                {{ t("common.retry") }}
+              </button>
             </div>
             <div v-else class="skeleton-list" aria-busy="true">
               <div v-for="i in 3" :key="i" class="skeleton-block skeleton-row"></div>
@@ -1004,24 +1008,24 @@ const vizEditorSource = ref<VizSourceDescriptor | null>(null);
 // Right-click context menu for catalog tables
 const tableMenu = ref<{ table: CatalogTable; x: number; y: number } | null>(null);
 const tableMenuOptions: ContextMenuOption[] = [
-  { label: "View table", action: "view" },
-  { label: "Use in flow", action: "read" },
-  { label: "Insert into notebook", action: "notebook" },
-  { label: "Query in SQL", action: "sql" },
-  { label: "Create visual", action: "visuals" },
-  { label: "Copy reference", action: "copy" },
+  { label: t("catalogView.actViewTable"), action: "view" },
+  { label: t("catalogView.actUseInFlow"), action: "read" },
+  { label: t("catalogView.actInsertNotebook"), action: "notebook" },
+  { label: t("catalogView.actQuerySql"), action: "sql" },
+  { label: t("catalogView.actCreateVisual"), action: "visuals" },
+  { label: t("catalogView.actCopyReference"), action: "copy" },
 ];
 
 // Right-click context menu for catalog models (artifacts)
 const artifactMenu = ref<{ artifact: GlobalArtifact; x: number; y: number } | null>(null);
 const artifactMenuOptions = computed<ContextMenuOption[]>(() => [
-  { label: "View model", action: "view" },
+  { label: t("catalogView.actViewModel"), action: "view" },
   {
-    label: "Read in flow",
+    label: t("catalogView.actReadInFlow"),
     action: "read",
     disabled: artifactMenu.value?.artifact.blob_exists === false,
   },
-  { label: "Delete model", action: "delete", danger: true },
+  { label: t("catalogView.actDeleteModel"), action: "delete", danger: true },
 ]);
 
 // Right-click context menu for catalog flows.

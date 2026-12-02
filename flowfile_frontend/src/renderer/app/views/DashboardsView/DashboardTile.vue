@@ -66,7 +66,7 @@
               <el-dropdown-item
                 v-if="isViz && viz?.dashboard_id != null"
                 data-testid="tile-keep-chart"
-                title="List this chart in Charts and keep it when the dashboard goes"
+                :title="t('dashboardTile.listInCharts')"
                 @click="emit('keep-chart')"
               >
                 <el-icon><FolderAdd /></el-icon> Keep as a chart
@@ -424,7 +424,7 @@
         :style="{ left: `${colorMenu.x}px`, top: `${colorMenu.y}px` }"
       >
         <template v-if="isSeparator">
-          <div class="tile-color-menu-title">Line</div>
+          <div class="tile-color-menu-title">{{ t("dashboardTile.colorLine") }}</div>
           <div class="tile-color-swatches">
             <button
               v-for="preset in textPresets"
@@ -507,7 +507,7 @@
               />
             </label>
           </div>
-          <div class="tile-color-menu-title">Text</div>
+          <div class="tile-color-menu-title">{{ t("dashboardTile.colorText") }}</div>
           <div class="tile-color-swatches">
             <button
               v-for="preset in textPresets"
@@ -691,8 +691,8 @@ const blankInView = computed(
 
 // ---- image branch ----
 const imageFitOptions: { value: DashboardImageFit; label: string }[] = [
-  { value: "contain", label: "Fit whole image" },
-  { value: "cover", label: "Fill the tile" },
+  { value: "contain", label: t("dashboardTile.imgFit") },
+  { value: "cover", label: t("dashboardTile.imgFill") },
 ];
 const imageFit = computed(() => props.tile.image?.fit ?? "contain");
 
@@ -1097,22 +1097,22 @@ const textStyle = computed(() =>
 );
 
 const bgPresets: { label: string; value: string | null }[] = [
-  { label: "Default", value: null },
-  { label: "Slate", value: "#f1f5f9" },
-  { label: "Amber", value: "#fef3c7" },
-  { label: "Green", value: "#dcfce7" },
+  { label: t("dashboardTile.colorDefault"), value: null },
+  { label: t("dashboardTile.colorSlate"), value: "#f1f5f9" },
+  { label: t("dashboardTile.colorAmber"), value: "#fef3c7" },
+  { label: t("dashboardTile.colorGreen"), value: "#dcfce7" },
   { label: "Blue", value: "#dbeafe" },
-  { label: "Purple", value: "#ede9fe" },
+  { label: t("dashboardTile.colorPurple"), value: "#ede9fe" },
   { label: "Rose", value: "#fee2e2" },
 ];
 const textPresets: { label: string; value: string | null }[] = [
-  { label: "Default", value: null },
-  { label: "Black", value: "#0f172a" },
+  { label: t("dashboardTile.colorDefault"), value: null },
+  { label: t("dashboardTile.colorBlack"), value: "#0f172a" },
   { label: "Gray", value: "#64748b" },
   { label: "Red", value: "#dc2626" },
-  { label: "Green", value: "#16a34a" },
+  { label: t("dashboardTile.colorGreen"), value: "#16a34a" },
   { label: "Blue", value: "#2563eb" },
-  { label: "Purple", value: "#7c3aed" },
+  { label: t("dashboardTile.colorPurple"), value: "#7c3aed" },
 ];
 
 const colorMenu = ref({ visible: false, x: 0, y: 0 });

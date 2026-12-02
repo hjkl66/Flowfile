@@ -4,7 +4,9 @@
 
     <div v-if="!stats && catalogStore.overviewFailed" class="overview-error" role="alert">
       <span>Couldn't load the catalog overview: {{ catalogStore.overviewError }}</span>
-      <button class="btn btn-secondary btn-sm" @click="catalogStore.initialize(true)">Retry</button>
+      <button class="btn btn-secondary btn-sm" @click="catalogStore.initialize(true)">
+        {{ t("common.retry") }}
+      </button>
     </div>
     <div v-else-if="!stats" class="stats-grid" aria-busy="true" data-testid="stats-pending">
       <div v-for="card in PENDING_CARDS" :key="card.label" class="stat-card">
@@ -318,17 +320,17 @@ import ScheduleOverviewPanel from "./ScheduleOverviewPanel.vue";
 
 type Section = "flows" | "tables" | "favorites" | "runs" | "schedules";
 
-// Same icons and labels as the loaded cards, so the grid keeps its size when the counts land.
-const PENDING_CARDS = [
-  { icon: "fa-solid fa-diagram-project", label: "Registered Flows" },
-  { icon: "fa-solid fa-play", label: "Total Runs" },
-  { icon: "fa-solid fa-table", label: "Tables" },
-  { icon: "fa-solid fa-star", label: "Favorites" },
-  { icon: "fa-solid fa-calendar-days", label: "Schedules" },
-];
-
 const catalogStore = useCatalogStore();
 const { t } = useI18n();
+
+// Same icons and labels as the loaded cards, so the grid keeps its size when the counts land.
+const PENDING_CARDS = computed(() => [
+  { icon: "fa-solid fa-diagram-project", label: t("catalogOverview.registeredFlows") },
+  { icon: "fa-solid fa-play", label: t("catalogOverview.totalRuns") },
+  { icon: "fa-solid fa-table", label: t("catalogTree.tables") },
+  { icon: "fa-solid fa-star", label: t("catalogTree.favorites") },
+  { icon: "fa-solid fa-calendar-days", label: t("catalog.schedules") },
+]);
 
 const props = defineProps<{
   stats: CatalogStats | null;
