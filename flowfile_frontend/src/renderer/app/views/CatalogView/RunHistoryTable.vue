@@ -9,7 +9,7 @@
             <span v-if="listPending" class="skeleton-value"></span>
             <template v-else>{{ total }}</template>
           </span>
-          <span class="summary-label">Total</span>
+          <span class="summary-label">{{ t("runHistory.total") }}</span>
         </div>
       </div>
       <div class="summary-card">
@@ -19,7 +19,7 @@
             <span v-if="listPending" class="skeleton-value"></span>
             <template v-else>{{ totalSuccess }}</template>
           </span>
-          <span class="summary-label">Successful</span>
+          <span class="summary-label">{{ t("runHistory.successful") }}</span>
         </div>
       </div>
       <div class="summary-card">
@@ -29,7 +29,7 @@
             <span v-if="listPending" class="skeleton-value"></span>
             <template v-else>{{ totalFailed }}</template>
           </span>
-          <span class="summary-label">Failed</span>
+          <span class="summary-label">{{ t("runHistory.failed") }}</span>
         </div>
       </div>
       <div class="summary-card">
@@ -39,14 +39,14 @@
             <span v-if="listPending" class="skeleton-value"></span>
             <template v-else>{{ totalRunning }}</template>
           </span>
-          <span class="summary-label">Running</span>
+          <span class="summary-label">{{ t("runHistory.running") }}</span>
         </div>
       </div>
       <div v-if="totalCancelled > 0" class="summary-card" data-testid="summary-cancelled">
         <i class="fa-solid fa-ban summary-icon cancelled-icon"></i>
         <div class="summary-info">
           <span class="summary-value">{{ totalCancelled }}</span>
-          <span class="summary-label">Cancelled</span>
+          <span class="summary-label">{{ t("runHistory.cancelled") }}</span>
         </div>
       </div>
     </div>
@@ -61,11 +61,11 @@
         style="width: 240px"
         @update:model-value="handleFilterChange"
       >
-        <el-option label="Scheduled runs" value="scheduled" />
-        <el-option label="Manual runs" value="manual" />
-        <el-option label="On-demand runs" value="on_demand" />
-        <el-option v-if="showDispatched" label="Dispatched runs" value="dispatched" />
-        <el-option label="Designer runs" value="in_designer_run" />
+        <el-option :label="t('runHistory.scheduledRuns')" value="scheduled" />
+        <el-option :label="t('runHistory.manualRuns')" value="manual" />
+        <el-option :label="t('runHistory.onDemandRuns')" value="on_demand" />
+        <el-option v-if="showDispatched" :label="t('runHistory.dispatchedRuns')" value="dispatched" />
+        <el-option :label="t('runHistory.designerRuns')" value="in_designer_run" />
 
         <el-option-group
           v-if="!scheduleId && catalogStore.enrichedSchedules.length > 0"

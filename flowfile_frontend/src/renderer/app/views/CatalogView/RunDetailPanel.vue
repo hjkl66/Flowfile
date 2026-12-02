@@ -38,7 +38,7 @@
         <span class="meta-value">{{ run.nodes_completed }} / {{ run.number_of_nodes }}</span>
       </div>
       <div v-if="run.executed_on" class="meta-card">
-        <span class="meta-label">Executed on</span>
+        <span class="meta-label">{{ t("runDetail.executedOn") }}</span>
         <span class="meta-value">{{ run.executed_on }}</span>
       </div>
       <div class="meta-card">
@@ -69,7 +69,9 @@
       data-testid="run-detail-error"
     >
       <span>Couldn't load this run's details: {{ detailError }}</span>
-      <button class="btn btn-secondary btn-sm" @click="$emit('retryDetail')">Retry</button>
+      <button class="btn btn-secondary btn-sm" @click="$emit('retryDetail')">
+        {{ t("runDetail.retry") }}
+      </button>
     </div>
 
     <!-- Node Results: held in place while the detail is on its way -->
@@ -78,7 +80,7 @@
       class="section"
       data-testid="run-detail-pending"
     >
-      <h3>Node Results</h3>
+      <h3>{{ t("runDetail.nodeResults") }}</h3>
       <div class="skeleton-list" aria-busy="true">
         <div
           v-for="i in Math.min(run.number_of_nodes, 5)"
@@ -88,7 +90,7 @@
       </div>
     </div>
     <div v-else-if="nodeResults.length > 0" class="section">
-      <h3>Node Results</h3>
+      <h3>{{ t("runDetail.nodeResults") }}</h3>
 
       <div class="table-wrapper">
         <table class="styled-table results-table">
@@ -156,7 +158,7 @@
     <!-- Run Log (scheduled runs; a run executed elsewhere keeps its log there) -->
     <div v-if="run.has_log" class="section">
       <div class="snapshot-header">
-        <h3>Run Log</h3>
+        <h3>{{ t("runDetail.runLog") }}</h3>
         <button
           v-if="logElsewhere && detail?.log_page_url"
           class="btn btn-primary btn-sm"

@@ -821,7 +821,9 @@
     "viewRunDetails": "查看运行详情",
     "showLess": "收起",
     "showAllRuns": "显示全部 {count} 次运行",
-    "pageInfo": "第 {page} / {total} 页"
+    "pageInfo": "第 {page} / {total} 页",
+    "cancelled": "已取消",
+    "dispatchedRuns": "派发运行"
   },
   "scheduleDetail": {
     "scheduleNamePlaceholder": "调度名称…",
@@ -890,7 +892,9 @@
     "statusSuccess": "成功",
     "errorCopied": "错误已复制到剪贴板",
     "copyFailed": "复制失败",
-    "logLoadFailed": "加载日志文件失败。"
+    "logLoadFailed": "加载日志文件失败。",
+    "executedOn": "执行于",
+    "retry": "重试"
   },
   "catalogTree": {
     "shareNamespace": "共享命名空间",
@@ -4086,7 +4090,16 @@
     "fetchingSample": "正在抓取样本…",
     "schemaHint": "抓取样本即可预览列；否则列会在首次运行时推断。",
     "password": "密码",
-    "secret": "密钥"
+    "secret": "密钥",
+    "paramsAndHeaders": "参数与请求头",
+    "records": "记录",
+    "foundInResponse": "在响应中找到：",
+    "strategyType": "类型",
+    "tokenLocation": "令牌位置",
+    "cursorRequiredAfterFirst": "第一页之后需要填写。",
+    "sendAs": "发送方式",
+    "cursorRequired": "发送令牌需要填写。",
+    "pageDelay": "每页间隔（秒）"
   },
   "cloudFile": {
     "fileSettings": "文件设置",
