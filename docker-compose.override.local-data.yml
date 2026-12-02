@@ -1,0 +1,18 @@
+# 仅在合并验证期间使用：本 worktree 的 flowfile_data 是空的，
+# 让容器继续挂主仓库 /home/hjkl/Project/Flowfile 的真实数据目录
+# （流程、catalog Delta 表、上传文件），避免出现"数据全没了"的假象。
+#
+# 用法：docker compose -p flowfile -f docker-compose.yml -f docker-compose.override.yml \
+#          -f docker-compose.override.local-data.yml up -d
+services:
+  flowfile-core:
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /home/hjkl/Project/Flowfile/flowfile_data:/app/user_data
+      - flowfile-internal-storage:/app/internal_storage
+      - /home/hjkl/Project/Flowfile/saved_flows:/app/flowfile_core/saved_flows
+
+  flowfile-worker:
+    volumes:
+      - /home/hjkl/Project/Flowfile/flowfile_data:/app/user_data
+      - flowfile-internal-storage:/app/internal_storage

@@ -9,7 +9,9 @@ RUN sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debia
     && rm -rf /var/lib/apt/lists/*
 
 COPY flowfile_frontend/package*.json ./
-RUN npm config set registry https://registry.npmmirror.com \
+# 用官方 registry：镜像站缺少部分版本（如 @kanaries/graphic-walker@0.6.0），
+# 且 npm ci 会把 lockfile 里的 resolved 域名替换成配置的 registry。
+RUN npm config set registry https://registry.npmjs.org \
     && npm ci --no-audit --no-fund
 
 COPY flowfile_frontend/ .

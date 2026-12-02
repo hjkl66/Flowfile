@@ -24,21 +24,19 @@ ENV CARGO_PROFILE_RELEASE_STRIP=symbols \
     CARGO_PROFILE_RELEASE_LTO=thin \
     RUSTFLAGS="-C strip=symbols"
 
-COPY pyproject.toml poetry.lock* ./
+COPY pyproject.toml poetry.lock* requirements.docker.txt ./
 
-# Install dependencies AND strip in the same layer (in builder)
-RUN poetry install --only=main,runtime64 --extras snowflake --no-root && \
-    rm -rf $POETRY_CACHE_DIR && \
-    pip install --no-cache-dir psycopg2-binary==2.9.9 pymysql==1.1.0 oracledb==26.1.0 && \
-    # Strip debug symbols from compiled libraries
-    find /usr/local/lib/python3.12/site-packages -name "*.so" -exec strip --strip-debug {} \; 2>/dev/null || true && \
-    # Remove unnecessary files
-    find /usr/local/lib/python3.12/site-packages -type d -name "tests" -exec rm -rf {} + 2>/dev/null || true && \
-    find /usr/local/lib/python3.12/site-packages -type d -name "test" -exec rm -rf {} + 2>/dev/null || true && \
-    find /usr/local/lib/python3.12/site-packages -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true && \
-    find /usr/local/lib/python3.12/site-packages -name "*.pyc" -delete 2>/dev/null || true && \
-    # Remove pip cache and other unnecessary files
-    rm -rf /root/.cache /root/.cargo/registry /root/.cargo/git
+# 用 requirements 清单 + 国内 PyPI 镜像：poetry 直连 PyPI 大包会超时中断，
+# 且部分失败仍返回 0，导致镜像缺包（曾缺 polars/pydantic/pyarrow）。
+# 装完立即自检，缺包就让构建失败。
+RUN pip install --no-cache-dir --retries 10 --timeout 120 \
+        --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
+        -r requirements.docker.txt && \
+    pip install --no-cache-dir --retries 10 --timeout 120 \
+        --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
+        psycopg2-binary==2.9.9 pymysql==1.1.0 oracledb==26.1.0 && \
+    rm -rf $POETRY_CACHE_DIR /root/.cache /root/.cargo/registry /root/.cargo/git && \
+    python -c "import polars, pydantic, pyarrow, fastapi, deltalake; print('deps ok:', polars.__version__)"
 
 # Runtime stage
 FROM python:3.12.15-slim
@@ -71,9 +69,8 @@ RUN set -eux; \
     ldconfig; \
     rm -rf /var/lib/apt/lists/*
 
-# Copy already-stripped site-packages from builder
-COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
-COPY --from=builder /usr/local/bin /usr/local/bin
+# 整体复制 /usr/local：pip 装到哪个路径都带走，不再依赖单个目录假设
+COPY --from=builder /usr/local /usr/local
 
 COPY shared /app/shared
 COPY flowfile_worker/flowfile_worker /app/flowfile_worker
