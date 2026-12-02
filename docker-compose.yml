@@ -4,7 +4,8 @@ services:
       context: .
       dockerfile: flowfile_frontend/Dockerfile
     ports:
-      - "8080:8080"
+      # 宿主 8081 → 容器 8090（容器内部也不再占用 8080）
+      - "8081:8090"
     networks:
       - flowfile-network
     environment:

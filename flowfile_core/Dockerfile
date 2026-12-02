@@ -3,7 +3,8 @@ FROM python:3.12.15-slim AS builder
 
 WORKDIR /build
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debian.sources /etc/apt/sources.list 2>/dev/null || true; \
+    apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     python3-dev \
     curl \
@@ -27,7 +28,7 @@ COPY pyproject.toml poetry.lock* ./
 
 # Install dependencies AND strip in the same layer (in builder)
 RUN poetry install --only=main,runtime64 --no-root && \
-    pip install --no-cache-dir psycopg2-binary==2.9.9 pymysql==1.1.0 && \
+    pip install --no-cache-dir psycopg2-binary==2.9.9 pymysql==1.1.0 oracledb==26.1.0 && \
     rm -rf $POETRY_CACHE_DIR && \
     # Strip debug symbols from compiled libraries
     find /usr/local/lib/python3.12/site-packages -name "*.so" -exec strip --strip-debug {} \; 2>/dev/null || true && \
@@ -44,7 +45,8 @@ FROM python:3.12.15-slim
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debian.sources /etc/apt/sources.list 2>/dev/null || true; \
+    apt-get update && apt-get install -y --no-install-recommends \
     curl \
     git \
     libgomp1 \
@@ -52,6 +54,26 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && git config --system user.email "flowfile@localhost" \
     && git config --system user.name "Flowfile"
+
+# Oracle Instant Client 19.27 = thick mode, which is the only way to reach servers older than 12.1
+# (python-oracledb thin mode stops at DPY-3010 on 11g). Registered in /usr/local/lib so no
+# LD_LIBRARY_PATH is needed; FLOWFILE_ORACLE_CLIENT_LIB_DIR overrides the auto-detected dir.
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends libaio1t64 || apt-get install -y --no-install-recommends libaio1; \
+    for cand in /lib/x86_64-linux-gnu/libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1t64; do \
+        [ -e "$cand" ] && ln -sf "$cand" /usr/lib/x86_64-linux-gnu/libaio.so.1; \
+    done; \
+    mkdir -p /opt/oracle; \
+    curl -fsSL -o /tmp/ic.zip https://download.oracle.com/otn_software/linux/instantclient/1927000/instantclient-basic-linux.x64-19.27.0.0.0dbru.zip; \
+    python -c "import zipfile; zipfile.ZipFile('/tmp/ic.zip').extractall('/opt/oracle')"; \
+    rm -f /tmp/ic.zip; \
+    for f in /opt/oracle/instantclient_19_27/lib*.so*; do \
+        [ -f "$f" ] && [ "$(stat -c%s "$f")" -gt 1000 ] && ln -sf "$f" "/usr/local/lib/$(basename "$f")"; \
+    done; \
+    ln -sf /usr/local/lib/libclntsh.so.19.1 /usr/local/lib/libclntsh.so; \
+    ldconfig; \
+    rm -rf /var/lib/apt/lists/*
 
 # Copy already-stripped site-packages from builder
 COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
