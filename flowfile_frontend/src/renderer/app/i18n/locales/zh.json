@@ -5171,7 +5171,20 @@
     "actCopyReference": "复制引用",
     "actViewModel": "查看模型",
     "actReadInFlow": "在流程中读取",
-    "actDeleteModel": "删除模型"
+    "actDeleteModel": "删除模型",
+    "pickedOne": "已选 1 张表",
+    "pickedMany": "已选 {count} 张表",
+    "clearSelection": "清除选择",
+    "buildDashboardAi": "用 AI 构建仪表盘",
+    "copyReferences": "复制引用（多张）",
+    "dashboardAiHub": "中心的表不能被 AI 仪表盘构建器读取",
+    "dashboardAiLimit": "AI 仪表盘构建器一次最多读取 {max} 张表",
+    "dashboardAiPartial": "将用其中 {count} 张（本机上的）表构建；中心的表会被排除",
+    "dashboardAiOpen": "打开新仪表盘并用这些表通过 AI 构建",
+    "dashboardAiUpTo": "用 AI 构建仪表盘（最多 {max} 张表）",
+    "dashboardAiWith": "用 AI 构建仪表盘（{used}）",
+    "dashboardAiTables": "{count} 张表",
+    "dashboardAiOf": "{count}/{picked} 张表"
   },
   "labeling": {
     "title": "标注行",
