@@ -1,9 +1,9 @@
 {
   "menu": {
-    "home": "首页",
-    "designer": "设计器",
+    "home": "项目",
+    "designer": "流程",
     "templates": "模板",
-    "catalog": "数据目录",
+    "catalog": "资源",
     "catalogBrowse": "目录浏览",
     "catalogFavorites": "收藏",
     "catalogRuns": "运行历史",
@@ -2109,6 +2109,30 @@
     "polars_lazy_frame": {
       "title": "LazyFrame 节点",
       "intro": "用于在 Python 中构建的流程的惰性数据帧占位节点"
+    },
+    "point_correction": {
+      "title": "点位纠偏",
+      "intro": "按米级偏移量纠偏点位的经纬度"
+    },
+    "data_attachment": {
+      "title": "数据附着",
+      "intro": "按关键字段把属性表附着到点位上"
+    },
+    "five_elements_to_coordinates": {
+      "title": "五要素→经纬度",
+      "intro": "把行政区划五要素转换为经纬度坐标"
+    },
+    "coordinates_to_five_elements": {
+      "title": "经纬度→五要素",
+      "intro": "把经纬度反查为行政区划五要素"
+    },
+    "perception_domain_fill": {
+      "title": "感知域补全",
+      "intro": "补齐轨迹上缺失的感知点位（占位实现，暂原样透传）"
+    },
+    "coordinate_system_conversion": {
+      "title": "坐标系转换",
+      "intro": "在 WGS84、GCJ-02 与 BD-09 之间转换经纬度"
     }
   },
   "fileBrowser": {
@@ -2734,6 +2758,7 @@
       "transform": "转换",
       "combine": "合并操作",
       "aggregate": "聚合",
+      "spatial": "空间计算",
       "ml": "机器学习",
       "output": "输出操作",
       "custom": "用户自定义操作"

@@ -42,6 +42,11 @@
   --color-accent-hover: #0e7490;
   --color-accent-light: #22d3ee;
   --color-accent-subtle: #ecfeff;
+  /* 侧栏导航选中态：沿用 Element Plus 主色蓝，和表单/按钮同一套蓝 */
+  --sidebar-active-bg: #ecf5ff;
+  --sidebar-active-fg: #409eff;
+  --sidebar-active-border: #a0cfff;
+  --sidebar-border: rgba(0, 0, 0, 0.07);
   /* Accent text/icons: flips light in dark mode, like the status "-dark" tokens. */
   --color-accent-dark: #0e7490;
   --color-accent-dark-hover: #155e75;
@@ -279,6 +284,10 @@
 
   /* Accent color adjustments for dark mode */
   --color-accent-subtle: rgba(8, 145, 178, 0.15);
+  --sidebar-active-bg: rgba(64, 158, 255, 0.16);
+  --sidebar-active-fg: #79bbff;
+  --sidebar-active-border: rgba(64, 158, 255, 0.45);
+  --sidebar-border: rgba(255, 255, 255, 0.08);
   --color-accent-dark: #22d3ee;
   --color-accent-dark-hover: #67e8f9;
 

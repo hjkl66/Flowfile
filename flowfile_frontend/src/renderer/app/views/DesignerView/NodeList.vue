@@ -149,6 +149,13 @@ const onMenuSelect = (action: string) => {
   background-color: var(--color-background-primary);
   border-radius: var(--border-radius-lg);
   box-shadow: var(--shadow-sm);
+  /* 中文字体优先，避免回退到无中文字形的 Roboto 在 11-12px 下发虚 */
+  font-family:
+    "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+    var(--font-family-base);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 /* Style for search input */
@@ -183,7 +190,7 @@ const onMenuSelect = (action: string) => {
   border: none;
   cursor: pointer;
   transition: background-color var(--transition-fast);
-  height: 32px;
+  height: 36px;
 }
 
 .category-header:hover {
@@ -191,9 +198,13 @@ const onMenuSelect = (action: string) => {
 }
 
 .category-title {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-normal);
+  font-family:
+    "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+    var(--font-family-base);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium, 500);
   color: var(--color-text-primary);
+  letter-spacing: 0.01em;
   text-align: left;
 }
 

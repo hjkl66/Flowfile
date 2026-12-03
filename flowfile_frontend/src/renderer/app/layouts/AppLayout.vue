@@ -90,7 +90,7 @@ onMounted(() => {
   void updateStore.checkOnStartup();
 });
 
-const isCollapse = ref(true);
+const isCollapse = ref(window.innerWidth <= 1000);
 const showPasswordModal = ref(false);
 
 const mustShowPasswordModal = computed(() => {
@@ -153,12 +153,13 @@ $tabletBreakPointPX: 1000;
   }
 
   &__sidebar-wrapper {
-    width: 16rem;
+    width: 208px;
     background: var(--color-background-primary);
-    transition: width 0.3s ease-out;
+    border-right: 1px solid var(--sidebar-border);
+    transition: width 0.2s ease;
 
     &.minimized {
-      width: 4.5rem;
+      width: 56px;
     }
   }
 

@@ -18,7 +18,7 @@
         :disabled="routeItem.disabled"
       >
         <span class="nav-icon">
-          <i v-if="routeItem.meta?.icon" :class="routeItem.meta.icon"></i>
+          <SidebarIcon :icon="routeItem.meta?.icon" />
           <span
             v-if="routeItem.statusDot"
             class="nav-status-dot"
@@ -35,7 +35,7 @@
         <template #title>
           <!-- A div, not a span: Element hides every span in a collapsed sub-menu title. -->
           <div class="nav-icon" @click="handleParentClick(routeItem)">
-            <i v-if="routeItem.meta?.icon" :class="routeItem.meta.icon"></i>
+            <SidebarIcon :icon="routeItem.meta?.icon" />
             <i
               v-if="routeItem.statusDot"
               class="nav-status-dot"
@@ -63,7 +63,7 @@
               >
                 <template #title>
                   <span class="nav-icon" @click="handleParentClick(child)">
-                    <i v-if="child.meta?.icon" :class="child.meta.icon"></i>
+                    <SidebarIcon :icon="child.meta?.icon" />
                   </span>
                   <span @click="handleParentClick(child)">{{ t(child.displayName) }}</span>
                 </template>
@@ -75,7 +75,7 @@
                   :disabled="leaf.disabled"
                 >
                   <span class="nav-icon">
-                    <i v-if="leaf.meta?.icon" :class="leaf.meta.icon"></i>
+                    <SidebarIcon :icon="leaf.meta?.icon" />
                   </span>
                   <template #title>
                     <span>{{ t(leaf.displayName) }}</span>
@@ -91,7 +91,7 @@
                 :disabled="child.disabled"
               >
                 <span class="nav-icon">
-                  <i v-if="child.meta?.icon" :class="child.meta.icon"></i>
+                  <SidebarIcon :icon="child.meta?.icon" />
                   <span
                     v-if="child.statusDot"
                     class="nav-status-dot"
@@ -127,7 +127,7 @@
                   >
                     <template #title>
                       <span class="nav-icon" @click="handleParentClick(child)">
-                        <i v-if="child.meta?.icon" :class="child.meta.icon"></i>
+                        <SidebarIcon :icon="child.meta?.icon" />
                       </span>
                       <span @click="handleParentClick(child)">{{ t(child.displayName) }}</span>
                     </template>
@@ -141,7 +141,7 @@
                       :disabled="leaf.disabled"
                     >
                       <span class="nav-icon">
-                        <i v-if="leaf.meta?.icon" :class="leaf.meta.icon"></i>
+                        <SidebarIcon :icon="leaf.meta?.icon" />
                       </span>
                       <template #title>
                         <span>{{ t(leaf.displayName) }}</span>
@@ -157,7 +157,7 @@
                     :disabled="child.disabled"
                   >
                     <span class="nav-icon">
-                      <i v-if="child.meta?.icon" :class="child.meta.icon"></i>
+                      <SidebarIcon :icon="child.meta?.icon" />
                       <span
                         v-if="child.statusDot"
                         class="nav-status-dot"
@@ -181,6 +181,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { INavigationRoute } from "../NavigationRoutes";
+import SidebarIcon from "./SidebarIcon.vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 
@@ -342,10 +343,6 @@ function isItemExpanded(item: INavigationRoute): boolean {
 </script>
 
 <style scoped>
-.el-menu-vertical-demo:not(.el-menu--collapse) {
-  width: 200px;
-}
-
 .el-menu-item [class^="fa-"],
 .el-sub-menu [class^="fa-"] {
   margin-right: 8px;
@@ -353,13 +350,6 @@ function isItemExpanded(item: INavigationRoute): boolean {
   text-align: center;
   font-size: 16px;
   vertical-align: middle;
-}
-
-.el-menu--collapse {
-  .el-menu-item [class^="fa-"],
-  .el-sub-menu [class^="fa-"] {
-    margin-right: 0;
-  }
 }
 
 /* Icon wrapper so a status dot can anchor to the icon corner in both the
@@ -517,6 +507,173 @@ function isItemExpanded(item: INavigationRoute): boolean {
 
 .sidebar-submenu-popper .nav-status-dot.is-external {
   background: var(--color-danger, #ef4444);
+}
+
+/* ===== 侧栏菜单：展开 / 收起 =====
+   `el-sub-menu__title` 是 Element 的内部元素，scoped 的 [data-v] 属性落不到它身上，
+   所以在全局块里用 `.sidebar` 前缀限定作用域，展开态与收起态才能保持同一套尺寸。 */
+.sidebar .el-menu-vertical-demo {
+  background: transparent;
+  border-right: none;
+}
+
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 8px;
+}
+
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-menu-item,
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-sub-menu__title {
+  height: 40px;
+  line-height: 1;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-menu-item:hover,
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-sub-menu__title:hover {
+  background-color: var(--color-background-tertiary);
+  color: var(--color-text-primary);
+}
+
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-menu-item.is-active,
+.sidebar
+  .el-menu-vertical-demo:not(.el-menu--collapse)
+  .el-sub-menu.is-active
+  > .el-sub-menu__title {
+  background-color: var(--sidebar-active-bg);
+  color: var(--sidebar-active-fg);
+  font-weight: 600;
+}
+
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .nav-icon {
+  width: 28px;
+  flex-shrink: 0;
+  margin-right: 0;
+  justify-content: center;
+}
+
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-menu-item [class^="fa-"],
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-sub-menu [class^="fa-"] {
+  width: auto;
+  margin-right: 0;
+  font-size: 18px;
+  color: inherit;
+}
+
+/* Element 线性图标：颜色跟随所在行，悬停/选中自动生效 */
+.sidebar .el-menu-vertical-demo .sidebar-icon {
+  color: inherit;
+}
+
+/* 手写描边图标：笔画更细，同一尺寸下视觉比实心图标小，所以给到 20px */
+.sidebar .sidebar-stroke-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .sidebar-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+/* 收起态：图标栏，所有行同宽同高、图标统一水平居中；
+   带子菜单的行不再渲染右侧小箭头（它会挤偏图标），点击整行照旧打开浮层。 */
+.sidebar .el-menu-vertical-demo.el-menu--collapse {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 10px 8px;
+}
+
+.sidebar .el-menu-vertical-demo.el-menu--collapse .el-menu-item,
+.sidebar .el-menu-vertical-demo.el-menu--collapse .el-sub-menu__title {
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  overflow: hidden;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.sidebar .el-menu-vertical-demo.el-menu--collapse .el-menu-item:hover,
+.sidebar .el-menu-vertical-demo.el-menu--collapse .el-sub-menu__title:hover {
+  background-color: var(--color-background-tertiary);
+}
+
+.sidebar .el-menu-vertical-demo.el-menu--collapse .el-menu-item.is-active,
+.sidebar .el-menu-vertical-demo.el-menu--collapse .el-sub-menu.is-active > .el-sub-menu__title {
+  background-color: var(--sidebar-active-bg);
+  color: var(--sidebar-active-fg);
+}
+
+/* 图标容器固定占满行宽并居中，抹平普通项与子菜单项的差异 */
+.sidebar .el-menu-vertical-demo.el-menu--collapse .nav-icon {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar .el-menu-vertical-demo.el-menu--collapse .submenu-caret {
+  display: none;
+}
+
+.sidebar .el-menu-vertical-demo.el-menu--collapse .el-menu-item [class^="fa-"],
+.sidebar .el-menu-vertical-demo.el-menu--collapse .el-sub-menu [class^="fa-"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  font-size: 18px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--color-text-secondary);
+  transition: color 0.15s ease;
+}
+
+.sidebar .el-menu-vertical-demo.el-menu--collapse .sidebar-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.sidebar .el-menu-vertical-demo.el-menu--collapse .el-menu-item:hover [class^="fa-"],
+.sidebar .el-menu-vertical-demo.el-menu--collapse .el-sub-menu__title:hover [class^="fa-"] {
+  color: var(--color-text-primary);
+}
+
+.sidebar .el-menu-vertical-demo.el-menu--collapse .el-menu-item.is-active [class^="fa-"],
+.sidebar
+  .el-menu-vertical-demo.el-menu--collapse
+  .el-sub-menu.is-active
+  > .el-sub-menu__title
+  [class^="fa-"] {
+  color: var(--sidebar-active-fg);
 }
 
 .sidebar-submenu-popper .el-sub-menu__title {

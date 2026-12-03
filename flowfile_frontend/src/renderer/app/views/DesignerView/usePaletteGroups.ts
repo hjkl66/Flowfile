@@ -4,6 +4,7 @@
 // matches a built-in group lands there. Extracted from NodeList.vue so the
 // hardcoded CategoryKey union dies and the logic is unit-testable.
 import { ref, computed, type Ref, type ComputedRef } from "vue";
+import i18n from "../../i18n";
 import type { NodeTemplate } from "../../types";
 
 const OPEN_STATE_STORAGE_KEY = "nodeList.groupOpenState";
@@ -23,6 +24,7 @@ export const BUILTIN_GROUPS: { key: string; label: string; labelKey: string }[] 
   { key: "transform", label: "Transformations", labelKey: "palette.groups.transform" },
   { key: "combine", label: "Combine Operations", labelKey: "palette.groups.combine" },
   { key: "aggregate", label: "Aggregations", labelKey: "palette.groups.aggregate" },
+  { key: "spatial", label: "Spatial Computing", labelKey: "palette.groups.spatial" },
   { key: "ml", label: "Machine Learning", labelKey: "palette.groups.ml" },
   { key: "output", label: "Output Operations", labelKey: "palette.groups.output" },
   { key: "custom", label: "User Defined Operations", labelKey: "palette.groups.custom" },
@@ -137,11 +139,29 @@ export function buildPaletteGroups(
   return result;
 }
 
+// The catalogue's localized display name for a node, or null when it has none.
+// Read off the global instance (not `useI18n`) so this module stays usable from
+// the pure grouping tests, which set up no component instance.
+function localizedNodeName(node: NodeTemplate): string | null {
+  const key = `nodeMeta.${node.item}.title`;
+  try {
+    return i18n.global.te(key) ? i18n.global.t(key) : null;
+  } catch {
+    return null;
+  }
+}
+
 function filterNode(node: NodeTemplate, query: string): boolean {
-  return (
-    node.name.toLowerCase().includes(query) ||
-    (node.tags ?? []).some((tag) => tag.toLowerCase().includes(query))
-  );
+  if (node.name.toLowerCase().includes(query)) return true;
+  const localized = localizedNodeName(node);
+  if (localized && localized.toLowerCase().includes(query)) return true;
+  return (node.tags ?? []).some((tag) => tag.toLowerCase().includes(query));
+}
+
+// Filter a group's nodes; a group with no match drops out.
+function filterGroup(group: PaletteGroup, query: string): PaletteGroup | null {
+  const nodes = group.nodes.filter((node) => filterNode(node, query));
+  return nodes.length ? { ...group, nodes } : null;
 }
 
 function loadOpenState(): Record<string, boolean> {
@@ -193,13 +213,13 @@ export function usePaletteGroups(nodes: Ref<NodeTemplate[]>) {
     buildPaletteGroups(nodes.value, { favorites: favorites.value, hidden: hidden.value }),
   );
 
-  // Search filters nodes within each group; empty groups drop out.
+  // Search filters nodes within each group (and sub-group); empty groups drop out.
   const filteredGroups: ComputedRef<PaletteGroup[]> = computed(() => {
     const query = searchQuery.value.trim().toLowerCase();
     if (!query) return allGroups.value;
     return allGroups.value
-      .map((group) => ({ ...group, nodes: group.nodes.filter((n) => filterNode(n, query)) }))
-      .filter((group) => group.nodes.length > 0);
+      .map((group) => filterGroup(group, query))
+      .filter((group): group is PaletteGroup => group !== null);
   });
 
   // Every group defaults open except the hidden bucket, which stays out of the way.
