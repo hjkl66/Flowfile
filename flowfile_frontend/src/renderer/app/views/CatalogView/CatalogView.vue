@@ -157,15 +157,15 @@
               data-testid="catalog-picked-dashboard"
               @click="buildDashboardFrom(pickedTableIds)"
             >
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Build dashboard
+              <i class="fa-solid fa-wand-magic-sparkles"></i> {{ t("catalogView.buildDashboardAi") }}
               <template v-if="dashboardAi.leftOut && !dashboardAi.disabled">
-                ({{ dashboardAi.count }} of {{ pickedTableIds.length }})
+                ({{ t("catalogView.dashboardAiOf", { count: dashboardAi.count, picked: pickedTableIds.length }) }})
               </template>
             </button>
             <button
               class="btn btn-secondary btn-sm"
-              title="Clear selection"
-              aria-label="Clear selection"
+              :title="t('catalogView.clearSelection')"
+              :aria-label="t('catalogView.clearSelection')"
               data-testid="catalog-picked-clear"
               @click="tablePicks.clear()"
             >
@@ -1055,8 +1055,8 @@ const tablePicks = useTablePicks();
 const pickedTableIds = computed(() => tablePicks.state.value.picked);
 const pickedCountLabel = computed(() =>
   pickedTableIds.value.length === 1
-    ? "1 table selected"
-    : `${pickedTableIds.value.length} tables selected`,
+    ? t("catalogView.pickedOne")
+    : t("catalogView.pickedMany", { count: pickedTableIds.value.length }),
 );
 const tablesInTree = computed(() => {
   const byId = new Map<number, CatalogTable>();
@@ -1089,12 +1089,12 @@ const dashboardAi = computed(() => {
   const shown = !aiStore.aiDisabled && aiDashboardStore.available;
   const title =
     count === 0
-      ? "A hub's tables cannot be read by the AI dashboard builder"
+      ? t("catalogView.dashboardAiHub")
       : count > MAX_AI_SOURCES
-        ? `The AI dashboard builder reads up to ${MAX_AI_SOURCES} tables at once`
+        ? t("catalogView.dashboardAiLimit", { max: MAX_AI_SOURCES })
         : leftOut > 0
-          ? `Builds from the ${count} of these tables on this machine; a hub's tables are left out`
-          : "Open a new dashboard and build it with AI from these tables";
+          ? t("catalogView.dashboardAiPartial", { count })
+          : t("catalogView.dashboardAiOpen");
   return { shown, disabled: count === 0 || count > MAX_AI_SOURCES, count, leftOut, title };
 });
 
@@ -1104,24 +1104,26 @@ const tableMenuOptions = computed<ContextMenuOption[]>(() => {
   if (pickedTableIds.value.length > 1 && tablePicks.isPicked(table.id)) {
     const { shown, disabled, count, leftOut } = dashboardAi.value;
     const picked = pickedTableIds.value.length;
-    const used = leftOut > 0 ? `${count} of ${picked} tables` : `${count} tables`;
+    const used = leftOut > 0
+      ? t("catalogView.dashboardAiOf", { count, picked })
+      : t("catalogView.dashboardAiTables", { count });
     const options: ContextMenuOption[] = [];
     if (shown) {
       options.push({
         label:
           count > MAX_AI_SOURCES
-            ? `Build dashboard with AI (up to ${MAX_AI_SOURCES} tables)`
-            : `Build dashboard with AI (${used})`,
+            ? t("catalogView.dashboardAiUpTo", { max: MAX_AI_SOURCES })
+            : t("catalogView.dashboardAiWith", { used }),
         action: "dashboard-ai",
         disabled,
       });
     }
-    options.push({ label: "Copy references", action: "copy-all" });
-    options.push({ label: "Clear selection", action: "clear-picks" });
+    options.push({ label: t("catalogView.copyReferences"), action: "copy-all" });
+    options.push({ label: t("catalogView.clearSelection"), action: "clear-picks" });
     return options;
   }
   if (!dashboardAi.value.shown || isHubRow(table)) return SINGLE_TABLE_MENU;
-  return [...SINGLE_TABLE_MENU, { label: "Build dashboard with AI", action: "dashboard-ai" }];
+  return [...SINGLE_TABLE_MENU, { label: t("catalogView.buildDashboardAi"), action: "dashboard-ai" }];
 });
 
 function buildDashboardFrom(ids: number[]) {
