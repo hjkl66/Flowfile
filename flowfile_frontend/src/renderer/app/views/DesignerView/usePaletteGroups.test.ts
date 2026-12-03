@@ -172,16 +172,27 @@ describe("buildPaletteGroups", () => {
     expect(groups.map((g) => g.key)).toEqual(["input"]);
   });
 
-  it("exposes all seven built-in groups in canonical order", () => {
+  it("exposes all eight built-in groups in canonical order", () => {
     expect(BUILTIN_GROUPS.map((g) => g.key)).toEqual([
       "input",
       "transform",
       "combine",
       "aggregate",
+      "spatial",
       "ml",
       "output",
       "custom",
     ]);
+  });
+
+  it("renders the spatial group at the same level as aggregate", () => {
+    const nodes = [
+      makeNode({ item: "gb", name: "Group By", node_group: "aggregate" }),
+      makeNode({ item: "pc", name: "Point Correction", node_group: "spatial", custom_node: true }),
+    ];
+    const groups = buildPaletteGroups(nodes);
+    expect(groups.map((g) => g.key)).toEqual(["aggregate", "spatial"]);
+    expect(groups.every((g) => g.isDynamic === false)).toBe(true);
   });
 });
 

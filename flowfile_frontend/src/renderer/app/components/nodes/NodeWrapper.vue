@@ -137,6 +137,7 @@
 import { Handle, useVueFlow } from "@vue-flow/core";
 import { withConnectedHandles } from "../../utils/nodeHandles";
 import { computed, ref, onMounted, nextTick, watch, onUnmounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { useNodeStore } from "../../stores/column-store";
 import { recoverFromFailedMutation } from "../../services/mutationFailure";
 import GenericNode from "./GenericNode.vue";
@@ -145,6 +146,7 @@ import type { NodeTemplate, NodeHandle } from "../../types";
 
 const nodeStore = useNodeStore();
 const nodeEl = ref<HTMLElement | null>(null);
+const { t, te } = useI18n();
 
 const editMode = ref<boolean>(false);
 const descriptionTextEl = ref<HTMLElement | null>(null);
@@ -255,7 +257,15 @@ const getNodeDescription = async () => {
   description.value = await nodeStore.getNodeDescription(props.data.id);
 };
 
-const displayText = computed(() => description.value || `${props.data.id}: ${props.data.label}`);
+const displayText = computed(() => {
+  if (description.value) return description.value;
+  // A node the user never described falls back to its type's display name, which
+  // the catalogue localizes by item; a custom node keeps its own backend name.
+  const item = props.data.nodeTemplate?.item ?? props.data.nodeItem;
+  const titleKey = item ? `nodeMeta.${item}.title` : "";
+  const name = titleKey && te(titleKey) ? t(titleKey) : props.data.label;
+  return `${props.data.id}: ${name}`;
+});
 
 // A <wbr> follows every dot so dotted identifiers (schema.table) wrap at the
 // dot instead of overflowing the bubble or breaking mid-token.

@@ -1,5 +1,5 @@
 <template>
-  <div class="sidebar">
+  <div class="sidebar" :class="{ 'is-expanded': !isCollapse }">
     <div class="sidebar-search">
       <div class="footer-btn-wrapper" :data-tooltip="`Search (${searchShortcut})`">
         <button
@@ -8,67 +8,19 @@
           data-testid="sidebar-search"
           @click="globalSearch.open()"
         >
-          <i class="fa-solid fa-magnifying-glass"></i>
+          <SidebarIcon icon="fa-solid fa-magnifying-glass" />
+          <span class="sidebar-btn-label">{{ t("sidebar.search") }}</span>
         </button>
       </div>
     </div>
     <div class="sidebar-container">
-      <menu-accordion :items="items" :is-collapse="true" />
+      <menu-accordion :items="items" :is-collapse="isCollapse" />
     </div>
     <div class="sidebar-footer">
       <div v-if="currentPageHelp" class="footer-btn-wrapper" :data-tooltip="t('sidebar.pageInfo')">
         <button class="info-button" @click="showHelp = true">
-          <i class="fa-solid fa-circle-info"></i>
+          <SidebarIcon icon="fa-solid fa-circle-info" />
         </button>
-      </div>
-      <div class="footer-btn-wrapper" data-tooltip="Feedback &amp; community">
-        <el-popover
-          ref="feedbackPopover"
-          placement="right-end"
-          :width="240"
-          trigger="click"
-          popper-class="sidebar-more-popover"
-          :show-arrow="true"
-        >
-          <template #reference>
-            <button
-              class="info-button"
-              :aria-label="t('sidebar.feedback')"
-              data-testid="sidebar-feedback"
-            >
-              <i class="fa-solid fa-comment-dots"></i>
-            </button>
-          </template>
-          <div class="sidebar-more-menu">
-            <p class="sidebar-more-heading">Feedback &amp; community</p>
-            <button
-              class="sidebar-more-item"
-              data-testid="sidebar-report-issue"
-              @click="handleReportIssue"
-            >
-              <i class="fa-solid fa-bug"></i>
-              <span>{{ t("sidebar.reportIssue") }}</span>
-            </button>
-            <button class="sidebar-more-item" @click="handleRequestNode">
-              <i class="fa-solid fa-lightbulb"></i>
-              <span>{{ t("sidebar.requestNode") }}</span>
-            </button>
-            <button class="sidebar-more-item" @click="openLink(DISCUSSIONS_URL)">
-              <i class="fa-solid fa-comments"></i>
-              <span>{{ t("sidebar.askQuestion") }}</span>
-            </button>
-            <button class="sidebar-more-item" @click="openLink(ISSUES_URL)">
-              <i class="fa-solid fa-list-check"></i>
-              <span>{{ t("sidebar.browseIssues") }}</span>
-            </button>
-            <div class="sidebar-more-divider" aria-hidden="true"></div>
-            <button class="sidebar-more-item" @click="openLink(REPO_URL)">
-              <i class="fa-brands fa-github"></i>
-              <span>{{ t("sidebar.github") }}</span>
-            </button>
-            <p class="sidebar-more-status">{{ t("sidebar.githubHint") }}</p>
-          </div>
-        </el-popover>
       </div>
       <div class="footer-btn-wrapper" data-tooltip="Help &amp; more">
         <el-popover
@@ -81,7 +33,7 @@
         >
           <template #reference>
             <button class="tutorial-button">
-              <i class="fa-solid fa-circle-question"></i>
+              <SidebarIcon icon="fa-solid fa-circle-question" />
             </button>
           </template>
           <div class="sidebar-more-menu">
@@ -145,6 +97,30 @@
           </div>
         </el-popover>
       </div>
+      <!-- 折叠/展开：侧栏内最后一个按钮，不再压在画布上 -->
+      <div
+        class="footer-btn-wrapper"
+        :data-tooltip="
+          isCollapse
+            ? t('sidebar.expandMenu', 'Expand menu')
+            : t('sidebar.collapseMenu', 'Collapse menu')
+        "
+      >
+        <button
+          class="info-button sidebar-collapse-toggle"
+          :aria-label="
+            isCollapse
+              ? t('sidebar.expandMenu', 'Expand menu')
+              : t('sidebar.collapseMenu', 'Collapse menu')
+          "
+          data-testid="sidebar-collapse-toggle"
+          @click="emit('toggle-collapse')"
+        >
+          <SidebarIcon
+            :icon="isCollapse ? 'fa-solid fa-angles-right' : 'fa-solid fa-angles-left'"
+          />
+        </button>
+      </div>
     </div>
     <PageHelpModal
       v-if="currentPageHelp"
@@ -162,12 +138,12 @@ import { useRouter, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import NavigationRoutes, { type INavigationRoute } from "./NavigationRoutes";
 import MenuAccordion from "./menu/MenuAccordion.vue";
+import SidebarIcon from "./menu/SidebarIcon.vue";
 import { NodeRequestDialog, PageHelpModal } from "../../common";
 import type { PageHelpContent } from "../../common/PageHelpModal/types";
 import authService from "../../../services/auth.service";
 import { desktop } from "../../../../lib/desktop";
-import { DISCUSSIONS_URL, DOCS_BASE_URL, ISSUES_URL, REPO_URL } from "../../../lib/docsLinks";
-import { openBugReport } from "../../../composables/useBugReport";
+import { DOCS_BASE_URL } from "../../../lib/docsLinks";
 import { useAuthStore } from "../../../stores/auth-store";
 import { useHubConnectionStore } from "../../../stores/hub-connection-store";
 import { showsTab } from "../../../views/ComputeView/computeTabs";
@@ -203,7 +179,7 @@ defineProps({
   },
 });
 
-defineEmits(["toggle-collapse"]);
+const emit = defineEmits(["toggle-collapse"]);
 
 const { t } = useI18n();
 const router = useRouter();
@@ -330,21 +306,8 @@ async function handleCheckForUpdates() {
   if (await checkForUpdates()) morePopover.value?.hide();
 }
 
-const feedbackPopover = ref<{ hide: () => void } | null>(null);
-
-const openLink = (url: string) => {
-  feedbackPopover.value?.hide();
-  void desktop.openExternal(url);
-};
-
-const handleReportIssue = () => {
-  feedbackPopover.value?.hide();
-  openBugReport(version.value);
-};
-
 const showNodeRequest = ref(false);
 const handleRequestNode = () => {
-  feedbackPopover.value?.hide();
   showNodeRequest.value = true;
 };
 
@@ -369,7 +332,17 @@ const handleLogout = async () => {
   height: 100%;
   display: flex;
   flex-direction: column;
+  position: relative;
   background-color: var(--color-background-primary);
+}
+
+/* 折叠钮：现在是页脚里的普通按钮，只保留光标与禁用态 */
+.sidebar-collapse-toggle {
+  cursor: pointer;
+}
+
+.sidebar-btn-label {
+  display: none;
 }
 
 .sidebar-container {
@@ -382,17 +355,17 @@ const handleLogout = async () => {
 .sidebar-search {
   display: flex;
   justify-content: center;
-  padding-bottom: var(--spacing-2);
+  padding: 10px 8px 8px;
 }
 
 .sidebar-footer {
   margin-top: auto;
-  padding: var(--spacing-3);
-  border-top: 1px solid var(--color-border-primary);
+  padding: 8px;
+  border-top: 1px solid var(--sidebar-border);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: 4px;
 }
 
 /* Uses centralized [data-tooltip] styles from _modals.css */
@@ -400,66 +373,100 @@ const handleLogout = async () => {
   position: relative;
 }
 
-.tutorial-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid var(--color-border-primary);
-  border-radius: var(--border-radius-md);
-  background-color: var(--color-background-primary);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: all var(--transition-base) var(--transition-timing);
-}
-
-.tutorial-button:hover {
-  background-color: var(--color-accent-light, rgba(59, 130, 246, 0.1));
-  color: var(--color-accent);
-  border-color: var(--color-accent);
-}
-
-.tutorial-button:focus {
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
-  border-color: var(--color-accent);
-}
-
-.tutorial-button .material-icons {
-  font-size: 20px;
-}
-
+/* 平钺按钮：无边框，40px 见方 / 8px 圆角，悬停浅灰底 */
+.tutorial-button,
 .info-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   padding: 0;
-  border: 1px solid var(--color-border-primary);
-  border-radius: var(--border-radius-md);
-  background-color: var(--color-background-primary);
+  border: none;
+  border-radius: 8px;
+  background-color: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: all var(--transition-base) var(--transition-timing);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
+.tutorial-button:hover,
 .info-button:hover {
-  background-color: var(--color-accent-light, rgba(59, 130, 246, 0.1));
-  color: var(--color-accent);
-  border-color: var(--color-accent);
+  background-color: var(--color-background-tertiary);
+  color: var(--color-text-primary);
 }
 
-.info-button:focus {
+.tutorial-button:focus-visible,
+.info-button:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
-  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.3);
+}
+
+.tutorial-button .material-icons {
+  font-size: 19px;
 }
 
 .info-button i {
-  font-size: var(--font-size-lg);
+  font-size: 17px;
+}
+
+.info-button .sidebar-icon,
+.tutorial-button .sidebar-icon {
+  font-size: 18px;
+}
+
+/* ===== 展开态：图标 + 文字行式布局 ===== */
+.sidebar.is-expanded {
+  .sidebar-search {
+    justify-content: stretch;
+    padding: 10px 8px 8px;
+  }
+
+  .sidebar-search .footer-btn-wrapper {
+    flex: 1;
+  }
+
+  .info-button {
+    width: 100%;
+    height: 40px;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+
+  .info-button i {
+    width: 20px;
+    flex-shrink: 0;
+    text-align: center;
+  }
+
+  .info-button .sidebar-icon {
+    width: 18px;
+    flex-shrink: 0;
+  }
+
+  .info-button .sidebar-btn-label {
+    display: inline;
+    white-space: nowrap;
+  }
+
+  .sidebar-footer {
+    flex-direction: row;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .sidebar-footer .info-button,
+  .sidebar-footer .tutorial-button {
+    width: 40px;
+    justify-content: center;
+    padding: 0;
+  }
 }
 
 .sidebar-more-menu {

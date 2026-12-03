@@ -3776,7 +3776,7 @@ class TestSaveFlowToCatalog:
         name out of the on-disk filename (filesystem-safe, unique per flow id)."""
         from flowfile_core.flowfile.handler import create_flow_name, create_unnamed_flow_filename
 
-        assert create_flow_name().startswith("Untitled flow ")
+        assert create_flow_name().startswith("流程 ")
         assert ".yaml" not in create_flow_name()
         fname = create_unnamed_flow_filename(1234)
         assert fname.endswith(".yaml") and "1234" in fname
@@ -3786,7 +3786,7 @@ class TestSaveFlowToCatalog:
         path = Path(flow_file_handler.get_flow(fid).flow_settings.path)
         try:
             name = flow_file_handler.get_flow(fid).flow_settings.name
-            assert name.startswith("Untitled flow "), name
+            assert name.startswith("流程 "), name
             assert str(path).startswith(str(storage.unnamed_flows_directory)), path
             # File name is filesystem-safe and decoupled from the display name.
             assert path.name != name

@@ -105,7 +105,15 @@ const imageSrc = computed(() => {
 });
 
 const nodeTitle = computed(() => {
-  const displayName = props.nodeData?.label || props.nodeData?.name || "Node";
+  // The catalogue's localized title wins so a Chinese UI never shows the raw
+  // English node name in the node's hover title.
+  const item = props.nodeData?.item ?? "";
+  const titleKey = `nodeMeta.${item}.title`;
+  const displayName =
+    (item && te(titleKey) ? t(titleKey) : null) ||
+    props.nodeData?.label ||
+    props.nodeData?.name ||
+    "Node";
   return `${props.nodeId}: ${displayName}`;
 });
 

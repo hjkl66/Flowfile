@@ -16,8 +16,8 @@
         @dragstart="emit('dragstart', $event, node)"
         @contextmenu.prevent.stop="emit('contextmenu', $event, node)"
       >
-        <img :src="iconUrl" :alt="node.name" class="node-image" />
-        <span class="node-name">{{ node.name }}</span>
+        <img :src="iconUrl" :alt="displayName" class="node-image" />
+        <span class="node-name">{{ displayName }}</span>
         <span class="node-trailing">
           <span v-if="favorite" class="favorite-badge" :title="t('catalogTree.favorite')">
             <el-icon><StarFilled /></el-icon>
@@ -34,7 +34,7 @@
       </div>
     </template>
     <div class="node-tooltip">
-      <div class="node-tooltip-title">{{ node.drawer_title || node.name }}</div>
+      <div class="node-tooltip-title">{{ tooltipTitle }}</div>
       <!-- eslint-disable-next-line vue/no-v-html -- sanitised by renderSafeMarkdown -->
       <div v-if="introHtml" class="node-tooltip-intro" v-html="introHtml"></div>
     </div>
@@ -75,17 +75,34 @@ const iconUrl = useNodeIconUrl(() => props.node.image);
 
 const { t, te } = useI18n();
 
+// The canvas label and palette row read the localized display name when the
+// catalogue carries one; the backend's English name stays the fallback.
+const displayName = computed(() => {
+  const key = `nodeMeta.${props.node.item}.title`;
+  return te(key) ? t(key) : props.node.name;
+});
+
+const tooltipTitle = computed(() => {
+  const key = `nodeMeta.${props.node.item}.title`;
+  if (te(key)) return t(key);
+  return props.node.drawer_title || props.node.name;
+});
+
 // The backend ships an English intro per node; a localized entry wins over it so
 // the palette tooltip follows the UI language without touching the API.
+// `nodeMeta.<item>.intro` is the catalogue's own copy (it also carries the
+// display title), so a node localized only there still reads in the UI language.
 const introText = computed(() => {
-  const key = `nodeIntro.${props.node.item}`;
-  if (te(key)) return t(key);
+  const introKey = `nodeIntro.${props.node.item}`;
+  if (te(introKey)) return t(introKey);
+  const metaKey = `nodeMeta.${props.node.item}.intro`;
+  if (te(metaKey)) return t(metaKey);
   return props.node.drawer_intro ?? "";
 });
 
 const introHtml = computed(() => (introText.value ? renderSafeMarkdown(introText.value) : ""));
 
-const hasTooltip = computed(() => !!(props.node.drawer_title || introHtml.value));
+const hasTooltip = computed(() => !!(tooltipTitle.value || introHtml.value));
 
 // Reads the shared readiness cache (batch-fetched once by NodeList) — no HTTP here.
 const { readiness, unavailable } = useKernelReadiness();
@@ -124,7 +141,7 @@ const kernelBadgeTitle = computed(() => {
   user-select: none;
   transition: background-color var(--transition-fast);
   border-bottom: 1px solid var(--color-border-light);
-  height: 32px;
+  height: 36px;
 }
 
 .node-item:hover {
@@ -150,13 +167,20 @@ const kernelBadgeTitle = computed(() => {
 }
 
 .node-image {
-  width: 24px;
-  height: 24px;
-  margin-right: var(--spacing-2-5);
+  width: 26px;
+  height: 26px;
+  margin-right: var(--spacing-3);
+  flex-shrink: 0;
 }
 
 .node-name {
-  font-size: var(--font-size-sm);
+  font-family:
+    "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+    var(--font-family-base);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium, 500);
+  line-height: 1.4;
+  letter-spacing: 0.01em;
   color: var(--color-text-primary);
 }
 
