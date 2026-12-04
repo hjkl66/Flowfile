@@ -46,7 +46,10 @@
     "computeBackups": "备份",
     "fileManager": "文件管理",
     "admin": "用户管理",
-    "groups": "用户组"
+    "groups": "用户组",
+    "i18nManager": "语言文案",
+    "computeHub": "Hub",
+    "workspace": "工作区"
   },
   "common": {
     "run": "运行",
@@ -5827,5 +5830,38 @@
   "readYxdb": {
     "readyTitle": "可以开始画流程了！",
     "readyBody": "Alteryx .yxdb 已就绪：经典引擎与 AMP 引擎的文件都能直接读取。"
+  },
+  "i18nManager": {
+    "title": "语言文案管理",
+    "intro": "并排查看中英两套文案。这里的修改只在当前浏览器即时生效（存为覆盖项），确认无误后点「导出补丁」，把结果合并回 locales/gb.json 与 locales/zh.json。",
+    "statTotal": "总键数",
+    "statTranslated": "已有中文",
+    "statMissing": "待翻译",
+    "statOnlyZh": "仅中文",
+    "statEdited": "本地修改",
+    "searchPlaceholder": "搜索键名、英文或中文",
+    "allNamespaces": "全部命名空间",
+    "allRows": "全部",
+    "onlyMissing": "待翻译",
+    "onlyOnlyZh": "仅中文",
+    "onlyEdited": "本地修改",
+    "matchCount": "匹配 {count} 个键",
+    "colKey": "键名",
+    "colEn": "英文（gb）",
+    "colZh": "中文（zh）",
+    "colStatus": "状态",
+    "tagEdited": "已修改",
+    "tagMissing": "待翻译",
+    "tagOnlyZh": "仅中文",
+    "tagDone": "已完成",
+    "onlyZhHint": "该键没有英文原文",
+    "noRows": "没有符合条件的键。",
+    "copyMissing": "复制待翻译键名",
+    "exportPatch": "导出补丁",
+    "clearEdits": "清空本地修改",
+    "statUnused": "未使用",
+    "onlyUnused": "未使用（死键）",
+    "tagUnused": "未使用",
+    "unusedHint": "源码里没有任何 t() 调用点，通常是上游已改名的遗留键。"
   }
 }

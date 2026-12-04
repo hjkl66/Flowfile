@@ -24,8 +24,14 @@ Object.entries(fileNameToLocaleModuleDict)
 // translation does not carry renders in English instead of as a raw key path.
 export const DEFAULT_LOCALE = "gb";
 export const LOCALE_STORAGE_KEY = "flowfile.locale.v1";
+// Runtime edits made in the translation manager. They never touch the JSON files
+// (which ship in the bundle) — they layer on top at load time and are exported
+// as a patch the maintainer pastes back into `locales/*.json`.
+export const OVERRIDE_STORAGE_KEY = "flowfile.i18n.overrides.v1";
 export const SUPPORTED_LOCALES = ["gb", "zh"] as const;
 export type AppLocale = (typeof SUPPORTED_LOCALES)[number];
+export type MessageTree = Record<string, unknown>;
+export type LocaleOverrides = Record<string, Record<string, string>>;
 
 const HTML_LANG: Record<AppLocale, string> = { gb: "en", zh: "zh-CN" };
 
@@ -65,6 +71,44 @@ function applyHtmlLang(locale: AppLocale): void {
 const initialLocale = resolveInitialLocale();
 applyHtmlLang(initialLocale);
 
+// The shipped catalogues stay pristine; `rebuildMessages` layers the manager's
+// edits on top of a copy and hands that to vue-i18n.
+const baseMessages: Record<string, MessageTree> = messages as Record<string, MessageTree>;
+
+function readOverrides(): LocaleOverrides {
+  try {
+    const raw = localStorage.getItem(OVERRIDE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === "object" ? (parsed as LocaleOverrides) : {};
+  } catch {
+    return {};
+  }
+}
+
+let overrides: LocaleOverrides = readOverrides();
+
+function setPath(target: MessageTree, path: string, value: string): void {
+  const parts = path.split(".");
+  let cursor: MessageTree = target;
+  for (const part of parts.slice(0, -1)) {
+    const next = cursor[part];
+    if (typeof next !== "object" || next === null) cursor[part] = {};
+    cursor = cursor[part] as MessageTree;
+  }
+  cursor[parts[parts.length - 1]] = value;
+}
+
+function rebuildMessages(locale: string): void {
+  const merged = JSON.parse(JSON.stringify(baseMessages[locale] ?? {})) as MessageTree;
+  for (const [path, value] of Object.entries(overrides[locale] ?? {})) {
+    setPath(merged, path, value);
+  }
+  // vue-i18n's own type wants the leaf strings; a nested catalogue narrows to
+  // `unknown` once it is walked, so the cast is the boundary here.
+  i18n.global.setLocaleMessage(locale, merged as Record<string, string>);
+}
+
 /**
  * The zh catalogue grew key-by-key from English literals, so it carries keys the
  * English catalogue does not (yet). English is the default UI language, so a
@@ -95,6 +139,9 @@ const i18n = createI18n({
   fallbackWarn: false,
 });
 
+// Applied once vue-i18n exists, so a stored edit is live on the first render.
+for (const locale of SUPPORTED_LOCALES) rebuildMessages(locale);
+
 export function currentLocale(): AppLocale {
   const locale = i18n.global.locale.value;
   return isSupportedLocale(locale) ? locale : DEFAULT_LOCALE;
@@ -109,6 +156,42 @@ export function setLocale(locale: AppLocale): AppLocale {
     // Best-effort only: the switch still applies for this session.
   }
   return locale;
+}
+
+/** The catalogue as shipped in the bundle (no runtime edits). */
+export function shippedCatalogue(locale: string): MessageTree {
+  return baseMessages[locale] ?? {};
+}
+
+/** Every runtime edit, keyed by locale then dotted path. */
+export function messageOverrides(): LocaleOverrides {
+  return JSON.parse(JSON.stringify(overrides)) as LocaleOverrides;
+}
+
+/** Set (or, with an empty value, drop) one key's runtime text. */
+export function setMessageOverride(locale: string, path: string, value: string): void {
+  const bucket = overrides[locale] ?? (overrides[locale] = {});
+  if (value.trim() === "") delete bucket[path];
+  else bucket[path] = value;
+  if (Object.keys(bucket).length === 0) delete overrides[locale];
+  try {
+    localStorage.setItem(OVERRIDE_STORAGE_KEY, JSON.stringify(overrides));
+  } catch {
+    // A full quota only costs persistence, not the live edit.
+  }
+  rebuildMessages(locale);
+}
+
+/** Drop the runtime edits of one locale, or of every locale. */
+export function clearMessageOverrides(locale?: string): void {
+  if (locale) delete overrides[locale];
+  else overrides = {};
+  try {
+    localStorage.setItem(OVERRIDE_STORAGE_KEY, JSON.stringify(overrides));
+  } catch {
+    // Best-effort, as above.
+  }
+  for (const each of SUPPORTED_LOCALES) rebuildMessages(each);
 }
 
 export default i18n;

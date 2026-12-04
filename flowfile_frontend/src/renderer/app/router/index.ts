@@ -135,6 +135,13 @@ const routes: Array<RouteRecordRaw> = [
         component: () => import("../views/TemplatesView/TemplatesView.vue"),
       },
       {
+        // Translation workbench: browse both catalogues, try an edit live, and
+        // export the runtime overrides as a patch for locales/*.json.
+        name: "i18nManager",
+        path: "i18n",
+        component: () => import("../views/I18nView/I18nView.vue"),
+      },
+      {
         name: "catalog",
         path: "catalog",
         component: () => import("../views/CatalogView/CatalogView.vue"),

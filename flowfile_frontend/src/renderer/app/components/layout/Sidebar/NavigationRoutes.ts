@@ -175,6 +175,13 @@ export default {
           hideInElectron: true,
           group: workspaceGroup,
         },
+        {
+          name: "i18nManager",
+          displayName: "menu.i18nManager",
+          meta: { icon: "fa-solid fa-language" },
+          requiresAdmin: true,
+          group: workspaceGroup,
+        },
       ],
     },
   ] as INavigationRoute[],
