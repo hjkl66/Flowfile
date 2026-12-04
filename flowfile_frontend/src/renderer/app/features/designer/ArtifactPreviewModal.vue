@@ -12,7 +12,7 @@
         v-if="payload.mime_type === 'image/png'"
         :src="'data:image/png;base64,' + payload.data"
         class="artifact-preview-image"
-        alt="Artifact preview"
+        :alt="t('dataDock.artifactPreview')"
       />
 
       <!-- Sandboxed srcdoc has an opaque origin, so its height can't be measured
@@ -32,6 +32,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import type { DisplayOutput } from "@/types";
 
 interface Props {
@@ -42,13 +43,14 @@ interface Props {
 
 const props = defineProps<Props>();
 const emit = defineEmits<{ (e: "update:modelValue", value: boolean): void }>();
+const { t } = useI18n();
 
 const visible = computed({
   get: () => props.modelValue,
   set: (value: boolean) => emit("update:modelValue", value),
 });
 
-const dialogTitle = computed(() => props.payload?.title || props.name || "Preview");
+const dialogTitle = computed(() => props.payload?.title || props.name || t("dataDock.preview"));
 </script>
 
 <style scoped>

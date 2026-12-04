@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "loading",
-        "title": "Flowfile",
+        "title": "数据建模",
         "url": "loading.html",
         "width": 700,
         "height": 400,

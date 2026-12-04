@@ -1,17 +1,17 @@
 <template>
   <div class="dp-tab-content artifacts-panel">
     <div v-if="summary.kernel_id" class="artifact-section-meta">
-      Kernel: <code>{{ summary.kernel_id }}</code>
+      {{ t("dataDock.kernel") }} <code>{{ summary.kernel_id }}</code>
     </div>
 
     <div v-if="summary.published.length > 0" class="artifact-section">
-      <div class="artifact-section-header">Published</div>
+      <div class="artifact-section-header">{{ t("dataDock.published") }}</div>
       <table class="artifact-table">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Module</th>
+            <th>{{ t("dataDock.colName") }}</th>
+            <th>{{ t("dataDock.colType") }}</th>
+            <th>{{ t("dataDock.colModule") }}</th>
             <th></th>
           </tr>
         </thead>
@@ -27,7 +27,7 @@
                 :disabled="loadingName === art.name"
                 @click="viewPreview(art)"
               >
-                {{ loadingName === art.name ? "Loading…" : "View" }}
+                {{ loadingName === art.name ? t("dataDock.loading") : t("dataDock.view") }}
               </button>
             </td>
           </tr>
@@ -36,27 +36,31 @@
     </div>
 
     <div v-if="summary.consumed.length > 0" class="artifact-section">
-      <div class="artifact-section-header">Consumed</div>
+      <div class="artifact-section-header">{{ t("dataDock.consumed") }}</div>
       <table class="artifact-table">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Source Node</th>
+            <th>{{ t("dataDock.colName") }}</th>
+            <th>{{ t("dataDock.colType") }}</th>
+            <th>{{ t("dataDock.colSourceNode") }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="art in summary.consumed" :key="art.name">
             <td class="artifact-name">{{ art.name }}</td>
             <td>{{ art.type_name || "-" }}</td>
-            <td>{{ art.source_node_id != null ? `Node ${art.source_node_id}` : "-" }}</td>
+            <td>
+              {{
+                art.source_node_id != null ? t("dataDock.nodeRef", { id: art.source_node_id }) : "-"
+              }}
+            </td>
           </tr>
         </tbody>
       </table>
     </div>
 
     <div v-if="summary.deleted.length > 0" class="artifact-section">
-      <div class="artifact-section-header">Deleted</div>
+      <div class="artifact-section-header">{{ t("dataDock.deleted") }}</div>
       <table class="artifact-table">
         <thead>
           <tr>
@@ -79,7 +83,7 @@
       "
       class="artifact-empty"
     >
-      No artifacts recorded for this node.
+      {{ t("dataDock.noArtifacts") }}
     </div>
 
     <ArtifactPreviewModal v-model="modalOpen" :payload="previewPayload" :name="previewName" />

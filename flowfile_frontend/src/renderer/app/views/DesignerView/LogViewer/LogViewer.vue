@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useLogStream } from "./useLogStream";
 
+const { t } = useI18n();
 const container = ref<HTMLElement | null>(null);
 const autoScroll = ref(true);
 const { logs, connectionStatus, errorMessage, startStreamingLogs, stopStreamingLogs, clearLogs } =
@@ -57,18 +59,22 @@ const isWarningLine = (line: string): boolean => {
         ></span>
         {{
           connectionStatus === "connected"
-            ? "Connected"
+            ? t("dataDock.logConnected")
             : connectionStatus === "error"
-              ? "Connection Error"
-              : "Disconnected"
+              ? t("dataDock.logConnectionError")
+              : t("dataDock.logDisconnected")
         }}
       </div>
       <div class="log-controls">
-        <el-button size="small" @click="startStreamingLogs()">Fetch logs</el-button>
-        <el-button size="small" :disabled="!logs || autoScroll" @click="scrollToBottom">
-          Scroll to Bottom
+        <el-button size="small" @click="startStreamingLogs()">
+          {{ t("dataDock.fetchLogs") }}
         </el-button>
-        <el-button size="small" type="danger" @click="clearLogs"> Clear </el-button>
+        <el-button size="small" :disabled="!logs || autoScroll" @click="scrollToBottom">
+          {{ t("dataDock.scrollToBottom") }}
+        </el-button>
+        <el-button size="small" type="danger" @click="clearLogs">
+          {{ t("dataDock.clear") }}
+        </el-button>
       </div>
     </div>
 
@@ -77,7 +83,7 @@ const isWarningLine = (line: string): boolean => {
     </div>
 
     <div v-if="logLines.length === 0 && !errorMessage" class="empty-state">
-      No logs available. Start running your flow to see logs appear here.
+      {{ t("dataDock.noLogs") }}
     </div>
 
     <div class="logs" :class="{ 'auto-scroll': autoScroll }">

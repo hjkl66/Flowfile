@@ -2,9 +2,10 @@
 // The full search results page (`/main/search?q=&kind=`), opened from the palette's "See all results".
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import SearchResultRow from "../../features/search/SearchResultRow.vue";
 import { groupHits, totalMatches } from "../../features/search/searchGroups";
-import { KIND_META, SEARCH_KINDS } from "../../features/search/searchKinds";
+import { KIND_META, SEARCH_KINDS, kindGroupKey } from "../../features/search/searchKinds";
 import { primaryAction, secondaryAction } from "../../features/search/searchNavigation";
 import { useOpenSearchHit } from "../../features/search/useOpenSearchHit";
 import { MAX_QUERY_LENGTH, useSearchResults } from "../../features/search/useSearchResults";
@@ -16,8 +17,15 @@ const OVERVIEW_LIMIT = 6;
 
 const route = useRoute();
 const router = useRouter();
+const { t, te } = useI18n();
 const store = useGlobalSearchStore();
 const { run } = useOpenSearchHit();
+
+/** The English `group` field stays the fallback when a locale has no entry. */
+function groupLabel(kind: SearchKind, fallback: string): string {
+  const key = kindGroupKey(kind);
+  return te(key) ? t(key) : fallback;
+}
 
 const routeQuery = (): string => (typeof route.query.q === "string" ? route.query.q : "");
 const routeKind = (): SearchKind | null => {
@@ -40,9 +48,18 @@ const single = useSearchResults(() => (kind.value ? input.value : ""), {
 const counts = computed(() => overview.response.value?.counts ?? {});
 const total = computed(() => totalMatches(overview.response.value));
 const facets = computed(() =>
-  SEARCH_KINDS.map((meta) => ({ ...meta, count: counts.value[meta.kind] ?? 0 })),
+  SEARCH_KINDS.map((meta) => ({
+    ...meta,
+    group: groupLabel(meta.kind, meta.group),
+    count: counts.value[meta.kind] ?? 0,
+  })),
 );
-const groups = computed(() => groupHits(overview.response.value));
+const groups = computed(() =>
+  groupHits(overview.response.value).map((group) => ({
+    ...group,
+    label: groupLabel(group.kind, group.label),
+  })),
+);
 // While another kind's answer is still shown, its hits are not this kind's.
 const singleAnswer = computed(() => {
   const answer = single.response.value;
@@ -56,7 +73,9 @@ const active = computed(() => (kind.value ? single : overview));
 const activeAnswer = computed(() => (kind.value ? singleAnswer.value : overview.response.value));
 const tokens = computed(() => activeAnswer.value?.tokens ?? []);
 const truncatedGroups = computed(() =>
-  (activeAnswer.value?.truncated_kinds ?? []).map((k) => KIND_META[k].group.toLowerCase()),
+  (activeAnswer.value?.truncated_kinds ?? []).map((k) =>
+    groupLabel(k, KIND_META[k].group).toLowerCase(),
+  ),
 );
 const atMaxLength = computed(() => input.value.length >= MAX_QUERY_LENGTH);
 
@@ -138,7 +157,7 @@ onUnmounted(cancelRouteUpdate);
     <header class="search-view__header">
       <h1 class="search-view__title">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        Search
+        {{ t("search.title") }}
       </h1>
       <div class="search-view__input-row">
         <input
@@ -146,10 +165,10 @@ onUnmounted(cancelRouteUpdate);
           v-model="input"
           class="search-view__input"
           type="search"
-          placeholder="Search tables, columns, flows, schedules, notebooks, kernels…"
+          :placeholder="t('search.placeholder')"
           spellcheck="false"
           autocomplete="off"
-          aria-label="Search"
+          :aria-label="t('search.inputLabel')"
           :maxlength="MAX_QUERY_LENGTH"
           data-testid="search-view-input"
         />
@@ -160,19 +179,16 @@ onUnmounted(cancelRouteUpdate);
         ></i>
       </div>
       <p v-if="atMaxLength" class="search-view__note" data-testid="search-view-too-long">
-        A search holds at most {{ MAX_QUERY_LENGTH }} characters.
+        {{ t("search.tooLong", { max: MAX_QUERY_LENGTH }) }}
       </p>
     </header>
 
     <div v-if="!trimmed" class="search-view__intro">
       <p>
-        Search across everything you can see: catalogs and schemas, tables and their columns, flows,
-        schedules, notebooks, charts, dashboards, global artifacts, Python kernels and custom nodes.
-        Every word has to match a name, a <code>catalog.schema</code> path, a description, a column,
-        a package or a tag.
+        {{ t("search.pageIntro") }}
       </p>
       <div v-if="store.recent.length" class="search-view__recent">
-        <span class="search-view__recent-label">Recent</span>
+        <span class="search-view__recent-label">{{ t("search.recent") }}</span>
         <button
           v-for="recent in store.recent"
           :key="recent"
@@ -193,7 +209,7 @@ onUnmounted(cancelRouteUpdate);
           :class="{ 'is-active': kind === null }"
           @click="showKind(null)"
         >
-          <span>All results</span>
+          <span>{{ t("search.allResults") }}</span>
           <span class="search-view__facet-count">{{ total }}</span>
         </button>
         <button
@@ -214,14 +230,17 @@ onUnmounted(cancelRouteUpdate);
       <main class="search-view__results">
         <div v-if="active.error.value" class="search-view__state">
           {{ active.error.value }}
-          <button type="button" class="search-view__link" @click="active.refresh()">Retry</button>
+          <button type="button" class="search-view__link" @click="active.refresh()">
+            {{ t("search.retry") }}
+          </button>
         </div>
 
         <template v-else-if="kind">
           <section class="search-view__section">
             <div class="search-view__section-header">
               <h2>
-                <i :class="KIND_META[kind].icon" aria-hidden="true"></i> {{ KIND_META[kind].group }}
+                <i :class="KIND_META[kind].icon" aria-hidden="true"></i>
+                {{ groupLabel(kind, KIND_META[kind].group) }}
               </h2>
               <span class="search-view__section-count">
                 {{
@@ -232,7 +251,12 @@ onUnmounted(cancelRouteUpdate);
               </span>
             </div>
             <div v-if="!kindHits.length && singleAnswer" class="search-view__state">
-              No {{ KIND_META[kind].group.toLowerCase() }} match “{{ trimmed }}”.
+              {{
+                t("search.noMatchInKind", {
+                  kind: groupLabel(kind, KIND_META[kind].group).toLowerCase(),
+                  query: trimmed,
+                })
+              }}
             </div>
             <div class="search-view__list">
               <SearchResultRow

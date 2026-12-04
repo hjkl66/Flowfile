@@ -22,7 +22,7 @@
           @click="openMode = 'file'"
         >
           <i class="fa-solid fa-folder"></i>
-          <span>{{ t("saveDialog.fileSystem") }}</span>
+          <span>{{ isMultiUser ? t("saveDialog.workspace") : t("saveDialog.fileSystem") }}</span>
         </button>
         <button
           class="sidebar-btn"
@@ -112,10 +112,7 @@ import type { FlowRegistration } from "../../../types";
 import { isHubRow } from "../../../views/CatalogView/hubRows";
 import { runOutcome } from "../../../views/CatalogView/runStatus";
 import { OpenFromHubCancelled, openHubFlowVersion } from "../openFromHub";
-import {
-  fileTabLabel,
-  takeWorkspaceRequest,
-} from "../../../components/common/FileBrowser/workspaceRoots";
+import { takeWorkspaceRequest } from "../../../components/common/FileBrowser/workspaceRoots";
 import { useMultiUser } from "../../../composables/useMultiUser";
 
 const { isMultiUser } = useMultiUser();

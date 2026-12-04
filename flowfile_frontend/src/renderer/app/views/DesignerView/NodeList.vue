@@ -16,7 +16,7 @@
     >
       <!-- Category Header -->
       <button class="category-header" @click="toggleGroup(group.key)">
-        <span class="category-title">{{ group.labelKey ? t(group.labelKey) : group.label }}</span>
+        <span class="category-title">{{ groupTitle(group) }}</span>
         <span v-if="group.isDynamic" class="category-chip" :title="t('palette.customCategory')">
           {{ t("palette.customChip") }}
         </span>
@@ -60,6 +60,7 @@ import { useI18n } from "vue-i18n";
 import { ArrowDown, ArrowRight } from "@element-plus/icons-vue";
 import { useNodes } from "./useNodes";
 import { FAVORITES_GROUP_KEY, HIDDEN_GROUP_KEY, usePaletteGroups } from "./usePaletteGroups";
+import type { PaletteGroup } from "./usePaletteGroups";
 import { readinessKey, useKernelReadiness } from "../../composables/useKernelReadiness";
 import NodeListItem from "./NodeListItem.vue";
 import ContextMenu from "../../components/common/ContextMenu/ContextMenu.vue";
@@ -69,7 +70,19 @@ import type { NodeTemplate } from "../../types";
 import type { ContextMenuOption } from "../../components/common/ContextMenu/types";
 
 const { nodes } = useNodes();
-const { t } = useI18n();
+const { t, te } = useI18n();
+
+// A built-in group carries its key; a user category (e.g. "Geospatial") is named
+// by its node files, so it falls back to that English label unless the catalogue
+// translates its slug.
+function groupTitle(group: PaletteGroup): string {
+  if (group.labelKey) return t(group.labelKey);
+  if (group.isDynamic) {
+    const key = `palette.customGroups.${group.key}`;
+    if (te(key)) return t(key);
+  }
+  return group.label;
+}
 const {
   searchQuery,
   filteredGroups,

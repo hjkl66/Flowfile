@@ -157,9 +157,15 @@
               data-testid="catalog-picked-dashboard"
               @click="buildDashboardFrom(pickedTableIds)"
             >
-              <i class="fa-solid fa-wand-magic-sparkles"></i> {{ t("catalogView.buildDashboardAi") }}
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              {{ t("catalogView.buildDashboardAi") }}
               <template v-if="dashboardAi.leftOut && !dashboardAi.disabled">
-                ({{ t("catalogView.dashboardAiOf", { count: dashboardAi.count, picked: pickedTableIds.length }) }})
+                ({{
+                  t("catalogView.dashboardAiOf", {
+                    count: dashboardAi.count,
+                    picked: pickedTableIds.length,
+                  })
+                }})
               </template>
             </button>
             <button
@@ -1104,9 +1110,10 @@ const tableMenuOptions = computed<ContextMenuOption[]>(() => {
   if (pickedTableIds.value.length > 1 && tablePicks.isPicked(table.id)) {
     const { shown, disabled, count, leftOut } = dashboardAi.value;
     const picked = pickedTableIds.value.length;
-    const used = leftOut > 0
-      ? t("catalogView.dashboardAiOf", { count, picked })
-      : t("catalogView.dashboardAiTables", { count });
+    const used =
+      leftOut > 0
+        ? t("catalogView.dashboardAiOf", { count, picked })
+        : t("catalogView.dashboardAiTables", { count });
     const options: ContextMenuOption[] = [];
     if (shown) {
       options.push({
@@ -1123,7 +1130,10 @@ const tableMenuOptions = computed<ContextMenuOption[]>(() => {
     return options;
   }
   if (!dashboardAi.value.shown || isHubRow(table)) return SINGLE_TABLE_MENU;
-  return [...SINGLE_TABLE_MENU, { label: t("catalogView.buildDashboardAi"), action: "dashboard-ai" }];
+  return [
+    ...SINGLE_TABLE_MENU,
+    { label: t("catalogView.buildDashboardAi"), action: "dashboard-ai" },
+  ];
 });
 
 function buildDashboardFrom(ids: number[]) {

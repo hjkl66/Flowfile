@@ -12,6 +12,10 @@
 #   ./start.sh docker-stop  docker compose down
 #
 # Logs land in .dev-logs/. Press Ctrl+C to stop everything started by this run.
+#
+# Docker mode (./start.sh docker) maps the host's FLOWFILE_WEB_PORT -> the ui.
+# docker-compose.yml publishes the frontend on 8081 in this repo; export
+# FLOWFILE_WEB_PORT=8081 before `status`/`sync` so they probe the right port.
 
 set -euo pipefail
 
@@ -119,6 +123,8 @@ cmd_docker() { # arg: frontend (default) | all
   echo
   yellow "The admin password comes from .env and only applies on the FIRST boot;"
   yellow "an existing database keeps the password it already has."
+  yellow "This repo's docker-compose.yml publishes the UI on 8081 — run"
+  yellow "  FLOWFILE_WEB_PORT=8081 ./start.sh status   to probe it."
 }
 
 # Build the web bundle on the host and copy it into the running nginx container.
@@ -140,6 +146,8 @@ cmd_sync() {
   docker cp "$out" "$cid:/usr/share/nginx/html"
   docker exec "$cid" nginx -s reload || true
   green "Done — reload http://localhost:$WEB_PORT (hard refresh: Ctrl+Shift+R)."
+  yellow "docker-compose.yml publishes the UI on 8081; if that is where yours runs,"
+  yellow "export FLOWFILE_WEB_PORT=8081 or ignore this URL."
 }
 
 cmd_docker_stop() {
@@ -150,7 +158,7 @@ cmd_docker_stop() {
 cmd_status() {
   blue "Service status"
   is_up "$CORE_URL" && green "  core   : http://127.0.0.1:$CORE_PORT  (up)" || red "  core   : http://127.0.0.1:$CORE_PORT  (down)"
-  is_up "$WORKER_URL" && green "  worker : http://127.0.0.1:$WORKER_PORT  (up)" || red "  worker : http://127.0.0.1:$WORKER_PORT  (down)"
+  is_up "$WORKER_URL" && green "  worker : http://127.0.0.1:$WORKER_PORT  (up)" || red "  worker : http://127.0.0.1:$WORKER_PORT  (down, or not published outside Docker)"
   is_up "$WEB_URL" && green "  web    : http://127.0.0.1:$WEB_PORT  (up)" || red "  web    : http://127.0.0.1:$WEB_PORT  (down)"
 }
 

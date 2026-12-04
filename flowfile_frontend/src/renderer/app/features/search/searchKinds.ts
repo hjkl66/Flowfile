@@ -51,6 +51,18 @@ export function hitKindLabel(hit: SearchHit): string {
   return KIND_META[hit.kind].label;
 }
 
+/** i18n key for a hit's own label; the English `hitKindLabel` is the fallback. */
+export function hitKindLabelKey(hit: SearchHit): string {
+  if (hit.kind === "namespace")
+    return hit.details.level === 1 ? "search.kind.schema" : "search.kind.catalog";
+  return `search.kind.${hit.kind}`;
+}
+
+/** i18n key for a kind's group heading; `KIND_META[kind].group` is the fallback. */
+export function kindGroupKey(kind: SearchKind): string {
+  return `search.group.${kind}`;
+}
+
 export function hitIcon(hit: SearchHit): string {
   if (hit.kind === "namespace" && hit.details.level === 1) return "fa-solid fa-folder";
   return KIND_META[hit.kind].icon;

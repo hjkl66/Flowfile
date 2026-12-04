@@ -18,7 +18,7 @@
           @click="saveMode = 'file'"
         >
           <i class="fa-solid fa-folder"></i>
-          <span>{{ t("saveDialog.fileSystem") }}</span>
+          <span>{{ isMultiUser ? t("saveDialog.workspace") : t("saveDialog.fileSystem") }}</span>
         </button>
         <button
           v-if="ownCatalogOffered"
@@ -159,7 +159,6 @@ import { catalogSaveErrorMessage } from "../../../composables/saveError";
 import { useOwnCatalog } from "../../../composables/useOwnCatalog";
 import { OWN_CATALOG_NOT_OFFERED } from "../../../views/CatalogView/hubRows";
 import {
-  fileTabLabel,
   fileTabRegisters,
   WORKSPACE_FILE_NOTE,
 } from "../../../components/common/FileBrowser/workspaceRoots";

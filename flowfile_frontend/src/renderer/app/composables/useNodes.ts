@@ -5,7 +5,7 @@ import type { NodeTemplate } from "../types";
 import { ENV } from "../../config/environment";
 
 // Dynamic component imports using import.meta.glob for Vite compatibility
-const nodeModules = import.meta.glob("../features/designer/nodes/elements/**/*.vue");
+const nodeModules = import.meta.glob("../components/nodes/node-types/elements/**/*.vue");
 
 function toTitleCase(str: string): string {
   return str
@@ -132,8 +132,8 @@ export async function getComponent(node: NodeTemplate | string): Promise<DefineC
   const dirName = toCamelCase(nodeTemplate.item);
 
   const modulePath = nodeTemplate.custom_node
-    ? "../features/designer/nodes/elements/customNode/CustomNode.vue"
-    : `../features/designer/nodes/elements/${dirName}/${formattedItemName}.vue`;
+    ? "../components/nodes/node-types/elements/customNode/CustomNode.vue"
+    : `../components/nodes/node-types/elements/${dirName}/${formattedItemName}.vue`;
 
   console.log("Loading component:", formattedItemName, "custom_node:", nodeTemplate.custom_node);
 

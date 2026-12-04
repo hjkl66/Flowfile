@@ -9,7 +9,7 @@
     <!-- Placeholder when no step is selected -->
     <div v-if="currentNodeId == null" class="dp-empty">
       <span class="material-icons dp-empty-icon">ads_click</span>
-      <p>Select a step to observe the data</p>
+      <p>{{ t("dataDock.selectStep") }}</p>
     </div>
     <template v-else>
       <!-- Tab Bar (only when artifacts exist for the node) -->
@@ -19,14 +19,14 @@
           :class="{ active: activeTab === 'data' }"
           @click="activeTab = 'data'"
         >
-          Data
+          {{ t("dataDock.tabData") }}
         </button>
         <button
           class="preview-tab"
           :class="{ active: activeTab === 'artifacts' }"
           @click="activeTab = 'artifacts'"
         >
-          Artifacts
+          {{ t("dataDock.tabArtifacts") }}
           <span class="dp-tab-badge">{{
             nodeArtifacts.published_count +
             nodeArtifacts.consumed_count +
@@ -39,7 +39,7 @@
       <div v-show="activeTab === 'data'" class="dp-tab-content">
         <!-- Output selector for multi-output nodes -->
         <div v-if="hasMultipleOutputs" class="output-selector">
-          <span class="output-selector__label">Output:</span>
+          <span class="output-selector__label">{{ t("dataDock.output") }}</span>
           <button
             v-for="output in nodeOutputs"
             :key="output.id"
@@ -62,10 +62,12 @@
         <div v-if="hiddenColumnCount > 0" class="dp-column-limit-warning" role="status">
           <span class="material-icons dp-column-limit-warning__icon">warning_amber</span>
           <span>
-            This table has more columns than the preview supports. Showing the first
-            {{ formatCount(MAX_PREVIEW_COLUMNS) }} of
-            {{ formatCount(MAX_PREVIEW_COLUMNS + hiddenColumnCount) }} columns to keep the app
-            responsive. With this many columns you may run into performance issues.
+            {{
+              t("dataDock.columnLimit", {
+                shown: formatCount(MAX_PREVIEW_COLUMNS),
+                total: formatCount(MAX_PREVIEW_COLUMNS + hiddenColumnCount),
+              })
+            }}
           </span>
         </div>
 
@@ -91,17 +93,20 @@
 
         <div v-if="dataAvailable" class="dp-status-bar">
           <span>
-            showing {{ formatCount(sampleRowCount) }} of {{ formatCount(dataLength) }} rows ·
-            {{ formatCount(columnLength) }} columns
+            {{
+              t("dataDock.statusRows", {
+                shown: formatCount(sampleRowCount),
+                total: formatCount(dataLength),
+                columns: formatCount(columnLength),
+              })
+            }}
           </span>
           <TableExportMenu
             :selected-count="selectedCount"
             :row-count="dataLength"
             :column-count="columnLength"
             :table-disabled="
-              dataPreview?.has_run_with_current_setup
-                ? null
-                : 'Run the flow to export this step\'s current result.'
+              dataPreview?.has_run_with_current_setup ? null : t('dataDock.exportNeedsRun')
             "
             :busy="exportBusy"
             @copy="onExportCopy"
@@ -110,14 +115,14 @@
         </div>
 
         <div v-if="showFetchButton" class="fetch-data-section">
-          <p>Step has not stored any data yet. Click here to trigger a run for this node</p>
+          <p>{{ t("dataDock.noDataYet") }}</p>
           <button
             class="fetch-data-button"
             :disabled="nodeStore.isRunning || isFetching"
             @click="handleFetchData"
           >
-            <span v-if="!nodeStore.isRunning && !isFetching">Fetch Data</span>
-            <span v-else>Fetching...</span>
+            <span v-if="!nodeStore.isRunning && !isFetching">{{ t("dataDock.fetchData") }}</span>
+            <span v-else>{{ t("dataDock.fetching") }}</span>
           </button>
         </div>
       </div>
@@ -156,6 +161,7 @@
 //   - DataTabs.vue, OutputSelector.vue
 //   - useTableData composable: AG Grid setup + refresh
 import { ref, onMounted, onUnmounted, computed, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import ArtifactsPanel from "./ArtifactsPanel.vue";
 import debounce from "lodash/debounce";
 import { ElMessage } from "element-plus";
@@ -192,6 +198,7 @@ import "@ag-grid-community/styles/ag-theme-balham.css";
 
 ModuleRegistry.registerModules([ClientSideRowModelModule]);
 
+const { t } = useI18n();
 const isLoading = ref(false);
 const activeTab = ref<"data" | "artifacts">("data");
 const flowStore = useFlowStore();
@@ -335,7 +342,7 @@ async function fetchExport(format: "csv" | "tsv", limit: number): Promise<Blob |
       limit,
     });
   } catch (error) {
-    ElMessage.error((await blobErrorDetail(error)) ?? "Could not export the data.");
+    ElMessage.error((await blobErrorDetail(error)) ?? t("dataDock.exportFailed"));
     return null;
   } finally {
     exportBusy.value = false;

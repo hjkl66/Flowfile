@@ -115,8 +115,8 @@
           class="action-btn-lg icon-only"
           data-testid="table-favorite"
           :class="{ active: table.is_favorite }"
-          :title="table.is_favorite ? t('catalogTree.unfavorite') : t('catalogTree.favorite')"
-          :aria-label="table.is_favorite ? t('catalogTree.unfavorite') : t('catalogTree.favorite')"
+          :title="table.is_favorite ? t('tableDetail.unfavorite') : t('tableDetail.favorite')"
+          :aria-label="table.is_favorite ? t('tableDetail.unfavorite') : t('tableDetail.favorite')"
           :aria-pressed="table.is_favorite"
           @click="emit('toggleTableFavorite', table.id)"
         >

@@ -26,6 +26,7 @@ import {
   ConnectionMode,
 } from "@vue-flow/core";
 import type { EdgeChange, GraphNode, NodeChange } from "@vue-flow/core";
+import { Background } from "@vue-flow/background";
 import { MiniMap } from "@vue-flow/minimap";
 
 import CustomNode from "../../components/nodes/NodeWrapper.vue";
@@ -1521,6 +1522,9 @@ defineExpose({
         @selection-end="handleSelectionEnd"
         @move-end="handleMoveEnd"
       >
+        <!-- antv X6 'doubleMesh': a fine cell grid under a coarser one. -->
+        <Background id="grid-fine" variant="lines" :gap="10" :line-width="1" />
+        <Background id="grid-coarse" variant="lines" :gap="50" :line-width="1" />
         <MiniMap />
       </VueFlow>
       <AiGhostNode :composable="ghostNode" @accepted="reloadCurrentFlow" />
@@ -1590,6 +1594,18 @@ body,
 .vue-flow__minimap {
   transform: scale(75%);
   transform-origin: bottom right;
+}
+
+/* Canvas grid, antv X6 'doubleMesh' style: a fine 10px cell grid under a
+   coarser 50px one. The pattern sets its colour as an SVG presentation
+   attribute, which cannot resolve var(), so the theme tokens are applied here
+   and follow the light/dark switch automatically. */
+.custom-node-flow .vue-flow__background pattern[id$="-grid-fine"] path {
+  stroke: var(--color-border-primary);
+}
+
+.custom-node-flow .vue-flow__background pattern[id$="-grid-coarse"] path {
+  stroke: var(--color-border-secondary);
 }
 
 [data-theme="dark"] .vue-flow__minimap {
@@ -1668,7 +1684,7 @@ body,
 }
 
 /* Selected nodes (Alt/Cmd/Ctrl+click, Shift+drag); the node whose settings are open keeps its own border. */
-.custom-node-flow .vue-flow__node.selected .node-button:not(.selected) {
+.custom-node-flow .vue-flow__node.selected .custom-node:not(.custom-node--open) {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }

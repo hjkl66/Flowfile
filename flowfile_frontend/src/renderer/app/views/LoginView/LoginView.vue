@@ -123,11 +123,8 @@ const route = useRoute();
 const { t, locale } = useI18n();
 const authStore = useAuthStore();
 
-const DEFAULT_USERNAME = "admin";
-const DEFAULT_PASSWORD = "adminadmin123!";
-
-const username = ref(DEFAULT_USERNAME);
-const password = ref(DEFAULT_PASSWORD);
+const username = ref("");
+const password = ref("");
 const showPassword = ref(false);
 const isLoading = ref(false);
 const error = ref(authService.takeHubSignInError() ?? "");

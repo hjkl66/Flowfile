@@ -35,7 +35,7 @@ import {
   useNodeGroups,
   GROUP_PROXY_EDGE_PREFIX,
 } from "./useNodeGroups";
-import { fetchNodeTemplates } from "./useNodes";
+import { clearNodeTemplatesCache, fetchNodeTemplates } from "./useNodes";
 import { useEditorStore } from "../stores/editor-store";
 import { useFlowStore } from "../stores/flow-store";
 import { useTutorialStore } from "../stores/tutorial-store";
@@ -659,13 +659,28 @@ export default function useDragAndDrop() {
     try {
       component = await getComponent(nodeTemplate || node.item);
     } catch (error) {
-      // Unavailable node type: show the not-installed placeholder so the rest of the flow still loads.
-      console.warn(
-        `Node type "${node.item}" is unavailable; rendering a not-installed placeholder.`,
-        error,
-      );
-      nodeTemplate = missingNodeTemplate(node);
-      component = await getComponent(nodeTemplate);
+      // A stale or failed template fetch made a built-in type look unknown.
+      // Drop the cache and look once more before calling it unavailable.
+      clearNodeTemplatesCache();
+      const retryTemplate = await getNodeTemplateByItem(node.item);
+      if (retryTemplate) {
+        try {
+          nodeTemplate = retryTemplate;
+          component = await getComponent(retryTemplate);
+        } catch {
+          // still unavailable — fall through to the placeholder below
+        }
+      }
+      if (!component) {
+        // Unavailable node type: show the not-installed placeholder so the
+        // rest of the flow still loads.
+        console.warn(
+          `Node type "${node.item}" is unavailable; rendering a not-installed placeholder.`,
+          error,
+        );
+        nodeTemplate = missingNodeTemplate(node);
+        component = await getComponent(nodeTemplate);
+      }
     }
 
     // The per-instance NodeInput carries input_names/output_names; the template

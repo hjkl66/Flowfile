@@ -761,7 +761,9 @@
     "restoreVersion": "把表还原到这个版本",
     "editDataHint": "就地编辑表数据（单元格、行、列）",
     "loadingPreview": "正在加载预览",
-    "colType": "类型"
+    "colType": "类型",
+    "favorite": "收藏",
+    "unfavorite": "取消收藏"
   },
   "flowDetail": {
     "rename": "重命名",
@@ -1534,7 +1536,8 @@
     "deprecatedFormat": ".flowfile 格式已弃用，请改用 .yaml 或 .yml。",
     "invalidExtension": "文件扩展名无效，请使用 .yaml 或 .yml。",
     "saved": "流程已保存",
-    "saveFailed": "保存流程失败"
+    "saveFailed": "保存流程失败",
+    "workspace": "工作区"
   },
   "sidebar": {
     "pageInfo": "页面信息",
@@ -2133,6 +2136,38 @@
     "coordinate_system_conversion": {
       "title": "坐标系转换",
       "intro": "在 WGS84、GCJ-02 与 BD-09 之间转换经纬度"
+    },
+    "spatial_read": {
+      "title": "读取空间数据",
+      "intro": "把 Shapefile、GeoJSON、GeoParquet、FlatGeobuf、GeoPackage 或 KML 读成一张表，每个图形一行。从本机读取；首次使用需联网下载地图扩展。"
+    },
+    "create_points": {
+      "title": "生成点位",
+      "intro": "把经纬度两列转换成地图点位，普通表格也能据此做缓冲、测量、连接和绘制。离线运行，无需配置。"
+    },
+    "spatial_join": {
+      "title": "空间连接",
+      "intro": "按位置给每行打上所属区域——每位客户对应其行政区，每起事件对应其辖区。匹配与未匹配的行分别输出。"
+    },
+    "distance": {
+      "title": "距离计算",
+      "intro": "为每行计算两地之间的实际地面距离，可选公里、米或英里。直接使用经纬度列，无需配置。"
+    },
+    "buffer": {
+      "title": "缓冲区",
+      "intro": "把每个图形按指定距离向外扩展，用来回答「500 米内有哪些住宅」这类问题。按地面距离计算，远离赤道同样准确。"
+    },
+    "measure": {
+      "title": "空间测量",
+      "intro": "把每个图形的面积、周长和中心点作为普通列加入，方便排序、筛选和汇总。按地面距离计算，任意纬度都准确。"
+    },
+    "map_preview": {
+      "title": "地图预览-Python",
+      "intro": "把图形画成一张静态地图：纯 Python 生成 SVG，不联网、不需要内核。运行后在本节点的「制品」页签里打开。"
+    },
+    "map_preview_deckgl": {
+      "title": "地图预览DeckGL",
+      "intro": "用 deck.gl（WebGL）画可平移、缩放、倾斜的交互地图，点很密集时更流畅。需要内核，运行后在本节点的「制品」页签里打开。"
     }
   },
   "fileBrowser": {
@@ -2397,7 +2432,8 @@
     },
     "flowOutput": {
       "outputName": "输出名称",
-      "outputNamePlaceholder": "例如：result"
+      "outputNamePlaceholder": "例如：result",
+      "portLabel": "「{name}」"
     },
     "textToRows": {
       "columnToSplit": "要拆分的列",
@@ -2453,7 +2489,8 @@
       "inputName": "输入名称",
       "inputNamePlaceholder": "例如：orders",
       "sampleData": "示例数据（可选）",
-      "sampleHint": "用于流程单独运行（例如设计阶段）；当流程在另一个流程内部运行时，会被真实的输入数据替换。"
+      "sampleHint": "用于流程单独运行（例如设计阶段）；当流程在另一个流程内部运行时，会被真实的输入数据替换。",
+      "portLabel": "「{name}」"
     },
     "dataCleansing": {
       "removeNulls": "移除空值数据",
@@ -2762,6 +2799,9 @@
       "ml": "机器学习",
       "output": "输出操作",
       "custom": "用户自定义操作"
+    },
+    "customGroups": {
+      "geospatial": "地理空间"
     }
   },
   "login": {
@@ -5635,5 +5675,153 @@
   },
   "notebook": {
     "push": "推送"
+  },
+  "nodeDesc": {
+    "randomRows": "随机 {count} 行",
+    "randomPercent": "随机 {percent}% 行",
+    "firstRows": "前 {count} 行",
+    "randomSplit": "{splits}",
+    "joinOn": "{how} 连接：{keys}",
+    "joinPlain": "{how} 连接",
+    "fuzzyJoinOn": "模糊 {how} 连接：{keys}",
+    "fuzzyJoin": "模糊 {how} 连接",
+    "crossJoin": "交叉连接",
+    "union": "合并（{mode}）",
+    "pivot": "透视：{value} 按 {by}（{agg}）",
+    "unpivotCols": "逆透视 {cols}",
+    "unpivot": "逆透视",
+    "uniqueBy": "按 {cols} 去重（保留 {strategy}）",
+    "uniqueRows": "整行去重（保留 {strategy}）",
+    "splitText": "按「{delimiter}」拆分 {column}",
+    "apiResponse": "API 响应（{shape}）",
+    "runFlow": "运行流程 {name}（{mode}）",
+    "catalogTable": "目录：{table}",
+    "writeCatalog": "写入目录",
+    "readCatalog": "从目录读取",
+    "catalogSql": "SQL：{query}",
+    "kafkaTopic": "Kafka：{topic}",
+    "kafkaSource": "Kafka 数据源",
+    "readTable": "读取 {table}",
+    "querySql": "查询：{query}",
+    "writeTable": "写入 {table}（{mode}）",
+    "readCloud": "读取 {source}（{format}）",
+    "writeCloud": "写入 {target}（{format}）",
+    "trainModel": "训练 {model}「{name}」于 {column}",
+    "trainModelPlain": "训练模型",
+    "applyModel": "应用「{name}」{version} → {column}",
+    "applyModelPlain": "应用模型",
+    "evaluateModel": "评估 {predicted} 对比 {actual}",
+    "evaluateModelPlain": "评估模型",
+    "gateFormula": "条件门：{formula}",
+    "gate": "条件门",
+    "waitFor": "等待",
+    "waitForDeps": "等待（{count} 个依赖）",
+    "graphMap": "{from} → {to} 命名为「{name}」",
+    "explodeHierarchy": "{parent} → {child}（{detail}）",
+    "readFile": "「{name}」（{format}）",
+    "writeFile": "「{name}」（{format}）"
+  },
+  "search": {
+    "title": "搜索",
+    "inputLabel": "搜索",
+    "placeholder": "搜索表、列、流程、调度、笔记本、内核…",
+    "hintBefore": "可搜索目录与模式、表及其列、流程、调度、笔记本、图表、仪表盘、全局制品、Python 内核和自定义节点。用点号输入完整名称，例如",
+    "hintAfter": "。",
+    "pageIntro": "搜索你能看到的一切：目录与模式、表及其列、流程、调度、笔记本、图表、仪表盘、全局制品、Python 内核和自定义节点。每个词都必须匹配名称、catalog.schema 路径、描述、列、包或标签。",
+    "recentSearches": "最近搜索",
+    "recent": "最近",
+    "clear": "清除",
+    "retry": "重试",
+    "noMatch": "没有匹配「{query}」的结果。",
+    "noMatchInKind": "没有匹配「{query}」的{kind}。",
+    "seeAllCount": "查看全部 {count} 项",
+    "seeAllResults": "查看全部结果",
+    "allResults": "全部结果",
+    "move": "移动",
+    "open": "打开",
+    "filter": "筛选",
+    "tooLong": "搜索最多 {max} 个字符。",
+    "kind": {
+      "catalog": "目录",
+      "schema": "模式",
+      "table": "表",
+      "column": "列",
+      "flow": "流程",
+      "schedule": "调度",
+      "notebook": "笔记本",
+      "visualization": "图表",
+      "dashboard": "仪表盘",
+      "artifact": "全局制品",
+      "kernel": "内核",
+      "custom_node": "自定义节点"
+    },
+    "group": {
+      "namespace": "目录与模式",
+      "table": "表",
+      "column": "列",
+      "flow": "流程",
+      "schedule": "调度",
+      "notebook": "笔记本",
+      "visualization": "可视化",
+      "dashboard": "仪表盘",
+      "artifact": "全局制品",
+      "kernel": "Python 内核",
+      "custom_node": "自定义节点"
+    },
+    "searching": "正在搜索",
+    "resultsLabel": "搜索结果"
+  },
+  "dataDock": {
+    "statsAria": "「{column}」的统计信息",
+    "close": "关闭",
+    "computing": "正在计算统计信息——本地运行的步骤可能会重新执行。",
+    "statsRunNeeded": "运行这一步后才能看到列统计信息。",
+    "statsFailed": "无法计算统计信息。",
+    "retry": "重试",
+    "rows": "行数",
+    "filled": "非空",
+    "nulls": "空值",
+    "unique": "唯一值",
+    "min": "最小值",
+    "max": "最大值",
+    "avg": "平均值",
+    "nullPct": "{pct}% 空值",
+    "nullBarAria": "{pct}% 的值为空",
+    "badgeEmpty": "空表",
+    "badgeAllNull": "全为空",
+    "badgeConstant": "常量列",
+    "badgeUniqueKey": "唯一键",
+    "selectStep": "选择一个步骤来查看数据",
+    "tabData": "数据",
+    "tabArtifacts": "制品",
+    "output": "输出：",
+    "columnLimit": "这张表的列数超过预览上限。为保证界面流畅，只显示前 {shown} 列（共 {total} 列）。列这么多时可能会遇到性能问题。",
+    "statusRows": "显示 {shown} / {total} 行 · {columns} 列",
+    "exportNeedsRun": "运行流程后才能导出这一步的当前结果。",
+    "noDataYet": "这一步还没有保存数据。点这里为它触发一次运行。",
+    "fetchData": "获取数据",
+    "fetching": "正在获取…",
+    "exportFailed": "导出数据失败。",
+    "logConnected": "已连接",
+    "logConnectionError": "连接出错",
+    "logDisconnected": "未连接",
+    "fetchLogs": "获取日志",
+    "scrollToBottom": "滚动到底部",
+    "clear": "清空",
+    "noLogs": "暂无日志。运行流程后，日志会显示在这里。",
+    "kernel": "内核：",
+    "published": "已发布",
+    "consumed": "已使用",
+    "deleted": "已删除",
+    "colName": "名称",
+    "colType": "类型",
+    "colModule": "模块",
+    "colSourceNode": "来源节点",
+    "nodeRef": "节点 {id}",
+    "view": "查看",
+    "loading": "正在加载…",
+    "noArtifacts": "这个节点还没有制品记录。",
+    "preview": "预览",
+    "artifactPreview": "制品预览"
   }
 }

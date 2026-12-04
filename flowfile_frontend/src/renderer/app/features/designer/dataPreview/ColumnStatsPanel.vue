@@ -3,7 +3,7 @@
     class="column-stats-panel"
     :style="panelStyle"
     role="dialog"
-    :aria-label="`Statistics for ${columnName}`"
+    :aria-label="t('dataDock.statsAria', { column: columnName })"
   >
     <div class="csp-header">
       <span class="csp-title" :title="columnName">{{ columnName }}</span>
@@ -18,23 +18,30 @@
         </span>
         <span class="csp-dtype__text">{{ displayDataType(dataType) }}</span>
       </span>
-      <button class="csp-close" type="button" aria-label="Close" @click="emit('close')">
+      <button
+        class="csp-close"
+        type="button"
+        :aria-label="t('dataDock.close')"
+        @click="emit('close')"
+      >
         <span class="material-icons" aria-hidden="true">close</span>
       </button>
     </div>
 
     <div v-if="loading" class="csp-body">
       <div v-for="i in 3" :key="i" class="csp-skeleton"></div>
-      <p class="csp-note">Computing statistics — a locally-run step may re-run.</p>
+      <p class="csp-note">{{ t("dataDock.computing") }}</p>
     </div>
 
     <div v-else-if="errorKind === 'not-run'" class="csp-body">
-      <p class="csp-message">{{ errorDetail || "Run this step to see column statistics." }}</p>
+      <p class="csp-message">{{ errorDetail || t("dataDock.statsRunNeeded") }}</p>
     </div>
 
     <div v-else-if="errorKind === 'error'" class="csp-body">
-      <p class="csp-message">Could not compute statistics.</p>
-      <button class="csp-retry" type="button" @click="emit('retry')">Retry</button>
+      <p class="csp-message">{{ t("dataDock.statsFailed") }}</p>
+      <button class="csp-retry" type="button" @click="emit('retry')">
+        {{ t("dataDock.retry") }}
+      </button>
     </div>
 
     <div v-else-if="stats" class="csp-body">
@@ -44,14 +51,14 @@
           :key="badge.label"
           class="status-badge"
           :class="badge.className"
-          >{{ badge.label }}</span
+          >{{ badgeText(badge.label) }}</span
         >
         <span
           v-if="nullPct !== null && nullPct > 0"
           class="status-badge"
           :class="nullSeverityClass(nullPct)"
         >
-          {{ nullPct }}% null
+          {{ t("dataDock.nullPct", { pct: nullPct }) }}
         </span>
       </div>
 
@@ -59,45 +66,45 @@
         v-if="nullPct !== null"
         class="csp-null-bar"
         role="img"
-        :aria-label="`${nullPct}% of values are null`"
-        :title="`${nullPct}% null`"
+        :aria-label="t('dataDock.nullBarAria', { pct: nullPct })"
+        :title="t('dataDock.nullPct', { pct: nullPct })"
       >
         <div class="csp-null-bar__filled" :style="{ width: `${100 - nullPct}%` }"></div>
       </div>
 
       <div class="meta-grid csp-grid">
         <div class="meta-card">
-          <span class="meta-label">Rows</span>
+          <span class="meta-label">{{ t("dataDock.rows") }}</span>
           <span class="meta-value">{{ formatCount(totalRowCount(stats)) }}</span>
         </div>
         <div class="meta-card">
-          <span class="meta-label">Filled</span>
+          <span class="meta-label">{{ t("dataDock.filled") }}</span>
           <span class="meta-value">{{ formatCount(stats.number_of_filled_values) }}</span>
         </div>
         <div class="meta-card">
-          <span class="meta-label">Nulls</span>
+          <span class="meta-label">{{ t("dataDock.nulls") }}</span>
           <span class="meta-value">{{ formatCount(stats.number_of_empty_values) }}</span>
         </div>
         <div class="meta-card">
-          <span class="meta-label">Unique</span>
+          <span class="meta-label">{{ t("dataDock.unique") }}</span>
           <span class="meta-value">{{ uniqueDisplay }}</span>
         </div>
         <!-- Min/Max/Avg carry arbitrary-length cell values, so they span both
              columns and clamp to two lines; the full value is on hover. -->
         <div v-if="stats.min_value !== null" class="meta-card csp-card--wide">
-          <span class="meta-label">Min</span>
+          <span class="meta-label">{{ t("dataDock.min") }}</span>
           <span class="meta-value csp-bound" :title="stats.min_value ?? ''">{{
             truncateValue(stats.min_value)
           }}</span>
         </div>
         <div v-if="stats.max_value !== null" class="meta-card csp-card--wide">
-          <span class="meta-label">Max</span>
+          <span class="meta-label">{{ t("dataDock.max") }}</span>
           <span class="meta-value csp-bound" :title="stats.max_value ?? ''">{{
             truncateValue(stats.max_value)
           }}</span>
         </div>
         <div v-if="stats.average_value !== null" class="meta-card csp-card--wide">
-          <span class="meta-label">Avg</span>
+          <span class="meta-label">{{ t("dataDock.avg") }}</span>
           <span class="meta-value csp-bound" :title="stats.average_value ?? ''">{{
             truncateValue(stats.average_value)
           }}</span>
@@ -114,6 +121,7 @@
 // columnQuality.ts. Placement is derived from the click-captured anchor rect
 // alone (placement.ts) — never measured — so the first paint is the final one.
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import type { FileColumn, SemanticType } from "../../../types/node.types";
 import {
   GEOMETRY_ICON,
@@ -145,6 +153,22 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ close: []; retry: [] }>();
+
+const { t } = useI18n();
+
+// columnQuality.ts keeps its English labels as the stable keys; the panel shows
+// the catalogued copy and falls back to the label for an unknown badge.
+const BADGE_KEYS: Record<string, string> = {
+  Empty: "dataDock.badgeEmpty",
+  "All null": "dataDock.badgeAllNull",
+  Constant: "dataDock.badgeConstant",
+  "Unique key": "dataDock.badgeUniqueKey",
+};
+
+function badgeText(label: string): string {
+  const key = BADGE_KEYS[label];
+  return key ? t(key) : label;
+}
 
 const isGeometry = computed(() => isGeometryColumn({ semantic_type: props.semanticType }));
 

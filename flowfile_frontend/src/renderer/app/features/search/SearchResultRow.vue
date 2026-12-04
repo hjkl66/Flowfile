@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import type { SearchHit } from "../../types/search.types";
 import HighlightedText from "./HighlightedText.vue";
 import { extraMatches } from "./searchGroups";
-import { hitIcon, hitKindLabel } from "./searchKinds";
+import { hitIcon, hitKindLabel, hitKindLabelKey } from "./searchKinds";
 import { secondaryAction } from "./searchNavigation";
+
+const { t, te } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -22,6 +25,11 @@ const emit = defineEmits<{
 }>();
 
 const location = computed(() => (props.hit.path.length ? props.hit.path.join(" › ") : null));
+// The hit's type chip; the English label is the fallback for a locale with no entry.
+const kindLabel = computed(() => {
+  const key = hitKindLabelKey(props.hit);
+  return te(key) ? t(key) : hitKindLabel(props.hit);
+});
 const matches = computed(() => extraMatches(props.hit).slice(0, props.detailed ? 6 : 3));
 const secondary = computed(() => secondaryAction(props.hit));
 // In the palette a row is an option of its listbox; on the results page its name is the button that opens it.
@@ -57,7 +65,7 @@ const updated = computed(() => {
           <HighlightedText class="search-row__name" :text="hit.name" :tokens="tokens" />
         </button>
         <HighlightedText v-else class="search-row__name" :text="hit.name" :tokens="tokens" />
-        <span class="search-row__kind">{{ hitKindLabel(hit) }}</span>
+        <span class="search-row__kind">{{ kindLabel }}</span>
       </div>
       <div class="search-row__meta">
         <HighlightedText

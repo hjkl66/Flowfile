@@ -1,71 +1,84 @@
 <!-- CustomNode.vue -->
 <template>
   <div v-bind="$attrs">
-    <div class="custom-node-header" data="description_display" @dblclick="onTitleClick" @click.stop>
-      <div
-        v-if="!editMode"
-        class="description-display"
-        :class="{ 'description-display--placeholder': !description }"
-        @click.stop
-      >
-        <pre
-          ref="descriptionTextEl"
-          class="description-text"
-        ><template v-for="(segment, index) in displaySegments" :key="index">{{ segment }}<wbr v-if="index < displaySegments.length - 1" /></template></pre>
-        <button
-          type="button"
-          class="edit-icon"
-          aria-label="Edit description"
-          title="Edit description"
-          @click.stop="toggleEditMode(true)"
-        >
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-          </svg>
-        </button>
-        <div v-if="isTruncated" class="description-tooltip" role="tooltip">{{ description }}</div>
-      </div>
-      <div
-        v-else
-        :id="props.data.id.toLocaleString()"
-        class="description-editor"
-        data="description_input"
-        @click.stop
-      >
-        <textarea
-          :id="props.data.id.toLocaleString()"
-          ref="descriptionInputEl"
-          v-model="description"
-          class="description-input"
-          data="description_input"
-          rows="3"
-          placeholder="Describe what this node does"
-          @blur="toggleEditMode(false)"
-          @keydown.esc.prevent="cancelEdit"
-          @click.stop
-        ></textarea>
-      </div>
-    </div>
-    <!-- Right-click bubbles to VueFlow's node handler → the canvas ContextMenu
-         (Canvas.vue @node-context-menu). This component no longer owns a menu. -->
-    <div ref="nodeEl" class="custom-node">
+    <!-- X6-style card: an icon tile beside the node's type name and its editable
+         description, both inside the node box. -->
+    <div
+      ref="nodeEl"
+      class="custom-node"
+      :class="{ 'custom-node--open': isSettingsOpen }"
+      :style="{ '--node-accent': nodeAccent, '--node-accent-soft': nodeAccentSoft }"
+    >
       <generic-node
         v-if="data.nodeTemplate"
         :node-id="data.id"
         :node-data="{ ...data.nodeTemplate, id: data.id, label: data.label }"
       />
       <component :is="data.component" v-else-if="data.component" :node-id="data.id" />
+
+      <div class="node-text">
+        <div class="node-type-name" :title="typeName">{{ typeName }}</div>
+        <div class="custom-node-header" data="description_display" @dblclick="onTitleClick">
+          <div
+            v-if="!editMode"
+            class="description-display"
+            :class="{ 'description-display--placeholder': !description }"
+          >
+            <pre
+              ref="descriptionTextEl"
+              class="description-text"
+            ><template v-for="(segment, index) in displaySegments" :key="index">{{ segment }}<wbr v-if="index < displaySegments.length - 1" /></template></pre>
+            <button
+              type="button"
+              class="edit-icon"
+              aria-label="Edit description"
+              title="Edit description"
+              @click.stop="toggleEditMode(true)"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+              </svg>
+            </button>
+            <div v-if="isTruncated" class="description-tooltip" role="tooltip">
+              {{ description }}
+            </div>
+          </div>
+          <div
+            v-else
+            :id="props.data.id.toLocaleString()"
+            class="description-editor"
+            data="description_input"
+            @click.stop
+          >
+            <textarea
+              :id="props.data.id.toLocaleString()"
+              ref="descriptionInputEl"
+              v-model="description"
+              class="description-input"
+              data="description_input"
+              rows="2"
+              placeholder="Describe what this node does"
+              @blur="toggleEditMode(false)"
+              @keydown.esc.prevent="cancelEdit"
+              @click.stop
+            ></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right-click bubbles to VueFlow's node handler → the canvas ContextMenu
+           (Canvas.vue @node-context-menu). This component no longer owns a menu. -->
 
       <!-- Artifact badges (published/consumed indicators) -->
       <ArtifactBadge :node-id="data.id" />
@@ -141,6 +154,7 @@ import { useI18n } from "vue-i18n";
 import { useNodeStore } from "../../stores/column-store";
 import { recoverFromFailedMutation } from "../../services/mutationFailure";
 import GenericNode from "./GenericNode.vue";
+import { localizeNodeDescription } from "./nodeDescriptionI18n";
 import ArtifactBadge from "./ArtifactBadge.vue";
 import type { NodeTemplate, NodeHandle } from "../../types";
 
@@ -169,6 +183,26 @@ const props = defineProps({
     required: true,
   },
 });
+
+// The icon styleguide's per-group "Flow Spectrum" hues (ICON_STYLEGUIDE.md), so a
+// card's accent strip and icon tile carry the same colour as the glyph on it.
+const GROUP_ACCENTS: Record<string, string> = {
+  input: "#0EA5B7",
+  transform: "#2E8FE6",
+  aggregate: "#5B6CF0",
+  combine: "#8B5CF6",
+  output: "#2A3F8F",
+  ml: "#D9810A",
+};
+const DEFAULT_NODE_ACCENT = "#64748B";
+
+const nodeAccent = computed(
+  () => GROUP_ACCENTS[props.data.nodeTemplate?.node_group ?? ""] ?? DEFAULT_NODE_ACCENT,
+);
+const nodeAccentSoft = computed(() => `${nodeAccent.value}1F`);
+
+// Settings for this node are open: the drawer owns the highlight, not the selection ring.
+const isSettingsOpen = computed(() => nodeStore.node_id === props.data.id);
 
 // VueFlow's <Handle> does not inherit fallthrough attributes, so the native
 // tooltip has to be written onto its root element directly.
@@ -257,14 +291,33 @@ const getNodeDescription = async () => {
   description.value = await nodeStore.getNodeDescription(props.data.id);
 };
 
+// Subflow port nodes get their default description from the backend as English
+// prose ("Subflow input 'orders'"), and so do most other types. Localize the
+// known sentence shapes when the active locale carries a translation; every
+// other node, and every description a person typed, keeps the server's text.
+const descriptionText = computed(() => {
+  const localized = localizeNodeDescription(
+    props.data.nodeTemplate?.item ?? props.data.nodeItem,
+    description.value,
+    (key, params) => (te(key) ? t(key, params) : null),
+  );
+  // A few defaults only repeat the type the card title already shows ("Gate"
+  // under "Gate"); printing it again is noise, so drop it.
+  return localized === typeName.value ? "" : localized;
+});
+
 const displayText = computed(() => {
-  if (description.value) return description.value;
-  // A node the user never described falls back to its type's display name, which
-  // the catalogue localizes by item; a custom node keeps its own backend name.
+  if (descriptionText.value) return descriptionText.value;
+  // The card's first line already carries the type's display name, so the empty
+  // description falls back to the node id alone.
+  return `#${props.data.id}`;
+});
+
+// The type's display name (the card's title line), localized by catalogue item.
+const typeName = computed(() => {
   const item = props.data.nodeTemplate?.item ?? props.data.nodeItem;
   const titleKey = item ? `nodeMeta.${item}.title` : "";
-  const name = titleKey && te(titleKey) ? t(titleKey) : props.data.label;
-  return `${props.data.id}: ${name}`;
+  return (titleKey && te(titleKey) ? t(titleKey) : props.data.label) || "";
 });
 
 // A <wbr> follows every dot so dotted identifiers (schema.table) wrap at the
@@ -329,23 +382,69 @@ onUnmounted(() => {
 
 <style scoped>
 .custom-node {
-  border-radius: 4px;
-  padding: 1px;
-  background-color: var(--color-background-primary);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  /* Matches shared.flow_merge.placement.NODE_WIDTH, the width auto-placement reserves. */
+  width: 180px;
+  min-height: 58px;
+  padding: 9px 10px 9px 13px;
+  border: 1px solid var(--color-border-primary);
+  border-radius: 10px;
+  background-color: var(--color-background-primary);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.selected {
-  border: 2px solid #409eff;
+/* Group accent strip down the card's leading edge (matches the icon's hue). */
+.custom-node::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--node-accent, #64748b);
 }
 
-/* Kept narrow so the bubble never widens the node box VueFlow measures;
-   the bubble overflows the header on purpose. */
+.custom-node:hover {
+  border-color: var(--color-border-secondary);
+  box-shadow: 0 4px 10px rgba(16, 24, 40, 0.1);
+}
+
+/* Settings are open for this node: the card keeps a solid accent border. */
+.custom-node--open {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.node-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.node-type-name {
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .custom-node-header {
-  width: 20px;
+  width: 100%;
+  min-width: 0;
   overflow: visible;
   font-family: var(--font-family-base);
 }
@@ -355,11 +454,11 @@ onUnmounted(() => {
   display: flex;
   align-items: flex-start;
   gap: 2px;
-  width: max-content;
+  width: 100%;
   min-width: 0;
-  max-width: 240px;
-  padding: 2px 2px 2px 6px;
-  border-radius: var(--border-radius-md);
+  margin-left: -2px;
+  padding: 0 2px;
+  border-radius: var(--border-radius-sm);
   background-color: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
@@ -380,14 +479,14 @@ onUnmounted(() => {
 .description-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   overflow: hidden;
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
   font-family: var(--font-family-base);
   font-size: var(--font-size-xs);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.35;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -450,8 +549,8 @@ onUnmounted(() => {
 
 .description-input {
   display: block;
-  width: 240px;
-  min-height: 64px;
+  width: 100%;
+  min-height: 46px;
   padding: 6px 8px;
   resize: both;
   border: 1px solid var(--color-accent);
@@ -480,16 +579,14 @@ onUnmounted(() => {
 }
 
 /* The letters sit over the node icon, so they carry their own chip — the icons
-   are saturated gradient circles and bare grey text on one is unreadable.
-   Both colours are literals because the card underneath (.node-button) is a
-   theme-independent #dedede; a themed chip would invert against it in dark mode. */
+   are saturated gradient circles and bare grey text on one is unreadable. */
 .handle-label {
   position: absolute;
   font-size: 0.6rem;
   font-weight: 600;
   line-height: 1;
-  color: #4a4a4a;
-  background-color: #dedede;
+  color: var(--color-text-secondary);
+  background-color: var(--color-background-primary);
   border-radius: 3px;
   padding: 1px 2px;
   white-space: nowrap;

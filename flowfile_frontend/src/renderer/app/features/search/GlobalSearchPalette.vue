@@ -2,20 +2,28 @@
 // The app-wide search palette (Shift+Cmd/Ctrl+F or the sidebar's search button), mounted once in AppLayout.
 import { computed, nextTick, ref, watch } from "vue";
 import { useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import { useGlobalSearchStore } from "../../stores/global-search-store";
 import type { SearchHit, SearchKind, SearchResponse } from "../../types/search.types";
 import { IS_MAC, MODIFIER_LABEL, SHIFT_LABEL } from "../../utils/shortcuts";
 import SearchResultRow from "./SearchResultRow.vue";
 import { inAnotherDialog, isComposingKey, isGlobalSearchShortcut } from "./globalSearchHotkey";
 import { flattenGroups, groupHits, totalMatches } from "./searchGroups";
-import { SEARCH_KINDS } from "./searchKinds";
+import { SEARCH_KINDS, kindGroupKey } from "./searchKinds";
 import { primaryAction, secondaryAction } from "./searchNavigation";
 import { useOpenSearchHit } from "./useOpenSearchHit";
 import { MAX_QUERY_LENGTH, useSearchResults } from "./useSearchResults";
 
 const store = useGlobalSearchStore();
 const router = useRouter();
+const { t, te } = useI18n();
 const { run } = useOpenSearchHit();
+
+/** The English `group` field stays the fallback when a locale has no entry. */
+function groupLabel(kind: SearchKind, fallback: string): string {
+  const key = kindGroupKey(kind);
+  return te(key) ? t(key) : fallback;
+}
 
 const panelEl = ref<HTMLElement | null>(null);
 const inputEl = ref<HTMLInputElement | null>(null);
@@ -58,7 +66,9 @@ const shown = computed<SearchResponse | null>(() => {
 });
 // The previous query's answer stays on screen while the next one loads, dimmed; Enter waits for the fresh one.
 const fresh = computed(() => !!shown.value && shown.value.query === trimmed.value);
-const groups = computed(() => groupHits(shown.value));
+const groups = computed(() =>
+  groupHits(shown.value).map((group) => ({ ...group, label: groupLabel(group.kind, group.label) })),
+);
 const flat = computed(() => flattenGroups(groups.value));
 const indexByUri = computed(() => new Map(flat.value.map((hit, index) => [hit.uri, index])));
 const tokens = computed(() => shown.value?.tokens ?? []);
@@ -105,7 +115,11 @@ const chipsStale = computed(() => allKindsAnswer.value?.query !== trimmed.value)
 const chips = computed(() =>
   SEARCH_KINDS.filter(
     (meta) => (chipCounts.value[meta.kind] ?? 0) > 0 || meta.kind === kindFilter.value,
-  ).map((meta) => ({ ...meta, count: chipCounts.value[meta.kind] })),
+  ).map((meta) => ({
+    ...meta,
+    group: groupLabel(meta.kind, meta.group),
+    count: chipCounts.value[meta.kind],
+  })),
 );
 const allCount = computed(() =>
   allKindsAnswer.value
@@ -262,7 +276,7 @@ function onKeydown(event: KeyboardEvent): void {
         class="gsearch__panel"
         role="dialog"
         aria-modal="true"
-        aria-label="Search"
+        :aria-label="t('search.title')"
         @keydown="onKeydown"
         @focusout="onFocusOut"
       >
@@ -273,7 +287,8 @@ function onKeydown(event: KeyboardEvent): void {
             v-model="store.query"
             class="gsearch__input"
             type="text"
-            placeholder="Search tables, columns, flows, schedules, notebooks, kernels…"
+            :placeholder="t('search.placeholder')"
+            :aria-label="t('search.inputLabel')"
             spellcheck="false"
             autocomplete="off"
             role="combobox"
@@ -287,7 +302,7 @@ function onKeydown(event: KeyboardEvent): void {
           <i
             v-if="loading"
             class="fa-solid fa-circle-notch fa-spin gsearch__spinner"
-            aria-label="Searching"
+            :aria-label="t('search.searching')"
           ></i>
           <kbd class="gsearch__kbd">Esc</kbd>
         </div>
@@ -327,19 +342,17 @@ function onKeydown(event: KeyboardEvent): void {
 
         <div ref="listEl" class="gsearch__results">
           <p v-if="atMaxLength" class="gsearch__state" data-testid="global-search-too-long">
-            A search holds at most {{ MAX_QUERY_LENGTH }} characters.
+            {{ t("search.tooLong", { max: MAX_QUERY_LENGTH }) }}
           </p>
           <div v-if="!trimmed" class="gsearch__empty">
             <p class="gsearch__hint">
-              Find catalogs and schemas, tables and their columns, flows, schedules, notebooks,
-              charts, dashboards, global artifacts, Python kernels and custom nodes. Use dots for
-              full names, e.g. <code>sales.orders</code>.
+              {{ t("search.hintBefore") }} <code>sales.orders</code>{{ t("search.hintAfter") }}
             </p>
             <div v-if="store.recent.length" class="gsearch__recent">
               <div class="gsearch__group-header">
-                <span>Recent searches</span>
+                <span>{{ t("search.recentSearches") }}</span>
                 <button type="button" class="gsearch__link" tabindex="-1" @click="clearRecent()">
-                  Clear
+                  {{ t("search.clear") }}
                 </button>
               </div>
               <button
@@ -357,7 +370,7 @@ function onKeydown(event: KeyboardEvent): void {
           <div v-else-if="error" class="gsearch__state" role="alert">
             {{ error }}
             <button type="button" class="gsearch__link" tabindex="-1" @click="retry()">
-              Retry
+              {{ t("search.retry") }}
             </button>
           </div>
           <div
@@ -365,13 +378,13 @@ function onKeydown(event: KeyboardEvent): void {
             class="gsearch__state"
             data-testid="global-search-empty"
           >
-            Nothing matches “{{ trimmed }}”.
+            {{ t("search.noMatch", { query: trimmed }) }}
           </div>
           <div
             v-show="trimmed && !error && flat.length"
             id="gsearch-results"
             role="listbox"
-            aria-label="Search results"
+            :aria-label="t('search.resultsLabel')"
             :aria-busy="!fresh"
             :class="{ 'is-stale': !fresh }"
           >
@@ -391,7 +404,7 @@ function onKeydown(event: KeyboardEvent): void {
                   tabindex="-1"
                   @click="seeAll(group.kind)"
                 >
-                  See all {{ group.total }}
+                  {{ t("search.seeAllCount", { count: group.total }) }}
                 </button>
               </div>
               <SearchResultRow
@@ -409,12 +422,15 @@ function onKeydown(event: KeyboardEvent): void {
         </div>
 
         <footer class="gsearch__footer">
-          <span><kbd class="gsearch__kbd">↑</kbd><kbd class="gsearch__kbd">↓</kbd> move</span>
-          <span><kbd class="gsearch__kbd">↵</kbd> open</span>
+          <span
+            ><kbd class="gsearch__kbd">↑</kbd><kbd class="gsearch__kbd">↓</kbd>
+            {{ t("search.move") }}</span
+          >
+          <span><kbd class="gsearch__kbd">↵</kbd> {{ t("search.open") }}</span>
           <span v-if="activeSecondary">
             <kbd class="gsearch__kbd">{{ modEnter }}</kbd> {{ activeSecondary.label.toLowerCase() }}
           </span>
-          <span v-if="trimmed"><kbd class="gsearch__kbd">Tab</kbd> filter</span>
+          <span v-if="trimmed"><kbd class="gsearch__kbd">Tab</kbd> {{ t("search.filter") }}</span>
           <button
             type="button"
             class="gsearch__see-all"
@@ -423,7 +439,7 @@ function onKeydown(event: KeyboardEvent): void {
             data-testid="global-search-see-all"
             @click="seeAll()"
           >
-            See all results <kbd class="gsearch__kbd">{{ shiftEnter }}</kbd>
+            {{ t("search.seeAllResults") }} <kbd class="gsearch__kbd">{{ shiftEnter }}</kbd>
           </button>
         </footer>
       </div>

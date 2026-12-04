@@ -4,11 +4,19 @@ import {
   defineComponent,
   h,
   nextTick,
+  type App,
   type Component,
   type FunctionalComponent,
 } from "vue";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
 import { onTestFinished } from "vitest";
+import i18n from "../i18n";
+
+/** Installs the app's vue-i18n instance, pinned to English so assertions are stable across tests. */
+const installI18n = (app: App) => {
+  i18n.global.locale.value = "gb";
+  app.use(i18n);
+};
 
 /** A stand-in for localStorage or sessionStorage, for `vi.stubGlobal`. */
 export const fakeStorage = () => {
@@ -53,6 +61,7 @@ export const mountIn = async (
   document.body.appendChild(host);
   const app = createApp(component, options.props);
   if (options.pinia) app.use(options.pinia);
+  installI18n(app);
   for (const [name, stub] of Object.entries(options.stubs ?? {})) app.component(name, stub);
   onTestFinished(() => {
     app.unmount();
@@ -117,6 +126,7 @@ export function mount(
   setup?.(pinia);
   const app = createApp(component, props);
   app.use(pinia);
+  installI18n(app);
   for (const tag of ELEMENT_TAGS) app.component(tag, passthrough(tag));
   const el = document.createElement("div");
   document.body.appendChild(el);
