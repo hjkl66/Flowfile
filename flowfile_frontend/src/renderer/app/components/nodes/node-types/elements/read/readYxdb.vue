@@ -1,17 +1,19 @@
 <template>
   <div class="parquet-table-settings">
     <div class="message">
-      <h2>You are ready to flow!</h2>
+      <h2>{{ t("readYxdb.readyTitle") }}</h2>
       <p>
-        Your Alteryx .yxdb setup is complete. Files from the classic and the AMP engine are both
-        read.
+        {{ t("readYxdb.readyBody") }}
       </p>
     </div>
   </div>
 </template>
 
 <script lang="ts" setup>
+import { useI18n } from "vue-i18n";
 import { InputYxdbTable } from "../../../baseNode/nodeInput";
+
+const { t } = useI18n();
 
 defineProps<{
   modelValue: InputYxdbTable;

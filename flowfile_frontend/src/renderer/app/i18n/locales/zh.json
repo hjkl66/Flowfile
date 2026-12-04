@@ -5823,5 +5823,9 @@
     "noArtifacts": "这个节点还没有制品记录。",
     "preview": "预览",
     "artifactPreview": "制品预览"
+  },
+  "readYxdb": {
+    "readyTitle": "可以开始画流程了！",
+    "readyBody": "Alteryx .yxdb 已就绪：经典引擎与 AMP 引擎的文件都能直接读取。"
   }
 }

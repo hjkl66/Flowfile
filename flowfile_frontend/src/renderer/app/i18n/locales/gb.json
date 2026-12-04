@@ -4095,5 +4095,9 @@
     "noArtifacts": "No artifacts recorded for this node.",
     "preview": "Preview",
     "artifactPreview": "Artifact preview"
+  },
+  "readYxdb": {
+    "readyTitle": "You are ready to flow!",
+    "readyBody": "Your Alteryx .yxdb setup is complete. Files from the classic and the AMP engine are both read."
   }
 }
