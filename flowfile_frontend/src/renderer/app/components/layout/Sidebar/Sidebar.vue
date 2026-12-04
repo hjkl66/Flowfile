@@ -352,7 +352,31 @@ const handleLogout = async () => {
   display: flex;
   flex-direction: column;
   flex: 1;
+  /* A flex child defaults to min-height:auto, which lets a long menu push the
+     footer off screen instead of scrolling; 0 plus overflow makes it the scroll
+     box, so the last entry stays reachable. */
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
   padding-top: var(--spacing-3);
+}
+
+.sidebar-container::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sidebar-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-container::-webkit-scrollbar-thumb {
+  background: var(--color-border-secondary, var(--color-border-primary));
+  border-radius: 4px;
+}
+
+.sidebar-container::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-tertiary);
 }
 
 .sidebar-search {

@@ -409,11 +409,16 @@ function isItemExpanded(item: INavigationRoute): boolean {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: var(--spacing-2) var(--spacing-4) var(--spacing-1);
+  /* The inline list starts 8px in, so 38px lands the label on the second-level
+     icon column (x=46) — inside the parent entry, to the right of the parent's
+     own text (x=50 is one step further), instead of hanging out to its left. */
+  padding: 10px 10px 4px 38px;
   border: none;
   background: transparent;
-  font-size: 11px;
-  font-weight: 700;
+  /* A section label reads as a parent only when it is not smaller than the rows
+     under it; 11px uppercase was sitting below the 14px items. */
+  font-size: 11.5px;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--color-text-tertiary);
@@ -431,6 +436,18 @@ function isItemExpanded(item: INavigationRoute): boolean {
   margin-right: 0;
   font-size: 9px;
   transition: transform var(--transition-fast, 0.15s ease);
+}
+
+/* The group header sits inside an el-sub-menu, so the expanded-layout icon rule
+   below (`.el-sub-menu [class^="fa-"]`, 18px) wins over the 9px above unless it
+   is re-stated at the same depth. One chevron size everywhere keeps the
+   expand/collapse affordances consistent. */
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .menu-group-header i.menu-group-chevron,
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .submenu-caret {
+  width: auto;
+  margin-right: 0;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
 }
 
 .menu-group-chevron.is-collapsed {
@@ -523,6 +540,11 @@ function isItemExpanded(item: INavigationRoute): boolean {
   flex-direction: column;
   gap: 4px;
   padding: 10px 8px;
+  /* Element indents with base + level × level-padding (20/40/60 by default).
+     An 18px step puts the label columns at 50 / 68 / 86 — an even ladder that
+     matches the 14/13/12.5px type scale and reads as three distinct levels. */
+  --el-menu-base-level-padding: 20px;
+  --el-menu-level-padding: 18px;
 }
 
 .sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-menu-item,
@@ -556,7 +578,9 @@ function isItemExpanded(item: INavigationRoute): boolean {
 }
 
 .sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .nav-icon {
-  width: 28px;
+  /* 22px keeps the L1 label column in step with the nested rows: at 28px the
+     wider slot ate the 20px indent L2 gets, so L1 and L2 text sat 6px apart. */
+  width: 22px;
   flex-shrink: 0;
   margin-right: 0;
   justify-content: center;
@@ -568,6 +592,123 @@ function isItemExpanded(item: INavigationRoute): boolean {
   margin-right: 0;
   font-size: 18px;
   color: inherit;
+}
+
+/* Depth ladder. Every level used to render at the L1 size (14px text, 18px icon,
+   40px row), so a nested entry looked identical to a top-level one and only the
+   inline padding said otherwise. Each step down now shrinks a little. */
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-menu--inline .el-menu-item,
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-menu--inline .el-sub-menu__title {
+  height: 34px;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--color-text-secondary);
+}
+
+.sidebar
+  .el-menu-vertical-demo:not(.el-menu--collapse)
+  .el-menu--inline
+  .el-menu-item
+  [class^="fa-"],
+.sidebar
+  .el-menu-vertical-demo:not(.el-menu--collapse)
+  .el-menu--inline
+  .el-sub-menu__title
+  [class^="fa-"] {
+  font-size: 15px;
+}
+
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-menu--inline .nav-icon {
+  width: 22px;
+}
+
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-menu--inline .sidebar-icon {
+  width: 15px;
+  height: 15px;
+  font-size: 15px;
+}
+
+/* Third level: the leaves of a nested sub-menu. */
+.sidebar
+  .el-menu-vertical-demo:not(.el-menu--collapse)
+  .el-menu--inline
+  .el-menu--inline
+  .el-menu-item {
+  height: 32px;
+  font-size: 12.5px;
+  color: var(--color-text-tertiary);
+}
+
+.sidebar
+  .el-menu-vertical-demo:not(.el-menu--collapse)
+  .el-menu--inline
+  .el-menu--inline
+  .el-menu-item
+  [class^="fa-"] {
+  font-size: 14px;
+}
+
+.sidebar
+  .el-menu-vertical-demo:not(.el-menu--collapse)
+  .el-menu--inline
+  .el-menu--inline
+  .el-menu-item
+  .sidebar-icon {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+}
+
+/* The inline sub-menu's own caret matches the group chevron instead of Element's
+   default 12px/18px mix. */
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-menu--inline .el-sub-menu__icon-arrow {
+  font-size: 11px;
+  right: 10px;
+}
+
+/* --- Reading rhythm ---------------------------------------------------------
+   Groups used to butt straight onto the row above them and nested rows touched
+   each other, so five sections read as one 30-row wall. A group now opens with
+   air, and every nested row keeps a 1px breathing gap. */
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .menu-group-header {
+  padding-top: 14px;
+}
+
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-menu--inline .el-menu-item,
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-menu--inline .el-sub-menu__title {
+  margin: 1px 0;
+}
+
+/* A hairline rail behind a group's entries ties them to the section label without
+   another colour or box. */
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .menu-group {
+  position: relative;
+}
+
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .menu-group::before {
+  content: "";
+  position: absolute;
+  left: 36px;
+  top: 26px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--color-border-primary);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Long labels (a nested "Google Analytics") truncate instead of pushing the
+   row's padding out of line. */
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-menu-item,
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-sub-menu__title {
+  overflow: hidden;
+}
+
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-menu-item > span:not(.nav-icon),
+.sidebar .el-menu-vertical-demo:not(.el-menu--collapse) .el-sub-menu__title > span:not(.nav-icon) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Element 线性图标：颜色跟随所在行，悬停/选中自动生效 */

@@ -153,13 +153,19 @@ $tabletBreakPointPX: 1000;
   }
 
   &__sidebar-wrapper {
-    width: 208px;
+    /* 224 rather than 208: the three-level menu needs the extra 16px so the
+       deepest label ("Google Analytics") still fits after the 18px indent step
+       instead of ellipsising. flex-shrink:0 keeps a packed page from squeezing
+       it back down — the flex default was pulling it to ~208. */
+    width: 224px;
+    flex: 0 0 224px;
     background: var(--color-background-primary);
     border-right: 1px solid var(--sidebar-border);
     transition: width 0.2s ease;
 
     &.minimized {
       width: 56px;
+      flex-basis: 56px;
     }
   }
 

@@ -76,6 +76,32 @@ def humanize(key: str) -> str:
     return words[:1].upper() + words[1:] if words else key
 
 
+
+def drop_path(tree: dict, dotted: str) -> bool:
+    """Delete `dotted` from `tree`; True when a leaf was actually removed."""
+    parts = dotted.split(".")
+    cursor: dict = tree
+    for part in parts[:-1]:
+        nxt = cursor.get(part)
+        if not isinstance(nxt, dict):
+            return False
+        cursor = nxt
+    return cursor.pop(parts[-1], None) is not None
+
+
+def drop_empty_parents(tree: dict) -> int:
+    """Remove namespaces left empty by a prune; returns how many went."""
+    removed = 0
+    for key in list(tree):
+        value = tree[key]
+        if isinstance(value, dict):
+            removed += drop_empty_parents(value)
+            if not value:
+                del tree[key]
+                removed += 1
+    return removed
+
+
 def collect_usage() -> tuple[set[str], list[str]]:
     used: set[str] = set()
     prefixes: list[str] = []
@@ -100,6 +126,11 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--csv", type=Path, help="write every key with its status to this CSV")
     parser.add_argument("--fill-english", action="store_true", help="write humanized English stubs into gb.json")
+    parser.add_argument(
+        "--prune",
+        action="store_true",
+        help="delete every dead key from zh.json (gb.json is upstream-owned and is left alone)",
+    )
     parser.add_argument(
         "--write-unused",
         nargs="?",
@@ -156,6 +187,20 @@ def main(argv: list[str]) -> int:
                 json.dumps(gb, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
             )
         print(f"filled {filled} English stubs into gb.json")
+
+    if args.prune:
+        # zh.json is this fork's own catalogue, so pruning it never collides with
+        # an upstream merge; gb.json is upstream's file and is deliberately left
+        # untouched even when a key there looks dead.
+        dropped = 0
+        for key in buckets["unused"]:
+            if drop_path(zh, key):
+                dropped += 1
+        dropped += drop_empty_parents(zh)
+        (LOCALES / "zh.json").write_text(
+            json.dumps(zh, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        print(f"pruned {dropped} keys from zh.json")
 
     if args.write_unused:
         args.write_unused.write_text(
