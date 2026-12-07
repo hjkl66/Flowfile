@@ -35,8 +35,13 @@ RUN pip install --no-cache-dir --retries 10 --timeout 120 \
     pip install --no-cache-dir --retries 10 --timeout 120 \
         --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
         psycopg2-binary==2.9.9 pymysql==1.1.0 oracledb==26.1.0 && \
+    # The geospatial custom nodes read map files with GDAL (pyogrio) and reshape them with shapely.
+    # They used to need DuckDB's spatial extension, which downloads at run time - impossible here.
+    pip install --no-cache-dir --retries 10 --timeout 120 \
+        --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
+        pyogrio shapely pyproj && \
     rm -rf $POETRY_CACHE_DIR /root/.cache /root/.cargo/registry /root/.cargo/git && \
-    python -c "import polars, pydantic, pyarrow, fastapi, deltalake; print('deps ok:', polars.__version__)"
+    python -c "import polars, pydantic, pyarrow, fastapi, deltalake, pyogrio, shapely, pyproj; print('deps ok:', polars.__version__)"
 
 # Runtime stage
 FROM python:3.12.15-slim

@@ -57,8 +57,9 @@ const { t } = useI18n();
 
 // Header-only keys must not reach the node component: they would fall through
 // as DOM attributes, and a native `title` tooltip then follows the pointer
-// anywhere inside the drawer.
-const HEADER_ONLY_KEYS = new Set(["title", "intro", "docsUrl"]);
+// anywhere inside the drawer. nodeItem is header metadata too (the drawer reads
+// it from the store), not a prop.
+const HEADER_ONLY_KEYS = new Set(["title", "intro", "docsUrl", "nodeItem"]);
 const componentProps = computed(() =>
   Object.fromEntries(
     Object.entries(nodeStore.drawerProps).filter(([key]) => !HEADER_ONLY_KEYS.has(key)),

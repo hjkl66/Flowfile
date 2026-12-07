@@ -45,6 +45,7 @@
 // A path text field with a Browse button that opens the standard FileBrowser.
 // Owns the dialog + selection plumbing once, so hosts only bind a path string.
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import FileBrowser from "./fileBrowser.vue";
 import type { FileInfo } from "../../../types";
 import type { FileBrowserContext } from "../../../stores/fileBrowserStore";
@@ -77,6 +78,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{ (e: "update:modelValue", value: string): void }>();
 
+const { t } = useI18n();
+
 const open = ref(false);
 
 const defaultContext = computed<FileBrowserContext>(() =>
@@ -86,7 +89,7 @@ const defaultContext = computed<FileBrowserContext>(() =>
 const title = computed(
   () =>
     props.dialogTitle ??
-    (props.mode === "create" ? "Select a location to write to" : "Select a file"),
+    t(props.mode === "create" ? "fileBrowser.selectWriteLocation" : "fileBrowser.selectFile"),
 );
 
 function pick(path: string) {

@@ -42,14 +42,13 @@
 
         <template v-else>
           <span class="option-group__label">{{ t("aiSettings.mainModel") }}</span>
-          <p class="hint-text models-intro">
-            Used by the assistant on the canvas and by every task below that has no model of its
-            own. The chat drawer's model switcher changes this same selection.
-          </p>
+          <p class="hint-text models-intro">{{ t("aiSettings.mainModelHint") }}</p>
 
           <div class="model-row">
             <div class="model-field">
-              <label class="model-field__label" for="ai-main-provider"> Provider </label>
+              <label class="model-field__label" for="ai-main-provider">{{
+                t("aiSettings.provider")
+              }}</label>
 
               <el-select
                 id="ai-main-provider"
@@ -68,17 +67,20 @@
               </el-select>
               <p v-if="mainProviderUnconfigured" class="model-field__sub model-field__sub--warn">
                 <i class="fa-solid fa-triangle-exclamation"></i>
-                {{ providerLabel(aiStore.selectedProvider ?? "") }} has no API key, so AI calls will
-                fail.
+                {{
+                  t("aiSettings.noKeyBefore", {
+                    provider: providerLabel(aiStore.selectedProvider ?? ""),
+                  })
+                }}
                 <button type="button" class="inline-link" @click="emit('navigate', 'providers')">
-                  Add one under Providers
+                  {{ t("aiSettings.addUnderProviders") }}
                 </button>
-                or pick another provider.
+                {{ t("aiSettings.orPickAnother") }}
               </p>
               <p v-else class="model-field__sub">
-                Greyed-out providers need a key first.
+                {{ t("aiSettings.greyedHint") }}
                 <button type="button" class="inline-link" @click="emit('navigate', 'providers')">
-                  Add a provider
+                  {{ t("aiSettings.addProvider") }}
                 </button>
               </p>
             </div>
@@ -108,9 +110,7 @@
           <span class="option-group__label option-group__label--spaced">{{
             t("aiSettings.modelsPerTask")
           }}</span>
-          <p class="hint-text models-intro">
-            A task on "Same as main" follows the main model. Give it a provider to use another.
-          </p>
+          <p class="hint-text models-intro">{{ t("aiSettings.perTaskHint") }}</p>
 
           <div class="task-table" role="table" :aria-label="t('aiSettings.modelsPerTask')">
             <div class="task-row task-row--head" role="row">
@@ -132,7 +132,7 @@
                     class="fa-solid task-group__caret"
                     :class="isOpen(group.key) ? 'fa-chevron-down' : 'fa-chevron-right'"
                   ></i>
-                  <span>{{ group.name }}</span>
+                  <span>{{ t(group.nameKey) }}</span>
                   <span v-if="!isOpen(group.key)" class="task-group__summary">
                     {{ groupSummary(group) }}
                   </span>
@@ -147,8 +147,8 @@
                 :data-testid="`ai-task-row-${task.surface}`"
               >
                 <div class="task-name" role="cell">
-                  <span class="task-name__label">{{ task.label }}</span>
-                  <span class="task-name__hint">{{ task.hint }}</span>
+                  <span class="task-name__label">{{ t(task.labelKey) }}</span>
+                  <span class="task-name__hint">{{ t(task.hintKey) }}</span>
                 </div>
                 <div class="model-field" role="cell">
                   <el-select
@@ -156,7 +156,7 @@
                     size="default"
                     :placeholder="t('aiSettings.sameAsMain')"
                     popper-class="model-select-dropdown"
-                    :aria-label="`${group.name}, ${task.label}: provider`"
+                    :aria-label="`${t(group.nameKey)}, ${t(task.labelKey)}: ${t('aiSettings.colProvider')}`"
                     :model-value="ownPick(task.surface)?.provider ?? ''"
                     @change="(value: string) => setTaskProvider(task.surface, value)"
                   >
@@ -184,7 +184,7 @@
                     size="default"
                     :placeholder="t('aiSettings.providerDefault')"
                     popper-class="model-select-dropdown"
-                    :aria-label="`${group.name}, ${task.label}: model`"
+                    :aria-label="`${t(group.nameKey)}, ${t(task.labelKey)}: ${t('aiSettings.colModel')}`"
                     :model-value="ownPick(task.surface)?.model ?? ''"
                     @change="(value: string) => setTaskModel(task.surface, value)"
                   >
@@ -443,63 +443,63 @@ const onMainModelChange = (value: string): void => {
 
 interface TaskModel {
   surface: string;
-  label: string;
-  hint: string;
+  labelKey: string;
+  hintKey: string;
 }
 
 // Tasks that can run on their own model, by where they are used; `surface` goes to `resolveSurface`.
 interface TaskGroup {
   key: string;
-  name: string;
+  nameKey: string;
   tasks: ReadonlyArray<TaskModel>;
 }
 
 const TASK_GROUPS: ReadonlyArray<TaskGroup> = [
   {
     key: "flows",
-    name: "Flows",
+    nameKey: "aiSettings.groupFlows",
     tasks: [
       {
         surface: "settings_autocomplete",
-        label: t("aiSettings.taskNodeSettings"),
-        hint: "Suggestions inside a node's settings, such as join keys.",
+        labelKey: "aiSettings.taskNodeSettings",
+        hintKey: "aiSettings.hintNodeSettings",
       },
       {
         surface: "cron",
-        label: t("aiSettings.taskSchedules"),
-        hint: "Turns a schedule in words into cron.",
+        labelKey: "aiSettings.taskSchedules",
+        hintKey: "aiSettings.hintSchedules",
       },
     ],
   },
   {
     key: "semantic",
-    name: "Semantic models",
+    nameKey: "aiSettings.groupSemantic",
     tasks: [
       {
         surface: "semantic_ask",
-        label: t("aiSettings.taskQuestions"),
-        hint: "Answers a question about your data by picking an approved metric.",
+        labelKey: "aiSettings.taskQuestions",
+        hintKey: "aiSettings.hintQuestions",
       },
       {
         surface: "semantic_suggest",
-        label: t("aiSettings.taskSuggestions"),
-        hint: "Writes descriptions and proposes metrics, joins and column roles.",
+        labelKey: "aiSettings.taskSuggestions",
+        hintKey: "aiSettings.hintSuggestions",
       },
     ],
   },
   {
     key: "dashboards",
-    name: "Dashboards",
+    nameKey: "aiSettings.groupDashboards",
     tasks: [
       {
         surface: "chart",
-        label: t("aiSettings.taskCharts"),
-        hint: "Builds a chart from a description.",
+        labelKey: "aiSettings.taskCharts",
+        hintKey: "aiSettings.hintCharts",
       },
       {
         surface: "dashboard",
-        label: t("aiSettings.taskDashboardPages"),
-        hint: "Plans and writes a page; each chart on it is built by the Charts model.",
+        labelKey: "aiSettings.taskDashboardPages",
+        hintKey: "aiSettings.hintDashboardPages",
       },
     ],
   },
@@ -516,8 +516,10 @@ const toggleGroup = (key: string): void => groupToggles.get(key)?.toggle();
 /** A folded group in a few words: how many of its tasks have a model of their own. */
 const groupSummary = (group: TaskGroup): string => {
   const own = group.tasks.filter((t) => ownPick(t.surface)).length;
-  if (own === 0) return "Same as main";
-  return own === group.tasks.length ? "Own models" : `${own} of ${group.tasks.length} on own model`;
+  if (own === 0) return t("aiSettings.sameAsMain");
+  return own === group.tasks.length
+    ? t("aiSettings.ownModels")
+    : t("aiSettings.ownModelsPartial", { own, total: group.tasks.length });
 };
 
 /** What a task on "Same as main" runs on, shown in its Model column. */

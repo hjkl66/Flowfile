@@ -1,13 +1,15 @@
 <template>
   <div class="semantic-panel">
     <button class="back-btn" @click="emit('close')">
-      <i class="fa-solid fa-arrow-left"></i> Back
+      <i class="fa-solid fa-arrow-left"></i> {{ t("semanticModel.back") }}
     </button>
 
-    <div v-if="store.loading && !model" class="state">Loading the semantic model…</div>
+    <div v-if="store.loading && !model" class="state">{{ t("semanticModel.loading") }}</div>
     <div v-else-if="store.error && !model" class="state error" role="alert">
       <span>{{ store.error }}</span>
-      <button class="btn btn-secondary btn-sm" @click="store.load(namespaceId)">Retry</button>
+      <button class="btn btn-secondary btn-sm" @click="store.load(namespaceId)">
+        {{ t("semanticModel.retry") }}
+      </button>
     </div>
 
     <template v-else-if="model">
@@ -18,7 +20,7 @@
             <SemanticInlineText
               class="title-edit"
               :value="displayName"
-              placeholder="Name this model"
+              :placeholder="t('semanticModel.namePlaceholder')"
               @commit="saveModel({ name: $event })"
             />
             <el-tooltip :content="modeHint" placement="top">
@@ -27,20 +29,24 @@
                 :class="`mode-${model.review_mode}`"
                 data-testid="review-mode"
               >
-                {{ model.review_mode === "team" ? "Team review" : "Solo" }}
+                {{
+                  model.review_mode === "team"
+                    ? t("semanticModel.teamReview")
+                    : t("semanticModel.solo")
+                }}
               </span>
             </el-tooltip>
           </div>
           <SemanticInlineText
             :value="model.description ?? ''"
-            placeholder="Describe what this data is about"
+            :placeholder="t('semanticModel.descPlaceholder')"
             multiline
             @commit="saveModel({ description: $event })"
           />
           <SemanticInlineText
             class="ai-instructions"
             :value="model.ai_instructions ?? ''"
-            placeholder="Add instructions for the AI, such as which metric to prefer"
+            :placeholder="t('semanticModel.aiPlaceholder')"
             multiline
             data-testid="semantic-ai-instructions"
             @commit="saveModel({ ai_instructions: $event })"
@@ -55,13 +61,13 @@
             data-testid="semantic-suggest-small"
             @click="showSuggestBox = !showSuggestBox"
           >
-            <i class="fa-solid fa-wand-magic-sparkles"></i> Suggest
+            <i class="fa-solid fa-wand-magic-sparkles"></i> {{ t("semanticModel.suggest") }}
           </button>
           <button class="btn btn-secondary btn-sm" :disabled="store.busy" @click="resync">
-            <i class="fa-solid fa-rotate"></i> Re-sync
+            <i class="fa-solid fa-rotate"></i> {{ t("semanticModel.resync") }}
           </button>
           <button class="btn btn-secondary btn-sm" @click="exportYaml">
-            <i class="fa-solid fa-file-export"></i> Export YAML
+            <i class="fa-solid fa-file-export"></i> {{ t("semanticModel.exportYaml") }}
           </button>
         </div>
       </header>
@@ -83,7 +89,8 @@
         />
         <div class="progress-legend">
           <span v-for="count in PROGRESS" :key="count"
-            ><strong>{{ model.progress[count] }}</strong> {{ count }}</span
+            ><strong>{{ model.progress[count] }}</strong>
+            {{ t(`semanticModel.progress.${count}`) }}</span
           >
         </div>
       </div>
@@ -105,7 +112,7 @@
           <button
             type="button"
             class="icon-btn"
-            title="Dismiss"
+            :title="t('semanticModel.dismiss')"
             data-testid="suggest-notice-dismiss"
             @click="dismissResult"
           >
@@ -120,21 +127,17 @@
       <LocalModelSetupCard
         v-if="canOfferLocal"
         class="local-offer"
-        title="Let AI on this computer write the descriptions"
+        :title="t('semanticModel.localOfferTitle')"
         @installed="suggest(true)"
         @open-settings="router.push({ name: 'ai' })"
       />
 
       <section v-if="isEmpty && !started" class="empty-state" data-testid="semantic-empty">
-        <h3>What is a semantic model?</h3>
-        <p>
-          It records what your data means: what each column describes, how tables join, and which
-          metrics (like total revenue) everyone should calculate the same way. Every fact is
-          reviewed before it counts, so you always know who said what.
-        </p>
+        <h3>{{ t("semanticModel.emptyTitle") }}</h3>
+        <p>{{ t("semanticModel.emptyBody") }}</p>
         <div class="empty-actions">
           <button class="btn btn-secondary" @click="openTab('tables')">
-            <i class="fa-solid fa-table"></i> Describe your tables
+            <i class="fa-solid fa-table"></i> {{ t("semanticModel.describeTables") }}
           </button>
           <el-tooltip :content="SUGGEST_BUSY_TEXT" :disabled="!busy" placement="top">
             <span>
@@ -144,7 +147,8 @@
                 data-testid="semantic-suggest"
                 @click="suggest()"
               >
-                <i class="fa-solid fa-wand-magic-sparkles"></i> Suggest a model
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                {{ t("semanticModel.suggestModel") }}
               </button>
             </span>
           </el-tooltip>
@@ -164,7 +168,7 @@
             @click="activeTab = tab.key"
           >
             <i :class="tab.icon"></i>
-            {{ tab.label }}
+            {{ t(tab.labelKey) }}
             <span v-if="tab.count" class="tab-count">{{ tab.count }}</span>
           </button>
         </nav>
@@ -179,6 +183,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch, type Component } from "vue";
 import { useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import LocalModelSetupCard from "../../components/ai/LocalModelSetupCard.vue";
 import { SUGGEST_BUSY_TEXT, useSemanticActivity } from "../../composables/useSemanticActivity";
@@ -210,7 +215,7 @@ const emit = defineEmits<{ close: [] }>();
 
 interface SemanticTabDef {
   key: string;
-  label: string;
+  labelKey: string;
   icon: string;
   component: Component;
   count?: number;
@@ -223,6 +228,7 @@ const catalogStore = useCatalogStore();
 const model = computed(() => store.model);
 
 const router = useRouter();
+const { t } = useI18n();
 const { aiStore, usable, canOfferLocal, pick } = useSemanticAi();
 
 const {
@@ -247,25 +253,40 @@ const statusText = computed(
 const showSuggestBox = ref(false);
 
 const tabs = computed<SemanticTabDef[]>(() => [
-  { key: "tables", label: "Tables", icon: "fa-solid fa-table", component: SemanticTablesTab },
-  { key: "ask", label: "Ask", icon: "fa-solid fa-circle-question", component: SemanticAskTab },
-  { key: "joins", label: "Joins", icon: "fa-solid fa-link", component: SemanticJoinsTab },
+  {
+    key: "tables",
+    labelKey: "semanticModel.tabs.tables",
+    icon: "fa-solid fa-table",
+    component: SemanticTablesTab,
+  },
+  {
+    key: "ask",
+    labelKey: "semanticModel.tabs.ask",
+    icon: "fa-solid fa-circle-question",
+    component: SemanticAskTab,
+  },
+  {
+    key: "joins",
+    labelKey: "semanticModel.tabs.joins",
+    icon: "fa-solid fa-link",
+    component: SemanticJoinsTab,
+  },
   {
     key: "metrics",
-    label: "Metrics",
+    labelKey: "semanticModel.tabs.metrics",
     icon: "fa-solid fa-chart-line",
     component: SemanticMetricsTab,
   },
   {
     key: "review",
-    label: "Review",
+    labelKey: "semanticModel.tabs.review",
     icon: "fa-solid fa-list-check",
     component: SemanticReviewTab,
     count: store.reviewQueue.length,
   },
   {
     key: "history",
-    label: "History",
+    labelKey: "semanticModel.tabs.history",
     icon: "fa-solid fa-clock-rotate-left",
     component: SemanticHistoryTab,
   },
@@ -276,7 +297,10 @@ const activeComponent = computed(
 );
 
 const displayName = computed(
-  () => model.value?.name || catalogStore.getNamespaceName(props.namespaceId) || "Semantic model",
+  () =>
+    model.value?.name ||
+    catalogStore.getNamespaceName(props.namespaceId) ||
+    t("semanticModel.defaultName"),
 );
 
 const total = computed(() =>
@@ -297,8 +321,8 @@ const percentAccepted = computed(
 
 const modeHint = computed(() =>
   model.value?.review_mode === "team"
-    ? "Changes wait for a reviewer before they count."
-    : "You are the only person here, so your changes count right away.",
+    ? t("semanticModel.modeHintTeam")
+    : t("semanticModel.modeHintSolo"),
 );
 
 function summarize(out: SuggestOut): string {

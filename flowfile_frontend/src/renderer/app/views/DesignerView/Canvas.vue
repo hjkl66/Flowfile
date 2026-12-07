@@ -57,6 +57,8 @@ import { connectionPortError } from "../../utils/connectionPorts";
 import { useStaleModifierGuard } from "../../composables/useStaleModifierGuard";
 import { isMultiSelectClick } from "./multiSelect";
 import NodeList from "./NodeList.vue";
+import PaletteManager from "./PaletteManager.vue";
+import { loadTeamPaletteLayout } from "./usePaletteLayout";
 import { useAiStore } from "../../stores/ai-store";
 import { useNodeStore } from "../../stores/column-store";
 import { useEditorStore } from "../../stores/editor-store";
@@ -132,6 +134,7 @@ const itemStore = useItemStore();
 const availableHeight = computed(() => itemStore.containerBounds.height || window.innerHeight - 50);
 const nodeStore = useNodeStore();
 const editorStore = useEditorStore();
+const showPaletteManager = ref(false);
 const flowStore = useFlowStore();
 const drawerStore = useDrawerStore();
 const aiStore = useAiStore();
@@ -1319,6 +1322,9 @@ let viewZoom: Promise<() => void> | null = null;
 let unregisterNudges: (() => void) | null = null;
 
 onMounted(() => {
+  // The shared arrangement, before anyone opens the palette manager: it is the
+  // default the palette falls back to when this browser has none of its own.
+  void loadTeamPaletteLayout();
   unregisterNudges = registerPendingEdit(flushNudges);
   if (mainContainerRef.value) {
     // Single shared container measurement for every overlay panel (and the
@@ -1556,8 +1562,21 @@ defineExpose({
         :title="t('designer.panelTitle')"
         :allow-free-move="true"
       >
+        <template #header-actions>
+          <button
+            type="button"
+            class="palette-manage-btn"
+            :title="t('paletteManager.open')"
+            :aria-label="t('paletteManager.open')"
+            data-testid="palette-manage"
+            @click="showPaletteManager = true"
+          >
+            <span class="material-icons">tune</span>
+          </button>
+        </template>
         <NodeList @dragstart="onDragStart" />
       </draggable-item>
+      <PaletteManager v-if="flowStore.flowId > 0" v-model="showPaletteManager" />
       <TabbedDrawer
         v-for="d in drawers"
         :key="d.id"
@@ -1756,5 +1775,38 @@ main {
   flex-grow: 1;
   position: relative;
   overflow: hidden;
+}
+/* The palette manager's one icon: as small as the header's other buttons, and
+   pushed to the far right of the title bar. */
+#dataActions .dragitem-actions {
+  margin-left: auto;
+  padding-right: 4px;
+}
+
+#dataActions .palette-manage-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 4px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  line-height: 1;
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+#dataActions .palette-manage-btn:hover {
+  color: var(--color-primary);
+  background: var(--color-background-hover);
+}
+
+#dataActions .palette-manage-btn .material-icons {
+  font-size: 16px;
 }
 </style>

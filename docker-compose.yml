@@ -10,6 +10,9 @@ services:
       - flowfile-network
     environment:
       - NODE_ENV=production
+      # 谁可以把本界面放进 iframe（CSP frame-ancestors，空格分隔）。
+      # 空 = 用镜像内默认值（localhost:8080/8081）。接入嵌入平台时把它加上。
+      - FLOWFILE_FRAME_ANCESTORS=${FLOWFILE_FRAME_ANCESTORS:-}
     depends_on:
       - flowfile-core
       - flowfile-worker
@@ -37,6 +40,16 @@ services:
       - FLOWFILE_COMPUTE_PROTOCOL=${FLOWFILE_COMPUTE_PROTOCOL:-1}
       # The backend flows run on when they name none; empty means the worker below. See .env.example.
       - FLOWFILE_COMPUTE_BACKEND=${FLOWFILE_COMPUTE_BACKEND:-}
+      # 单点登录：把嵌入本系统的平台（如 NextGIS Web）告诉 core。
+      # FLOWFILE_SERVER_EXTENSION 指向随镜像附带的扩展模块；
+      # FLOWFILE_SSO_VERIFY_URL 是平台核验一次性票的地址。两者都空 = 不走 SSO。
+      - FLOWFILE_SERVER_EXTENSION=${FLOWFILE_SERVER_EXTENSION:-}
+      - FLOWFILE_SSO_VERIFY_URL=${FLOWFILE_SSO_VERIFY_URL:-}
+      # 允许跨域调用本系统的额外来源（逗号分隔），如嵌入平台自身地址。
+      - FLOWFILE_CORS_ORIGINS=${FLOWFILE_CORS_ORIGINS:-}
+      # 分享链接打开的地址。默认指公网 demo.flowfile.org；留空或设为本机时，
+      # 「分享」弹窗里的链接不会出现外部域名。
+      - FLOWFILE_SHARE_LINK_BASE=${FLOWFILE_SHARE_LINK_BASE:-}
       - WORKER_HOST=flowfile-worker
       - FLOWFILE_STORAGE_DIR=/app/internal_storage
       - FLOWFILE_USER_DATA_DIR=/app/user_data

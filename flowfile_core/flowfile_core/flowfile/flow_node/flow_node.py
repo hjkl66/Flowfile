@@ -713,11 +713,12 @@ class FlowNode:
             return False
         connected = len(self.node_inputs.get_all_inputs())
         min_inputs = self.node_template.min_inputs
-        # Trailing inputs are optional, but the data input must be wired or a gate's control frame passes as data.
+        # Trailing inputs are optional, but the data input must be wired or a gate's control frame passes as data;
+        # min_inputs == 0 is the exception - the node is happy with nothing wired at all.
         min_inputs_satisfied = (
             min_inputs is not None
             and min_inputs <= connected <= self.node_template.input
-            and bool(self.node_inputs.main_inputs)
+            and (bool(self.node_inputs.main_inputs) or min_inputs == 0)
         )
         return (
             self.node_template.input == connected

@@ -147,7 +147,7 @@ const editorExtensions = computed<Extension[]>(() => {
   flex-shrink: 0;
   /* Faint accent wash + the left rail below mark this as the block-opening
      header of the function; the indented editor beneath reads as its body. */
-  background: var(--color-focus-ring-accent, rgba(8, 145, 178, 0.06));
+  background: var(--color-focus-ring-accent, rgba(64, 158, 255, 0.06));
   border-bottom: 1px solid var(--color-border-light, #e5e7eb);
 }
 

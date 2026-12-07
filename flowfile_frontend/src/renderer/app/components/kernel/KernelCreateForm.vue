@@ -410,7 +410,7 @@ const handleSubmit = async () => {
   border: none;
   color: #fff;
   font-weight: var(--font-weight-semibold);
-  box-shadow: 0 4px 10px rgba(8, 145, 178, 0.25);
+  box-shadow: 0 4px 10px rgba(64, 158, 255, 0.25);
   transition:
     transform var(--transition-base) var(--transition-timing),
     box-shadow var(--transition-base) var(--transition-timing),
@@ -419,7 +419,7 @@ const handleSubmit = async () => {
 
 .km-form-card__submit:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 6px 14px rgba(8, 145, 178, 0.32);
+  box-shadow: 0 6px 14px rgba(64, 158, 255, 0.32);
   filter: brightness(1.05);
 }
 

@@ -13,6 +13,10 @@
     </slot>
     <p v-if="section.description" class="section-description">{{ section.description }}</p>
 
+    <!-- A node that edits its range on a map puts the entry point before the fields, so a
+         newcomer meets the button instead of scrolling past every setting. -->
+    <slot name="section-extra-top" :section-key="sectionKey.toString()" :section="section"></slot>
+
     <div
       class="components-container"
       :class="{ 'layout-horizontal': section.layout === 'horizontal' }"
@@ -117,6 +121,10 @@
           Unknown component type: {{ (component as any).component_type }}
         </div>
       </div>
+
+      <!-- A node that edits its range on a map puts the entry point right under the
+           section it belongs to, so it reads as part of that setting. -->
+      <slot name="section-extra" :section-key="sectionKey.toString()" :section="section"></slot>
     </div>
 
     <slot

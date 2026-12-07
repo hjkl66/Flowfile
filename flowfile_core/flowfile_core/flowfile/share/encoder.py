@@ -8,6 +8,7 @@ on Python 3.11+ while this repo supports 3.10.
 
 import base64
 import json
+import os
 import zlib
 
 WASM_DESIGNER_URL = "https://demo.flowfile.org/designer"
@@ -15,6 +16,17 @@ SHARE_HASH_PREFIX = "#flow="
 
 # Wide enough for any legitimate flow; a hostile hash cannot make us allocate.
 _MAX_DECOMPRESSED_BYTES = 32 * 1024 * 1024
+
+
+def designer_url() -> str:
+    """Where a share link opens: this install's browser build when one is configured.
+
+    A share link needs a designer that runs without flowfile_core, so it points at the
+    public browser build unless ``FLOWFILE_SHARE_LINK_BASE`` names another one (a
+    self-hosted `flowfile_wasm` deployment, say).
+    """
+    override = (os.environ.get("FLOWFILE_SHARE_LINK_BASE") or "").strip()
+    return override.rstrip("/") or WASM_DESIGNER_URL
 
 
 def encode_envelope(envelope: dict) -> str:
@@ -28,7 +40,7 @@ def encode_envelope(envelope: dict) -> str:
 def build_share_url(envelope: dict) -> tuple[str, int]:
     """``(url, hash_chars)`` — the link and the length of its encoded payload."""
     blob = encode_envelope(envelope)
-    return f"{WASM_DESIGNER_URL}{SHARE_HASH_PREFIX}{blob}", len(blob)
+    return f"{designer_url()}{SHARE_HASH_PREFIX}{blob}", len(blob)
 
 
 def decode_share_hash(hash_or_url: str) -> dict | None:

@@ -316,11 +316,11 @@ const save = async () => {
 }
 
 .km-details-modal__header {
-  background: linear-gradient(135deg, rgba(8, 145, 178, 0.08) 0%, rgba(102, 126, 234, 0.06) 100%);
+  background: linear-gradient(135deg, rgba(64, 158, 255, 0.08) 0%, rgba(102, 126, 234, 0.06) 100%);
 }
 
 [data-theme="dark"] .km-details-modal__header {
-  background: linear-gradient(135deg, rgba(8, 145, 178, 0.18) 0%, rgba(102, 126, 234, 0.14) 100%);
+  background: linear-gradient(135deg, rgba(64, 158, 255, 0.18) 0%, rgba(102, 126, 234, 0.14) 100%);
 }
 
 .modal-title-row {

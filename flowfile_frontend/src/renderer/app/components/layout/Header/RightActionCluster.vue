@@ -23,6 +23,10 @@ const { t } = useI18n();
 const runButton = ref<InstanceType<typeof RunButton> | null>(null);
 const showShareLink = ref(false);
 
+// The assistant pill sits in the header again (it was parked while the drawer
+// was still reachable only from Settings → AI and Ctrl/⌘+K).
+const SHOW_AI_TRIGGER = true;
+
 const showFlowResult = computed(() => nodeStore.showFlowResult);
 
 const emit = defineEmits(["open-settings"]);
@@ -60,7 +64,7 @@ defineExpose({
 
 <template>
   <div class="right-cluster">
-    <ai-assistant-trigger />
+    <ai-assistant-trigger v-if="SHOW_AI_TRIGGER" />
 
     <pop-over :content="t('designerHeader.codeToggle')" placement="bottom">
       <button

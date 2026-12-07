@@ -31,29 +31,31 @@
   --primary-blue-hover: #1e293b;
   --primary-blue-light: #334155;
 
-  /* Accent Color: Teal/Cyan (#0891b2 - Tailwind cyan-600)
-     Chosen for a friendly, modern data tool aesthetic. Teal is welcoming and
-     professional without being as corporate as pure blue. Use for:
+  /* Accent Color: Element Plus blue (#409eff). One token drives the whole UI:
+     Element Plus reads it through --el-color-primary (styles/main.css) and the
+     legacy --color-primary / --light-blue aliases point here too, so swapping
+     these four values re-skins buttons, links, focus rings, switches and tabs.
+     Use for:
      - Primary action buttons
      - Interactive element highlights
      - Focus states and accents
      - Icons in active/selected states */
-  --color-accent: #0891b2;
-  --color-accent-hover: #0e7490;
-  --color-accent-light: #22d3ee;
-  --color-accent-subtle: #ecfeff;
+  --color-accent: #409eff;
+  --color-accent-hover: #337ecc;
+  --color-accent-light: #79bbff;
+  --color-accent-subtle: #ecf5ff;
   /* 侧栏导航选中态：沿用 Element Plus 主色蓝，和表单/按钮同一套蓝 */
   --sidebar-active-bg: #ecf5ff;
   --sidebar-active-fg: #409eff;
   --sidebar-active-border: #a0cfff;
   --sidebar-border: rgba(0, 0, 0, 0.07);
-  /* Accent text/icons: flips light in dark mode, like the status "-dark" tokens. */
-  --color-accent-dark: #0e7490;
-  --color-accent-dark-hover: #155e75;
+  /* Accent text/icons: flips lighter in dark mode, like the status "-dark" tokens. */
+  --color-accent-dark: #337ecc;
+  --color-accent-dark-hover: #2a6cb0;
 
   /* Legacy alias (maps to accent for consistency) */
-  --light-blue: #0891b2;
-  --light-blue-hover: #0e7490;
+  --light-blue: #409eff;
+  --light-blue-hover: #337ecc;
 
   /* ========== Semantic Color Tokens ========== */
   /* Background colors */
@@ -137,8 +139,8 @@
   --color-focus-ring: rgba(44, 116, 179, 0.1);
   --color-focus-ring-error: rgba(239, 68, 68, 0.1);
   --color-focus-ring-primary: rgba(0, 123, 255, 0.5);
-  --color-focus-ring-accent: rgba(8, 145, 178, 0.15);
-  --color-focus-ring-accent-strong: rgba(8, 145, 178, 0.25);
+  --color-focus-ring-accent: rgba(64, 158, 255, 0.15);
+  --color-focus-ring-accent-strong: rgba(64, 158, 255, 0.25);
   --color-focus-ring-button: rgba(74, 108, 247, 0.1);
   --color-focus-ring-secondary: rgba(52, 152, 219, 0.3);
   --color-focus-ring-purple: rgba(102, 126, 234, 0.4);
@@ -283,13 +285,13 @@
   --color-background-soft: #262a45;
 
   /* Accent color adjustments for dark mode */
-  --color-accent-subtle: rgba(8, 145, 178, 0.15);
+  --color-accent-subtle: rgba(64, 158, 255, 0.15);
   --sidebar-active-bg: rgba(64, 158, 255, 0.16);
   --sidebar-active-fg: #79bbff;
   --sidebar-active-border: rgba(64, 158, 255, 0.45);
   --sidebar-border: rgba(255, 255, 255, 0.08);
-  --color-accent-dark: #22d3ee;
-  --color-accent-dark-hover: #67e8f9;
+  --color-accent-dark: #79bbff;
+  --color-accent-dark-hover: #a0cfff;
 
   --color-text-primary: #f1f5f9;
   --color-text-secondary: #cbd5e1;

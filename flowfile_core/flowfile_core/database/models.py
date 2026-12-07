@@ -1075,3 +1075,21 @@ class ResourceGrant(Base):
         UniqueConstraint("resource_type", "resource_id", "group_id", name="uq_resource_group_grant"),
         Index("ix_resource_grants_resource", "resource_type", "resource_id"),
     )
+
+
+class PaletteLayout(Base):
+    """One arrangement of the node palette, shared by everyone on this install.
+
+    Only the admin who saves it writes here; every signed-in person reads it as
+    the default, and a personal arrangement (kept in the browser) still wins. The
+    row is created on the first save, so an install that never arranges anything
+    has no row at all.
+    """
+
+    __tablename__ = "palette_layout"
+
+    id = Column(Integer, primary_key=True, index=True)
+    # JSON: {"groupOrder": [...], "nodeOrder": {...}, "nodeGroup": {...}}
+    layout = Column(Text, nullable=False)
+    updated_at = Column(DateTime, default=func.now(), onupdate=func.now(), nullable=False)
+    updated_by = Column(Integer, ForeignKey("users.id"), nullable=True)

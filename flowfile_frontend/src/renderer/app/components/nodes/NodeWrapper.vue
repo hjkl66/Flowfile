@@ -81,7 +81,13 @@
            (Canvas.vue @node-context-menu). This component no longer owns a menu. -->
 
       <!-- Artifact badges (published/consumed indicators) -->
-      <ArtifactBadge :node-id="data.id" />
+      <ArtifactBadge :node-id="data.id" @preview="openArtifactPreview" />
+
+      <ArtifactPreviewModal
+        v-model="artifactOpen"
+        :payload="artifactPayload"
+        :name="artifactName"
+      />
 
       <!-- Handles are always rendered -->
       <div
@@ -156,11 +162,33 @@ import { recoverFromFailedMutation } from "../../services/mutationFailure";
 import GenericNode from "./GenericNode.vue";
 import { localizeNodeDescription } from "./nodeDescriptionI18n";
 import ArtifactBadge from "./ArtifactBadge.vue";
+import ArtifactPreviewModal from "../../features/designer/ArtifactPreviewModal.vue";
+import { KernelApi } from "../../api/kernel.api";
+import { useFlowStore } from "../../stores/flow-store";
 import type { NodeTemplate, NodeHandle } from "../../types";
+import type { DisplayOutput } from "@/types";
 
 const nodeStore = useNodeStore();
+const flowStore = useFlowStore();
 const nodeEl = ref<HTMLElement | null>(null);
 const { t, te } = useI18n();
+
+// The artifact badge on the canvas opens a published artifact (a map, a chart) in the same
+// preview the data dock uses, so a kernel node's output is one click from the node itself.
+const artifactOpen = ref(false);
+const artifactPayload = ref<DisplayOutput | null>(null);
+const artifactName = ref("");
+
+async function openArtifactPreview(name: string) {
+  const summary = flowStore.getNodeArtifactSummary(props.data.id);
+  const kernelId = summary?.kernel_id;
+  if (!kernelId) return;
+  const payload = await KernelApi.getArtifactPreview(kernelId, flowStore.flowId, name);
+  if (!payload) return;
+  artifactPayload.value = payload;
+  artifactName.value = name;
+  artifactOpen.value = true;
+}
 
 const editMode = ref<boolean>(false);
 const descriptionTextEl = ref<HTMLElement | null>(null);

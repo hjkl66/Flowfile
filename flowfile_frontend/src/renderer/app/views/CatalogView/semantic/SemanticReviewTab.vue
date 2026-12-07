@@ -2,11 +2,10 @@
   <div class="stack">
     <div class="toolbar">
       <p>
-        <template v-if="store.reviewQueue.length === 0">Nothing is waiting for review.</template>
-        <template v-else>
-          {{ store.reviewQueue.length }} item{{ store.reviewQueue.length === 1 ? "" : "s" }} waiting
-          for review.
-        </template>
+        <template v-if="store.reviewQueue.length === 0">{{ t("semanticReview.empty") }}</template>
+        <template v-else>{{
+          t("semanticReview.waiting", { count: store.reviewQueue.length })
+        }}</template>
       </p>
       <el-tooltip :content="blockedReason" :disabled="model.can_manage" placement="top">
         <span>
@@ -15,13 +14,15 @@
             :disabled="!model.can_manage || store.busy || store.reviewQueue.length === 0"
             @click="acceptAll"
           >
-            <i class="fa-solid fa-check-double"></i> Accept all
+            <i class="fa-solid fa-check-double"></i> {{ t("semanticReview.acceptAll") }}
           </button>
         </span>
       </el-tooltip>
     </div>
 
-    <div v-if="store.reviewLoading && store.reviewQueue.length === 0" class="hint">Loading…</div>
+    <div v-if="store.reviewLoading && store.reviewQueue.length === 0" class="hint">
+      {{ t("semanticReview.loading") }}
+    </div>
 
     <ul class="list">
       <li v-for="item in store.reviewQueue" :key="item.id" class="box queue-item">
@@ -31,11 +32,11 @@
             <span class="name">{{ item.subject_label }}</span>
             <span class="item-kind">{{ item.subject_kind }}</span>
             <span class="source-badge" :class="`kind-${item.source_kind}`" :title="item.source">
-              <i :class="SOURCES[item.source_kind].icon"></i>
-              {{ SOURCES[item.source_kind].label }}
+              <i :class="sourceIcon(item.source_kind)"></i>
+              {{ sourceLabel(item.source_kind) }}
             </span>
             <span v-if="item.confidence !== null" class="confidence">
-              {{ Math.round(item.confidence * 100) }}% confident
+              {{ t("semanticReview.confident", { percent: Math.round(item.confidence * 100) }) }}
             </span>
             <SemanticStatusChip v-if="item.status === 'stale'" status="stale" />
           </div>
@@ -60,9 +61,9 @@
                 class="btn btn-sm"
                 :class="action.style"
                 :disabled="!model.can_manage || store.busy"
-                @click="run([actionFor(item, action.name)], `${action.label}ed`)"
+                @click="run([actionFor(item, action.name)], t(action.doneKey))"
               >
-                {{ action.label }}
+                {{ t(action.labelKey) }}
               </button>
             </span>
           </el-tooltip>
@@ -73,7 +74,9 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import { ElMessage } from "element-plus";
+import { useI18n } from "vue-i18n";
 import { useSemanticModelStore } from "../../../stores/semantic-model-store";
 import {
   errorText,
@@ -83,13 +86,14 @@ import {
   type SemanticReviewItem,
 } from "../../../types/semantic.types";
 import SemanticStatusChip from "./SemanticStatusChip.vue";
-import { SOURCES, attributeLabel, displayValue } from "./semanticFormat";
+import { attributeLabel, displayValue, sourceIcon, sourceLabel } from "./semanticFormat";
 
 defineProps<{ model: SemanticModel }>();
 
+const { t } = useI18n();
 const store = useSemanticModelStore();
 
-const blockedReason = "Only people who manage this schema can review changes.";
+const blockedReason = computed(() => t("semanticReview.blocked"));
 
 const KIND_ICONS: Record<SemanticReviewItem["subject_kind"], string> = {
   model: "fa-solid fa-sitemap",
@@ -101,8 +105,18 @@ const KIND_ICONS: Record<SemanticReviewItem["subject_kind"], string> = {
 };
 
 const ACTIONS = [
-  { name: "reject", label: "Reject", style: "btn-secondary" },
-  { name: "accept", label: "Accept", style: "btn-primary" },
+  {
+    name: "reject",
+    labelKey: "semanticReview.reject",
+    doneKey: "semanticReview.rejected",
+    style: "btn-secondary",
+  },
+  {
+    name: "accept",
+    labelKey: "semanticReview.accept",
+    doneKey: "semanticReview.accepted",
+    style: "btn-primary",
+  },
 ] as const;
 
 const factsOf = (item: SemanticReviewItem): SemanticFact[] =>
@@ -117,7 +131,7 @@ async function run(actions: SemanticReviewAction[], done: string) {
     if (result.errors.length > 0) ElMessage.warning(result.errors[0].message);
     else ElMessage.success(done);
   } catch (e) {
-    ElMessage.error(errorText(e, "Could not save the review"));
+    ElMessage.error(errorText(e, t("semanticReview.saveFailed")));
   }
 }
 
@@ -130,7 +144,7 @@ function acceptAll() {
   }
   const actions: SemanticReviewAction[] = [...groups].map((group) => ({ action: "accept", group }));
   if (ids.length > 0) actions.unshift({ action: "accept", ids });
-  return run(actions, "Accepted everything");
+  return run(actions, t("semanticReview.acceptedAll"));
 }
 </script>
 

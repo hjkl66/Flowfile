@@ -1,13 +1,13 @@
 <template>
   <el-dialog
     :model-value="modelValue"
-    title="Share flow as a browser link"
+    :title="t('shareLinkDialog.title')"
     width="640px"
     draggable
     @update:model-value="(v: boolean) => emit('update:modelValue', v)"
   >
     <div v-loading="loading" class="share-link-dialog">
-      <p v-if="loading" class="muted">Building the share link…</p>
+      <p v-if="loading" class="muted">{{ t("shareLinkDialog.building") }}</p>
 
       <el-alert v-else-if="error" type="error" :closable="false" show-icon :title="error" />
 
@@ -16,45 +16,51 @@
           :type="summary.severity"
           :closable="false"
           show-icon
-          :title="summary.headline"
+          :title="t(summary.headlineKey, summary.headlineParams)"
           class="headline"
         />
 
         <div v-if="placeholders.length" class="section">
-          <p class="section-label">Travels as a placeholder</p>
+          <p class="section-label">{{ t("shareLinkDialog.placeholderSection") }}</p>
           <ul class="node-list">
             <li v-for="node in placeholders" :key="node.node_id" class="node-row">
               <span class="node-type">{{ node.node_type }}</span>
-              <span class="node-reason">{{ nodeReason(node) }}</span>
+              <span class="node-reason">{{ reasonOf(node) }}</span>
               <el-button text size="small" @click="showOnCanvas(node.node_id)">
-                Show on canvas
+                {{ t("shareLinkDialog.showOnCanvas") }}
               </el-button>
             </li>
           </ul>
         </div>
 
         <div v-if="report.url" class="section url-row">
-          <el-input :model-value="report.url" readonly aria-label="Share link" />
-          <el-button type="primary" @click="copyUrl">Copy</el-button>
-          <el-button @click="openUrl">Open in browser</el-button>
+          <el-input
+            :model-value="report.url"
+            readonly
+            :aria-label="t('shareLinkDialog.linkLabel')"
+          />
+          <el-button type="primary" @click="copyUrl">{{ t("shareLinkDialog.copy") }}</el-button>
+          <el-button @click="openUrl">{{ t("shareLinkDialog.openInBrowser") }}</el-button>
         </div>
         <el-alert
           v-else
           type="error"
           :closable="false"
           show-icon
-          :title="TOO_LARGE_MESSAGE"
+          :title="t(TOO_LARGE_MESSAGE_KEY)"
           class="section"
         />
 
         <ul class="notes">
-          <li v-for="(note, index) in notes" :key="index">{{ note }}</li>
+          <li v-for="(note, index) in notes" :key="index">{{ noteText(note) }}</li>
         </ul>
       </template>
     </div>
 
     <template #footer>
-      <el-button @click="emit('update:modelValue', false)">Close</el-button>
+      <el-button @click="emit('update:modelValue', false)">
+        {{ t("shareLinkDialog.close") }}
+      </el-button>
     </template>
   </el-dialog>
 </template>
@@ -70,12 +76,15 @@ import { useResultsStore } from "../../stores/results-store";
 import { copyTextEverywhere } from "../../utils/clipboardUtils";
 import { desktop } from "../../../lib/desktop";
 import {
-  TOO_LARGE_MESSAGE,
+  DEFAULT_PLACEHOLDER_REASON_KEY,
+  TOO_LARGE_MESSAGE_KEY,
+  backendTextKey,
   nodeReason,
   placeholderRows,
   shareNotes,
   summarizeReport,
 } from "./shareLinkReport";
+import type { ShareLinkNote } from "./shareLinkReport";
 
 const { t } = useI18n();
 
@@ -93,7 +102,23 @@ const summary = computed(() => (report.value ? summarizeReport(report.value) : n
 const placeholders = computed<ShareLinkNodeReport[]>(() =>
   report.value ? placeholderRows(report.value) : [],
 );
-const notes = computed(() => (report.value ? shareNotes(report.value) : []));
+const notes = computed<ShareLinkNote[]>(() => (report.value ? shareNotes(report.value) : []));
+
+function noteText(note: ShareLinkNote): string {
+  return "key" in note ? t(note.key, note.params ?? {}) : localize(note.text);
+}
+
+/** Translate a sentence the backend wrote, else show it verbatim. */
+function localize(text: string): string {
+  const hit = backendTextKey(text);
+  return hit ? t(hit.key, hit.params ?? {}) : text;
+}
+
+/** The backend's reason, or the generic line when it sent none. */
+function reasonOf(node: ShareLinkNodeReport): string {
+  const raw = nodeReason(node);
+  return raw ? localize(raw) : t(DEFAULT_PLACEHOLDER_REASON_KEY);
+}
 
 // Node ids we marked invalid so the canvas shows amber dots while the dialog is
 // open, pinned to the flow they were written against.
@@ -114,7 +139,7 @@ function markPlaceholders(flowId: number, rows: ShareLinkNodeReport[]) {
   for (const row of rows) {
     resultsStore.setNodeValidation(flowId, row.node_id, {
       isValid: false,
-      error: nodeReason(row),
+      error: reasonOf(row),
     });
   }
   markedFlowId = flowId;
@@ -127,7 +152,7 @@ async function onOpen() {
   report.value = null;
   clearMarks();
   if (!flowId) {
-    error.value = "Open a flow before creating a share link.";
+    error.value = t("shareLinkDialog.errorNoFlow");
     return;
   }
   loading.value = true;
@@ -138,7 +163,7 @@ async function onOpen() {
     report.value = response;
     markPlaceholders(flowId, placeholderRows(response));
   } catch (e: any) {
-    error.value = e?.response?.data?.detail || "Failed to create a share link for this flow.";
+    error.value = e?.response?.data?.detail || t("shareLinkDialog.errorFailed");
   } finally {
     loading.value = false;
   }

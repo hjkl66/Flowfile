@@ -434,10 +434,10 @@ const handleDelete = async () => {
 }
 
 .km-modal__header {
-  background: linear-gradient(135deg, rgba(8, 145, 178, 0.06) 0%, rgba(102, 126, 234, 0.04) 100%);
+  background: linear-gradient(135deg, rgba(64, 158, 255, 0.06) 0%, rgba(102, 126, 234, 0.04) 100%);
 }
 
 [data-theme="dark"] .km-modal__header {
-  background: linear-gradient(135deg, rgba(8, 145, 178, 0.12) 0%, rgba(102, 126, 234, 0.1) 100%);
+  background: linear-gradient(135deg, rgba(64, 158, 255, 0.12) 0%, rgba(102, 126, 234, 0.1) 100%);
 }
 </style>

@@ -228,7 +228,7 @@ const onMenuSelect = (action: string) => {
   font-size: 10px;
   line-height: 1.4;
   color: var(--color-accent, #0891b2);
-  background-color: var(--color-accent-soft, rgba(8, 145, 178, 0.12));
+  background-color: var(--color-accent-soft, rgba(64, 158, 255, 0.12));
   border-radius: var(--border-radius-full, 999px);
   text-transform: uppercase;
   letter-spacing: 0.03em;

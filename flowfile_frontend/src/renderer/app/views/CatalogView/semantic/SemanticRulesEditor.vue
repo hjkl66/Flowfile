@@ -43,16 +43,16 @@
         :teleported="false"
         data-testid="rule-kind"
       >
-        <el-option v-for="k in kinds" :key="k.kind" :label="k.label" :value="k.kind" />
+        <el-option v-for="k in kinds" :key="k.kind" :label="t(k.labelKey)" :value="k.kind" />
       </el-select>
-      <p v-if="chosen" class="note">{{ chosen.hint }}</p>
+      <p v-if="chosen" class="note">{{ t(chosen.hintKey) }}</p>
       <template v-for="input in chosen?.fields ?? []" :key="`${kind}-${input.key}`">
         <div v-if="kind === 'formula'" class="rule-formula" :data-testid="`rule-${input.key}`">
           <FunctionEditor
             :editor-string="draft[input.key] ?? ''"
             :columns="columnNames"
             :column-types="columnTypes"
-            :placeholder="placeholderOf(input.key, input.placeholder)"
+            :placeholder="placeholderOf(input.key, t(input.placeholderKey))"
             height="auto"
             min-height="56px"
             max-height="160px"
@@ -63,12 +63,12 @@
           v-else
           v-model="draft[input.key]"
           size="small"
-          :aria-label="input.label"
-          :placeholder="placeholderOf(input.key, input.placeholder)"
+          :aria-label="t(input.labelKey)"
+          :placeholder="placeholderOf(input.key, t(input.placeholderKey))"
           :data-testid="`rule-${input.key}`"
           @keydown.enter="add"
         >
-          <template #prepend>{{ input.label }}</template>
+          <template #prepend>{{ t(input.labelKey) }}</template>
         </el-input>
       </template>
       <p v-if="problem" class="error">{{ problem }}</p>
@@ -92,6 +92,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, defineAsyncComponent, nextTick, ref, watch } from "vue";
 import type { DataRule } from "../../../types/semantic.types";
 import { buildRule, describeRule, ruleKey, ruleKindsFor } from "./dataRules";
@@ -102,6 +103,7 @@ const FunctionEditor = defineAsyncComponent(
 );
 
 /** `columns`: the table's columns, which a formula rule may name and its editor completes. */
+const { t } = useI18n();
 const props = withDefaults(
   defineProps<{
     column: string;

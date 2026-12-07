@@ -1,28 +1,32 @@
 <template>
   <el-dialog
     :model-value="modelValue"
-    title="Add a join"
+    :title="tr('semanticJoinDialog.title')"
     width="560px"
     append-to-body
     @update:model-value="emit('update:modelValue', $event)"
     @open="reset"
   >
     <p class="convention">
-      The <strong>from</strong> side has many rows for each one row on the <strong>to</strong> side.
-      For example, many orders belong to one customer: from <code>orders</code>, to
-      <code>customers</code>.
+      {{ tr("semanticJoinDialog.conventionBefore") }}
+      <strong>{{ tr("semanticJoinDialog.fromWord") }}</strong>
+      {{ tr("semanticJoinDialog.conventionMiddle") }}
+      <strong>{{ tr("semanticJoinDialog.toWord") }}</strong>
+      {{ tr("semanticJoinDialog.conventionExampleBefore") }}
+      <code>orders</code>{{ tr("semanticJoinDialog.conventionExampleMiddle") }}
+      <code>customers</code>{{ tr("semanticJoinDialog.conventionExampleAfter") }}
     </p>
 
     <el-form label-position="top" @submit.prevent>
-      <el-form-item label="Name">
+      <el-form-item :label="tr('semanticJoinDialog.name')">
         <el-input v-model="name" placeholder="orders_to_customers" />
       </el-form-item>
       <div class="sides">
-        <el-form-item label="From table (many rows)">
+        <el-form-item :label="tr('semanticJoinDialog.fromTable')">
           <el-select
             v-model="fromId"
             filterable
-            placeholder="Table"
+            :placeholder="tr('semanticJoinDialog.table')"
             @change="pairs = [emptyPair()]"
           >
             <el-option v-for="t in tables" :key="t.id" :label="t.label" :value="t.id" />
@@ -31,34 +35,44 @@
         <button
           type="button"
           class="swap-sides"
-          title="Swap sides"
-          aria-label="Swap sides"
+          :title="tr('semanticJoinDialog.swap')"
+          :aria-label="tr('semanticJoinDialog.swap')"
           data-testid="semantic-join-swap"
           :disabled="fromId === null && toId === null"
           @click="swapSides"
         >
           <i class="fa-solid fa-right-left"></i>
         </button>
-        <el-form-item label="To table (one row)">
+        <el-form-item :label="tr('semanticJoinDialog.toTable')">
           <el-select v-model="toId" filterable placeholder="Table" @change="pairs = [emptyPair()]">
             <el-option v-for="t in tables" :key="t.id" :label="t.label" :value="t.id" />
           </el-select>
         </el-form-item>
       </div>
-      <el-form-item label="Matching columns">
+      <el-form-item :label="tr('semanticJoinDialog.columns')">
         <div v-for="(pair, i) in pairs" :key="i" class="line pair">
-          <el-select v-model="pair.from" filterable placeholder="From column" :disabled="!fromId">
+          <el-select
+            v-model="pair.from"
+            filterable
+            :placeholder="tr('semanticJoinDialog.fromColumn')"
+            :disabled="!fromId"
+          >
             <el-option v-for="c in columnsOf(fromId)" :key="c" :label="c" :value="c" />
           </el-select>
           <i class="fa-solid fa-arrow-right pair-arrow"></i>
-          <el-select v-model="pair.to" filterable placeholder="To column" :disabled="!toId">
+          <el-select
+            v-model="pair.to"
+            filterable
+            :placeholder="tr('semanticJoinDialog.toColumn')"
+            :disabled="!toId"
+          >
             <el-option v-for="c in columnsOf(toId)" :key="c" :label="c" :value="c" />
           </el-select>
           <button
             v-if="pairs.length > 1"
             type="button"
             class="icon-btn pair-remove"
-            title="Remove"
+            :title="tr('semanticJoinDialog.remove')"
             @click="pairs.splice(i, 1)"
           >
             <i class="fa-solid fa-xmark"></i>
@@ -68,7 +82,7 @@
           <i class="fa-solid fa-plus"></i> Add column pair
         </button>
       </el-form-item>
-      <el-form-item label="Description (optional)">
+      <el-form-item :label="tr('semanticJoinDialog.description')">
         <el-input v-model="description" type="textarea" :rows="2" />
       </el-form-item>
     </el-form>
@@ -88,7 +102,9 @@
     </div>
 
     <template #footer>
-      <button class="btn btn-secondary" @click="emit('update:modelValue', false)">Cancel</button>
+      <button class="btn btn-secondary" @click="emit('update:modelValue', false)">
+        {{ tr("semanticJoinDialog.cancel") }}
+      </button>
       <button class="btn btn-primary" :disabled="!valid || saving" @click="save">
         {{ saving ? "Saving…" : "Add join" }}
       </button>
@@ -97,12 +113,14 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, ref } from "vue";
 import { useCatalogStore } from "../../../stores/catalog-store";
 import { useSemanticModelStore } from "../../../stores/semantic-model-store";
 import { errorText } from "../../../types/semantic.types";
 import { notePending } from "./semanticFormat";
 
+const { t: tr } = useI18n();
 const props = defineProps<{
   modelValue: boolean;
   namespaceId: number;
@@ -195,7 +213,7 @@ async function save() {
     notePending(facts, props.pendingNote);
     emit("update:modelValue", false);
   } catch (e) {
-    error.value = errorText(e, "Could not add the join");
+    error.value = errorText(e, tr("semanticJoinDialog.failed"));
   } finally {
     saving.value = false;
   }

@@ -220,6 +220,7 @@ class NodeManifest(BaseModel):
     number_of_outputs: int = 1
     output_names: list[str] = ["main"]
     input_labels: list[str] = []  # display-only canvas handle names, index i <-> port i
+    min_inputs: int | None = None  # 0 makes every declared input optional
     environment: EnvironmentState = EnvironmentState()
     node_type: Literal["input", "output", "process"] = "process"
     transform_type: Literal["narrow", "wide", "other"] = "wide"

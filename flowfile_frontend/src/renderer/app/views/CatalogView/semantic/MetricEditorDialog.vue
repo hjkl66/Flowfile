@@ -1,7 +1,11 @@
 <template>
   <el-dialog
     :model-value="modelValue"
-    :title="metric ? `Edit ${metric.name}` : 'Add a metric'"
+    :title="
+      metric
+        ? tr('semanticMetricDialog.editTitle', { name: metric.name })
+        : tr('semanticMetricDialog.addTitle')
+    "
     width="620px"
     append-to-body
     @update:model-value="emit('update:modelValue', $event)"
@@ -12,7 +16,7 @@
     </p>
     <el-form label-position="top" @submit.prevent>
       <div class="row">
-        <el-form-item label="Table">
+        <el-form-item :label="tr('semanticMetricDialog.table')">
           <el-select v-model="tableId" filterable :disabled="!!metric" @change="onTableChange">
             <el-option
               v-for="t in model.tables"
@@ -22,21 +26,24 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="Name">
+        <el-form-item :label="tr('semanticMetricDialog.name')">
           <el-input v-model="name" :disabled="!!metric" placeholder="total_revenue" />
         </el-form-item>
       </div>
-      <el-form-item label="What it means">
-        <el-input v-model="description" placeholder="Revenue from completed orders, before tax" />
+      <el-form-item :label="tr('semanticMetricDialog.description')">
+        <el-input
+          v-model="description"
+          :placeholder="tr('semanticMetricDialog.descriptionPlaceholder')"
+        />
       </el-form-item>
-      <el-form-item label="Also called (optional)">
+      <el-form-item :label="tr('semanticMetricDialog.synonyms')">
         <el-input
           v-model="synonyms"
-          placeholder="Other words for it, separated by commas"
+          :placeholder="tr('semanticMetricDialog.synonymsPlaceholder')"
           data-testid="metric-synonyms"
         />
       </el-form-item>
-      <el-form-item label="Expression" :error="expressionError">
+      <el-form-item :label="tr('semanticMetricDialog.expression')" :error="expressionError">
         <div class="editor">
           <codemirror
             v-model="expression"
@@ -49,7 +56,7 @@
         </div>
         <p v-if="usableLine" class="note usable">{{ usableLine }}</p>
       </el-form-item>
-      <el-form-item label="Filter (optional)" :error="filterError">
+      <el-form-item :label="tr('semanticMetricDialog.filter')" :error="filterError">
         <div class="editor">
           <codemirror
             v-model="filter"
@@ -61,27 +68,32 @@
         </div>
       </el-form-item>
       <div class="row">
-        <el-form-item label="Time column (optional)">
-          <el-select v-model="timeColumn" clearable filterable placeholder="None">
+        <el-form-item :label="tr('semanticMetricDialog.timeColumn')">
+          <el-select
+            v-model="timeColumn"
+            clearable
+            filterable
+            :placeholder="tr('semanticMetricDialog.none')"
+          >
             <el-option v-for="c in columns" :key="c" :label="c" :value="c" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Number format (optional)">
+        <el-form-item :label="tr('semanticMetricDialog.numberFormat')">
           <el-input v-model="format" placeholder="#,##0.00" />
         </el-form-item>
       </div>
-      <el-form-item label="Allowed dimensions">
+      <el-form-item :label="tr('semanticMetricDialog.dimensions')">
         <el-select
           v-model="dimensions"
           multiple
           filterable
           collapse-tags-tooltip
-          placeholder="Any column"
+          :placeholder="tr('semanticMetricDialog.anyColumn')"
         >
           <el-option v-for="c in dimensionChoices" :key="c" :label="c" :value="c" />
         </el-select>
         <p class="note usable">
-          Leave empty to let this metric be grouped by any column it can reach.
+          {{ tr("semanticMetricDialog.dimensionsHint") }}
         </p>
       </el-form-item>
     </el-form>
@@ -98,16 +110,24 @@
           @click="remove"
         >
           <i class="fa-solid fa-trash"></i>
-          {{ removing ? "Removing…" : "Remove metric" }}
+          {{ removing ? tr("semanticMetricDialog.removing") : tr("semanticMetricDialog.remove") }}
         </button>
         <span class="grow"></span>
-        <button class="btn btn-secondary" @click="emit('update:modelValue', false)">Cancel</button>
+        <button class="btn btn-secondary" @click="emit('update:modelValue', false)">
+          {{ tr("semanticMetricDialog.cancel") }}
+        </button>
         <button
           class="btn btn-primary"
           :disabled="!valid || saving || removing !== null"
           @click="save"
         >
-          {{ saving ? "Saving…" : metric ? "Save changes" : "Add metric" }}
+          {{
+            saving
+              ? tr("semanticMetricDialog.saving")
+              : metric
+                ? tr("semanticMetricDialog.save")
+                : tr("semanticMetricDialog.add")
+          }}
         </button>
       </div>
     </template>
@@ -115,6 +135,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, ref, watch } from "vue";
 import { Codemirror } from "vue-codemirror";
 import type { Completion } from "@codemirror/autocomplete";
@@ -127,6 +148,7 @@ import { reachLine, reachableTables, tableColumns } from "./metricReach";
 import { notePending, shortName, splitWords } from "./semanticFormat";
 import { useSemanticRemoval } from "./semanticRemoval";
 
+const { t: tr } = useI18n();
 const props = defineProps<{
   modelValue: boolean;
   model: SemanticModel;

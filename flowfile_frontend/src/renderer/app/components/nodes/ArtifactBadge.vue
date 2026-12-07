@@ -2,9 +2,11 @@
   <div v-if="summary" class="artifact-badges">
     <div
       v-if="summary.published_count > 0"
-      class="artifact-badge artifact-badge-publish"
+      class="artifact-badge artifact-badge-publish artifact-badge--clickable"
+      :title="t('dataDock.clickToOpen')"
       @mouseenter="showPublishTooltip = true"
       @mouseleave="showPublishTooltip = false"
+      @click.stop="openFirstPreviewable"
     >
       <svg
         width="10"
@@ -23,7 +25,13 @@
       <div v-if="showPublishTooltip" class="artifact-tooltip">
         <div class="tooltip-header">Published Artifacts</div>
         <div v-if="summary.kernel_id" class="tooltip-kernel">kernel: {{ summary.kernel_id }}</div>
-        <div v-for="art in summary.published" :key="art.name" class="tooltip-item">
+        <div
+          v-for="art in summary.published"
+          :key="art.name"
+          class="tooltip-item"
+          :class="{ 'tooltip-item--clickable': art.has_preview }"
+          @click.stop="art.has_preview && emit('preview', art.name)"
+        >
           <span class="tooltip-name">{{ art.name }}</span>
           <span v-if="art.type_name" class="tooltip-type">{{ art.type_name }}</span>
         </div>
@@ -95,18 +103,28 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useFlowStore } from "../../stores/flow-store";
 
 const props = defineProps<{
   nodeId: number;
 }>();
 
+const emit = defineEmits<{ (e: "preview", name: string): void }>();
+
 const flowStore = useFlowStore();
+const { t } = useI18n();
 const showPublishTooltip = ref(false);
 const showConsumeTooltip = ref(false);
 const showDeleteTooltip = ref(false);
 
 const summary = computed(() => flowStore.getNodeArtifactSummary(props.nodeId));
+
+/** The badge itself opens the first artifact this node published that has a preview. */
+function openFirstPreviewable() {
+  const first = summary.value?.published.find((art) => art.has_preview);
+  if (first) emit("preview", first.name);
+}
 </script>
 
 <style scoped>
@@ -139,6 +157,22 @@ const summary = computed(() => flowStore.getNodeArtifactSummary(props.nodeId));
   background-color: rgba(99, 102, 241, 0.15);
   color: #6366f1;
   border-color: rgba(99, 102, 241, 0.3);
+}
+
+.artifact-badge--clickable {
+  cursor: pointer;
+}
+
+.artifact-badge--clickable:hover {
+  background-color: rgba(99, 102, 241, 0.3);
+}
+
+.tooltip-item--clickable {
+  cursor: pointer;
+}
+
+.tooltip-item--clickable:hover {
+  color: #fff;
 }
 
 .artifact-badge-consume {

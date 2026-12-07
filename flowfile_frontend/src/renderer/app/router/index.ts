@@ -292,7 +292,12 @@ router.beforeEach(async (to, _from, next) => {
     }
   }
 
-  if (authService.isAuthenticated() && !authStore.user) {
+  // A ticket from an embedding platform has to be traded before the guard decides:
+  // it arrives on an unauthenticated tab, so waiting for `isAuthenticated()` here
+  // would send the person to the login page with the ticket still in the URL.
+  if (authService.hasSignInTicket() && !authStore.user) {
+    await authStore.initialize();
+  } else if (authService.isAuthenticated() && !authStore.user) {
     await authStore.initialize();
   }
 

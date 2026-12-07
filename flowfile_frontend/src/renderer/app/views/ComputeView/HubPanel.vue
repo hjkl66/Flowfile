@@ -1,23 +1,19 @@
 <template>
   <div class="hub-container">
     <div class="mb-3">
-      <h2 class="page-title">Hub</h2>
+      <h2 class="page-title">{{ t("hubPanel.title") }}</h2>
       <p class="page-description">
-        <template v-if="state?.joined">The hub this server belongs to.</template>
-        <template v-else>
-          Connect this Flowfile to your organisation's hub. You sign in once with your hub account,
-          in your browser or with a username and password; no password is kept here. Your local
-          workspace stays as it is.
-        </template>
+        <template v-if="state?.joined">{{ t("hubPanel.descJoined") }}</template>
+        <template v-else>{{ t("hubPanel.descJoin") }}</template>
       </p>
       <p v-if="!state?.connected && !state?.joined" class="hub-note" data-testid="hub-coming-soon">
-        Coming soon.
+        {{ t("hubPanel.comingSoon") }}
       </p>
     </div>
 
     <ComputeCard
       card-id="hub-connection"
-      title="Hub connection"
+      :title="t('hubPanel.cardTitle')"
       icon="fa-solid fa-tower-broadcast"
       :default-open="false"
     >
@@ -35,7 +31,7 @@
         <span>{{ hub.loadError }}</span>
       </div>
 
-      <p v-if="hub.loading && !state" class="compute-card__loading">Loading…</p>
+      <p v-if="hub.loading && !state" class="compute-card__loading">{{ t("hubPanel.loading") }}</p>
 
       <template v-if="state && (state.connected || state.joined)">
         <div
@@ -54,8 +50,12 @@
           <div>
             <template v-if="state.joined">
               <strong
-                >This server belongs to
-                {{ state.org_name ? `${state.org_name}'s hub` : "the hub" }} at
+                >{{ t("hubPanel.joinedLead") }}
+                {{
+                  state.org_name
+                    ? t("hubPanel.joinedOrgHub", { org: state.org_name })
+                    : t("hubPanel.joinedTheHub")
+                }}{{ t("hubPanel.joinedAt") }}
                 <a
                   v-if="state.hub_url"
                   :href="state.hub_url"
@@ -63,16 +63,17 @@
                   data-testid="hub-url-link"
                   @click.prevent="openHub(state.hub_url)"
                   >{{ state.hub_url }}</a
-                ><template v-else>an unknown address</template>.</strong
+                ><template v-else>{{ t("hubPanel.unknownAddress") }}</template
+                >.</strong
               >
               <p v-if="state.account" data-testid="hub-account">
-                Signed in as {{ state.account }}.
+                {{ t("hubPanel.signedInAs", { account: state.account }) }}
               </p>
             </template>
             <template v-else>
               <strong>{{ state.org_name ?? state.hub_url }}</strong>
               <p>
-                Connected to
+                {{ t("hubPanel.connectedTo") }}
                 <a
                   v-if="state.hub_url"
                   :href="state.hub_url"
@@ -81,33 +82,36 @@
                   @click.prevent="openHub(state.hub_url)"
                   ><code>{{ state.hub_url }}</code></a
                 >
-                as the device
+                {{ t("hubPanel.asDevice") }}
                 <code>{{ state.device_name }}</code
                 >.
               </p>
             </template>
-            <p v-if="!state.reachable">The hub is not answering: {{ state.error }}</p>
+            <p v-if="!state.reachable">{{ t("hubPanel.notAnswering", { error: state.error }) }}</p>
           </div>
         </div>
 
         <dl v-if="!state.joined" class="hub-card__facts">
-          <dt>Account</dt>
+          <dt>{{ t("hubPanel.account") }}</dt>
           <dd>{{ state.account ?? "—" }}</dd>
-          <dt>Hub version</dt>
+          <dt>{{ t("hubPanel.hubVersion") }}</dt>
           <dd>{{ state.hub_version ?? "—" }}</dd>
-          <dt>Session expires</dt>
+          <dt>{{ t("hubPanel.sessionExpires") }}</dt>
           <dd>{{ expiresLabel }}</dd>
         </dl>
 
         <p class="compute-field__hint hub-card__hint" data-testid="hub-servers-link">
-          The hub's servers, with whether this computer reaches them, are on
-          <router-link :to="{ query: { tab: 'backends' } }">Backends</router-link>.
+          {{ t("hubPanel.serversHintBefore") }}
+          <router-link :to="{ query: { tab: 'backends' } }">{{
+            t("hubPanel.serversHintLink")
+          }}</router-link
+          >{{ t("hubPanel.serversHintAfter") }}
         </p>
       </template>
 
       <div v-else-if="state" class="hub-card__fields" @keyup.enter="onSubmit">
         <label class="compute-field hub-card__wide">
-          <span class="compute-field__label">Hub URL</span>
+          <span class="compute-field__label">{{ t("hubPanel.hubUrl") }}</span>
           <el-input
             v-model="form.hubUrl"
             v-bind="NO_AUTOFILL"
@@ -117,11 +121,11 @@
         </label>
         <template v-if="usePassword">
           <label class="compute-field">
-            <span class="compute-field__label">Username</span>
+            <span class="compute-field__label">{{ t("hubPanel.username") }}</span>
             <el-input v-model="form.username" autocomplete="username" data-testid="hub-username" />
           </label>
           <label class="compute-field">
-            <span class="compute-field__label">Password</span>
+            <span class="compute-field__label">{{ t("hubPanel.password") }}</span>
             <el-input
               v-model="form.password"
               type="password"
@@ -132,11 +136,10 @@
           </label>
         </template>
         <label class="compute-field hub-card__wide">
-          <span class="compute-field__label">Device name</span>
+          <span class="compute-field__label">{{ t("hubPanel.deviceName") }}</span>
           <el-input v-model="form.deviceName" v-bind="NO_AUTOFILL" data-testid="hub-device-name" />
           <span class="compute-field__hint">
-            How this machine shows on the hub. The same name under the same account is the same
-            device.
+            {{ t("hubPanel.deviceHint") }}
           </span>
         </label>
         <p
@@ -145,14 +148,14 @@
           data-testid="hub-browser-waiting"
         >
           <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
-          <span>Waiting for you to sign in in your browser…</span>
+          <span>{{ t("hubPanel.waitingBrowser") }}</span>
           <a
             v-if="hub.browserSignInUrl"
             :href="hub.browserSignInUrl"
             class="hub-card__link"
             data-testid="hub-browser-reopen"
             @click.prevent="openHub(hub.browserSignInUrl)"
-            >Open the sign-in page again</a
+            >{{ t("hubPanel.reopenSignIn") }}</a
           >
         </p>
         <p
@@ -170,7 +173,7 @@
             data-testid="hub-use-password"
             @click="mode = 'password'"
           >
-            Use a username and password instead
+            {{ t("hubPanel.usePassword") }}
           </button>
           <button
             v-else-if="browserAvailable"
@@ -179,7 +182,7 @@
             data-testid="hub-use-browser"
             @click="mode = 'browser'"
           >
-            Sign in with your browser instead
+            {{ t("hubPanel.useBrowser") }}
           </button>
         </div>
       </div>
@@ -193,7 +196,7 @@
           data-testid="hub-disconnect"
           @click="onDisconnect"
         >
-          Disconnect
+          {{ t("hubPanel.disconnect") }}
         </el-button>
         <el-button
           v-else-if="usePassword"
@@ -204,7 +207,7 @@
           data-testid="hub-connect"
           @click="onConnect"
         >
-          Connect
+          {{ t("hubPanel.connect") }}
         </el-button>
         <el-button
           v-else-if="hub.waitingForBrowser"
@@ -213,7 +216,7 @@
           data-testid="hub-browser-cancel"
           @click="onCancelBrowser"
         >
-          Cancel
+          {{ t("hubPanel.cancel") }}
         </el-button>
         <el-button
           v-else
@@ -224,7 +227,7 @@
           data-testid="hub-browser-sign-in"
           @click="onBrowserSignIn"
         >
-          Sign in with your browser
+          {{ t("hubPanel.signInBrowser") }}
         </el-button>
       </template>
     </ComputeCard>
@@ -233,6 +236,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { NO_AUTOFILL } from "../../utils/noAutofill";
 import ComputeCard from "./ComputeCard.vue";
@@ -240,6 +244,7 @@ import { desktop } from "../../../lib/desktop";
 import { BrowserSignInUnavailable, useHubConnectionStore } from "../../stores/hub-connection-store";
 import type { StatusSummary } from "../../components/settings/handshakeStatus";
 
+const { t } = useI18n();
 const hub = useHubConnectionStore();
 const state = computed(() => hub.connection);
 
@@ -268,10 +273,10 @@ watch(
 
 const summary = computed<StatusSummary | null>(() => {
   if (!state.value) return null;
-  if (state.value.joined) return { tone: "success", label: "Joined" };
-  if (!state.value.connected) return { tone: "neutral", label: "Not connected" };
-  if (!state.value.reachable) return { tone: "warning", label: "Hub not answering" };
-  return { tone: "success", label: "Connected" };
+  if (state.value.joined) return { tone: "success", label: t("hubPanel.statusJoined") };
+  if (!state.value.connected) return { tone: "neutral", label: t("hubPanel.statusOff") };
+  if (!state.value.reachable) return { tone: "warning", label: t("hubPanel.statusUnreachable") };
+  return { tone: "success", label: t("hubPanel.statusConnected") };
 });
 
 function openHub(url: string) {

@@ -3,14 +3,14 @@
     <SemanticSuggestMore
       v-if="model.tables.length > 0"
       :kinds="['description', 'role']"
-      label="Suggest descriptions and roles"
+      :label="t('semanticTables.suggestLabel')"
       @review="emit('open-tab', 'review')"
     >
       <template #hint>
-        <p class="hint muted">Say what each table and column holds, and how each column is used.</p>
+        <p class="hint muted">{{ t("semanticTables.intro") }}</p>
       </template>
     </SemanticSuggestMore>
-    <p v-if="model.tables.length === 0" class="muted">This schema has no tables yet.</p>
+    <p v-if="model.tables.length === 0" class="muted">{{ t("semanticTables.empty") }}</p>
 
     <section
       v-for="table in model.tables"
@@ -32,7 +32,9 @@
         <i class="fa-solid fa-table table-icon"></i>
         <h3 class="table-name">{{ table.name }}</h3>
         <SemanticStatusChip :fact="table.facts.description" />
-        <span class="table-count">{{ table.fields.length }} columns</span>
+        <span class="table-count">{{
+          t("semanticTables.columnCount", { count: table.fields.length })
+        }}</span>
         <template v-if="rulesIn(table).length > 0">
           <span class="rule-summary" :data-testid="`rules-summary-${table.table_id}`">
             {{ summaryOf(table) }}
@@ -46,11 +48,11 @@
             Run rules
           </el-button>
         </template>
-        <el-tooltip content="Open table" placement="top" :show-after="300">
+        <el-tooltip :content="t('semanticTables.openTable')" placement="top" :show-after="300">
           <button
             class="open-table-btn"
             type="button"
-            aria-label="Open table"
+            :aria-label="t('semanticTables.openTable')"
             :data-testid="`semantic-open-table-${table.table_id}`"
             @click="router.push(tablePageLocation(table.table_id))"
           >
@@ -61,7 +63,7 @@
       <div class="table-description">
         <SemanticInlineText
           :value="table.description ?? ''"
-          placeholder="Describe what one row of this table is"
+          :placeholder="t('semanticTables.rowPlaceholder')"
           multiline
           @commit="saveTable(table, $event)"
         />
@@ -85,6 +87,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
@@ -103,6 +106,7 @@ import { lastRun, ranText, ruleKey, rulesOf, rulesSummary } from "./dataRules";
 import { notePending, noteUncheckedRules, tablePageLocation } from "./semanticFormat";
 
 const props = defineProps<{ model: SemanticModel }>();
+const { t } = useI18n();
 const emit = defineEmits<{ "open-tab": [tab: string] }>();
 
 const store = useSemanticModelStore();
@@ -193,10 +197,10 @@ async function runRules(table: SemanticTable) {
   try {
     const run = await store.runDataRules([table.table_id]);
     const answered = run.tables.find((t) => t.table_id === table.table_id);
-    if (!answered) ElMessage.info("No accepted rules to run. A proposed rule runs once accepted.");
+    if (!answered) ElMessage.info(t("semanticTables.noAcceptedRules"));
     else if (answered.skipped) ElMessage.info(answered.skipped);
   } catch (e) {
-    ElMessage.error(errorText(e, "Could not run the rules"));
+    ElMessage.error(errorText(e, t("semanticTables.runFailed")));
   }
 }
 
@@ -213,7 +217,7 @@ async function send(proposal: SemanticProposal) {
     noteUncheckedRules(stored);
     notePending(stored);
   } catch (e) {
-    ElMessage.error(errorText(e, "Could not save the change"));
+    ElMessage.error(errorText(e, t("semanticTables.saveFailed")));
   }
 }
 

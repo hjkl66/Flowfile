@@ -1478,6 +1478,8 @@ def extract_manifest(source: str) -> NodeManifest:
         for field in ("number_of_inputs", "number_of_outputs"):
             if type(attrs.get(field)) is int:
                 manifest_kwargs[field] = attrs[field]
+        if type(attrs.get("min_inputs")) is int:
+            manifest_kwargs["min_inputs"] = attrs["min_inputs"]
         # Empty lists are lifted too: manifest_to_template and to_node_template must
         # agree exactly or registry.ensure_class flaps the palette template.
         output_names = attrs.get("output_names")

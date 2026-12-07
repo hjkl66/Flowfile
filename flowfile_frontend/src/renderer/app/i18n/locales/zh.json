@@ -1972,6 +1972,10 @@
     "map_preview_deckgl": {
       "title": "地图预览DeckGL",
       "intro": "用 deck.gl（WebGL）画可平移、缩放、倾斜的交互地图，点很密集时更流畅。需要内核，运行后在本节点的「制品」页签里打开。"
+    },
+    "map_area": {
+      "title": "地图选范围",
+      "intro": "在表单里选一个 GeoJSON，运行后点节点下方带数字的↑徽标（或数据面板 → 产物 → 查看）在地图上点选行政区划，把结果粘贴回「已选」再运行。也可以拖框、画多边形，或直接把面数据接到本节点。"
     }
   },
   "fileBrowser": {
@@ -5473,6 +5477,7 @@
     "selectStep": "选择一个步骤来查看数据",
     "tabData": "数据",
     "tabArtifacts": "制品",
+    "clickToOpen": "点击打开产物预览",
     "output": "输出：",
     "columnLimit": "这张表的列数超过预览上限。为保证界面流畅，只显示前 {shown} 列（共 {total} 列）。列这么多时可能会遇到性能问题。",
     "statusRows": "显示 {shown} / {total} 行 · {columns} 列",
@@ -5539,5 +5544,70 @@
     "onlyUnused": "未使用（死键）",
     "tagUnused": "未使用",
     "unusedHint": "源码里没有任何 t() 调用点，通常是上游已改名的遗留键。"
+  },
+  "mapPicker": {
+    "title": "在地图上选范围",
+    "reload": "重新加载地图",
+    "loading": "加载中…",
+    "noArtifact": "地图还没有名称：在「保存的地图 → 名称」里填一个，运行节点后这里会出现可点的地图。",
+    "notRun": "还没有可显示的地图：先运行一次本节点。",
+    "picked": "已写入表单：选中 {count} 项。点「完成」关闭后再点「应用」保存。",
+    "pickedShape": "已把画出的范围写入表单。点「完成」关闭后再点「应用」保存。",
+    "clear": "清除选择",
+    "clearHint": "清空所有已选，重新选",
+    "removeOne": "移除 {key}",
+    "open": "在地图上选范围",
+    "openWithCount": "在地图上选范围（已选 {count} 项）",
+    "done": "完成",
+    "hint": "点选行政区划，或拖矩形 / 画多边形；选择会直接写回表单。",
+    "needNameFirst": "先填「保存的地图 → 名称」并运行节点",
+    "nothingPicked": "还没有选范围。",
+    "summaryKeys": "已选：{keys}",
+    "summaryShape": "已画出范围：{shape}",
+    "lead": "点下面的按钮打开地图：可以点选行政区划、拖矩形、画多边形；选完直接写回表单，不用复制粘贴。"
+  },
+  "shareLinkDialog": {
+    "title": "分享链接",
+    "building": "正在生成分享链接…",
+    "errorNoFlow": "当前没有打开的流程，无法生成分享链接。",
+    "errorFailed": "生成分享链接失败，请重试。",
+    "placeholdersHeadline": "共 {total} 个节点，其中 {count} 个无法在浏览器版中运行，已转为占位节点。",
+    "readyToShare": "全部 {total} 个节点都能在浏览器版中运行，可以直接分享。",
+    "tooLargeHeadline": "链接过长，无法生成分享链接（共 {total} 个节点）",
+    "tooLargeMessage": "流程太大，分享链接超出长度上限。可以移除占位节点后重试，或改用导出流程文件。",
+    "placeholderSection": "以下节点在浏览器版中不可用",
+    "showOnCanvas": "在画布中定位",
+    "linkLabel": "分享链接",
+    "copy": "复制",
+    "openInBrowser": "在浏览器中打开",
+    "close": "关闭",
+    "privacyNote": "数据保存在链接本身里，不会上传到任何服务器。",
+    "longLinkHint": "链接较长，部分聊天工具可能会截断。",
+    "localFileNote": "有 {count} 个节点读取本地文件，接收方需要自己在浏览器中选择该文件。",
+    "placeholderDefault": "该节点无法在浏览器版中运行。",
+    "reason": {
+      "locked": "只能在完整版 Flowfile 中运行",
+      "absent": "浏览器版中没有这个节点",
+      "catalog": "浏览器版的目录是各浏览器独立的存储",
+      "code": "自定义 Python 代码不会随分享链接传递",
+      "flowInput": "子流程输入在浏览器版中没有数据来源",
+      "joinInner": "只有内连接在浏览器版中结果一致",
+      "joinSelect": "浏览器版连接会保留所有列，本连接会重命名或丢弃部分列",
+      "selectKeep": "浏览器版选择会丢弃未列出的列，本节点保留了它们",
+      "filterAdvanced": "高级筛选是代码，不会随分享链接传递",
+      "filterSplit": "浏览器版没有双输出（通过/不通过）筛选",
+      "readDir": "浏览器版无法读取整个目录",
+      "formulaSingle": "浏览器版公式节点只能运行一个表达式",
+      "recordIdGroup": "浏览器版没有分组内序号",
+      "groupAgg": "浏览器版的分组聚合不支持「{agg}」",
+      "pivotAgg": "浏览器版的数据透视不支持「{agg}」",
+      "readType": "浏览器版无法读取 {type} 文件",
+      "writeType": "浏览器版无法写出 {type} 文件"
+    },
+    "warning": {
+      "handles": "该流程使用了副输出端口，需要较新的浏览器版才能加载这些连线。",
+      "parameters": "流程参数不会随链接传递，浏览器版会按当前配置的值运行。",
+      "localFile": "节点 {node} 读取本地文件「{file}」，接收方需要在浏览器中自己提供该文件。"
+    }
   }
 }

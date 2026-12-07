@@ -381,7 +381,7 @@
         <p class="nb-primer-text">
           {{ t("nbPanel.primerBefore") }} <kbd>Shift</kbd>+<kbd>Enter</kbd>
           {{ t("nbPanel.primerAfter") }}
-          Read from the catalog and show results:
+          {{ t("nbPanel.primerResults") }}
         </p>
         <pre
           class="nb-primer-code"
@@ -866,7 +866,7 @@ const banner = computed<KernelBanner | null>(() => {
         ? {
             tone: "info",
             icon: "fa-solid fa-circle-info",
-            text: "Docker is not available — Python cells are disabled. Markdown cells still work.",
+            text: t("nbPanel.bannerNoDocker"),
           }
         : null;
     case "none":
@@ -874,39 +874,39 @@ const banner = computed<KernelBanner | null>(() => {
         ? {
             tone: "info",
             icon: "fa-solid fa-circle-info",
-            text: "This notebook has Python cells — select a kernel to run them. Markdown cells run without one.",
+            text: t("nbPanel.bannerNoKernel"),
           }
         : null;
     case "missing":
       return {
         tone: "warning",
         icon: "fa-solid fa-triangle-exclamation",
-        text: "The kernel this notebook was using no longer exists. Pick another kernel or create one.",
+        text: t("nbPanel.bannerKernelMissing"),
       };
     case "stopped":
       if (!startingKernel.value) {
         return {
           tone: "warning",
           icon: "fa-solid fa-circle-pause",
-          text: `Kernel ${name} is stopped — Python cells and autocomplete won't work until it starts.`,
+          text: t("nbPanel.bannerKernelStopped", { name }),
         };
       }
       return {
         tone: "info",
         icon: "fa-solid fa-spinner fa-spin",
-        text: `Starting kernel ${name}…`,
+        text: t("nbPanel.bannerKernelStartingNow", { name }),
       };
     case "starting":
       return {
         tone: "info",
         icon: "fa-solid fa-spinner fa-spin",
-        text: `Kernel ${name} is starting — you can run cells in a moment.`,
+        text: t("nbPanel.bannerKernelStarting", { name }),
       };
     case "error":
       return {
         tone: "danger",
         icon: "fa-solid fa-circle-exclamation",
-        text: `Kernel ${name} is in an error state. Check it on the Python Kernels page.`,
+        text: t("nbPanel.bannerKernelError", { name }),
       };
     default:
       return null;
@@ -915,18 +915,13 @@ const banner = computed<KernelBanner | null>(() => {
 
 const runAllTitle = computed(() => {
   if (!props.flowId) return undefined;
-  if (store.active?.kernelId)
-    return "Run every cell in the kernel session; the canvas is unchanged";
-  return store.active?.syncForbidden
-    ? SYNC_NEEDS_ADMIN
-    : "Sync the cells, run the flow on the canvas and refresh every cell";
+  if (store.active?.kernelId) return t("nbPanel.runAllTitleKernel");
+  return store.active?.syncForbidden ? SYNC_NEEDS_ADMIN : t("nbPanel.runAllTitleSync");
 });
 
 const pushTitle = computed(() => {
   if (store.active?.syncForbidden) return SYNC_NEEDS_ADMIN;
-  return store.active?.kernelId
-    ? "Run the cells on the kernel and apply what they build to the canvas"
-    : "Sync the cells to the canvas without running them";
+  return store.active?.kernelId ? t("nbPanel.pushTitleKernel") : t("nbPanel.pushTitleSync");
 });
 
 async function startKernel() {

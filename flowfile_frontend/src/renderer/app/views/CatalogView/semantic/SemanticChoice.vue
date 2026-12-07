@@ -15,12 +15,12 @@
     <el-option
       v-for="o in options"
       :key="o.value"
-      :label="o.label"
+      :label="t(o.labelKey)"
       :value="o.value"
       class="choice-option"
     >
-      <span class="choice-label">{{ o.label }}</span>
-      <span class="choice-hint">{{ o.hint }}</span>
+      <span class="choice-label">{{ t(o.labelKey) }}</span>
+      <span class="choice-hint">{{ t(o.hintKey) }}</span>
     </el-option>
   </el-select>
   <button
@@ -32,21 +32,23 @@
     :disabled="disabled"
     @click="activate"
   >
-    <span class="choice-text">{{ current?.label ?? placeholder }}</span>
+    <span class="choice-text">{{ current ? t(current.labelKey) : placeholder }}</span>
     <i class="fa-solid fa-chevron-down"></i>
   </button>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, nextTick, onBeforeUnmount, ref } from "vue";
 
 /** A select drawn as a plain button until clicked, since a grid holds hundreds of them. */
 export interface ChoiceOption {
   value: string;
-  label: string;
-  hint: string;
+  labelKey: string;
+  hintKey: string;
 }
 
+const { t } = useI18n();
 const props = withDefaults(
   defineProps<{
     modelValue?: string;
@@ -54,7 +56,7 @@ const props = withDefaults(
     disabled?: boolean;
     placeholder?: string;
   }>(),
-  { modelValue: undefined, disabled: false, placeholder: "Not set" },
+  { modelValue: undefined, disabled: false, placeholder: "" },
 );
 const emit = defineEmits<(e: "update:modelValue", value: string | undefined) => void>();
 

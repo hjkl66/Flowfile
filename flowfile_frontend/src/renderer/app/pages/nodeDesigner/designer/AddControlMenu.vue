@@ -9,7 +9,7 @@
     <template #reference>
       <button class="btn btn-sm btn-secondary" type="button" data-testid="add-control-trigger">
         <i class="fa-solid fa-plus"></i>
-        {{ label }}
+        {{ label || t("nodeDesigner.addControl") }}
       </button>
     </template>
     <div class="control-menu">
@@ -30,9 +30,12 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElPopover } from "element-plus";
 import type { ComponentType } from "../designerState";
 import { componentDocs } from "../componentDocs";
+
+const { t } = useI18n();
 
 const AVAILABLE_CONTROLS = componentDocs.map((c) => ({
   type: c.type,
@@ -40,7 +43,7 @@ const AVAILABLE_CONTROLS = componentDocs.map((c) => ({
   icon: c.icon,
 }));
 
-withDefaults(defineProps<{ label?: string }>(), { label: "Add a control" });
+withDefaults(defineProps<{ label?: string }>(), { label: "" });
 
 const emit = defineEmits<{ (e: "add", type: ComponentType): void }>();
 

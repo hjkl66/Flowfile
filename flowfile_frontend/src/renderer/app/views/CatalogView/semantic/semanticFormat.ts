@@ -1,4 +1,5 @@
 import { ElMessage } from "element-plus";
+import i18n from "../../../i18n";
 import type {
   SemanticFact,
   SemanticFactStatus,
@@ -15,46 +16,51 @@ export const tablePageLocation = (tableId: number) => ({
 /** What a column can be set to: `value` is what the ledger stores, `hint` what it means. */
 interface Option {
   value: string;
-  label: string;
-  hint: string;
+  labelKey: string;
+  hintKey: string;
 }
 
+/** Labels live in the catalogues, so they follow the UI language. */
+const t = (key: string): string => i18n.global.t(key);
+
 export const ROLE_OPTIONS: Option[] = [
-  { value: "key", label: "Identifier", hint: "Tells rows apart. Counted, never added up." },
-  { value: "time", label: "Date", hint: "When it happened. Used for trends over time." },
-  { value: "category", label: "Group by", hint: "A label to split a number by." },
-  { value: "amount", label: "Amount", hint: "A number to add up or average." },
+  { value: "key", labelKey: "semanticRole.key", hintKey: "semanticRole.keyHint" },
+  { value: "time", labelKey: "semanticRole.time", hintKey: "semanticRole.timeHint" },
+  { value: "category", labelKey: "semanticRole.category", hintKey: "semanticRole.categoryHint" },
+  { value: "amount", labelKey: "semanticRole.amount", hintKey: "semanticRole.amountHint" },
 ];
 
 // People see every level; the hint says what AI sees.
-const KEPT = "Kept from AI: it sees the name and type only.";
 export const CONFIDENTIALITY_OPTIONS: Option[] = [
-  { value: "public", label: "Public", hint: "AI may read it." },
-  { value: "internal", label: "Internal", hint: "AI may read it." },
-  { value: "confidential", label: "Confidential", hint: KEPT },
-  { value: "restricted", label: "Restricted", hint: KEPT },
+  { value: "public", labelKey: "semanticPrivacy.public", hintKey: "semanticPrivacy.readable" },
+  { value: "internal", labelKey: "semanticPrivacy.internal", hintKey: "semanticPrivacy.readable" },
+  {
+    value: "confidential",
+    labelKey: "semanticPrivacy.confidential",
+    hintKey: "semanticPrivacy.kept",
+  },
+  { value: "restricted", labelKey: "semanticPrivacy.restricted", hintKey: "semanticPrivacy.kept" },
 ];
 
-export const CONFIDENTIALITY_HELP =
-  "Confidential and restricted columns are kept from AI: no value, description or synonym " +
-  "is sent to a model, only the column's name and type. This applies as soon as the level is " +
-  "proposed. People who can open this schema still see everything.";
+export const CONFIDENTIALITY_HELP_KEY = "semanticPrivacy.help";
+export const ROLE_HELP_KEY = "semanticRole.help";
 
-export const ROLE_HELP =
-  "How this column is used when you ask for a number: an identifier is counted, " +
-  "an amount is added up, a date gives a trend, and a group-by column splits the result.";
+const ATTRIBUTE_LABEL_KEYS: Record<string, string> = {
+  role: "semanticFacts.usedAs",
+  checks: "semanticFacts.dataRules",
+};
 
-const ATTRIBUTE_LABELS: Record<string, string> = { role: "used as", checks: "data rules" };
-
-export const attributeLabel = (attribute: string): string =>
-  ATTRIBUTE_LABELS[attribute] ?? attribute;
+export const attributeLabel = (attribute: string): string => {
+  const key = ATTRIBUTE_LABEL_KEYS[attribute];
+  return key ? t(key) : attribute;
+};
 
 /** A fact's value as a person reads it: a role by its label, data rules as words, anything else as text. */
 export const displayValue = (attribute: string, value: unknown): string => {
   if (attribute === "checks") return describeRules(value);
   if (attribute === "role") {
     const option = ROLE_OPTIONS.find((o) => o.value === value);
-    if (option) return option.label;
+    if (option) return t(option.labelKey);
   }
   // A metric's formula is stored as {sql}; show the SQL, not the wrapper.
   const sql = (value as { sql?: unknown } | null)?.sql;
@@ -71,15 +77,21 @@ export const chipState = (status: SemanticFactStatus): "accepted" | "pending" | 
 export const needsReview = (of: { status: SemanticFactStatus } | undefined): boolean =>
   !!of && ["pending", "stale"].includes(chipState(of.status) ?? "");
 
-export const SOURCES: Record<SemanticSourceKind, { label: string; icon: string }> = {
-  human: { label: "Person", icon: "fa-solid fa-user" },
-  ai: { label: "AI", icon: "fa-solid fa-wand-magic-sparkles" },
-  inferred: { label: "Rules", icon: "fa-solid fa-gears" },
-  catalog: { label: "Catalog", icon: "fa-solid fa-database" },
-  import: { label: "Import", icon: "fa-solid fa-file-import" },
-  system: { label: "System", icon: "fa-solid fa-microchip" },
-  other: { label: "Other", icon: "fa-solid fa-circle-question" },
+const SOURCE_META: Record<SemanticSourceKind, { labelKey: string; icon: string }> = {
+  human: { labelKey: "semanticSource.human", icon: "fa-solid fa-user" },
+  ai: { labelKey: "semanticSource.ai", icon: "fa-solid fa-wand-magic-sparkles" },
+  inferred: { labelKey: "semanticSource.rules", icon: "fa-solid fa-gears" },
+  catalog: { labelKey: "semanticSource.catalog", icon: "fa-solid fa-database" },
+  import: { labelKey: "semanticSource.import", icon: "fa-solid fa-file-import" },
+  system: { labelKey: "semanticSource.system", icon: "fa-solid fa-microchip" },
+  other: { labelKey: "semanticSource.other", icon: "fa-solid fa-circle-question" },
 };
+
+export const sourceIcon = (kind: SemanticSourceKind): string =>
+  SOURCE_META[kind]?.icon ?? SOURCE_META.other.icon;
+
+export const sourceLabel = (kind: SemanticSourceKind): string =>
+  t(SOURCE_META[kind]?.labelKey ?? SOURCE_META.other.labelKey);
 
 export const valueText = (value: unknown): string => {
   if (value === null || value === undefined) return "";
@@ -92,8 +104,13 @@ export const factText = (fact: SemanticFact | undefined): string => valueText(fa
 
 /** One sentence on who stated a fact that is waiting for review, for a tooltip. */
 export const sourceHint = (fact: SemanticFact): string => {
-  const parts = [`Proposed by ${SOURCES[fact.source_kind].label.toLowerCase()}`];
-  if (fact.confidence !== null) parts.push(`${Math.round(fact.confidence * 100)}% confident`);
+  const parts = [
+    t("semanticFacts.proposedBySource").replace("{source}", sourceLabel(fact.source_kind)),
+  ];
+  if (fact.confidence !== null)
+    parts.push(
+      t("semanticFacts.confident").replace("{percent}", String(Math.round(fact.confidence * 100))),
+    );
   if (fact.rationale) parts.push(fact.rationale);
   return parts.join(" · ");
 };

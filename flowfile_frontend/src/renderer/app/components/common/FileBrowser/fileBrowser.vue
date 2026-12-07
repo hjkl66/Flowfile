@@ -21,7 +21,7 @@
             @click="navigateToPath(root.path)"
           >
             <span class="material-icons">{{ rootIcon(root.name) }}</span>
-            <span>{{ root.name }}</span>
+            <span>{{ rootLabel(root.name) }}</span>
           </button>
         </div>
         <div class="path-navigation">
@@ -48,7 +48,7 @@
             @click="createFolder"
           >
             <span class="material-icons">create_new_folder</span>
-            <span>New folder</span>
+            <span>{{ t("fileBrowser.newFolder") }}</span>
           </button>
         </div>
 
@@ -230,7 +230,7 @@
             @click="uploadInput?.click()"
           >
             <span class="material-icons">upload</span>
-            Upload
+            {{ t("fileBrowser.upload") }}
           </el-button>
           <el-button
             v-if="selectedFile && !selectedFile.is_directory"
@@ -383,7 +383,6 @@ import {
   listsFile,
   matchesFileTypes,
   offersBrowseRoots,
-  pickableTypesNote,
   rootContaining,
   takenNameQuestion,
   type BrowseRoot,
@@ -391,7 +390,6 @@ import {
 
 const fileBrowserStore = useFileBrowserStore();
 const { t } = useI18n();
-
 const sortBy = computed<"name" | "size" | "last_modified" | "created_date">({
   get: () => fileBrowserStore.sortBy,
   set: (newValue) => {
@@ -504,6 +502,15 @@ const browseRoots = ref<BrowseRoot[]>([]);
 const activeRoot = computed(() => rootContaining(currentPath.value, browseRoots.value));
 const rootIcon = (name: string): string =>
   name === "Workspace" ? "person" : name === "Shared" ? "groups" : "folder";
+// The server names these two folders; show them in the UI language.
+const ROOT_LABEL_KEYS: Record<string, string> = {
+  Workspace: "fileBrowser.rootWorkspace",
+  Shared: "fileBrowser.rootShared",
+};
+const rootLabel = (name: string): string => {
+  const key = ROOT_LABEL_KEYS[name];
+  return key ? t(key) : name;
+};
 const canTransferFiles = computed(
   () => props.location.kind === "local" && browseRoots.value.length > 0,
 );
@@ -511,7 +518,13 @@ const canTransferFiles = computed(
 const listsEveryFile = computed(() => browseRoots.value.length > 0);
 const canPick = (file: FileInfo): boolean =>
   file.is_directory || matchesFileTypes(file.name, props.allowedFileTypes);
-const unpickableNote = computed(() => pickableTypesNote(props.allowedFileTypes));
+const unpickableNote = computed(() => {
+  const types = props.allowedFileTypes;
+  if (types.length === 0) return "";
+  return t("fileBrowser.onlyTypes", {
+    types: types.map((type) => `.${type}`).join(", "),
+  });
+});
 const loadBrowseRoots = async () => {
   if (!offersBrowseRoots(props.location.kind, props.rootPath)) return;
   try {

@@ -138,6 +138,8 @@ export interface NodeTitleInfo {
   // Node reference section for the drawer's "Read more" link; absent for
   // drawers opened outside the node palette.
   docsUrl?: string;
+  // The node type key ("map_area"), so a drawer can branch on the node it edits.
+  nodeItem?: string;
 }
 
 // Expression Types

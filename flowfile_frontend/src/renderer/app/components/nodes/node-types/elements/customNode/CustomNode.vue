@@ -154,7 +154,21 @@
         :global-artifacts="globalArtifacts"
         :columns-loading="columnsLoading"
         :artifacts-loading="artifactsLoading"
-      />
+      >
+        <!-- The map belongs to the data section: it reads the file chosen there, so the
+             entry point sits before the fields rather than below all of them. -->
+        <template #section-extra-top="{ sectionKey }">
+          <MapPickerPanel
+            v-if="mapBinding && sectionKey === mapBinding.dataSection"
+            :binding="mapBinding"
+            :flow-id="flowIdForPicker"
+            :node-id="currentNodeId ?? 0"
+            :kernel-id="selectedKernelId"
+            :form-data="formData"
+            @picked="onMapPicked"
+          />
+        </template>
+      </CustomNodeForm>
     </generic-node-settings>
 
     <CreateKernelDialog
@@ -201,6 +215,8 @@ import { NodeUserDefined } from "../../../baseNode/nodeInput";
 import { NodeData, FileColumn } from "../../../baseNode/nodeInterfaces";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
 import CustomNodeForm from "./CustomNodeForm.vue";
+import MapPickerPanel from "./MapPickerPanel.vue";
+import { mapPickerBinding, type MapPickerBinding } from "./mapPicker";
 import { renderSafeMarkdown } from "../../../../../lib/markdown";
 import { useI18n } from "vue-i18n";
 
@@ -209,6 +225,25 @@ const { t } = useI18n();
 
 const schema = ref<CustomNodeSchema | null>(null);
 const formData = ref<CustomNodeFormData | null>(null);
+const mapBinding = computed<MapPickerBinding | null>(() =>
+  mapPickerBinding(nodeStore.drawerProps?.nodeItem),
+);
+const flowIdForPicker = computed(() => nodeStore.flow_id);
+
+/** The map posted a pick: write it into the form so the normal Save persists it. */
+function onMapPicked(payload: { selected: string; wkt: string }) {
+  const binding = mapBinding.value;
+  if (!binding || !formData.value) return;
+  const selectedRow = (formData.value[binding.selectedSection] ??= {});
+  const wktRow = (formData.value[binding.wktSection] ??= {});
+  const modeRow = (formData.value[binding.modeSection] ??= {});
+  if (payload.selected !== undefined) selectedRow[binding.selectedComponent] = payload.selected;
+  if (payload.wkt !== undefined) wktRow[binding.wktComponent] = payload.wkt;
+  // The mode has to follow what was picked: a drawn shape lives in "wkt" and the run ignores that
+  // field in click mode, so leaving it on click silently turns a big drawn area into zero rows.
+  if (payload.wkt) modeRow[binding.modeComponent] = binding.modeDrawValue;
+  else modeRow[binding.modeComponent] = binding.modeClickValue;
+}
 const loading = ref(true);
 const error = ref<string>("");
 const schemaError = ref<CustomNodeSchemaError | null>(null);
@@ -656,7 +691,7 @@ defineExpose({
 
 .env-badge--kernel {
   color: var(--color-accent, #0891b2);
-  background-color: var(--color-accent-soft, rgba(8, 145, 178, 0.12));
+  background-color: var(--color-accent-soft, rgba(64, 158, 255, 0.12));
 }
 
 .env-deps {
@@ -804,7 +839,7 @@ defineExpose({
 .kernel-select:focus {
   outline: none;
   border-color: var(--color-accent, #0891b2);
-  box-shadow: 0 0 0 2px rgba(8, 145, 178, 0.15);
+  box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.15);
 }
 
 .kernel-error {

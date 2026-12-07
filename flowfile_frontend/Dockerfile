@@ -22,6 +22,9 @@ FROM nginx:alpine
 
 COPY --from=builder /build/build/renderer /usr/share/nginx/html
 COPY --from=builder /build/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /build/frame-ancestors.conf /etc/nginx/frame-ancestors.conf
+COPY --from=builder /build/docker-entrypoint.d/40-frame-ancestors.sh /docker-entrypoint.d/40-frame-ancestors.sh
+RUN chmod +x /docker-entrypoint.d/40-frame-ancestors.sh
 
 EXPOSE 8090
 

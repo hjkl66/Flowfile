@@ -171,12 +171,16 @@ button {
 /* Set Element Plus CSS variables at root level */
 :root {
   --el-color-primary: var(--color-accent);
-  --el-color-primary-light-3: var(--color-accent-light);
-  --el-color-primary-light-5: var(--color-accent-subtle);
-  --el-color-primary-light-7: var(--color-accent-subtle);
-  --el-color-primary-light-8: var(--color-accent-subtle);
-  --el-color-primary-light-9: var(--color-accent-subtle);
-  --el-color-primary-dark-2: var(--color-accent-hover);
+  /* Element Plus' own blue scale — light-3 tints hover states, light-5..9 fill
+     soft backgrounds (selected rows, tags, focus halos), dark-2 is the pressed
+     shade. Kept explicit so the steps stay distinct instead of all collapsing
+     onto one subtle tint. */
+  --el-color-primary-light-3: #79bbff;
+  --el-color-primary-light-5: #a0cfff;
+  --el-color-primary-light-7: #c6e2ff;
+  --el-color-primary-light-8: #d9ecff;
+  --el-color-primary-light-9: #ecf5ff;
+  --el-color-primary-dark-2: #337ecc;
   --el-border-radius-base: var(--border-radius-md);
   --el-border-radius-small: var(--border-radius-sm);
   --el-font-size-base: var(--font-size-base);

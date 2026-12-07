@@ -6,6 +6,9 @@
         <p class="i18n-sub">{{ t("i18nManager.intro") }}</p>
       </div>
       <div class="i18n-head-actions">
+        <el-button size="small" :disabled="!undoDepth" @click="undoEdit">
+          {{ t("i18nManager.undoHint") }}<span v-if="undoDepth"> ({{ undoDepth }})</span>
+        </el-button>
         <el-button size="small" @click="copyMissing">{{ t("i18nManager.copyMissing") }}</el-button>
         <el-button size="small" type="primary" :disabled="!editedCount" @click="downloadPatch">
           {{ t("i18nManager.exportPatch") }}
@@ -100,7 +103,8 @@
                 size="small"
                 type="textarea"
                 :autosize="{ minRows: 1, maxRows: 4 }"
-                @change="onEdit(row, 'gb', $event)"
+                @input="queueEdit(row, 'gb')"
+                @blur="flushEdit(row, 'gb')"
               />
             </td>
             <td class="col-zh">
@@ -110,7 +114,8 @@
                 type="textarea"
                 :autosize="{ minRows: 1, maxRows: 4 }"
                 :placeholder="row.en ? '' : t('i18nManager.onlyZhHint')"
-                @change="onEdit(row, 'zh', $event)"
+                @input="queueEdit(row, 'zh')"
+                @blur="flushEdit(row, 'zh')"
               />
             </td>
             <td class="col-status">
@@ -131,6 +136,15 @@
                 t("i18nManager.tagOnlyZh")
               }}</el-tag>
               <el-tag v-else size="small" type="success">{{ t("i18nManager.tagDone") }}</el-tag>
+              <el-button
+                v-if="row.edited"
+                class="revert-btn"
+                size="small"
+                text
+                :title="t('i18nManager.revertRowHint')"
+                @click="revertRow(row)"
+                >{{ t("i18nManager.revertRow") }}</el-button
+              >
             </td>
           </tr>
           <tr v-if="!pageRows.length">
@@ -157,14 +171,18 @@
 // A translation workbench. Edits are runtime overrides (localStorage) so a text
 // can be tried against the live UI without a rebuild; "导出补丁" turns them into
 // the JSON the maintainer pastes back into locales/gb.json and locales/zh.json.
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { ElMessageBox } from "element-plus";
 import {
   DEFAULT_LOCALE,
+  messageEditDepth,
   messageOverrides,
+  removeMessageOverride,
   setMessageOverride,
   shippedCatalogue,
   clearMessageOverrides,
+  undoMessageOverride,
   type MessageTree,
 } from "../../i18n";
 import unusedCatalogue from "../../i18n/unused-keys.json";
@@ -253,10 +271,14 @@ const namespace = ref("");
 const status = ref<"all" | "missing" | "onlyZh" | "edited" | "unused">("all");
 const page = ref(1);
 const pageSize = 60;
+const undoDepth = ref(messageEditDepth());
 
 const filtered = computed(() => {
   const needle = query.value.trim().toLowerCase();
   return rows.value.filter((row) => {
+    // A row the person just edited stays put: its new text may no longer match
+    // the search, and having the row vanish under the cursor reads as a bug.
+    if (pinnedKeys.value.has(row.key)) return true;
     if (namespace.value && row.namespace !== namespace.value) return false;
     if (status.value === "missing" && (row.zh || (!row.en && !row.zh))) return false;
     if (status.value === "onlyZh" && (row.en || (!row.en && !row.zh))) return false;
@@ -275,20 +297,90 @@ const pageRows = computed(() =>
   filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize),
 );
 
-function onEdit(row: Row, locale: "gb" | "zh", _value: string): void {
-  const text = locale === "gb" ? row.en : row.zh;
-  setMessageOverride(locale, row.key, text);
-  row.edited =
-    text !== (shipped[locale].get(row.key) ?? "") ||
-    row.edited ||
-    Boolean(messageOverrides()[locale]?.[row.key]);
-  // Re-derive: dropping back to the shipped text clears the edit.
+function refreshRow(row: Row): void {
   const live = messageOverrides();
   row.en = live.gb?.[row.key] ?? shipped.gb.get(row.key) ?? "";
   row.zh = live.zh?.[row.key] ?? shipped.zh.get(row.key) ?? "";
   row.edited = Boolean(live.gb?.[row.key] || live.zh?.[row.key]);
 }
 
+function commitEdit(row: Row, locale: "gb" | "zh"): void {
+  setMessageOverride(locale, row.key, locale === "gb" ? row.en : row.zh);
+  refreshRow(row);
+  pinRow(row.key);
+  undoDepth.value = messageEditDepth();
+}
+
+// Rows edited since the filters last changed. Cleared whenever a filter moves, so
+// narrowing the list still narrows it.
+const pinnedKeys = ref<Set<string>>(new Set());
+
+function pinRow(key: string): void {
+  const next = new Set(pinnedKeys.value);
+  next.add(key);
+  pinnedKeys.value = next;
+}
+
+watch([query, namespace, status], () => {
+  if (pinnedKeys.value.size) pinnedKeys.value = new Set();
+});
+
+// Commit after a pause so an edit is live (and undoable) while typing, without a
+// localStorage write per keystroke; leaving the field commits at once.
+const EDIT_DELAY = 350;
+const pending = new Map<string, number>();
+
+function queueEdit(row: Row, locale: "gb" | "zh"): void {
+  const id = `${locale}:${row.key}`;
+  const running = pending.get(id);
+  if (running !== undefined) window.clearTimeout(running);
+  pending.set(
+    id,
+    window.setTimeout(() => {
+      pending.delete(id);
+      commitEdit(row, locale);
+    }, EDIT_DELAY),
+  );
+}
+
+function flushEdit(row: Row, locale: "gb" | "zh"): void {
+  const id = `${locale}:${row.key}`;
+  const running = pending.get(id);
+  if (running === undefined) return;
+  window.clearTimeout(running);
+  pending.delete(id);
+  commitEdit(row, locale);
+}
+
+/** Put the shipped text back for this row, dropping its local edits. */
+function revertRow(row: Row): void {
+  removeMessageOverride("gb", row.key);
+  removeMessageOverride("zh", row.key);
+  refreshRow(row);
+  undoDepth.value = messageEditDepth();
+}
+
+function undoEdit(): void {
+  const edit = undoMessageOverride();
+  if (!edit) return;
+  const row = rows.value.find((each) => each.key === edit.path);
+  if (row) refreshRow(row);
+  undoDepth.value = messageEditDepth();
+}
+
+// Outside a field Ctrl+Z undoes the last catalogue edit; inside one the browser's
+// own undo already covers the typing.
+function onKeydown(event: KeyboardEvent): void {
+  if (!(event.ctrlKey || event.metaKey) || event.shiftKey) return;
+  if (event.key.toLowerCase() !== "z") return;
+  const tag = (event.target as HTMLElement | null)?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA") return;
+  event.preventDefault();
+  undoEdit();
+}
+
+onMounted(() => window.addEventListener("keydown", onKeydown));
+onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 function patchJson(): string {
   const live = messageOverrides();
   const payload: Record<string, Record<string, string>> = {};
@@ -318,16 +410,21 @@ async function copyMissing(): Promise<void> {
   }
 }
 
-function clearEdits(): void {
-  clearMessageOverrides();
-  const live = messageOverrides();
-  for (const row of rows.value) {
-    row.en = live.gb?.[row.key] ?? shipped.gb.get(row.key) ?? "";
-    row.zh = live.zh?.[row.key] ?? shipped.zh.get(row.key) ?? "";
-    row.edited = false;
+async function clearEdits(): Promise<void> {
+  try {
+    await ElMessageBox.confirm(t("i18nManager.clearConfirm"), t("i18nManager.clearConfirmTitle"), {
+      type: "warning",
+      confirmButtonText: t("common.ok"),
+      cancelButtonText: t("common.cancel"),
+    });
+  } catch {
+    // Dismissed — nothing to clear.
+    return;
   }
+  clearMessageOverrides();
+  for (const row of rows.value) refreshRow(row);
+  undoDepth.value = 0;
 }
-
 // DEFAULT_LOCALE is imported so the workbench reports the same English source
 // the runtime falls back to.
 void DEFAULT_LOCALE;
@@ -472,8 +569,15 @@ void DEFAULT_LOCALE;
   width: 32%;
 }
 .col-status {
-  width: 10%;
+  width: 12%;
   white-space: nowrap;
+}
+
+.col-status .revert-btn {
+  margin-left: 2px;
+  padding: 0;
+  height: auto;
+  font-size: 11px;
 }
 
 .col-key code {

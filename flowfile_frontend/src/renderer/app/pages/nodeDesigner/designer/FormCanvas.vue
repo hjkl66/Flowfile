@@ -453,7 +453,7 @@ function onPreviewUpdate(value: Record<string, Record<string, unknown>>) {
 }
 
 .section-header-edit.drop-into {
-  background: var(--color-focus-ring-accent, rgba(8, 145, 178, 0.12));
+  background: var(--color-focus-ring-accent, rgba(64, 158, 255, 0.12));
   outline: 2px dashed var(--color-accent, #0891b2);
   outline-offset: -2px;
 }
@@ -485,7 +485,7 @@ function onPreviewUpdate(value: Record<string, Record<string, unknown>>) {
 
 .control-chrome.selected {
   border-color: var(--color-accent, #0891b2);
-  background: var(--color-focus-ring-accent, rgba(8, 145, 178, 0.06));
+  background: var(--color-focus-ring-accent, rgba(64, 158, 255, 0.06));
 }
 
 .control-chrome-actions {

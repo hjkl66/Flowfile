@@ -2,7 +2,7 @@
   <div class="stack">
     <SemanticSuggestMore
       :kinds="['metric']"
-      label="Suggest metrics"
+      :label="t('semanticMetrics.suggestLabel')"
       @review="emit('open-tab', 'review')"
     >
       <template #hint>
@@ -19,16 +19,16 @@
       </button>
     </SemanticSuggestMore>
 
-    <p v-if="tables.length === 0" class="hint">No metrics yet.</p>
+    <p v-if="tables.length === 0" class="hint">{{ t("semanticMetrics.empty") }}</p>
 
     <section v-for="table in tables" :key="table.table_id">
       <h3 class="group-title">
         <i class="fa-solid fa-table"></i> {{ table.name }}
-        <el-tooltip content="Open table" placement="top" :show-after="300">
+        <el-tooltip :content="t('semanticMetrics.openTable')" placement="top" :show-after="300">
           <button
             class="open-table-btn"
             type="button"
-            aria-label="Open table"
+            :aria-label="t('semanticMetrics.openTable')"
             @click="router.push(tablePageLocation(table.table_id))"
           >
             <i class="fa-solid fa-arrow-up-right-from-square"></i>
@@ -44,7 +44,7 @@
             <button
               class="icon-btn edit-btn"
               type="button"
-              title="Edit metric"
+              :title="t('semanticMetrics.editMetric')"
               @click="openEditor(metric)"
             >
               <i class="fa-solid fa-pen"></i>
@@ -53,8 +53,8 @@
               v-if="metric.can_remove"
               class="icon-btn icon-btn-danger"
               type="button"
-              title="Remove metric"
-              aria-label="Remove metric"
+              :title="t('semanticMetrics.removeMetric')"
+              :aria-label="t('semanticMetrics.removeMetric')"
               data-testid="semantic-metric-card-remove"
               :disabled="removing !== null"
               @click="removeMetric(metric)"
@@ -70,24 +70,30 @@
           <pre class="code expression">{{ metric.expression }}</pre>
           <dl class="meta">
             <template v-if="metric.filter">
-              <dt>Filter</dt>
+              <dt>{{ t("semanticMetrics.filter") }}</dt>
               <dd>
                 <code>{{ metric.filter }}</code>
               </dd>
             </template>
             <template v-if="metric.time_column">
-              <dt>Time</dt>
+              <dt>{{ t("semanticMetrics.time") }}</dt>
               <dd>{{ metric.time_column }}</dd>
             </template>
             <dt>By</dt>
-            <dd>{{ metric.dimensions.length ? metric.dimensions.join(", ") : "any column" }}</dd>
+            <dd>
+              {{
+                metric.dimensions.length
+                  ? metric.dimensions.join(", ")
+                  : t("semanticMetrics.anyColumn")
+              }}
+            </dd>
             <template v-if="metric.approved_by">
-              <dt>Approved by</dt>
+              <dt>{{ t("semanticMetrics.approvedBy") }}</dt>
               <dd>{{ metric.approved_by }}</dd>
             </template>
           </dl>
           <p v-if="metric.pending_group" class="note warn pending-note">
-            <i class="fa-solid fa-clock"></i> A change is waiting in the Review tab.
+            <i class="fa-solid fa-clock"></i> {{ t("semanticMetrics.pendingReview") }}
           </p>
         </article>
       </div>
@@ -104,6 +110,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import type { SemanticMetric, SemanticModel } from "../../../types/semantic.types";
 import MetricEditorDialog from "./MetricEditorDialog.vue";
@@ -113,6 +120,7 @@ import { tablePageLocation } from "./semanticFormat";
 import { useSemanticRemoval } from "./semanticRemoval";
 
 const props = defineProps<{ model: SemanticModel }>();
+const { t } = useI18n();
 const emit = defineEmits<{ "open-tab": [tab: string] }>();
 const router = useRouter();
 

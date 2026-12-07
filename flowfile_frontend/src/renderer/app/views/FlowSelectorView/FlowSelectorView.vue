@@ -23,7 +23,9 @@
       >
         <template #content>
           <div>{{ flow.display_name || flow.name }}</div>
-          <div v-if="isDirty(flow.flow_id)" class="tooltip-dirty-line">● Unsaved changes</div>
+          <div v-if="isDirty(flow.flow_id)" class="tooltip-dirty-line">
+            ● {{ t("home.unsavedChanges") }}
+          </div>
           <div v-if="flow.save_note" class="tooltip-dirty-line">{{ flow.save_note }}</div>
         </template>
         <div
@@ -670,7 +672,9 @@ defineExpose({
    forces a second (vertical) scrollbar. Wheel + active-tab tracking cover it. */
 .flow-tabs {
   display: flex;
-  align-items: center;
+  /* Bottom-aligned so an inactive tab (30px) sits a notch lower than the
+     active one (34px) instead of floating centred in the strip. */
+  align-items: flex-end;
   overflow-x: auto;
   overflow-y: hidden;
   background-color: var(--color-background-secondary);
@@ -686,41 +690,57 @@ defineExpose({
 .flow-tab {
   display: flex;
   align-items: center;
-  padding: 0 var(--spacing-4);
-  height: 30px;
+  padding: 0 10px;
+  /* Full strip height so the active tab sits flush on the canvas below it. */
+  height: 34px;
   background-color: transparent;
-  border-right: 1px solid var(--color-border-light);
+  border: none;
   cursor: pointer;
-  min-width: 120px;
-  max-width: 180px;
+  min-width: 132px;
+  max-width: 240px;
   position: relative;
   user-select: none;
   border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
-  margin-right: 1px;
-  transition: all var(--transition-fast);
+  margin-right: 2px;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+/* Inactive tabs keep their own card: a lighter surface and an outline, so the
+   strip reads as tabs even before anything is selected. */
+.flow-tab:not(.active) {
+  height: 30px;
+  background-color: var(--color-background-muted);
+  border: 1px solid var(--color-border-light);
+  border-bottom: none;
 }
 
 .flow-tab.active {
   background-color: var(--color-background-primary);
   border-top: 2px solid var(--color-primary);
+  border-right-color: transparent;
   box-shadow: var(--shadow-xs);
   z-index: 1;
 }
 
 .flow-tab:not(.active):hover {
   background-color: var(--color-background-hover);
+  border-color: var(--color-border-secondary, var(--color-border-light));
 }
 
 .tab-content {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
-  width: calc(100% - 24px);
+  gap: 6px;
+  width: 100%;
+  /* Room for the unsaved dot / close button parked at right: 8px. */
+  padding-right: 22px;
   overflow: hidden;
 }
 
 .tab-icon {
-  font-size: var(--font-size-xs);
+  font-size: 13px;
   color: var(--color-accent);
   flex-shrink: 0;
 }
@@ -729,7 +749,7 @@ defineExpose({
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: var(--font-size-xs);
+  font-size: 12.5px;
   font-weight: var(--font-weight-medium);
   letter-spacing: 0.01em;
   color: var(--color-text-secondary);
@@ -772,7 +792,8 @@ defineExpose({
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: var(--color-primary, #1976d2);
+  /* Amber reads as "unsaved" — the accent blue is already the active tab's mark. */
+  background-color: var(--color-warning, #f59e0b);
   transition: opacity var(--transition-fast);
   pointer-events: none;
 }
@@ -789,6 +810,11 @@ defineExpose({
 
 .active .tab-name {
   color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.active .tab-icon {
+  color: var(--color-primary);
 }
 
 .close-icon {

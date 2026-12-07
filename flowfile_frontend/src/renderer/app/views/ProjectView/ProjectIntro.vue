@@ -73,8 +73,7 @@
           </div>
           <div class="card-content">
             <p class="intro-copy">
-              A project turns a folder on your computer into a safe, versioned copy of your work.
-              Your flows, connections and schedules are written there each time you save a version.
+              {{ t("projectIntro.whatBody") }}
             </p>
           </div>
         </section>
@@ -88,9 +87,9 @@
           </div>
           <div class="card-content">
             <p class="intro-copy">
-              Whenever you like, <strong>save a version</strong> — a commit of your definitions you
-              can come back to later. It's like a save point for your whole workspace: experiment
-              freely, and restore an earlier version if something goes wrong.
+              {{ t("projectIntro.whyBefore") }}
+              <strong>{{ t("projectIntro.whyAction") }}</strong>
+              {{ t("projectIntro.whyAfter") }}
             </p>
           </div>
         </section>

@@ -577,8 +577,8 @@ const handleComposerInput = (): void => {
 
 const kbdHint = computed<string>(() => {
   if (aiStore.isStreaming || isAgentRunning.value) return "";
-  if (composerText.value.length > 0) return "↵ to send · ⇧↵ for newline";
-  if (hasHistory.value) return "↑ to recall · ↵ to send";
+  if (composerText.value.length > 0) return t("aiAssistant.kbdSendNewline");
+  if (hasHistory.value) return t("aiAssistant.kbdRecall");
   return "";
 });
 

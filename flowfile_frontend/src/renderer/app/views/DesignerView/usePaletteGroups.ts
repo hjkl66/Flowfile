@@ -6,6 +6,15 @@
 import { ref, computed, type Ref, type ComputedRef } from "vue";
 import i18n from "../../i18n";
 import type { NodeTemplate } from "../../types";
+import { groupKeyOf, paletteLayout } from "./usePaletteLayout";
+import {
+  paletteFavorites,
+  paletteHidden,
+  setPaletteFavorites,
+  setPaletteHidden,
+  togglePaletteFavorite,
+  togglePaletteHidden,
+} from "./usePalettePreferences";
 
 const OPEN_STATE_STORAGE_KEY = "nodeList.groupOpenState";
 const FAVORITES_STORAGE_KEY = "nodeList.favorites";
@@ -24,13 +33,47 @@ export const BUILTIN_GROUPS: { key: string; label: string; labelKey: string }[] 
   { key: "transform", label: "Transformations", labelKey: "palette.groups.transform" },
   { key: "combine", label: "Combine Operations", labelKey: "palette.groups.combine" },
   { key: "aggregate", label: "Aggregations", labelKey: "palette.groups.aggregate" },
-  { key: "spatial", label: "Spatial Computing", labelKey: "palette.groups.spatial" },
   { key: "ml", label: "Machine Learning", labelKey: "palette.groups.ml" },
+  { key: "spatial", label: "Spatial Computing", labelKey: "palette.groups.spatial" },
   { key: "output", label: "Output Operations", labelKey: "palette.groups.output" },
   { key: "custom", label: "User Defined Operations", labelKey: "palette.groups.custom" },
 ];
 
 const BUILTIN_KEYS = new Set(BUILTIN_GROUPS.map((g) => g.key));
+
+// A group whose registry order reads as random (the spatial nodes register in
+// filename order) gets an explicit reading order: read → build → convert →
+// analyse → derive → show. Nodes absent from the list keep their relative order
+// after the listed ones.
+const GROUP_NODE_ORDER: Record<string, string[]> = {
+  spatial: [
+    "spatial_read",
+    "create_points",
+    "coordinate_system_conversion",
+    "buffer",
+    "distance",
+    "measure",
+    "spatial_join",
+    "coordinates_to_five_elements",
+    "five_elements_to_coordinates",
+    "data_attachment",
+    "point_correction",
+    "perception_domain_fill",
+    "map_preview",
+    "map_preview_deckgl",
+  ],
+};
+
+function orderGroupNodes(key: string, nodes: NodeTemplate[]): NodeTemplate[] {
+  const arranged = paletteLayout.value.nodeOrder[key];
+  const order = arranged?.length ? arranged : GROUP_NODE_ORDER[key];
+  if (!order) return nodes;
+  const rank = (node: NodeTemplate): number => {
+    const index = order.indexOf(node.item);
+    return index < 0 ? order.length : index;
+  };
+  return [...nodes].sort((a, b) => rank(a) - rank(b));
+}
 
 export interface PaletteGroup {
   key: string;
@@ -81,9 +124,11 @@ export function buildPaletteGroups(
   const hiddenNodes = prefs.hidden?.size ? nodes.filter((n) => prefs.hidden!.has(n.item)) : [];
   const visible = hiddenNodes.length ? nodes.filter((n) => !prefs.hidden!.has(n.item)) : nodes;
 
+  // The manager's arrangement: an operator may have been moved to another group.
+  const moved = paletteLayout.value.nodeGroup;
   const byKey = new Map<string, NodeTemplate[]>();
   for (const node of visible) {
-    const key = node.node_group || "custom";
+    const key = groupKeyOf(node.item, node.node_group);
     const bucket = byKey.get(key);
     if (bucket) bucket.push(node);
     else byKey.set(key, [node]);
@@ -91,20 +136,43 @@ export function buildPaletteGroups(
 
   const groups: PaletteGroup[] = [];
 
-  for (const { key, label, labelKey } of BUILTIN_GROUPS) {
+  const arranged = paletteLayout.value.groupOrder;
+  const orderedBuiltins = [
+    ...BUILTIN_GROUPS.filter((g) => arranged.includes(g.key)).sort(
+      (a, b) => arranged.indexOf(a.key) - arranged.indexOf(b.key),
+    ),
+    ...BUILTIN_GROUPS.filter((g) => !arranged.includes(g.key)),
+  ];
+
+  for (const { key, label, labelKey } of orderedBuiltins) {
     const groupNodes = byKey.get(key);
     if (groupNodes && groupNodes.length) {
-      groups.push({ key, label, labelKey, nodes: groupNodes, isDynamic: false });
+      groups.push({
+        key,
+        label,
+        labelKey,
+        nodes: orderGroupNodes(key, groupNodes),
+        isDynamic: false,
+      });
     }
   }
 
-  const dynamicKeys = [...byKey.keys()].filter((key) => !BUILTIN_KEYS.has(key));
+  const dynamicKeys = [...byKey.keys()]
+    .filter((key) => !BUILTIN_KEYS.has(key))
+    .sort((a, b) => {
+      const ia = arranged.indexOf(a);
+      const ib = arranged.indexOf(b);
+      if (ia >= 0 && ib >= 0) return ia - ib;
+      if (ia >= 0) return -1;
+      if (ib >= 0) return 1;
+      return 0;
+    });
   const dynamic = dynamicKeys.map((key) => {
     const groupNodes = byKey.get(key)!;
     return {
       key,
       label: labelFor(groupNodes[0], key),
-      nodes: groupNodes,
+      nodes: orderGroupNodes(key, groupNodes),
       isDynamic: true,
     };
   });
@@ -183,31 +251,13 @@ function persistOpenState(state: Record<string, boolean>): void {
   }
 }
 
-function loadItemSet(key: string): Set<string> {
-  try {
-    const raw = localStorage.getItem(key);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(parsed) ? parsed.filter((v) => typeof v === "string") : []);
-  } catch {
-    return new Set();
-  }
-}
-
-function persistItemSet(key: string, items: ReadonlySet<string>): void {
-  try {
-    localStorage.setItem(key, JSON.stringify([...items]));
-  } catch {
-    // Best-effort, same as open-state.
-  }
-}
-
 export function usePaletteGroups(nodes: Ref<NodeTemplate[]>) {
   const searchQuery = ref("");
   // Per-group open/closed, keyed by group key. New groups default open.
   const openState = ref<Record<string, boolean>>(loadOpenState());
   // Per-node favorite / hidden flags keyed by NodeTemplate.item, persisted locally.
-  const favorites = ref<Set<string>>(loadItemSet(FAVORITES_STORAGE_KEY));
-  const hidden = ref<Set<string>>(loadItemSet(HIDDEN_STORAGE_KEY));
+  const favorites = paletteFavorites;
+  const hidden = paletteHidden;
 
   const allGroups = computed(() =>
     buildPaletteGroups(nodes.value, { favorites: favorites.value, hidden: hidden.value }),
@@ -241,44 +291,10 @@ export function usePaletteGroups(nodes: Ref<NodeTemplate[]>) {
   const isFavorite = (item: string): boolean => favorites.value.has(item);
   const isHidden = (item: string): boolean => hidden.value.has(item);
 
-  const setFavorites = (next: Set<string>): void => {
-    favorites.value = next;
-    persistItemSet(FAVORITES_STORAGE_KEY, next);
-  };
-
-  const setHidden = (next: Set<string>): void => {
-    hidden.value = next;
-    persistItemSet(HIDDEN_STORAGE_KEY, next);
-  };
-
-  // Favoriting a hidden node unhides it; hiding a favorite drops the favorite.
-  const toggleFavorite = (item: string): void => {
-    const next = new Set(favorites.value);
-    if (next.has(item)) next.delete(item);
-    else {
-      next.add(item);
-      if (hidden.value.has(item)) {
-        const nextHidden = new Set(hidden.value);
-        nextHidden.delete(item);
-        setHidden(nextHidden);
-      }
-    }
-    setFavorites(next);
-  };
-
-  const toggleHidden = (item: string): void => {
-    const next = new Set(hidden.value);
-    if (next.has(item)) next.delete(item);
-    else {
-      next.add(item);
-      if (favorites.value.has(item)) {
-        const nextFavorites = new Set(favorites.value);
-        nextFavorites.delete(item);
-        setFavorites(nextFavorites);
-      }
-    }
-    setHidden(next);
-  };
+  const setFavorites = setPaletteFavorites;
+  const setHidden = setPaletteHidden;
+  const toggleFavorite = togglePaletteFavorite;
+  const toggleHidden = togglePaletteHidden;
 
   return {
     searchQuery,

@@ -4695,6 +4695,27 @@
     "selectStep": "Select a step to observe the data",
     "tabData": "Data",
     "tabArtifacts": "Artifacts",
+    "clickToOpen": "Open artifact preview",
+    "mapPicker": {
+      "title": "Pick the range on the map",
+      "reload": "Reload map",
+      "loading": "Loading…",
+      "noArtifact": "This node has no map name yet: fill in 'Saved map -> Name', run the node, and the map appears here.",
+      "notRun": "No map to show yet - run this node once.",
+      "picked": "Written to the form: {count} selected. Close with Done, then press Apply.",
+      "pickedShape": "The drawn shape is in the form. Close with Done, then press Apply.",
+      "clear": "Clear selection",
+      "clearHint": "Clear everything and start over",
+      "removeOne": "Remove {key}",
+      "open": "Pick the range on a map",
+      "openWithCount": "Pick the range on a map ({count} selected)",
+      "done": "Done",
+      "hint": "Click districts, or drag a box / draw a polygon; the choice fills the form.",
+      "needNameFirst": "Fill in 'Saved map -> Name' and run the node first",
+      "nothingPicked": "No range selected yet.",
+      "summaryKeys": "Selected: {keys}",
+      "summaryShape": "Drawn range: {shape}"
+    },
     "output": "Output:",
     "columnLimit": "This table has more columns than the preview supports. Showing the first {shown} of {total} columns to keep the app responsive. With this many columns you may run into performance issues.",
     "statusRows": "showing {shown} of {total} rows · {columns} columns",
@@ -6409,6 +6430,53 @@
     "window_functions": {
       "intro": "Intro",
       "title": "Title"
+    }
+  },
+  "mapPicker": {
+    "lead": "点下面的按钮打开地图：可以点选行政区划、拖矩形、画多边形；选完直接写回表单，不用复制粘贴。"
+  },
+  "shareLinkDialog": {
+    "title": "Share link",
+    "building": "Building the share link…",
+    "errorNoFlow": "No flow is open, so a share link cannot be built.",
+    "errorFailed": "Could not build the share link. Please try again.",
+    "placeholdersHeadline": "{count} of {total} nodes cannot run in the browser and are replaced by placeholders.",
+    "readyToShare": "All {total} nodes run in the browser — ready to share.",
+    "tooLargeHeadline": "The link is too long to share ({total} nodes)",
+    "tooLargeMessage": "This flow is too large for a share link. Remove the placeholder nodes and try again, or export the flow as a file instead.",
+    "placeholderSection": "These nodes are unavailable in the browser version",
+    "showOnCanvas": "Show on canvas",
+    "linkLabel": "Share link",
+    "copy": "Copy",
+    "openInBrowser": "Open in browser",
+    "close": "Close",
+    "privacyNote": "The data lives in the link itself and is never uploaded to a server.",
+    "longLinkHint": "This link is long; some chat apps may truncate it.",
+    "localFileNote": "{count} nodes read local files; the recipient has to choose those files in the browser.",
+    "placeholderDefault": "This node cannot run in the browser version.",
+    "reason": {
+      "locked": "Runs only in the full Flowfile app",
+      "absent": "Not available in the browser version",
+      "catalog": "The browser catalog is a separate, per-browser store",
+      "code": "Custom Python code does not travel in share links",
+      "flowInput": "Subflow inputs have no data source in the browser",
+      "joinInner": "Only inner joins run identically in the browser",
+      "joinSelect": "The browser join keeps every column; this join renames or drops some",
+      "selectKeep": "The browser select drops columns it does not list; this one keeps them",
+      "filterAdvanced": "Advanced filter expressions are executable code and do not travel in share links",
+      "filterSplit": "Two-output (pass/fail) filters are not available in the browser version",
+      "readDir": "The browser version cannot read a whole directory",
+      "formulaSingle": "The browser formula node runs exactly one expression",
+      "recordIdGroup": "Per-group record IDs are not available in the browser version",
+      "groupAgg": "The browser group by has no '{agg}' aggregation",
+      "pivotAgg": "The browser pivot has no '{agg}' aggregation",
+      "readType": "The browser version cannot read {type} files",
+      "writeType": "The browser version cannot write {type} files"
+    },
+    "warning": {
+      "handles": "This flow uses secondary output handles; those edges need an up-to-date browser app to load.",
+      "parameters": "Flow parameters do not travel in the link; the browser runs the values as configured.",
+      "localFile": "Node {node} reads the local file '{file}'. The recipient has to supply that file in the browser."
     }
   }
 }

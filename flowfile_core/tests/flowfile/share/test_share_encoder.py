@@ -56,6 +56,22 @@ def test_round_trip_returns_the_same_envelope(canary_flow):
     assert decode_share_hash(url.split(SHARE_HASH_PREFIX, 1)[1]) == envelope
 
 
+def test_share_link_base_env_moves_the_link(canary_flow, monkeypatch):
+    envelope = build_share_envelope(canary_flow).envelope
+    monkeypatch.setenv("FLOWFILE_SHARE_LINK_BASE", "http://localhost:8081/")
+    url, _ = build_share_url(envelope)
+
+    assert url.startswith(f"http://localhost:8081{SHARE_HASH_PREFIX}")
+
+
+def test_blank_share_link_base_keeps_the_public_designer(canary_flow, monkeypatch):
+    envelope = build_share_envelope(canary_flow).envelope
+    monkeypatch.setenv("FLOWFILE_SHARE_LINK_BASE", "   ")
+    url, _ = build_share_url(envelope)
+
+    assert url.startswith(f"{WASM_DESIGNER_URL}{SHARE_HASH_PREFIX}")
+
+
 def test_encoding_is_deterministic():
     first = build_share_envelope(_sales_pipeline_graph()).envelope
     second = build_share_envelope(_sales_pipeline_graph()).envelope

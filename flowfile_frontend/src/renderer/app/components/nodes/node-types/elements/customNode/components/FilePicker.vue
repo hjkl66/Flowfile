@@ -3,7 +3,7 @@
     <label class="listbox-subtitle">{{ schema.label }}</label>
     <FilePathInput
       :model-value="modelValue ?? ''"
-      :placeholder="schema.placeholder || 'Path to a file'"
+      :placeholder="schema.placeholder || t('fileBrowser.pathPlaceholder')"
       :mode="schema.mode ?? 'open'"
       :allowed-file-types="schema.file_types ?? []"
       :allow-directory-selection="schema.allow_directory ?? false"
@@ -13,6 +13,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import type { PropType } from "vue";
 import type { FilePickerComponent } from "../interface";
 import FilePathInput from "../../../../../common/FileBrowser/FilePathInput.vue";
@@ -27,6 +28,8 @@ defineProps({
     default: "",
   },
 });
+
+const { t } = useI18n();
 
 defineEmits(["update:modelValue"]);
 </script>

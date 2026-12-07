@@ -71,6 +71,9 @@ class AuthService {
   private refreshPromise: Promise<string | null> | null = null;
   private currentUsername = ref<string | null>(null);
   // Held in memory only, from the fragment until `initialize` posts it.
+  // Held in memory only, taken off the fragment at construction so the router
+  // cannot rewrite the address (and the route) before it is traded.
+  private ssoTicket: string | null = null;
   private hubSignInToken: string | null = null;
   private hubSignInError: string | null = null;
   private sessionEnded = false;
@@ -81,6 +84,9 @@ class AuthService {
     this.clearStoredTokens();
     this.loadStoredToken();
     this.takeTokenFromFragment();
+    // Read the embedding platform's ticket now, before the router's first
+    // navigation rewrites the fragment into `#/login?redirect=...`.
+    this.ssoTicket = this.readSsoTicketFromFragment();
   }
 
   /**
@@ -144,6 +150,16 @@ class AuthService {
       return await this.signInThroughHub(signInToken);
     }
 
+    // An embedding platform hands a one-time ticket in the fragment. It is
+    // traded for this server's session before any stored token is trusted: a
+    // ticket arriving means "sign in as whoever the platform just vouched for".
+    const ssoTicket = this.ssoTicket;
+    this.ssoTicket = null;
+    if (ssoTicket && !this.isDesktopMode.value) {
+      const signedIn = await this.signInWithTicket(ssoTicket);
+      if (signedIn) return true;
+    }
+
     if (this.hasValidToken()) {
       return true;
     }
@@ -155,6 +171,74 @@ class AuthService {
 
     // In Docker/web mode, require manual login.
     return false;
+  }
+
+  /**
+   * Read `#sso_ticket=<ticket>` off the URL once and drop the fragment.
+   *
+   * The embedding platform puts a short-lived, single-use ticket here instead of
+   * a URL query: a fragment never reaches the server's access log and is not
+   * sent in a Referer. It is removed from the address bar afterwards so a
+   * copied link can never replay it (the server refuses a replay anyway).
+   */
+  /** True while a ticket from an embedding platform is waiting to be traded. */
+  hasSignInTicket(): boolean {
+    return this.ssoTicket !== null;
+  }
+
+  /**
+   * Read `#/route?sso_ticket=<ticket>` off the URL once and drop the parameter.
+   *
+   * The embedding platform puts a short-lived, single-use ticket here instead of
+   * a URL query: a fragment never reaches the server's access log and is not
+   * sent in a Referer. The ticket rides as a query on the router's own path
+   * (`#/main/home?sso_ticket=...`), not as a fragment key, so the route stays
+   * intact while the parameter comes off.
+   */
+  private readSsoTicketFromFragment(): string | null {
+    if (!window.location.hash) return null;
+
+    const raw = window.location.hash.slice(1);
+    const queryAt = raw.indexOf("?");
+    if (queryAt === -1) return null;
+
+    const route = raw.slice(0, queryAt);
+    const params = new URLSearchParams(raw.slice(queryAt + 1));
+    const ticket = params.get("sso_ticket");
+    if (!ticket) return null;
+
+    params.delete("sso_ticket");
+    const rest = params.toString();
+    const { pathname, search } = window.location;
+    window.history.replaceState(
+      window.history.state,
+      "",
+      pathname + search + `#${route}${rest ? `?${rest}` : ""}`,
+    );
+    return ticket;
+  }
+
+  /** Trade an embedding platform's one-time ticket for this server's session. */
+  private async signInWithTicket(ticket: string): Promise<boolean> {
+    try {
+      const response = await axios.post<AuthResponse>(
+        "/auth/sso/session",
+        { ticket },
+        { headers: { "X-Skip-Auth-Header": "true" } },
+      );
+      const accessToken = response.data?.access_token;
+      if (!accessToken) return false;
+
+      const expiresAt = response.data.expires_at || this.calculateExpiration();
+      this.setToken(accessToken, expiresAt);
+      if (response.data.refresh_token) {
+        localStorage.setItem("auth_refresh_token", response.data.refresh_token);
+      }
+      return true;
+    } catch (error) {
+      console.error("Single sign-on through the embedding platform failed:", error);
+      return false;
+    }
   }
 
   /**

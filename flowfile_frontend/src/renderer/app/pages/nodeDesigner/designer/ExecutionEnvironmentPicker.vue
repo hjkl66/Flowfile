@@ -169,7 +169,7 @@ onMounted(fetchKernels);
 
 .env-card.active {
   border-color: var(--color-accent, #0891b2);
-  background: var(--color-focus-ring-accent, rgba(8, 145, 178, 0.06));
+  background: var(--color-focus-ring-accent, rgba(64, 158, 255, 0.06));
 }
 
 .env-card.disabled {

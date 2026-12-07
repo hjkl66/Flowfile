@@ -446,6 +446,10 @@ class CustomNodeBase(BaseModel):
     # True = schema depends on data values: hooks get real pre-run data; hookless nodes must run first.
     requires_data_for_prediction: bool = False
 
+    # Fewer than ``number_of_inputs`` connections still run the node: 0 makes every
+    # declared input optional, so a node can read its data itself or start bare.
+    min_inputs: int | None = None
+
     # Optional sample data for dry-runs: one column-oriented dict per input port
     # ({column: [values]}), plus the settings values to test with.
     example_inputs: list[dict[str, list]] | None = None
@@ -882,6 +886,7 @@ if not inputs:
             custom_node=True,
             output_names=self.output_names or None,
             input_labels=list(self.input_labels) or None,
+            min_inputs=self.min_inputs,
             execution_environment=self.environment,
             dependencies=self.dependencies or None,
             # pydantic v2 doesn't coerce class-attribute defaults, so a

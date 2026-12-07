@@ -65,20 +65,20 @@ const isExpanded = ref(true);
   cursor: pointer;
   border: none;
   text-align: left;
-  background: linear-gradient(135deg, rgba(8, 145, 178, 0.08) 0%, rgba(102, 126, 234, 0.06) 100%);
+  background: linear-gradient(135deg, rgba(64, 158, 255, 0.08) 0%, rgba(102, 126, 234, 0.06) 100%);
   transition: background var(--transition-base) var(--transition-timing);
 }
 
 [data-theme="dark"] .km-form-card__header {
-  background: linear-gradient(135deg, rgba(8, 145, 178, 0.18) 0%, rgba(102, 126, 234, 0.14) 100%);
+  background: linear-gradient(135deg, rgba(64, 158, 255, 0.18) 0%, rgba(102, 126, 234, 0.14) 100%);
 }
 
 .km-form-card__header:hover {
-  background: linear-gradient(135deg, rgba(8, 145, 178, 0.14) 0%, rgba(102, 126, 234, 0.1) 100%);
+  background: linear-gradient(135deg, rgba(64, 158, 255, 0.14) 0%, rgba(102, 126, 234, 0.1) 100%);
 }
 
 [data-theme="dark"] .km-form-card__header:hover {
-  background: linear-gradient(135deg, rgba(8, 145, 178, 0.24) 0%, rgba(102, 126, 234, 0.2) 100%);
+  background: linear-gradient(135deg, rgba(64, 158, 255, 0.24) 0%, rgba(102, 126, 234, 0.2) 100%);
 }
 
 .km-form-card__header--expanded {

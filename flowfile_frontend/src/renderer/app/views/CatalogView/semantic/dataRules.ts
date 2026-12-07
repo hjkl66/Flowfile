@@ -1,12 +1,16 @@
+import i18n from "../../../i18n";
 import type { DataRule, DataRuleResult } from "../../../types/semantic.types";
 import { isBooleanDtype, isNumericDtype, isTemporalDtype } from "../../../utils/dtype";
 
 /** One input of a rule's form; every input is text and `buildRule` reads it. */
 interface RuleField {
   key: string;
-  label: string;
-  placeholder: string;
+  labelKey: string;
+  placeholderKey: string;
 }
+
+const t = (key: string, named?: Record<string, unknown>): string =>
+  named ? i18n.global.t(key, named) : i18n.global.t(key);
 
 type Dtype = string | null | undefined;
 
@@ -14,52 +18,67 @@ type Dtype = string | null | undefined;
  * column types it is offered (every type when left out). */
 export interface RuleKind {
   kind: string;
-  label: string;
-  hint: string;
+  labelKey: string;
+  hintKey: string;
   fields: RuleField[];
   fits?: (dtype: Dtype) => boolean;
 }
 
 const RANGE: RuleField[] = [
-  { key: "min", label: "Min", placeholder: "no lower end" },
-  { key: "max", label: "Max", placeholder: "no upper end" },
+  { key: "min", labelKey: "dataRules.fieldMin", placeholderKey: "dataRules.phNoLower" },
+  { key: "max", labelKey: "dataRules.fieldMax", placeholderKey: "dataRules.phNoUpper" },
 ];
 
 /** Adding a kind here offers it; core must run it too (`catalog/semantic/data_rules.py`). */
 export const RULE_KINDS: RuleKind[] = [
-  { kind: "not_null", label: "Not null", hint: "Every row has a value.", fields: [] },
-  { kind: "unique", label: "Unique", hint: "No value occurs twice.", fields: [] },
+  {
+    kind: "not_null",
+    labelKey: "dataRules.kindNotNull",
+    hintKey: "dataRules.hintNotNull",
+    fields: [],
+  },
+  { kind: "unique", labelKey: "dataRules.kindUnique", hintKey: "dataRules.hintUnique", fields: [] },
   {
     kind: "one_of",
-    label: "One of",
-    hint: "Only the values listed, separated by commas.",
-    fields: [{ key: "values", label: "Values", placeholder: "open, shipped, cancelled" }],
+    labelKey: "dataRules.kindOneOf",
+    hintKey: "dataRules.hintOneOf",
+    fields: [
+      { key: "values", labelKey: "dataRules.fieldValues", placeholderKey: "dataRules.phValues" },
+    ],
     fits: (dtype) => !isTemporalDtype(dtype),
   },
   {
     kind: "matches",
-    label: "Pattern",
-    hint: "The value matches a regular expression.",
-    fields: [{ key: "pattern", label: "Pattern", placeholder: "^[A-Z]{2}$" }],
+    labelKey: "dataRules.kindPattern",
+    hintKey: "dataRules.hintPattern",
+    fields: [
+      { key: "pattern", labelKey: "dataRules.fieldPattern", placeholderKey: "dataRules.phPattern" },
+    ],
   },
   {
     kind: "between",
-    label: "Between",
-    hint: "A number within a range; either end may be left open.",
+    labelKey: "dataRules.kindBetween",
+    hintKey: "dataRules.hintBetween",
     fields: RANGE,
     fits: isNumericDtype,
   },
   {
     kind: "length",
-    label: "Length",
-    hint: "The number of characters; either end may be left open.",
+    labelKey: "dataRules.kindLength",
+    hintKey: "dataRules.hintLength",
     fields: RANGE,
   },
   {
     kind: "formula",
-    label: "Formula",
-    hint: "One formula line that is true for a row that passes.",
-    fields: [{ key: "expression", label: "Formula", placeholder: "[amount] >= 0" }],
+    labelKey: "dataRules.kindFormula",
+    hintKey: "dataRules.hintFormula",
+    fields: [
+      {
+        key: "expression",
+        labelKey: "dataRules.fieldFormula",
+        placeholderKey: "dataRules.phFormula",
+      },
+    ],
   },
 ];
 
@@ -78,10 +97,12 @@ const isSet = (value: unknown): boolean => value !== null && value !== undefined
 function range(rule: DataRule, unit: string): string {
   const { min, max } = rule;
   if (isSet(min) && isSet(max))
-    return min === max && unit ? `exactly ${min}${unit}` : `${min} to ${max}${unit}`;
-  if (isSet(min)) return `at least ${min}${unit}`;
-  if (isSet(max)) return `at most ${max}${unit}`;
-  return unit ? `any length` : "any value";
+    return min === max && unit
+      ? t("dataRules.exactly", { value: min, unit })
+      : t("dataRules.betweenText", { min, max, unit });
+  if (isSet(min)) return t("dataRules.atLeast", { min, unit });
+  if (isSet(max)) return t("dataRules.atMost", { max, unit });
+  return unit ? t("dataRules.anyLength") : t("dataRules.anyValue");
 }
 
 const SHOWN_VALUES = 4;
@@ -90,21 +111,23 @@ const SHOWN_VALUES = 4;
 export function describeRule(rule: DataRule): string {
   switch (rule.check) {
     case "not_null":
-      return "not null";
+      return t("dataRules.descNotNull");
     case "unique":
-      return "unique";
+      return t("dataRules.descUnique");
     case "matches":
-      return `matches ${rule.pattern ?? ""}`;
+      return t("dataRules.descMatches", { pattern: rule.pattern ?? "" });
     case "one_of": {
       const values = Array.isArray(rule.values) ? rule.values.map(String) : [];
       const more = values.length - SHOWN_VALUES;
       const shown = values.slice(0, SHOWN_VALUES).join(", ");
-      return `one of ${shown}${more > 0 ? ` +${more} more` : ""}`;
+      return more > 0
+        ? t("dataRules.descOneOfMore", { shown, more })
+        : t("dataRules.descOneOf", { shown });
     }
     case "between":
       return range(rule, "");
     case "length":
-      return range(rule, " characters");
+      return range(rule, t("dataRules.unitCharacters"));
     case "formula":
       return String(rule.expression ?? "");
     default:
@@ -135,13 +158,17 @@ export type RuleOutcome = "pass" | "fail" | "error";
 export const outcomeOf = (result: DataRuleResult): RuleOutcome =>
   result.error ? "error" : result.passed ? "pass" : "fail";
 
-const rows = (n: number): string => `${n.toLocaleString()} ${n === 1 ? "row" : "rows"}`;
+const rows = (n: number): string =>
+  `${n.toLocaleString()} ${n === 1 ? t("dataRules.rowOne") : t("dataRules.rowMany")}`;
 
 /** What a run found for one rule, as a sentence. */
 export function resultText(result: DataRuleResult): string {
-  if (result.error) return `Could not run: ${result.error}`;
-  if (result.passed) return `Passes on all ${rows(result.total_rows)}`;
-  return `${result.failed_rows.toLocaleString()} of ${rows(result.total_rows)} fail`;
+  if (result.error) return t("dataRules.couldNotRun", { error: result.error });
+  if (result.passed) return t("dataRules.passesAll", { rows: rows(result.total_rows) });
+  return t("dataRules.fails", {
+    failed: result.failed_rows.toLocaleString(),
+    rows: rows(result.total_rows),
+  });
 }
 
 /** When a table's results were measured (they come from one run), as the server gave it; null when none ran. */
@@ -154,7 +181,7 @@ export const lastRun = (results: Record<string, DataRuleResult> | undefined): st
 
 /** "run 27/11/2026, 14:02:10" for a moment the server gave; nothing without one. */
 export const ranText = (at: string | null | undefined): string =>
-  at ? `run ${new Date(at).toLocaleString()}` : "";
+  at ? t("dataRules.ranAt", { time: new Date(at).toLocaleString() }) : "";
 
 /** A table's rules against its results: "3 of 4 rules pass", or that they did not run yet. */
 export function rulesSummary(
@@ -162,13 +189,13 @@ export function rulesSummary(
   results: Record<string, DataRuleResult> | undefined,
 ): string {
   if (rules.length === 0) return "";
-  const count = `${rules.length} ${rules.length === 1 ? "rule" : "rules"}`;
+  const count = `${rules.length} ${rules.length === 1 ? t("dataRules.ruleOne") : t("dataRules.ruleMany")}`;
   const found = rules.map((r) => results?.[ruleKey(r.column, r.rule)]).filter((r) => !!r);
-  if (found.length === 0) return `${count} · not run yet`;
+  if (found.length === 0) return t("dataRules.notRunYetCount", { count });
   const passing = found.filter((r) => outcomeOf(r as DataRuleResult) === "pass").length;
   const waiting = rules.length - found.length;
-  const text = `${passing} of ${count} pass`;
-  return waiting > 0 ? `${text} · ${waiting} not run yet` : text;
+  const text = t("dataRules.passingOf", { passing, count });
+  return waiting > 0 ? t("dataRules.withWaiting", { text, waiting }) : text;
 }
 
 const asNumber = (text: string): number | null => {
@@ -188,11 +215,11 @@ export function buildRule(
   if (kind === "matches")
     return text("pattern")
       ? { rule: { check: kind, pattern: text("pattern") } }
-      : { error: "Give a pattern." };
+      : { error: t("dataRules.errPattern") };
   if (kind === "formula")
     return text("expression")
       ? { rule: { check: kind, expression: text("expression") } }
-      : { error: "Give a formula." };
+      : { error: t("dataRules.errFormula") };
   if (kind === "one_of") {
     const words = [
       ...new Set(
@@ -201,17 +228,17 @@ export function buildRule(
           .map((w) => w.trim()),
       ),
     ].filter(Boolean);
-    if (words.length === 0) return { error: "Give at least one value." };
+    if (words.length === 0) return { error: t("dataRules.errOneValue") };
     if (isBooleanDtype(dtype)) {
       const answers = words.map((w) => TRUE_OR_FALSE[w.toLowerCase()]);
       return answers.some((a) => a === undefined)
-        ? { error: "This column holds true or false; give true or false." }
+        ? { error: t("dataRules.errBoolean") }
         : { rule: { check: kind, values: [...new Set(answers)] } };
     }
     if (!isNumericDtype(dtype)) return { rule: { check: kind, values: words } };
     const numbers = words.map(asNumber);
     return numbers.some((n) => n === null)
-      ? { error: "This column holds numbers; give numbers." }
+      ? { error: t("dataRules.errNumbers") }
       : { rule: { check: kind, values: numbers } };
   }
   if (kind === "between" || kind === "length") {
@@ -223,9 +250,10 @@ export function buildRule(
         return { error: kind === "length" ? "Give whole numbers of 0 or more." : "Give numbers." };
       ends[end] = n;
     }
-    if (ends.min === undefined && ends.max === undefined) return { error: "Give a min or a max." };
+    if (ends.min === undefined && ends.max === undefined)
+      return { error: t("dataRules.errMinOrMax") };
     if (ends.min !== undefined && ends.max !== undefined && ends.min > ends.max)
-      return { error: "Min must be at most max." };
+      return { error: t("dataRules.errMinMax") };
     return { rule: { check: kind, ...ends } };
   }
   return { rule: { check: kind } };

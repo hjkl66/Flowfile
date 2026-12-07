@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import type { ShareLinkNodeReport, ShareLinkResponse } from "../../api/shareLink.api";
 import {
-  DEFAULT_PLACEHOLDER_REASON,
-  LONG_LINK_HINT,
+  DEFAULT_PLACEHOLDER_REASON_KEY,
+  LONG_LINK_HINT_KEY,
   LONG_LINK_THRESHOLD,
-  PRIVACY_NOTE,
-  TOO_LARGE_HEADLINE,
+  PLACEHOLDER_HEADLINE_KEY,
+  PRIVACY_NOTE_KEY,
+  READY_TO_SHARE_KEY,
+  TOO_LARGE_HEADLINE_KEY,
+  backendTextKey,
   localFileNote,
   needsLongLinkHint,
   nodeReason,
@@ -52,7 +55,8 @@ describe("summarizeReport", () => {
       okCount: 2,
       placeholderCount: 0,
       total: 2,
-      headline: "Ready to share",
+      headlineKey: READY_TO_SHARE_KEY,
+      headlineParams: { count: 0, total: 2 },
       severity: "success",
     });
   });
@@ -66,7 +70,8 @@ describe("summarizeReport", () => {
       }),
     );
     expect(summary.severity).toBe("warning");
-    expect(summary.headline).toBe("1 of 3 nodes won't run in the browser");
+    expect(summary.headlineKey).toBe(PLACEHOLDER_HEADLINE_KEY);
+    expect(summary.headlineParams).toEqual({ count: 1, total: 3 });
     expect(summary.okCount).toBe(2);
     expect(summary.placeholderCount).toBe(1);
   });
@@ -74,7 +79,7 @@ describe("summarizeReport", () => {
   it("treats a null url as the too-large refusal regardless of compatibility", () => {
     const summary = summarizeReport(makeResponse({ url: null }));
     expect(summary.severity).toBe("error");
-    expect(summary.headline).toBe(TOO_LARGE_HEADLINE);
+    expect(summary.headlineKey).toBe(TOO_LARGE_HEADLINE_KEY);
   });
 
   it("never returns a negative ok count when the backend counts disagree", () => {
@@ -93,13 +98,12 @@ describe("placeholderRows / nodeReason", () => {
     expect(rows.map((r) => r.node_id)).toEqual([2, 4]);
   });
 
-  it("falls back to a generic reason when the backend sends none", () => {
-    expect(nodeReason({ node_id: 1, node_type: "polars_code", status: "placeholder" })).toBe(
-      DEFAULT_PLACEHOLDER_REASON,
-    );
+  it("falls back to null when the backend sends no reason", () => {
+    expect(nodeReason({ node_id: 1, node_type: "polars_code", status: "placeholder" })).toBeNull();
     expect(
       nodeReason({ node_id: 1, node_type: "polars_code", status: "placeholder", reason: "  " }),
-    ).toBe(DEFAULT_PLACEHOLDER_REASON);
+    ).toBeNull();
+    expect(DEFAULT_PLACEHOLDER_REASON_KEY).toBeTruthy();
     expect(nodeReason(placeholder(1))).toBe("Reads a database");
   });
 });
@@ -119,29 +123,55 @@ describe("localFileNote", () => {
     expect(localFileNote([])).toBeNull();
   });
 
-  it("singularizes for one node", () => {
-    expect(localFileNote([3])).toBe("Recipients will be asked to supply the file for 1 read node.");
-  });
-
-  it("pluralizes for several nodes", () => {
-    expect(localFileNote([3, 7])).toBe(
-      "Recipients will be asked to supply the file for 2 read nodes.",
-    );
+  it("carries the node count so the note can be translated", () => {
+    expect(localFileNote([3])).toEqual({
+      key: "shareLinkDialog.localFileNote",
+      params: { count: 1 },
+    });
   });
 });
 
 describe("shareNotes", () => {
   it("always includes the privacy line and appends backend warnings", () => {
     const notes = shareNotes(makeResponse({ warnings: ["Flow parameters are not shared."] }));
-    expect(notes).toEqual([PRIVACY_NOTE, "Flow parameters are not shared."]);
+    expect(notes).toEqual([{ key: PRIVACY_NOTE_KEY }, { text: "Flow parameters are not shared." }]);
   });
 
   it("leads with the local-file note and adds the long-link hint", () => {
     const notes = shareNotes(
       makeResponse({ local_file_nodes: [4], hash_chars: LONG_LINK_THRESHOLD + 1 }),
     );
-    expect(notes[0]).toContain("1 read node");
-    expect(notes).toContain(PRIVACY_NOTE);
-    expect(notes).toContain(LONG_LINK_HINT);
+    const keys = notes.map((note) => ("key" in note ? note.key : note.text));
+    expect(keys).toEqual(["shareLinkDialog.localFileNote", PRIVACY_NOTE_KEY, LONG_LINK_HINT_KEY]);
+  });
+});
+
+describe("backendTextKey", () => {
+  it("maps a fixed backend sentence", () => {
+    expect(backendTextKey("Not available in the browser version")).toEqual({
+      key: "shareLinkDialog.reason.absent",
+    });
+  });
+
+  it("pulls the aggregation out of a parameterised sentence", () => {
+    expect(backendTextKey("The browser group by has no 'median' aggregation")).toEqual({
+      key: "shareLinkDialog.reason.groupAgg",
+      params: { agg: "median" },
+    });
+  });
+
+  it("keeps a local-file warning's node id and path", () => {
+    expect(
+      backendTextKey(
+        "Node 6 reads the local file '355.csv'. The recipient has to supply that file in the browser.",
+      ),
+    ).toEqual({
+      key: "shareLinkDialog.warning.localFile",
+      params: { node: "6", file: "355.csv" },
+    });
+  });
+
+  it("returns null for text it cannot recognise", () => {
+    expect(backendTextKey("Join keys diverged in an unexpected way")).toBeNull();
   });
 });

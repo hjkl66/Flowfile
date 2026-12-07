@@ -126,14 +126,10 @@
     </div>
 
     <p class="backup-footer">
-      <template v-if="canRestore">
-        Restore puts a snapshot back and restarts Flowfile. It restores catalog metadata only — not
-        your table data or flow files.
-      </template>
+      <template v-if="canRestore">{{ t("backupsCard.restoreHint") }}</template>
       <template v-else>
-        To restore one, quit Flowfile and copy the snapshot over
-        <code>flowfile_catalog.db</code>, then start Flowfile again. This restores catalog metadata
-        only — not your table data or flow files.
+        {{ t("backupsCard.manualRestoreBefore") }}
+        <code>flowfile_catalog.db</code>{{ t("backupsCard.manualRestoreAfter") }}
       </template>
 
       <button class="link-btn" type="button" @click="openDocs">

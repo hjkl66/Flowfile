@@ -5,9 +5,9 @@
       <span>Type</span>
       <span>Description</span>
       <span v-for="choice in CHOICES" :key="choice.attribute" class="head-with-info">
-        {{ choice.title }}
+        {{ t(choice.titleKey) }}
         <el-tooltip
-          :content="choice.help"
+          :content="t(choice.helpKey)"
           placement="top"
           :show-after="200"
           popper-class="semantic-help-tooltip"
@@ -118,6 +118,7 @@ import type {
   SemanticTable,
 } from "../../../types/semantic.types";
 import { shallowReactive } from "vue";
+import { useI18n } from "vue-i18n";
 import SemanticChoice from "./SemanticChoice.vue";
 import SemanticInlineText from "./SemanticInlineText.vue";
 import SemanticRulesEditor from "./SemanticRulesEditor.vue";
@@ -125,9 +126,9 @@ import SemanticStatusChip from "./SemanticStatusChip.vue";
 import SemanticSynonyms from "./SemanticSynonyms.vue";
 import { describeRule, outcomeOf, ranText, resultText, ruleKey, rulesOf } from "./dataRules";
 import {
-  CONFIDENTIALITY_HELP,
+  CONFIDENTIALITY_HELP_KEY,
   CONFIDENTIALITY_OPTIONS,
-  ROLE_HELP,
+  ROLE_HELP_KEY,
   ROLE_OPTIONS,
   factText,
   shortDtype,
@@ -135,6 +136,7 @@ import {
 } from "./semanticFormat";
 
 /** `ruleResults`: what the table's last run found, by `ruleKey`; without it the rules show unmarked. */
+const { t } = useI18n();
 const props = withDefaults(
   defineProps<{
     table: SemanticTable;
@@ -187,11 +189,16 @@ const wordsOf = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((w): w is string => typeof w === "string") : [];
 
 const CHOICES = [
-  { attribute: "role", title: "Used as", help: ROLE_HELP, options: ROLE_OPTIONS },
+  {
+    attribute: "role",
+    titleKey: "semanticFacts.usedAs",
+    helpKey: ROLE_HELP_KEY,
+    options: ROLE_OPTIONS,
+  },
   {
     attribute: "confidentiality",
-    title: "Confidentiality",
-    help: CONFIDENTIALITY_HELP,
+    titleKey: "semanticPrivacy.title",
+    helpKey: CONFIDENTIALITY_HELP_KEY,
     options: CONFIDENTIALITY_OPTIONS,
   },
 ];

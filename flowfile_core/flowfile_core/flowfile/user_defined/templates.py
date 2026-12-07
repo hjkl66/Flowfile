@@ -33,6 +33,7 @@ def manifest_to_template(manifest: NodeManifest, node_key: str) -> "NodeTemplate
         custom_node=True,
         output_names=list(manifest.output_names) or None,
         input_labels=list(manifest.input_labels) or None,
+        min_inputs=manifest.min_inputs,
         execution_environment=manifest.environment.kind,
         dependencies=list(manifest.environment.dependencies) or None,
         publishes=list(manifest.publishes) or None,

@@ -127,6 +127,7 @@ const nodeTitleInfo = computed(() => {
     title: te(titleKey) ? t(titleKey) : props.nodeData?.drawer_title || t("nodeMetaFallback.title"),
     intro: te(introKey) ? t(introKey) : props.nodeData?.drawer_intro || t("nodeMetaFallback.intro"),
     docsUrl: nodeDocsUrl(props.nodeData),
+    nodeItem: item,
   };
 });
 

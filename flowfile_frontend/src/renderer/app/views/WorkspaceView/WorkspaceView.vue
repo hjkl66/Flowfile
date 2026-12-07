@@ -1,8 +1,8 @@
 <template>
   <div class="workspace-page">
     <div class="workspace-heading">
-      <h2 class="page-title">Workspace</h2>
-      <p class="page-description">{{ WORKSPACE_PAGE_DESCRIPTION }}</p>
+      <h2 class="page-title">{{ t("workspacePage.title") }}</h2>
+      <p class="page-description">{{ t("workspacePage.description") }}</p>
     </div>
     <div class="workspace-browser">
       <file-browser mode="open" context="workspace" page @file-selected="openFlowFile" />
@@ -12,13 +12,14 @@
 
 <script setup lang="ts">
 import { useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import FileBrowser from "../../components/common/FileBrowser/fileBrowser.vue";
 import type { FileInfo } from "../../components/common/FileBrowser/types";
-import { WORKSPACE_PAGE_DESCRIPTION } from "../../components/common/FileBrowser/workspaceRoots";
 import { useFlowOpener } from "../../composables/useFlowOpener";
 import { useFileBrowserStore } from "../../stores/fileBrowserStore";
 
 const router = useRouter();
+const { t } = useI18n();
 const { openFlow } = useFlowOpener();
 
 // The page always opens on the person's own folder.

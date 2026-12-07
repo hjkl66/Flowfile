@@ -168,29 +168,80 @@ export function messageOverrides(): LocaleOverrides {
   return JSON.parse(JSON.stringify(overrides)) as LocaleOverrides;
 }
 
-/** Set (or, with an empty value, drop) one key's runtime text. */
-export function setMessageOverride(locale: string, path: string, value: string): void {
-  const bucket = overrides[locale] ?? (overrides[locale] = {});
-  if (value.trim() === "") delete bucket[path];
-  else bucket[path] = value;
-  if (Object.keys(bucket).length === 0) delete overrides[locale];
+export interface OverrideEdit {
+  locale: string;
+  path: string;
+  /** The text the key carried before the edit; null when it had no override. */
+  prev: string | null;
+}
+
+// One entry per committed edit, so a mistyped or accidentally cleared value has
+// a way back — a textarea with the whole value selected loses it in one keypress.
+const editHistory: OverrideEdit[] = [];
+const MAX_EDITS = 200;
+
+function persistOverrides(): void {
   try {
     localStorage.setItem(OVERRIDE_STORAGE_KEY, JSON.stringify(overrides));
   } catch {
     // A full quota only costs persistence, not the live edit.
   }
+}
+
+function rememberEdit(locale: string, path: string, prev: string | null): void {
+  editHistory.push({ locale, path, prev });
+  if (editHistory.length > MAX_EDITS) editHistory.shift();
+}
+
+/** Set (or, with an empty value, drop) one key's runtime text. */
+export function setMessageOverride(locale: string, path: string, value: string): void {
+  const bucket = overrides[locale] ?? (overrides[locale] = {});
+  const prev = path in bucket ? bucket[path] : null;
+  const next = value.trim() === "" ? null : value;
+  if (prev === next) return;
+  rememberEdit(locale, path, prev);
+  if (next === null) delete bucket[path];
+  else bucket[path] = next;
+  if (Object.keys(bucket).length === 0) delete overrides[locale];
+  persistOverrides();
   rebuildMessages(locale);
+}
+
+/** Drop one key's runtime text, leaving the shipped catalogue in its place. */
+export function removeMessageOverride(locale: string, path: string): void {
+  const bucket = overrides[locale];
+  if (!bucket || !(path in bucket)) return;
+  rememberEdit(locale, path, bucket[path]);
+  delete bucket[path];
+  if (Object.keys(bucket).length === 0) delete overrides[locale];
+  persistOverrides();
+  rebuildMessages(locale);
+}
+
+/** How many edits can still be undone. */
+export function messageEditDepth(): number {
+  return editHistory.length;
+}
+
+/** Roll back the most recent edit; the caller re-reads the affected row. */
+export function undoMessageOverride(): OverrideEdit | null {
+  const edit = editHistory.pop();
+  if (!edit) return null;
+  const bucket = overrides[edit.locale] ?? (overrides[edit.locale] = {});
+  if (edit.prev === null) delete bucket[edit.path];
+  else bucket[edit.path] = edit.prev;
+  if (Object.keys(bucket).length === 0) delete overrides[edit.locale];
+  persistOverrides();
+  rebuildMessages(edit.locale);
+  return edit;
 }
 
 /** Drop the runtime edits of one locale, or of every locale. */
 export function clearMessageOverrides(locale?: string): void {
   if (locale) delete overrides[locale];
   else overrides = {};
-  try {
-    localStorage.setItem(OVERRIDE_STORAGE_KEY, JSON.stringify(overrides));
-  } catch {
-    // Best-effort, as above.
-  }
+  editHistory.length = 0;
+  persistOverrides();
   for (const each of SUPPORTED_LOCALES) rebuildMessages(each);
 }
 

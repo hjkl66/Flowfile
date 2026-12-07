@@ -178,8 +178,8 @@ describe("buildPaletteGroups", () => {
       "transform",
       "combine",
       "aggregate",
-      "spatial",
       "ml",
+      "spatial",
       "output",
       "custom",
     ]);
@@ -266,7 +266,8 @@ describe("usePaletteGroups", () => {
       HIDDEN_GROUP_KEY,
     ]);
     expect(JSON.parse(localStorage.getItem("nodeList.favorites")!)).toEqual(["a"]);
-    expect(JSON.parse(localStorage.getItem("nodeList.hiddenNodes")!)).toEqual(["b"]);
+    // The stored set also carries the palette's default-hidden nodes.
+    expect(JSON.parse(localStorage.getItem("nodeList.hiddenNodes")!)).toContain("b");
 
     const second = usePaletteGroups(nodes);
     expect(second.isFavorite("a")).toBe(true);

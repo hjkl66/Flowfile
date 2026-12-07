@@ -2,7 +2,7 @@
   <div class="stack">
     <SemanticSuggestMore
       :kinds="['join']"
-      label="Suggest joins"
+      :label="t('semanticJoins.suggestLabel')"
       @review="emit('open-tab', 'review')"
     >
       <template #hint>
@@ -42,7 +42,7 @@
       </VueFlow>
     </div>
 
-    <p v-if="model.joins.length === 0" class="hint">No joins yet.</p>
+    <p v-if="model.joins.length === 0" class="hint">{{ t("semanticJoins.empty") }}</p>
     <SemanticJoinList v-else :joins="model.joins" :namespace-id="model.namespace_id">
       <template #check-actions="{ join }">
         <button
@@ -54,7 +54,7 @@
           @click="fixDirection(join)"
         >
           <i class="fa-solid fa-right-left"></i>
-          {{ fixing === join.key ? "Fixing…" : "Fix direction" }}
+          {{ fixing === join.key ? t("semanticJoins.fixing") : t("semanticJoins.fixDirection") }}
         </button>
       </template>
     </SemanticJoinList>
@@ -64,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, nextTick, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import {
@@ -83,6 +84,7 @@ import SemanticSuggestMore from "./SemanticSuggestMore.vue";
 import { notePending, shortName } from "./semanticFormat";
 
 const props = defineProps<{ model: SemanticModel }>();
+const { t } = useI18n();
 const emit = defineEmits<{ "open-tab": [tab: string] }>();
 const store = useSemanticModelStore();
 const showDialog = ref(false);
@@ -116,13 +118,10 @@ async function fixDirection(join: SemanticJoin) {
         description: join.description,
       },
     ]);
-    const waits = notePending(
-      facts,
-      "Proposed with its sides swapped. It replaces this join once accepted in Review.",
-    );
-    if (!waits) ElMessage.success("Direction fixed.");
+    const waits = notePending(facts, t("semanticJoins.swappedNotice"));
+    if (!waits) ElMessage.success(t("semanticJoins.fixed"));
   } catch (e) {
-    ElMessage.error(errorText(e, "Could not fix the direction"));
+    ElMessage.error(errorText(e, t("semanticJoins.fixFailed")));
   } finally {
     fixing.value = null;
   }

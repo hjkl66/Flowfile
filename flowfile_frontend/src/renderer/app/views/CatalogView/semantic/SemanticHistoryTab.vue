@@ -4,28 +4,28 @@
       <el-select
         v-model="subject"
         filterable
-        placeholder="Pick a table, column, metric or join"
+        :placeholder="t('semanticHistory.pickPlaceholder')"
         @change="load"
       >
-        <el-option-group v-for="group in options" :key="group.label" :label="group.label">
+        <el-option-group v-for="group in options" :key="group.labelKey" :label="t(group.labelKey)">
           <el-option v-for="o in group.items" :key="o.value" :label="o.label" :value="o.value" />
         </el-option-group>
       </el-select>
     </div>
 
-    <p v-if="!subject" class="hint">Pick something to see how it changed and who changed it.</p>
-    <p v-else-if="loading" class="hint">Loading…</p>
+    <p v-if="!subject" class="hint">{{ t("semanticHistory.pickHint") }}</p>
+    <p v-else-if="loading" class="hint">{{ t("semanticHistory.loading") }}</p>
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
-    <p v-else-if="events.length === 0" class="hint">No events yet.</p>
+    <p v-else-if="events.length === 0" class="hint">{{ t("semanticHistory.empty") }}</p>
 
     <ol v-else class="timeline">
       <li v-for="event in events" :key="event.id" class="event">
         <span class="dot"></span>
         <div class="event-body">
           <div class="event-line">
-            <strong>{{ EVENT_LABELS[event.type] ?? event.type }}</strong>
+            <strong>{{ eventLabel(event.type) }}</strong>
             <span v-if="event.attribute" class="attr">{{ attributeLabel(event.attribute) }}</span>
-            <span class="actor">by {{ event.actor }}</span>
+            <span class="actor">{{ t("semanticHistory.by", { actor: event.actor }) }}</span>
             <time class="when">{{ new Date(event.ts).toLocaleString() }}</time>
           </div>
           <p v-if="event.value !== null && event.value !== undefined" class="event-value">
@@ -40,43 +40,53 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { SemanticModelApi } from "../../../api/semanticModel.api";
 import { errorText, type SemanticEvent, type SemanticModel } from "../../../types/semantic.types";
 import { attributeLabel, displayValue } from "./semanticFormat";
 
+const { t } = useI18n();
 const props = defineProps<{ model: SemanticModel }>();
 const subject = ref("");
 const events = ref<SemanticEvent[]>([]);
 const loading = ref(false);
 const error = ref("");
 
-const EVENT_LABELS: Record<string, string> = {
-  proposed: "Proposed",
-  accepted: "Accepted",
-  rejected: "Rejected",
-  superseded: "Replaced",
-  retracted: "Retracted",
-  staled: "Marked stale",
-  stale: "Marked stale",
-  reopened: "Reopened",
+const EVENT_LABEL_KEYS: Record<string, string> = {
+  proposed: "semanticHistory.evProposed",
+  accepted: "semanticHistory.evAccepted",
+  rejected: "semanticHistory.evRejected",
+  superseded: "semanticHistory.evSuperseded",
+  retracted: "semanticHistory.evRetracted",
+  staled: "semanticHistory.evStaled",
+  stale: "semanticHistory.evStaled",
+  reopened: "semanticHistory.evReopened",
+};
+
+const eventLabel = (type: string): string => {
+  const key = EVENT_LABEL_KEYS[type];
+  return key ? t(key) : type;
 };
 
 const options = computed(() => {
   const m = props.model;
   const opt = (label: string, value: string) => ({ label, value });
   const groups = [
-    { label: "Tables", items: m.tables.map((t) => opt(t.name, `dataset:${t.key}`)) },
     {
-      label: "Columns",
+      labelKey: "semanticHistory.grpTables",
+      items: m.tables.map((t) => opt(t.name, `dataset:${t.key}`)),
+    },
+    {
+      labelKey: "semanticHistory.grpColumns",
       items: m.tables.flatMap((t) =>
         t.fields.map((f) => opt(`${t.name}.${f.name}`, `field:${t.key}/${f.name}`)),
       ),
     },
     {
-      label: "Metrics",
+      labelKey: "semanticHistory.grpMetrics",
       items: m.tables.flatMap((t) => t.metrics.map((x) => opt(`${t.name}: ${x.name}`, x.key))),
     },
-    { label: "Joins", items: m.joins.map((j) => opt(j.name, j.key)) },
+    { labelKey: "semanticHistory.grpJoins", items: m.joins.map((j) => opt(j.name, j.key)) },
   ];
   return groups.filter((g) => g.items.length > 0);
 });
@@ -90,7 +100,7 @@ async function load() {
     const found = await SemanticModelApi.getHistory(props.model.namespace_id, picked);
     if (picked === subject.value) events.value = found;
   } catch (e) {
-    if (picked === subject.value) error.value = errorText(e, "Could not load history");
+    if (picked === subject.value) error.value = errorText(e, t("semanticHistory.loadFailed"));
   } finally {
     if (picked === subject.value) loading.value = false;
   }
