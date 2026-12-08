@@ -46,7 +46,14 @@
           <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
         </button>
       </el-tooltip>
-      <el-tooltip :content="t('topbar.feedback')" placement="bottom" :disabled="feedbackOpen">
+      <!-- The feedback-and-community menu is hidden on purpose: this deployment
+           keeps its bug reports in-house. Flip the flag to bring it back. -->
+      <el-tooltip
+        v-if="SHOW_FEEDBACK_MENU"
+        :content="t('topbar.feedback')"
+        placement="bottom"
+        :disabled="feedbackOpen"
+      >
         <span class="app-topbar__button-wrap">
           <el-popover
             ref="feedbackPopover"
@@ -250,6 +257,7 @@ watch(
   },
 );
 
+const SHOW_FEEDBACK_MENU = false;
 const feedbackOpen = ref(false);
 const moreOpen = ref(false);
 
