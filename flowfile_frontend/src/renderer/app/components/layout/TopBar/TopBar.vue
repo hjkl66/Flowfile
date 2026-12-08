@@ -357,8 +357,9 @@ const handleLogout = async () => {
   text-decoration: none;
 }
 
+/* The brand mark is hidden on purpose — this deployment shows the wordmark only. */
 .app-topbar__logo {
-  flex-shrink: 0;
+  display: none;
 }
 
 .app-topbar__brand-name {
