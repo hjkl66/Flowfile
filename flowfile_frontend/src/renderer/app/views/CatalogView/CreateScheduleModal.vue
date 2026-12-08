@@ -343,10 +343,10 @@
           />
         </el-form-item>
 
-        <el-form-item label="Runs on">
+        <el-form-item :label="t('scheduleDrawer.runsOn')">
           <ScheduleBackendSelect v-model="form.backend" />
           <div class="hint-text">
-            Where each run computes. The default worker must be reachable from this server.
+            {{ t("scheduleDrawer.runsOnHint") }}
           </div>
         </el-form-item>
 

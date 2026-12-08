@@ -13,43 +13,43 @@
         </span>
         <div class="dialog-header-text">
           <span :id="titleId" class="dialog-title">{{
-            isEdit ? "Edit channel" : "Add channel"
+            isEdit ? t("channelModal.editTitle") : t("channelModal.addTitle")
           }}</span>
           <span class="dialog-subtitle">{{
-            isEdit ? "Change where these alerts go" : "Where should Flowfile send alerts?"
+            isEdit ? t("channelModal.editSubtitle") : t("channelModal.addSubtitle")
           }}</span>
         </div>
       </div>
     </template>
 
     <el-form label-position="top" class="channel-form" @submit.prevent="handleSave">
-      <el-form-item label="Name">
+      <el-form-item :label="t('channelModal.name')">
         <el-input
           v-model="form.name"
           :maxlength="100"
-          placeholder="e.g. #data-alerts"
+          :placeholder="t('channelModal.namePlaceholder')"
           @input="resetTest"
         />
       </el-form-item>
 
-      <el-form-item label="Where should it post?">
+      <el-form-item :label="t('channelModal.wherePost')">
         <div class="type-cards">
           <button
-            v-for="t in CHANNEL_TYPES"
-            :key="t.value"
+            v-for="ct in CHANNEL_TYPES"
+            :key="ct.value"
             type="button"
             class="type-card"
-            :class="{ active: form.channel_type === t.value }"
-            :aria-pressed="form.channel_type === t.value"
-            @click="selectType(t.value)"
+            :class="{ active: form.channel_type === ct.value }"
+            :aria-pressed="form.channel_type === ct.value"
+            @click="selectType(ct.value)"
           >
-            <span class="type-card-icon"><i :class="t.icon"></i></span>
+            <span class="type-card-icon"><i :class="ct.icon"></i></span>
             <span class="type-card-text">
-              <span class="type-card-title">{{ t.title }}</span>
-              <span class="type-card-sub">{{ t.help }}</span>
+              <span class="type-card-title">{{ t(ct.titleKey) }}</span>
+              <span class="type-card-sub">{{ t(ct.helpKey) }}</span>
             </span>
             <i
-              v-if="form.channel_type === t.value"
+              v-if="form.channel_type === ct.value"
               class="fa-solid fa-circle-check type-card-check"
             ></i>
           </button>
@@ -64,7 +64,7 @@
           @input="resetTest"
         />
         <div class="hint-text">
-          {{ activeType.help }}
+          {{ t(activeType.helpKey) }}
         </div>
       </el-form-item>
 
@@ -72,23 +72,23 @@
            the only moment a typo is cheap to catch. -->
       <div class="test-row">
         <el-button size="small" :loading="testing" :disabled="!canTest || testing" @click="runTest">
-          <i v-if="!testing" class="fa-solid fa-paper-plane" /> Send test
+          <i v-if="!testing" class="fa-solid fa-paper-plane" /> {{ t("channelModal.sendTest") }}
         </el-button>
         <span v-if="testResult && testResult.ok" class="test-result ok" role="status">
-          <i class="fa-solid fa-circle-check" /> Test message sent
+          <i class="fa-solid fa-circle-check" /> {{ t("channelModal.testSent") }}
         </span>
         <span v-else-if="testResult" class="test-result failed" role="status">
           <i class="fa-solid fa-circle-exclamation" />
-          {{ testResult.error || "Test failed" }}
+          {{ testResult.error || t("channelModal.testFailed") }}
         </span>
-        <span v-else class="test-result hint">Optional — confirms the URL works.</span>
+        <span v-else class="test-result hint">{{ t("channelModal.testHint") }}</span>
       </div>
     </el-form>
 
     <template #footer>
-      <el-button @click="$emit('close')">Cancel</el-button>
+      <el-button @click="$emit('close')">{{ t("channelModal.cancel") }}</el-button>
       <el-button type="primary" :disabled="!isValid" :loading="saving" @click="handleSave">
-        {{ isEdit ? "Save changes" : "Add channel" }}
+        {{ isEdit ? t("channelModal.saveChanges") : t("channelModal.addChannel") }}
       </el-button>
     </template>
   </el-dialog>
@@ -96,6 +96,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useNotificationsStore } from "../../stores/notifications-store";
 import type {
   NotificationChannel,
@@ -117,42 +118,43 @@ const props = defineProps<{
 const emit = defineEmits(["close", "create", "update"]);
 
 const notificationsStore = useNotificationsStore();
+const { t } = useI18n();
 
 const isEdit = computed(() => props.mode === "edit");
 
 const CHANNEL_TYPES: {
   value: NotificationChannelType;
   icon: string;
-  title: string;
-  help: string;
+  titleKey: string;
+  helpKey: string;
   placeholder: string;
 }[] = [
   {
     value: "slack",
     icon: "fa-brands fa-slack",
-    title: "Slack",
-    help: "Paste a Slack Incoming Webhook URL — create one at api.slack.com/apps",
+    titleKey: "channelModal.slackTitle",
+    helpKey: "channelModal.slackHelp",
     placeholder: "https://hooks.slack.com/services/...",
   },
   {
     value: "discord",
     icon: "fa-brands fa-discord",
-    title: "Discord",
-    help: "Channel settings → Integrations → Webhooks",
+    titleKey: "channelModal.discordTitle",
+    helpKey: "channelModal.discordHelp",
     placeholder: "https://discord.com/api/webhooks/...",
   },
   {
     value: "teams",
     icon: "fa-brands fa-microsoft",
-    title: "Microsoft Teams",
-    help: "Channel ··· menu → Workflows → “Post to a channel when a webhook request is received”",
+    titleKey: "channelModal.teamsTitle",
+    helpKey: "channelModal.teamsHelp",
     placeholder: "https://....logic.azure.com/workflows/...",
   },
   {
     value: "generic",
     icon: "fa-solid fa-link",
-    title: "Generic webhook",
-    help: "Any HTTPS endpoint; receives a JSON POST",
+    titleKey: "channelModal.genericTitle",
+    helpKey: "channelModal.genericHelp",
     placeholder: "https://example.com/hooks/flowfile",
   },
 ];
@@ -171,7 +173,7 @@ const testing = ref(false);
 const testResult = ref<NotificationTestResult | null>(null);
 
 const activeType = computed(
-  () => CHANNEL_TYPES.find((t) => t.value === form.value.channel_type) ?? CHANNEL_TYPES[0],
+  () => CHANNEL_TYPES.find((ct) => ct.value === form.value.channel_type) ?? CHANNEL_TYPES[0],
 );
 
 // Switching type in edit mode makes the saved URL wrong (it belongs to the old
@@ -184,20 +186,23 @@ const typeChanged = computed(
 );
 
 const urlLabel = computed(() => {
-  if (!isEdit.value) return "Webhook URL";
+  if (!isEdit.value) return t("channelModal.webhookUrl");
   if (typeChanged.value)
-    return `Webhook URL (required — the saved URL belongs to ${channelTypeTitle(props.editChannel?.channel_type)})`;
-  return "Webhook URL (leave blank to keep current)";
+    return t("channelModal.webhookUrlChanged", {
+      type: channelTypeTitle(props.editChannel?.channel_type),
+    });
+  return t("channelModal.webhookUrlKeep");
 });
 
 const urlPlaceholder = computed(() =>
   isEdit.value && !typeChanged.value
-    ? "Leave blank to keep the saved URL"
+    ? t("channelModal.keepSavedUrl")
     : activeType.value.placeholder,
 );
 
 function channelTypeTitle(type: NotificationChannelType | undefined): string {
-  return CHANNEL_TYPES.find((t) => t.value === type)?.title ?? "the previous type";
+  const meta = CHANNEL_TYPES.find((ct) => ct.value === type);
+  return meta ? t(meta.titleKey) : t("channelModal.prevType");
 }
 
 const canTest = computed(() => form.value.webhook_url.trim().length > 0);

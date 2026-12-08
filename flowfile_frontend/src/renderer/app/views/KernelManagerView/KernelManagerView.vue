@@ -4,11 +4,9 @@
     <div class="mb-3">
       <h2 class="page-title">{{ t("compute.kernelsTitle") }}</h2>
       <p class="page-description">
-        Isolated Python environments that run your Python Script and custom nodes. Each kernel is a
-        Docker container with its own packages. Regular data nodes don't need one — they run on
-        Flowfile's default worker<template v-if="authStore.isAdmin">
-          (see the Backends tab)</template
-        >.
+        {{ t("kernelsView.pageDescriptionLead") }}<template v-if="authStore.isAdmin">{{
+          t("kernelsView.backendsHint")
+        }}</template><template v-else>.</template>
       </p>
     </div>
 

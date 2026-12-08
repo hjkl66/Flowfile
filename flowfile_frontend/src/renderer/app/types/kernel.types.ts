@@ -8,21 +8,30 @@ export interface KernelFlavourMeta {
   value: ImageFlavour;
   label: string;
   description: string;
+  /** i18n keys; `label`/`description` stay English for non-UI callers. */
+  labelKey: string;
+  descriptionKey: string;
 }
 
 export const KERNEL_FLAVOURS: KernelFlavourMeta[] = [
   {
     value: "base",
+    labelKey: "kernelFlavour.base.label",
+    descriptionKey: "kernelFlavour.base.description",
     label: "Base",
     description: "Polars, PyArrow, NumPy. Best for plain data work.",
   },
   {
     value: "ml",
+    labelKey: "kernelFlavour.ml.label",
+    descriptionKey: "kernelFlavour.ml.description",
     label: "ML",
     description: "Base + scikit-learn, XGBoost, LightGBM, statsmodels.",
   },
   {
     value: "lite",
+    labelKey: "kernelFlavour.lite.label",
+    descriptionKey: "kernelFlavour.lite.description",
     label: "Lite",
     description:
       "Same image as Base, but only Polars and the artifact libraries are pinned — " +
@@ -32,6 +41,8 @@ export const KERNEL_FLAVOURS: KernelFlavourMeta[] = [
   },
   {
     value: "notebook",
+    labelKey: "kernelFlavour.notebook.label",
+    descriptionKey: "kernelFlavour.notebook.description",
     label: "Notebook",
     description:
       "Lite plus this app's flowfile: runs the canvas notebook. Published per app version, " +
@@ -39,6 +50,8 @@ export const KERNEL_FLAVOURS: KernelFlavourMeta[] = [
   },
   {
     value: "custom",
+    labelKey: "kernelFlavour.custom.label",
+    descriptionKey: "kernelFlavour.custom.description",
     label: "Custom image",
     description: "Use your own published Docker image URI.",
   },

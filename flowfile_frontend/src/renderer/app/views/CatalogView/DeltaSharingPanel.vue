@@ -3,14 +3,10 @@
     <div class="header">
       <div>
         <h2>Delta Sharing</h2>
-        <p class="panel-hint">
-          Let other tools (pandas, Spark, Power BI, DuckDB, Databricks) read catalog tables over the
-          open Delta Sharing protocol. A share holds tables; a consumer granted the share reads them
-          with a profile file.
-        </p>
+        <p class="panel-hint">{{ t("deltaSharing.panelHint") }}</p>
       </div>
       <el-button size="small" :loading="loading" @click="load">
-        <i class="fa-solid fa-arrows-rotate" /> Refresh
+        <i class="fa-solid fa-arrows-rotate" /> {{ t("deltaSharing.refresh") }}
       </el-button>
     </div>
 
@@ -19,23 +15,23 @@
       type="warning"
       :closable="false"
       show-icon
-      title="Delta Sharing is turned off on this server (FLOWFILE_DELTA_SHARING)."
+      :title="t('deltaSharing.disabledAlert')"
       class="block"
     />
 
     <el-card v-else class="create-card" shadow="never">
-      <template #header><span>New share</span></template>
+      <template #header><span>{{ t("deltaSharing.newShare") }}</span></template>
       <div class="create-row">
         <el-input
           v-model="newShare.name"
-          placeholder="Name (e.g. retail)"
+          :placeholder="t('deltaSharing.namePlaceholder')"
           class="grow"
           data-testid="delta-share-name"
           @keyup.enter="createShare"
         />
         <el-input
           v-model="newShare.description"
-          placeholder="Description (optional)"
+          :placeholder="t('deltaSharing.descriptionPlaceholder')"
           class="grow"
         />
         <el-button
@@ -45,49 +41,47 @@
           data-testid="delta-share-create"
           @click="createShare"
         >
-          <i class="fa-solid fa-plus btn-icon" /> Create
+          <i class="fa-solid fa-plus btn-icon" /> {{ t("deltaSharing.create") }}
         </el-button>
       </div>
       <p v-if="newShare.name && newShareError" class="field-error">{{ newShareError }}</p>
     </el-card>
 
     <el-table v-loading="loading" :data="shares" class="shares-table" data-testid="delta-shares">
-      <el-table-column label="Share" min-width="160">
+      <el-table-column :label="t('deltaSharing.colShare')" min-width="160">
         <template #default="{ row }">
           <strong>{{ row.name }}</strong>
           <div v-if="row.description" class="muted">{{ row.description }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="Tables" width="90" align="center">
+      <el-table-column :label="t('deltaSharing.colTables')" width="90" align="center">
         <template #default="{ row }">{{ row.tables.length }}</template>
       </el-table-column>
-      <el-table-column label="Recipients" width="110" align="center">
+      <el-table-column :label="t('deltaSharing.colRecipients')" width="110" align="center">
         <template #default="{ row }">{{ row.recipients.length }}</template>
       </el-table-column>
-      <el-table-column label="Actions" width="180" align="right">
+      <el-table-column :label="t('deltaSharing.colActions')" width="180" align="right">
         <template #default="{ row }">
-          <el-button size="small" @click="openManage(row)">Manage</el-button>
-          <el-button size="small" type="danger" plain @click="deleteShare(row)">Delete</el-button>
+          <el-button size="small" @click="openManage(row)">{{ t("deltaSharing.manage") }}</el-button>
+          <el-button size="small" type="danger" plain @click="deleteShare(row)">{{ t("deltaSharing.delete") }}</el-button>
         </template>
       </el-table-column>
       <template #empty>
-        <span class="muted">No shares yet. Create one above, then add tables to it.</span>
+        <span class="muted">{{ t("deltaSharing.emptyShares") }}</span>
       </template>
     </el-table>
 
     <el-drawer
       v-model="drawerOpen"
-      :title="active ? `Share: ${active.name}` : 'Share'"
+      :title="active ? t('deltaSharing.drawerTitle', { name: active.name }) : t('deltaSharing.colShare')"
       size="600px"
       destroy-on-close
     >
       <div v-if="active" class="drawer-body" data-testid="delta-share-drawer">
         <section class="drawer-section">
-          <h3>Tables</h3>
+          <h3>{{ t("deltaSharing.tablesHeading") }}</h3>
           <p class="muted">
-            Recipients see each table as
-            <code>{{ active.name }}.&lt;schema&gt;.&lt;table&gt;</code>. Only tables you manage can
-            be added; a table stops being served if the share's owner loses that right.
+            {{ t("deltaSharing.tablesHint", { qualified: qualifiedPattern }) }}
           </p>
           <div class="row">
             <el-select
@@ -96,21 +90,21 @@
               collapse-tags
               collapse-tags-tooltip
               filterable
-              placeholder="Add catalog tables"
+              :placeholder="t('deltaSharing.addTablesPlaceholder')"
               class="grow"
               :loading="eligibleLoading"
               data-testid="delta-share-table-select"
               @visible-change="(open: boolean) => open && loadEligible()"
             >
               <el-option
-                v-for="t in offeredTables"
-                :key="t.table_id"
-                :label="t.catalog_name"
-                :value="t.table_id"
-                :disabled="!!t.refusal"
+                v-for="tbl in offeredTables"
+                :key="tbl.table_id"
+                :label="tbl.catalog_name"
+                :value="tbl.table_id"
+                :disabled="!!tbl.refusal"
               >
-                <span :title="t.refusal ?? ''">{{ t.catalog_name }}</span>
-                <span v-if="t.refusal" class="option-note">cannot be shared</span>
+                <span :title="tbl.refusal ?? ''">{{ tbl.catalog_name }}</span>
+                <span v-if="tbl.refusal" class="option-note">{{ t("deltaSharing.cannotBeShared") }}</span>
               </el-option>
             </el-select>
             <el-button
@@ -120,52 +114,50 @@
               data-testid="delta-share-table-add"
               @click="addTable"
             >
-              Add
+              {{ t("deltaSharing.add") }}
             </el-button>
           </div>
           <el-table :data="active.tables" size="small" class="section-table">
-            <el-table-column label="Catalog table" min-width="150">
+            <el-table-column :label="t('deltaSharing.colCatalogTable')" min-width="150">
               <template #default="{ row }">
                 <span>{{ row.catalog_name }}</span>
                 <div v-if="!row.served" class="refusal">{{ row.refusal }}</div>
               </template>
             </el-table-column>
-            <el-table-column label="Shared as" min-width="150">
+            <el-table-column :label="t('deltaSharing.colSharedAs')" min-width="150">
               <template #default="{ row }">
                 <code class="code-chip">{{ row.schema_name }}.{{ row.table_name }}</code>
               </template>
             </el-table-column>
-            <el-table-column label="History" width="80" align="center">
+            <el-table-column :label="t('deltaSharing.colHistory')" width="80" align="center">
               <template #default="{ row }">
                 <el-switch
                   :model-value="row.share_history"
                   size="small"
-                  title="Let recipients read earlier versions"
+                  :title="t('deltaSharing.historyTooltip')"
                   @change="(v: string | number | boolean) => setHistory(row, Boolean(v))"
                 />
               </template>
             </el-table-column>
             <el-table-column width="60" align="right">
               <template #default="{ row }">
-                <el-button size="small" text type="danger" title="Remove" @click="removeTable(row)">
+                <el-button size="small" text type="danger" :title="t('deltaSharing.remove')" @click="removeTable(row)">
                   <i class="fa-solid fa-xmark" />
                 </el-button>
               </template>
             </el-table-column>
-            <template #empty><span class="muted">No tables in this share yet.</span></template>
+            <template #empty><span class="muted">{{ t("deltaSharing.emptyTables") }}</span></template>
           </el-table>
         </section>
 
         <section class="drawer-section">
-          <h3>Recipients</h3>
-          <p class="muted">
-            API consumers that may read this share. Manage consumers under APIs → Consumers.
-          </p>
+          <h3>{{ t("deltaSharing.recipientsHeading") }}</h3>
+          <p class="muted">{{ t("deltaSharing.recipientsHint") }}</p>
           <div class="row">
             <el-select
               v-model="consumerToGrant"
               filterable
-              placeholder="Grant to a consumer"
+              :placeholder="t('deltaSharing.grantPlaceholder')"
               class="grow"
               data-testid="delta-share-consumer-select"
             >
@@ -182,11 +174,11 @@
               data-testid="delta-share-grant"
               @click="grant"
             >
-              Grant
+              {{ t("deltaSharing.grant") }}
             </el-button>
           </div>
           <el-table :data="active.recipients" size="small" class="section-table">
-            <el-table-column label="Consumer" min-width="160">
+            <el-table-column :label="t('deltaSharing.colConsumer')" min-width="160">
               <template #default="{ row }">
                 {{ row.name }}
                 <span v-if="!row.enabled" class="muted">(disabled)</span>
@@ -199,12 +191,12 @@
                   :data-testid="`delta-share-profile-${row.consumer_id}`"
                   @click="openProfile(row)"
                 >
-                  <i class="fa-solid fa-file-arrow-down btn-icon" /> Profile file
+                  <i class="fa-solid fa-file-arrow-down btn-icon" /> {{ t("deltaSharing.profileFile") }}
                 </el-button>
-                <el-button size="small" text type="danger" @click="revoke(row)">Revoke</el-button>
+                <el-button size="small" text type="danger" @click="revoke(row)">{{ t("deltaSharing.revoke") }}</el-button>
               </template>
             </el-table-column>
-            <template #empty><span class="muted">Nobody can read this share yet.</span></template>
+            <template #empty><span class="muted">{{ t("deltaSharing.emptyRecipients") }}</span></template>
           </el-table>
         </section>
       </div>
@@ -212,18 +204,15 @@
 
     <el-dialog
       v-model="profileOpen"
-      :title="profileFor ? `Profile file for ${profileFor.name}` : 'Profile file'"
+      :title="profileFor ? t('deltaSharing.profileTitle', { name: profileFor.name }) : t('deltaSharing.profileTitlePlain')"
       width="620px"
       align-center
       @closed="profile = null"
     >
       <div v-if="!profile" class="profile-form">
-        <p class="muted">
-          A profile file holds a new API key for this consumer. Anyone with the file can read every
-          share the consumer is granted, until the key is disabled or expires.
-        </p>
+        <p class="muted">{{ t("deltaSharing.profileIntro") }}</p>
         <el-form label-position="top">
-          <el-form-item label="Endpoint recipients reach this server at">
+          <el-form-item :label="t('deltaSharing.endpointLabel')">
             <el-input
               v-model="profileEndpoint"
               :disabled="!!status?.endpoint"
@@ -231,13 +220,10 @@
             >
               <template #append>/delta-sharing</template>
             </el-input>
-            <p v-if="status?.endpoint" class="muted">Set by the server: {{ status.endpoint }}</p>
-            <p v-else-if="endpointIsLoopback" class="field-warning">
-              This address only works on this machine. Give the address other machines use (or set
-              FLOWFILE_DELTA_SHARING_ENDPOINT on the server).
-            </p>
+            <p v-if="status?.endpoint" class="muted">{{ t("deltaSharing.endpointSetByServer", { endpoint: status.endpoint }) }}</p>
+            <p v-else-if="endpointIsLoopback" class="field-warning">{{ t("deltaSharing.endpointLoopbackWarning") }}</p>
           </el-form-item>
-          <el-form-item label="Key expires after (days, empty = never)">
+          <el-form-item :label="t('deltaSharing.expiryLabel')">
             <el-input-number v-model="profileDays" :min="1" :max="3650" controls-position="right" />
           </el-form-item>
         </el-form>
@@ -245,13 +231,10 @@
       <div v-else class="profile-result" data-testid="delta-share-profile-result">
         <ol class="steps">
           <li>
-            <strong>Save {{ profile.file_name }}</strong> somewhere fixed. The key in it (prefix
-            <code>{{ profile.key_prefix }}</code
-            >) is shown only once and reads every share this consumer is granted, so keep the file
-            out of code and version control.
+            <strong>{{ t("deltaSharing.stepSaveFile", { file: profile.file_name, prefix: profile.key_prefix }) }}</strong>
           </li>
-          <li>Install the client: <code>pip install delta-sharing</code></li>
-          <li>Point it at the file's full path and read a table:</li>
+          <li>{{ t("deltaSharing.stepInstall") }} <code>pip install delta-sharing</code></li>
+          <li>{{ t("deltaSharing.stepPoint") }}</li>
         </ol>
         <div class="row reader-head">
           <el-radio-group v-model="readerKind" size="small" data-testid="delta-share-reader-kind">
@@ -270,33 +253,31 @@
           </el-select>
         </div>
         <pre class="code-block" data-testid="delta-share-reader-code">{{ snippet }}</pre>
-        <p v-if="readerKind === 'inline'" class="muted">
-          Set <code>{{ TOKEN_ENV_VAR }}</code> to the key in the file before running this.
-        </p>
+        <p v-if="readerKind === 'inline'" class="muted">{{ t("deltaSharing.inlineTokenHint", { var: TOKEN_ENV_VAR }) }}</p>
         <p class="muted">
-          {{ profile.table_urls.length }} table(s) readable now:
+          {{ t("deltaSharing.tablesReadable", { count: profile.table_urls.length }) }}
           <code v-for="t in profile.table_urls" :key="t" class="table-url">{{ t }}</code>
         </p>
         <details class="file-details">
-          <summary>Show the profile file</summary>
+          <summary>{{ t("deltaSharing.showProfile") }}</summary>
           <pre class="code-block">{{ profileText }}</pre>
         </details>
       </div>
       <template #footer>
         <template v-if="!profile">
-          <el-button @click="profileOpen = false">Cancel</el-button>
+          <el-button @click="profileOpen = false">{{ t("deltaSharing.cancel") }}</el-button>
           <el-button
             type="primary"
             :loading="busy"
             data-testid="delta-share-profile-create"
             @click="createProfile"
           >
-            Create profile
+            {{ t("deltaSharing.createProfile") }}
           </el-button>
         </template>
         <template v-else>
-          <el-button @click="copy(snippet)">Copy code</el-button>
-          <el-button @click="copy(profileText)">Copy file</el-button>
+          <el-button @click="copy(snippet)">{{ t("deltaSharing.copyCode") }}</el-button>
+          <el-button @click="copy(profileText)">{{ t("deltaSharing.copyFile") }}</el-button>
           <el-button type="primary" data-testid="delta-share-profile-save" @click="saveProfile">
             <i class="fa-solid fa-download btn-icon" /> Save {{ profile.file_name }}
           </el-button>
@@ -336,6 +317,15 @@ import {
   shareNameError,
   tablesToOffer,
 } from "./deltaSharing";
+
+// The panel is mounted without the i18n plugin in its unit test, so translate
+// through the shared instance rather than the component-scoped composer.
+const t = (key: string, named?: Record<string, unknown>): string =>
+  named ? i18n.global.t(key, named) : i18n.global.t(key);
+
+const qualifiedPattern = computed(
+  () => `${active.value?.name ?? ""}.<schema>.<table>`,
+);
 
 const status = ref<DeltaSharingStatus | null>(null);
 const shares = ref<DeltaShare[]>([]);

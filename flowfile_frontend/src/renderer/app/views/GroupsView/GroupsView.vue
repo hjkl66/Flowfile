@@ -98,7 +98,7 @@
           <p class="empty-state__subtitle">
             {{
               isAdmin
-                ? "Create a group above to share resources with a set of users at once."
+                ? t("groupsView.emptyHint")
                 : "An administrator can create groups and add you to them."
             }}
           </p>

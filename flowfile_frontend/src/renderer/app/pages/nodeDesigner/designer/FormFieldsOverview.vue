@@ -2,12 +2,12 @@
   <div class="fields-overview">
     <div class="fields-header">
       <i class="fa-solid fa-sliders"></i>
-      <span>Form fields</span>
+      <span>{{ t("nodeDesigner.formFields") }}</span>
     </div>
-    <p class="fields-hint">Click a field to insert its accessor into your code.</p>
+    <p class="fields-hint">{{ t("nodeDesigner.formFieldsHint") }}</p>
 
     <div v-if="!hasFields" class="fields-empty">
-      No form controls yet — add them in the <b>Form</b> tab.
+      {{ t("nodeDesigner.formFieldsEmpty") }}
     </div>
 
     <div v-for="(section, sIndex) in sectionsWithFields" :key="sIndex" class="fields-section">
@@ -29,6 +29,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { useNodeDesignerStore } from "@/stores/node-designer-store";
 import { toSnakeCase } from "../mappers";
 import type { ComponentState, SectionState } from "../designerState";
@@ -38,6 +39,7 @@ const emit = defineEmits<{
 }>();
 
 const store = useNodeDesignerStore();
+const { t } = useI18n();
 
 const sectionsWithFields = computed(() => store.sections.filter((s) => s.components.length > 0));
 const hasFields = computed(() => sectionsWithFields.value.length > 0);

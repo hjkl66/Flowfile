@@ -1,6 +1,6 @@
 <template>
   <div class="icon-selector">
-    <label class="icon-label">Node Icon</label>
+    <label class="icon-label">{{ t("nodeDesigner.nodeIcon") }}</label>
     <el-popover
       v-model:visible="showDropdown"
       placement="bottom-start"
@@ -88,6 +88,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import axios from "axios";
 import { ElPopover } from "element-plus";
 import type { IconInfo } from "./types";
@@ -102,6 +103,8 @@ import {
   invalidateIconCache,
   useNodeIconUrl,
 } from "@/composables/useCustomNodeIcon";
+
+const { t } = useI18n();
 
 const DEFAULT_ICON_NAME = "user-defined-icon.png";
 

@@ -1,5 +1,6 @@
 // Notebook store: catalog tabs run on a kernel; a flow tab runs in its kernel session if picked, else on the canvas.
 import { scopedKey } from "../../config/basePath";
+import i18n from "../i18n";
 import { defineStore } from "pinia";
 import { FlowApi } from "../api/flow.api";
 import { KernelApi } from "../api/kernel.api";
@@ -794,7 +795,7 @@ export const useNotebookStore = defineStore("notebook", {
         tabId: uid("tab"),
         persistedId: null,
         sessionFlowId: newEphemeralSessionId(),
-        name: "Untitled notebook",
+        name: i18n.global.t("nbPanel.untitled"),
         description: null,
         namespaceId: null,
         cells: [newCell("python")],

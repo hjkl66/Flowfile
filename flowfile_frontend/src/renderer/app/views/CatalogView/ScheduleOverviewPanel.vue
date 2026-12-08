@@ -19,10 +19,10 @@
         <span class="scheduler-dot" :class="status.active ? 'dot-green' : 'dot-orange'"></span>
         <span class="scheduler-status-text">
           {{ status.place ? `${status.place}: ` : ""
-          }}{{ status.active ? "Scheduler running" : "Scheduler not running" }}
+          }}{{ status.active ? t("schedulesOverview.schedulerRunning") : t("schedulesOverview.schedulerStopped") }}
         </span>
         <span v-if="status.active && status.heartbeat_at" class="scheduler-heartbeat">
-          Last heartbeat: {{ formatDate(status.heartbeat_at) }}
+          {{ t("schedulesOverview.lastHeartbeat", { time: formatDate(status.heartbeat_at) }) }}
         </span>
       </div>
       <!-- Start/stop only for this machine's embedded scheduler, outside Docker mode -->

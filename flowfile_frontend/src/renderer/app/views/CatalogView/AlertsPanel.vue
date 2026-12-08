@@ -158,8 +158,8 @@
         :rules="notificationsStore.globalRules"
         :channels="notificationsStore.channels"
         :empty-text="t('alertsPanel.emptyGlobal')"
-        no-channels-hint="Add a channel first, then choose which outcomes it should hear about."
-        no-channels-action="Add a channel"
+        :no-channels-hint="t('alertsPanel.noChannelsHint')"
+        :no-channels-action="t('alertsPanel.noChannelsAction')"
         @need-channel="openCreateChannel"
       />
     </div>

@@ -1,21 +1,24 @@
 <template>
   <span v-if="running" class="status-badge running">
-    <i class="fa-solid fa-spinner fa-spin" /> Running
+    <i class="fa-solid fa-spinner fa-spin" /> {{ t("scheduleTable.running") }}
   </span>
   <span v-else-if="enabled" class="status-badge enabled">
-    <i class="fa-solid fa-circle-check" /> Enabled
+    <i class="fa-solid fa-circle-check" /> {{ t("scheduleTable.enabled") }}
   </span>
   <span v-else class="status-badge paused" :title="reason ?? undefined">
-    <i class="fa-solid fa-circle-pause" /> Disabled<template v-if="reason">: {{ reason }}</template>
+    <i class="fa-solid fa-circle-pause" /> {{ t("scheduleTable.disabled") }}<template v-if="reason">: {{ reason }}</template>
   </span>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
+
 defineProps<{
   running: boolean;
   enabled: boolean;
   reason?: string | null;
 }>();
+const { t } = useI18n();
 </script>
 
 <style scoped>

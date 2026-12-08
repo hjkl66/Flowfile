@@ -133,13 +133,13 @@ const flavourMeta = computed(
   () => KERNEL_FLAVOURS.find((f) => f.value === props.kernel.image_flavour) ?? KERNEL_FLAVOURS[0],
 );
 
-const flavourLabel = computed(() => flavourMeta.value.label);
+const flavourLabel = computed(() => t(flavourMeta.value.labelKey));
 
 const flavourTitle = computed(() => {
   if (props.kernel.image_flavour === "custom") {
     return props.kernel.custom_image ?? props.kernel.image ?? t("kernelCard.customImage");
   }
-  return props.kernel.image ?? flavourMeta.value.description;
+  return props.kernel.image ?? t(flavourMeta.value.descriptionKey);
 });
 
 defineEmits<{

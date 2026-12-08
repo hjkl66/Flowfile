@@ -11,7 +11,7 @@
       >
         <i v-if="store.dryRun.running" class="fa-solid fa-spinner fa-spin"></i>
         <i v-else class="fa-solid fa-play"></i>
-        {{ store.dryRun.running ? "Running..." : "Run test" }}
+        {{ store.dryRun.running ? t("nodeDesigner.runningTest") : t("nodeDesigner.runTest") }}
       </button>
 
       <div v-if="isKernelEnv" class="kernel-picker">

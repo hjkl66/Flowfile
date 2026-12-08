@@ -21,7 +21,7 @@
             <i
               :class="asking ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-wand-magic-sparkles'"
             ></i>
-            Ask
+            {{ t("semanticAsk.ask") }}
           </button>
         </form>
         <TaskModelPicker :surface="SEMANTIC_ASK_SURFACE" label="questions" />
@@ -200,7 +200,7 @@
 
       <section v-if="result" class="result" data-testid="ask-result">
         <p v-if="answer?.partial" class="note warn" data-testid="ask-partial">
-          <i class="fa-solid fa-triangle-exclamation"></i> This answers only part of the question.
+          <i class="fa-solid fa-triangle-exclamation"></i> {{ t("semanticAsk.partialNote") }}
           <template v-if="otherNotes.length > 0">{{ t("semanticAsk.seeLeftOut") }}</template>
         </p>
         <div class="line provenance" :class="{ warn: resultPending }" data-testid="ask-provenance">
@@ -258,7 +258,7 @@
             </table>
           </div>
           <p class="note count">
-            {{ result.total_rows.toLocaleString() }} rows
+            {{ t("semanticAsk.rowCount", { n: result.total_rows.toLocaleString() }) }}
             <span v-if="result.truncated"
               >({{ t("semanticAsk.showing", { count: result.rows.length }) }})</span
             >

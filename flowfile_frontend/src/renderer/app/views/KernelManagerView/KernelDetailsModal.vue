@@ -215,11 +215,10 @@ const packageInputPlaceholder = computed(() =>
     : t("kernelCreate.addAnother"),
 );
 
-const flavourLabel = computed(
-  () =>
-    KERNEL_FLAVOURS.find((f) => f.value === props.kernel.image_flavour)?.label ??
-    props.kernel.image_flavour,
-);
+const flavourLabel = computed(() => {
+  const meta = KERNEL_FLAVOURS.find((f) => f.value === props.kernel.image_flavour);
+  return meta ? t(meta.labelKey) : props.kernel.image_flavour;
+});
 
 const resolvedImage = computed(
   () => props.flavourInfo.get(props.kernel.image_flavour)?.image ?? null,

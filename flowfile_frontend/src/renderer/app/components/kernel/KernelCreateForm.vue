@@ -43,12 +43,12 @@
       <label for="kernel-flavour" class="form-label">{{ t("kernelCreate.flavour") }}</label>
       <select id="kernel-flavour" v-model="form.image_flavour" class="form-input">
         <option v-for="flavour in KERNEL_FLAVOURS" :key="flavour.value" :value="flavour.value">
-          {{ flavour.label
+          {{ t(flavour.labelKey)
           }}{{ needsDownload(flavour.value) ? t("kernelCreate.notInstalledYet") : "" }}
         </option>
       </select>
       <p class="form-help">
-        {{ activeFlavour.description }}
+        {{ t(activeFlavour.descriptionKey) }}
         <span v-if="activeImage" class="form-help-image">
           → <code>{{ activeResolvedImage || activeImage }}</code>
           <span

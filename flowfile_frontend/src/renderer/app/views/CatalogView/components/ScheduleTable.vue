@@ -1,13 +1,13 @@
 <template>
   <div class="schedule-table" :class="{ 'with-flow': showFlowColumn, 'no-flow': !showFlowColumn }">
     <div class="table-header">
-      <span class="col-status">Status</span>
-      <span v-if="showFlowColumn" class="col-flow">Flow</span>
-      <span class="col-name">Name</span>
-      <span class="col-description">Description</span>
-      <span class="col-type">Type</span>
-      <span class="col-last">Last Triggered</span>
-      <span class="col-actions">Actions</span>
+      <span class="col-status">{{ t("scheduleTable.status") }}</span>
+      <span v-if="showFlowColumn" class="col-flow">{{ t("scheduleTable.flow") }}</span>
+      <span class="col-name">{{ t("scheduleTable.name") }}</span>
+      <span class="col-description">{{ t("scheduleTable.description") }}</span>
+      <span class="col-type">{{ t("scheduleTable.type") }}</span>
+      <span class="col-last">{{ t("scheduleTable.lastTriggered") }}</span>
+      <span class="col-actions">{{ t("scheduleTable.actions") }}</span>
       <span v-if="showFlowColumn" class="col-arrow" />
     </div>
 
@@ -142,6 +142,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import type { FlowSchedule } from "../../../types";
 import {
   formatDate,
@@ -151,6 +152,8 @@ import {
 } from "../catalog-formatters";
 import { useInlineDescriptionEdit } from "../../../composables/useInlineDescriptionEdit";
 import ScheduleStatusBadge from "./ScheduleStatusBadge.vue";
+
+const { t } = useI18n();
 
 interface EnrichedFlowSchedule extends FlowSchedule {
   flowName: string;

@@ -207,8 +207,10 @@ const pendingLabel = (p: PendingKernelCreation): string => {
 
 // ---- image rows: derive a single row state per flavour -------------------
 
-const flavourLabel = (flavour: ImageFlavour): string =>
-  KERNEL_FLAVOURS.find((f) => f.value === flavour)?.label ?? flavour;
+const flavourLabel = (flavour: ImageFlavour): string => {
+  const meta = KERNEL_FLAVOURS.find((f) => f.value === flavour);
+  return meta ? t(meta.labelKey) : flavour;
+};
 
 const baseAvailable = computed<boolean>(() =>
   (props.dockerStatus?.images ?? []).some((i) => i.flavour === "base" && i.available),

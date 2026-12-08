@@ -1,20 +1,20 @@
 <template>
   <div class="code-editor-section">
     <div class="code-editor-header">
-      <h4>{{ title ?? "Process Method" }}</h4>
+      <h4>{{ title ?? t("nodeDesigner.processMethod") }}</h4>
       <button
         v-if="!hideHelp"
         class="btn btn-sm btn-secondary"
-        title="Show help"
+        :title="t('nodeDesigner.showHelp')"
         @click="showHelp = true"
       >
         <i class="fa-solid fa-circle-question"></i>
-        <span>Help</span>
+        <span>{{ t("nodeDesigner.help") }}</span>
       </button>
     </div>
     <p v-if="hint" class="code-hint">{{ hint }}</p>
     <p v-else class="code-hint">
-      Write your data transformation logic. Access settings via
+      {{ t("nodeDesigner.processMethodHint", { accessor: "" }) }}
       <code>self.settings_schema.section_name.component_name.value</code>
     </p>
     <div v-if="multiOutputKeys" class="multi-output-hint">
@@ -55,10 +55,13 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { Codemirror } from "vue-codemirror";
 import type { Extension } from "@codemirror/state";
 import { lineNumbers } from "@codemirror/view";
 import ProcessCodeHelpModal from "./ProcessCodeHelpModal.vue";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   modelValue: string;

@@ -7,7 +7,7 @@
       <div class="connection-info">
         <div class="connection-name">
           <i class="fa-solid fa-microchip"></i>
-          <span>{{ LOCAL_PROVIDER_LABEL }}</span>
+          <span>{{ t("aiSettings.localProviderLabel") }}</span>
           <span class="badge" :class="badgeClass">{{ badgeLabel }}</span>
         </div>
         <div class="connection-details">
@@ -358,8 +358,8 @@ const loadLocalModel = async () => {
       aiStore.applyLocalModelStatus(null);
       localError.value =
         (error as { response?: { status?: number } })?.response?.status === 404
-          ? "On-device AI endpoints not found. Restart flowfile_core to pick up this feature, then Retry."
-          : (error as Error)?.message || "Couldn't reach the on-device AI service.";
+          ? t("aiSettings.localEndpointsMissing")
+          : (error as Error)?.message || t("aiSettings.localServiceUnreachable");
     }
   } finally {
     localLoading.value = false;

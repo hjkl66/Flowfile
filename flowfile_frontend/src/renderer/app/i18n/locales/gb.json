@@ -1790,7 +1790,16 @@
     "overwrite": "Overwrite",
     "reloadFile": "Reload file",
     "overwrote": "Overwrote the file on disk.",
-    "reloaded": "Reloaded the file from disk."
+    "reloaded": "Reloaded the file from disk.",
+    "formFields": "Form fields",
+    "formFieldsHint": "Click a field to insert its accessor into your code.",
+    "formFieldsEmpty": "No form controls yet — add them in the Form tab.",
+    "processMethod": "Process Method",
+    "processMethodHint": "Write your data transformation logic. Access settings via {accessor}",
+    "showHelp": "Show help",
+    "help": "Help",
+    "runTest": "Run test",
+    "runningTest": "Running..."
   },
   "envPicker": {
     "localTitle": "Local (Polars)",
@@ -4310,7 +4319,9 @@
     "prevPage": "Previous page",
     "nextPage": "Next page",
     "lastPage": "Last page",
-    "emptyGlobal": "No account-wide alerts yet — add one below to hear about every flow."
+    "emptyGlobal": "No account-wide alerts yet — add one below to hear about every flow.",
+    "noChannelsHint": "Add a channel first, then choose which outcomes it should hear about.",
+    "noChannelsAction": "Add a channel"
   },
   "apiConsumers": {
     "title": "Consumers",
@@ -5922,7 +5933,10 @@
     "standaloneQuestion": "Standalone Question",
     "start": "Start",
     "stop": "Stop",
-    "title": "Title"
+    "title": "Title",
+    "schedulerRunning": "Scheduler running",
+    "schedulerStopped": "Scheduler not running",
+    "lastHeartbeat": "Last heartbeat: {time}"
   },
   "search": {
     "allResults": "All Results",
@@ -6514,7 +6528,56 @@
   "deltaSharing": {
     "addedButNotServed": "Added to {share}, but it is not served: {refusal}",
     "deleteConfirm": "Delete share \"{name}\"? Its recipients lose access at once; the tables are not touched.",
-    "copyFailed": "Copy failed"
+    "copyFailed": "Copy failed",
+    "panelHint": "Let other tools (pandas, Spark, Power BI, DuckDB, Databricks) read catalog tables over the open Delta Sharing protocol. A share holds tables; a consumer granted the share reads them with a profile file.",
+    "refresh": "Refresh",
+    "disabledAlert": "Delta Sharing is turned off on this server (FLOWFILE_DELTA_SHARING).",
+    "newShare": "New share",
+    "namePlaceholder": "Name (e.g. retail)",
+    "descriptionPlaceholder": "Description (optional)",
+    "create": "Create",
+    "colShare": "Share",
+    "colTables": "Tables",
+    "colRecipients": "Recipients",
+    "colActions": "Actions",
+    "manage": "Manage",
+    "remove": "Remove",
+    "emptyShares": "No shares yet. Create one above, then add tables to it.",
+    "drawerTitle": "Share: {name}",
+    "tablesHeading": "Tables",
+    "tablesHint": "Recipients see each table as {qualified}. Only tables you manage can be added; a table stops being served if the share's owner loses that right.",
+    "cannotBeShared": "cannot be shared",
+    "add": "Add",
+    "colCatalogTable": "Catalog table",
+    "colSharedAs": "Shared as",
+    "colHistory": "History",
+    "historyTooltip": "Let recipients read earlier versions",
+    "emptyTables": "No tables in this share yet.",
+    "recipientsHeading": "Recipients",
+    "recipientsHint": "API consumers that may read this share. Manage consumers under APIs → Consumers.",
+    "grantPlaceholder": "Grant to a consumer",
+    "grant": "Grant",
+    "colConsumer": "Consumer",
+    "profileFile": "Profile file",
+    "revoke": "Revoke",
+    "emptyRecipients": "Nobody can read this share yet.",
+    "profileTitle": "Profile file for {name}",
+    "profileTitlePlain": "Profile file",
+    "profileIntro": "A profile file holds a new API key for this consumer. Anyone with the file can read every share the consumer is granted, until the key is disabled or expires.",
+    "endpointLabel": "Endpoint recipients reach this server at",
+    "endpointSetByServer": "Set by the server: {endpoint}",
+    "endpointLoopbackWarning": "This address only works on this machine. Give the address other machines use (or set FLOWFILE_DELTA_SHARING_ENDPOINT on the server).",
+    "expiryLabel": "Key expires after (days, empty = never)",
+    "stepSaveFile": "Save {file} somewhere fixed. The key in it (prefix {prefix}) is shown only once and reads every share this consumer is granted, so keep the file out of code and version control.",
+    "stepInstall": "Install the client:",
+    "stepPoint": "Point it at the file's full path and read a table:",
+    "inlineTokenHint": "Set {var} to the key in the file before running this.",
+    "tablesReadable": "{count} table(s) readable now:",
+    "showProfile": "Show the profile file",
+    "cancel": "Cancel",
+    "createProfile": "Create profile",
+    "copyCode": "Copy code",
+    "copyFile": "Copy file"
   },
   "semantic": {
     "joinedInSchema": "{name} joins two tables of {from}, so it is kept in that schema's model.",
@@ -6599,5 +6662,33 @@
   },
   "app": {
     "brand": "Flowfile"
+  },
+  "scheduleTable": {
+    "status": "Status",
+    "flow": "Flow",
+    "name": "Name",
+    "description": "Description",
+    "type": "Type",
+    "lastTriggered": "Last Triggered",
+    "actions": "Actions",
+    "running": "Running",
+    "enabled": "Enabled",
+    "disabled": "Disabled"
+  },
+  "groupsView": {
+    "emptyHint": "Create a group above to share resources with a set of users at once."
+  },
+  "scheduleDrawer": {
+    "runsOn": "Runs on",
+    "runsOnHint": "Where each run computes. The default worker must be reachable from this server."
+  },
+  "kernelsView": {
+    "pageDescription": "Isolated Python environments that run your Python Script and custom nodes. Each kernel is a Docker container with its own packages. Regular data nodes don't need one — they run on Flowfile's default worker (see the Backends tab).",
+    "pageDescriptionLead": "Isolated Python environments that run your Python Script and custom nodes. Each kernel is a Docker container with its own packages. Regular data nodes don't need one — they run on Flowfile's default worker",
+    "backendsHint": " (see the Backends tab)."
+  },
+  "workspacePage": {
+    "title": "Workspace",
+    "description": "Browse flow files and open one straight in the designer."
   }
 }
