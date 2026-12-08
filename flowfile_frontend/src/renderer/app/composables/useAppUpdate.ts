@@ -4,6 +4,7 @@
 // read the latest GitHub release and are pointed at its notes instead.
 import { computed, ref } from "vue";
 
+import i18n from "../i18n";
 import { desktop, isDesktop } from "../../lib/desktop";
 import { releasePageUrl } from "../components/settings/updatePrompt";
 import { fetchLatestVersion, isNewerVersion } from "../lib/latestVersion";
@@ -40,10 +41,10 @@ export function useAppUpdate() {
   const checking = computed(() => updateStore.checking || webChecking.value);
 
   const statusText = computed(() => {
-    if (checking.value) return "Checking…";
-    if (outcome.value === "newer") return `Flowfile ${newerVersion.value} is available`;
-    if (outcome.value === "current") return "You're up to date";
-    if (outcome.value === "failed") return "Couldn't check for updates";
+    if (checking.value) return i18n.global.t("topbar.update.checking");
+    if (outcome.value === "newer") return i18n.global.t("topbar.update.newer", { version: newerVersion.value });
+    if (outcome.value === "current") return i18n.global.t("topbar.update.current");
+    if (outcome.value === "failed") return i18n.global.t("topbar.update.failed");
     return "";
   });
 

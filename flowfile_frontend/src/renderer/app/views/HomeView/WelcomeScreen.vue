@@ -73,7 +73,7 @@
             <div class="tile-footer">
               <span></span>
               <button class="tile-link" data-testid="welcome-sample-data" @click="goSampleData">
-                Load sample data…
+                {{ t("home.loadSampleData") }}
               </button>
             </div>
           </article>

@@ -5407,7 +5407,8 @@
     "unsavedChanges": "Unsaved Changes",
     "viewInCatalog": "View In Catalog",
     "visuals": "Visuals",
-    "visualsDesc": "Visuals Desc"
+    "visualsDesc": "Visuals Desc",
+    "loadSampleData": "Load sample data…"
   },
   "kafka": {
     "addConnectionFirst": "Add Connection First",
@@ -6563,5 +6564,40 @@
     "plainCanvas": "Plain canvas",
     "keepTab": "Keep the tab",
     "readChartDataFailed": "Could not read the chart's data: {error}"
+  },
+  "topbar": {
+    "home": "Home",
+    "search": "Search",
+    "pageInfo": "Page info",
+    "feedback": "Feedback & community",
+    "help": "Help & more",
+    "menu": "Menu",
+    "expandMenu": "Expand the menu",
+    "collapseMenu": "Collapse the menu",
+    "reportIssue": "Report an issue",
+    "requestNode": "Request a node",
+    "askQuestion": "Ask a question",
+    "browseIssues": "Browse open issues",
+    "repo": "Flowfile on GitHub",
+    "opensGithub": "Opens GitHub in your browser.",
+    "tutorial": "Interactive tutorial",
+    "templates": "Templates",
+    "documentation": "Documentation",
+    "privacy": "Privacy & data collection",
+    "releaseNotes": "Release notes",
+    "checkUpdates": "Check for updates",
+    "lightMode": "Light mode",
+    "darkMode": "Dark mode",
+    "signOut": "Sign out",
+    "version": "Flowfile v{version}",
+    "update": {
+      "checking": "Checking…",
+      "newer": "Flowfile {version} is available",
+      "current": "You're up to date",
+      "failed": "Couldn't check for updates"
+    }
+  },
+  "app": {
+    "brand": "Flowfile"
   }
 }
