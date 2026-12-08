@@ -1611,7 +1611,8 @@
     "resultsTab": "结果",
     "aiTab": "AI 助手",
     "dataTab": "数据",
-    "logsTab": "日志"
+    "logsTab": "日志",
+    "importAlteryxShort": "导入 Alteryx"
   },
   "canvasMenu": {
     "nodeActions": "节点操作",

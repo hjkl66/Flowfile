@@ -77,46 +77,39 @@
           </span>
         </div>
       </el-tooltip>
-      <el-dropdown
-        class="new-flow-menu"
-        trigger="click"
-        placement="bottom-start"
-        :hide-on-click="true"
-        @command="onNewMenuCommand"
-      >
+      <div class="new-flow-actions">
         <button
           type="button"
-          class="new-flow-tab"
-          :aria-label="t('designer.newOrOpen')"
-          :title="t('designer.newOrOpen')"
-          data-tutorial="quick-create-btn"
+          class="new-flow-btn new-flow-btn--primary"
+          data-tutorial="empty-new-flow-btn"
+          data-testid="new-flow-item"
+          :title="`${t('designer.newFlow')} (${shortcutKeys('N')})`"
+          @click="emit('create-flow')"
         >
           <span class="material-icons" aria-hidden="true">add</span>
+          <span class="new-flow-btn-label">{{ t("designer.newFlow") }}</span>
         </button>
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item command="new" data-testid="new-flow-item">
-              <span class="material-icons new-menu-icon">add</span>
-              <span class="new-menu-label">{{ t("designer.newFlow") }}</span>
-              <span class="new-menu-shortcut">{{ shortcutKeys("N") }}</span>
-            </el-dropdown-item>
-            <el-dropdown-item command="open" data-testid="open-flow-item">
-              <span class="material-icons new-menu-icon">folder_open</span>
-              <span class="new-menu-label">{{ t("designer.openFlow") }}…</span>
-              <span class="new-menu-shortcut">{{ shortcutKeys("O") }}</span>
-            </el-dropdown-item>
-            <el-dropdown-item command="location" divided data-tutorial="create-at-location-btn">
-              <span class="material-icons new-menu-icon">create_new_folder</span>
-              <span class="new-menu-label">{{ t("designerHeader.createAtLocation") }}</span>
-            </el-dropdown-item>
-            <el-dropdown-item command="alteryx">
-              <span class="material-icons new-menu-icon">upload_file</span>
-              <span class="new-menu-label">{{ t("designerHeader.importAlteryx") }}</span>
-              <span class="beta-badge">{{ t("designerHeader.beta") }}</span>
-            </el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
+        <button
+          type="button"
+          class="new-flow-btn"
+          data-testid="open-flow-item"
+          :title="`${t('designer.openFlow')} (${shortcutKeys('O')})`"
+          @click="emit('open-dialog')"
+        >
+          <span class="material-icons" aria-hidden="true">folder_open</span>
+          <span class="new-flow-btn-label">{{ t("designer.openFlow") }}</span>
+        </button>
+        <button
+          type="button"
+          class="new-flow-btn"
+          data-testid="import-alteryx-item"
+          @click="emit('import-alteryx')"
+        >
+          <span class="material-icons" aria-hidden="true">upload_file</span>
+          <span class="new-flow-btn-label">{{ t("designer.importAlteryxShort") }}</span>
+          <span class="beta-badge">{{ t("designerHeader.beta") }}</span>
+        </button>
+      </div>
     </div>
     <button
       v-if="canScrollRight"
@@ -204,19 +197,8 @@ const emit = defineEmits([
   "import-alteryx",
 ]);
 
-const NEW_MENU_EVENTS = {
-  new: "create-flow",
-  open: "open-dialog",
-  location: "create-at-location",
-  alteryx: "import-alteryx",
-} as const;
-
 const shortcutKeys = (key: string) =>
   IS_MAC ? `${MODIFIER_LABEL}${key}` : `${MODIFIER_LABEL}+${key}`;
-
-const onNewMenuCommand = (command: keyof typeof NEW_MENU_EVENTS) => {
-  emit(NEW_MENU_EVENTS[command]);
-};
 
 // State
 const flows = ref<FlowSettings[]>([]);
@@ -891,58 +873,66 @@ defineExpose({
   opacity: 0.9;
 }
 
-.new-flow-menu {
+.new-flow-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
   flex-shrink: 0;
   align-self: center;
-  margin-left: var(--spacing-1);
+  margin-left: var(--spacing-2);
 }
 
-.new-flow-tab {
-  width: 28px;
-  height: 28px;
-  display: flex;
-  justify-content: center;
+.new-flow-btn {
+  display: inline-flex;
   align-items: center;
-  padding: 0;
-  border: none;
+  gap: 4px;
+  height: 26px;
+  padding: 0 var(--spacing-2);
+  border: 1px solid var(--color-border-light);
   border-radius: var(--border-radius-md);
-  background: transparent;
+  background-color: var(--color-background-primary);
   color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
-    color var(--transition-fast);
+    color var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
-.new-flow-tab .material-icons {
-  font-size: 18px;
+.new-flow-btn .material-icons {
+  font-size: 15px;
 }
 
-.new-flow-tab:hover,
-.new-flow-menu.el-dropdown--active .new-flow-tab {
+.new-flow-btn:hover {
   background-color: var(--color-background-soft);
+  border-color: var(--color-border-secondary);
   color: var(--color-text-primary);
 }
 
-.new-flow-tab:focus-visible {
+.new-flow-btn:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }
 
-.new-menu-icon {
-  font-size: 16px;
-  margin-right: var(--spacing-2);
-  color: var(--color-text-secondary);
+.new-flow-btn--primary {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-text-inverse);
 }
 
-.new-menu-label {
-  flex: 1;
+.new-flow-btn--primary:hover {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-text-inverse);
+  opacity: 0.9;
 }
 
-.new-menu-shortcut {
-  margin-left: var(--spacing-6);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-tertiary);
+.new-flow-btn .beta-badge {
+  margin-left: 2px;
 }
 
 .beta-badge {

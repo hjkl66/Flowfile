@@ -5132,7 +5132,8 @@
     "dataTab": "Data Tab",
     "logsTab": "Logs Tab",
     "resultsTab": "Results Tab",
-    "settingsTab": "Settings Tab"
+    "settingsTab": "Settings Tab",
+    "importAlteryxShort": "Import Alteryx"
   },
   "designerHeader": {
     "aiAssistant": "Ai Assistant",

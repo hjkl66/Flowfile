@@ -51,13 +51,7 @@
         @open="headerButtons?.openOpenDialog()"
         @open-settings="headerButtons?.openSettings()"
       />
-      <designer-empty-state
-        v-if="!hasOpenFlow"
-        @new-flow="headerButtons?.handleQuickCreate()"
-        @open-flow="headerButtons?.openOpenDialog()"
-        @import-flow="headerButtons?.openAlteryxDialog()"
-        @open-recent="handleOpenRecent"
-      />
+      <designer-empty-state v-if="!hasOpenFlow" @open-recent="handleOpenRecent" />
       <merge-conflicts-bar v-if="hasOpenFlow" />
       <div v-if="showSwitchIndicator" class="switch-indicator" aria-live="polite">
         <span class="switch-spinner" />
