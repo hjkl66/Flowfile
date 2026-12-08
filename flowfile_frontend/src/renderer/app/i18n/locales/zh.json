@@ -46,7 +46,10 @@
     "groups": "用户组",
     "i18nManager": "语言文案",
     "computeHub": "Hub",
-    "workspace": "工作区"
+    "workspace": "工作区",
+    "connections": "连接",
+    "compute": "计算",
+    "ai": "AI"
   },
   "common": {
     "run": "运行",
