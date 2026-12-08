@@ -6336,5 +6336,132 @@
     "teamsHelp": "频道「···」菜单 → 工作流 →「收到 webhook 请求时向频道发帖」",
     "genericTitle": "通用 webhook",
     "genericHelp": "任意 HTTPS 接口，会收到一个 JSON POST"
+  },
+  "nodeDesignerRef": {
+    "ui": {
+      "title": "组件参考",
+      "quickRefTitle": "速查",
+      "quickRefLeadPrefix": "用分组和组件设计设置界面，然后在 ",
+      "quickRefLeadSuffix": " 里读取它们的值：",
+      "secretsPrefix": "密钥用 ",
+      "secretsMiddle": " 而不是 ",
+      "secretsSuffix": "。输入是 Polars LazyFrame，返回转换后的帧。",
+      "components": "组件",
+      "expandHint": "{count} 个 · 点击展开",
+      "needsInput": "需要接入输入",
+      "noInput": "无需输入",
+      "returns": "返回值",
+      "configure": "配置项",
+      "howToUse": "用法",
+      "whenToUse": "什么时候用",
+      "fullGuide": "完整指南：编写自定义节点",
+      "close": "关闭"
+    },
+    "TextInput": {
+      "label": "文本输入框",
+      "whatItDoes": "单行文本框，用来填任意字符串。",
+      "whenToUse": "自由文本，或手工输入的列名。",
+      "configure": {
+        "default": "初始文本（默认空字符串）。",
+        "placeholder": "字段为空时显示的提示文字。"
+      }
+    },
+    "FilePicker": {
+      "label": "文件选择",
+      "whatItDoes": "带「浏览」按钮的路径字段，点开后是本应用的标准文件浏览器。",
+      "whenToUse": "任何「文件或文件夹路径」的设置 —— 用浏览器比手打更好（自由文本请用文本输入框）。",
+      "note": "浏览器运行在承载 flowfile_core 的机器上，所以在 Docker 或网页版里列出的是服务器的文件系统，而不是访问者电脑上的。",
+      "configure": {
+        "default": "初始路径（默认空字符串）。",
+        "placeholder": "字段为空时显示的提示文字。",
+        "mode": "用 \"open\" 选择已有路径，用 \"create\" 还允许命名一个新文件。",
+        "file_types": "浏览器中列出的扩展名，例如 [\"csv\", \"parquet\"]。省略则显示全部文件。",
+        "allow_directory": "允许用户选择文件夹而不是文件。"
+      }
+    },
+    "NumericInput": {
+      "label": "数字输入",
+      "whatItDoes": "可设上下限的数字字段。",
+      "whenToUse": "需要精确数字且可限定范围的场景。",
+      "note": "值始终是 float，即使输入的是整数；需要整数时用 int(...) 转换。",
+      "configure": {
+        "default": "初始值（未设置则为 None）。",
+        "min_value": "允许的最小值。",
+        "max_value": "允许的最大值。"
+      }
+    },
+    "ToggleSwitch": {
+      "label": "开关",
+      "whatItDoes": "用于开启或关闭某个行为的开关。",
+      "whenToUse": "单一的开关型选项。",
+      "configure": {
+        "default": "初始状态（默认关闭 / False）。",
+        "description": "显示在开关下方的说明文字。"
+      }
+    },
+    "SingleSelect": {
+      "label": "单选下拉",
+      "whatItDoes": "从选项列表中挑一个的下拉框。",
+      "whenToUse": "从固定列表中选一个。想做一个轻量的单列下拉时用 options=IncomingColumns。",
+      "note": "用 options=IncomingColumns（或 AvailableArtifacts）时，选项会在运行时由已连接的输入填充。",
+      "configure": {
+        "options": "静态字符串列表或 (value, label) 元组，也可用 IncomingColumns / AvailableArtifacts 标记来动态生成选项。",
+        "default": "初始选中的值。"
+      }
+    },
+    "MultiSelect": {
+      "label": "多选下拉",
+      "whatItDoes": "从选项列表中挑多个的下拉框。",
+      "whenToUse": "从固定列表中选多个（只选一个请用单选下拉）。",
+      "configure": {
+        "options": "与单选下拉相同：静态列表或动态标记。",
+        "default": "初始选中的值（默认为空列表）。"
+      }
+    },
+    "ColumnSelector": {
+      "label": "列选择器",
+      "whatItDoes": "从输入数据中挑一列或多列的选择器，可按数据类型过滤。",
+      "whenToUse": "专用的、可按类型过滤的列选择器 —— 只要是在挑真实输入列，就优先用它而不是 SingleSelect(IncomingColumns)。",
+      "configure": {
+        "required": "是否必须选择（默认 False）。",
+        "multiple": "允许选择多列 —— 值会变成 list[str]。",
+        "data_types": "按类型限制可选列，例如 nd.Types.Numeric、[nd.Types.String, nd.Types.Categorical] 或 \"ALL\"。"
+      }
+    },
+    "ColumnActionInput": {
+      "label": "列操作",
+      "whatItDoes": "一张表，让用户把输入列与操作、输出名配对，并可选显示分组和排序选择器。适合聚合、滚动窗口、字符串操作和类型转换。",
+      "whenToUse": "需要在一张表里把多个列与操作、输出名配对时。列选择器只返回列名 —— 这里返回的是「列 + 操作 + 输出」。",
+      "note": "值是一个带类型的 nd.ColumnActionValue（用属性访问：cfg.rows、r.column）；给 cfg 标注 cfg: nd.ColumnActionValue 可获得编辑器补全。操作字符串由你在 process 里解释 —— 组件只负责收集这些行。",
+      "configure": {
+        "actions": "可用操作 —— 普通字符串或 ActionOption(value, label) 元组。",
+        "output_name_template": "默认的输出命名，使用 {column} 与 {action} 占位（默认 \"{column}_{action}\"）。",
+        "show_group_by": "增加一个分组列选择器（默认 False）。",
+        "show_order_by": "增加一个排序列选择器（默认 False）。",
+        "data_types": "按类型限制可选列。"
+      }
+    },
+    "SliderInput": {
+      "label": "滑块",
+      "whatItDoes": "在固定范围内选一个数值的滑块。",
+      "whenToUse": "有界的数值，用滑块比手输更顺手（无界或需要精确输入请用数字输入）。",
+      "configure": {
+        "min_value": "范围最小值（默认 0）。",
+        "max_value": "范围最大值（默认 100）。",
+        "step": "每次移动的步长（默认 1）。",
+        "default": "初始值（默认取 min_value）。"
+      }
+    },
+    "SecretSelector": {
+      "label": "密钥选择器",
+      "whatItDoes": "列出当前用户已保存的密钥（API Key、令牌、凭据）的下拉框。界面只显示名称，值在运行时才解析。",
+      "whenToUse": "引用已保存的凭据，而不必硬编码在节点文件里。",
+      "note": "只在执行时可解析（未选择时返回 None），并且在隔离内核节点中不可用 —— 请用 environment=\"local\"。",
+      "configure": {
+        "required": "是否必须选择一个密钥（默认 False）。",
+        "description": "显示在下拉框下方的说明文字。",
+        "name_prefix": "只列出名称以该前缀开头的密钥，例如 \"API_KEY_\"。"
+      }
+    }
   }
 }

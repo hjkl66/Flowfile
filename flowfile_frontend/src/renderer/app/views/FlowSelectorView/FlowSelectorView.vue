@@ -109,7 +109,9 @@
               <span class="material-icons new-menu-icon">create_new_folder</span>
               <span class="new-menu-label">{{ t("designerHeader.createAtLocation") }}</span>
             </el-dropdown-item>
-            <el-dropdown-item command="alteryx">
+            <!-- The Alteryx importer is hidden on purpose for this deployment;
+                 flip SHOW_ALTERYX_IMPORT to offer it again. -->
+            <el-dropdown-item v-if="SHOW_ALTERYX_IMPORT" command="alteryx">
               <span class="material-icons new-menu-icon">upload_file</span>
               <span class="new-menu-label">{{ t("designerHeader.importAlteryx") }}</span>
               <span class="beta-badge">{{ t("designerHeader.beta") }}</span>
@@ -141,6 +143,7 @@
           <span class="new-flow-btn-label">{{ t("designer.openFlow") }}</span>
         </button>
         <button
+          v-if="SHOW_ALTERYX_IMPORT"
           type="button"
           class="new-flow-btn"
           data-testid="import-alteryx-item"
@@ -218,6 +221,8 @@ import { IS_MAC, MODIFIER_LABEL } from "../../utils/shortcuts";
 
 const getAllFlows = FlowApi.getAllFlows;
 const { t } = useI18n();
+
+const SHOW_ALTERYX_IMPORT = false;
 
 const props = defineProps({
   onFlowChange: {

@@ -4,7 +4,7 @@
       <div class="modal-header">
         <h3 class="modal-title">
           <i class="fa-solid fa-shapes"></i>
-          Component Reference
+          {{ t("nodeDesignerRef.ui.title") }}
         </h3>
         <button class="modal-close" @click="emit('close')">
           <i class="fa-solid fa-times"></i>
@@ -12,23 +12,25 @@
       </div>
       <div ref="contentRef" class="modal-content">
         <section class="cr-quickref">
-          <div class="cr-field-title">Quick reference</div>
+          <div class="cr-field-title">{{ t("nodeDesignerRef.ui.quickRefTitle") }}</div>
           <p class="cr-lead">
-            Design the settings UI with sections and components, then read their values inside
-            <code>process</code>:
+            {{ t("nodeDesignerRef.ui.quickRefLeadPrefix") }}<code>process</code>{{
+              t("nodeDesignerRef.ui.quickRefLeadSuffix")
+            }}
           </p>
           <pre
             class="help-code"
           ><code>self.settings_schema.&lt;section&gt;.&lt;field&gt;.value</code></pre>
           <p class="cr-lead">
-            Secrets use <code>.secret_value</code> instead of <code>.value</code>. Inputs arrive as
-            Polars LazyFrames; return the transformed frame.
+            {{ t("nodeDesignerRef.ui.secretsPrefix") }}<code>.secret_value</code>{{
+              t("nodeDesignerRef.ui.secretsMiddle")
+            }}<code>.value</code>{{ t("nodeDesignerRef.ui.secretsSuffix") }}
           </p>
         </section>
 
         <div class="cr-section-label">
-          <span>Components</span>
-          <span class="cr-section-hint">{{ componentDocs.length }} · click to expand</span>
+          <span>{{ t("nodeDesignerRef.ui.components") }}</span>
+          <span class="cr-section-hint">{{ t("nodeDesignerRef.ui.expandHint", { count: componentDocs.length }) }}</span>
         </div>
 
         <CollapsibleSection
@@ -43,7 +45,7 @@
         >
           <div class="cr-body">
             <div class="cr-meta">
-              <span class="cr-label">{{ comp.label }}</span>
+              <span class="cr-label">{{ tr("label", comp, comp.label) }}</span>
               <span
                 class="cr-badge"
                 :class="comp.needsInput ? 'cr-badge--input' : 'cr-badge--muted'"
@@ -51,14 +53,14 @@
                 <i
                   :class="comp.needsInput ? 'fa-solid fa-plug' : 'fa-solid fa-plug-circle-xmark'"
                 ></i>
-                {{ comp.needsInput ? "Needs a connected input" : "No input required" }}
+                {{ comp.needsInput ? t("nodeDesignerRef.ui.needsInput") : t("nodeDesignerRef.ui.noInput") }}
               </span>
             </div>
 
-            <p class="cr-what">{{ comp.whatItDoes }}</p>
+            <p class="cr-what">{{ tr("whatItDoes", comp, comp.whatItDoes) }}</p>
 
             <div class="cr-field">
-              <div class="cr-field-title">Returns</div>
+              <div class="cr-field-title">{{ t("nodeDesignerRef.ui.returns") }}</div>
               <pre class="help-code"><code>{{ returnsChip(comp.returns) }}</code></pre>
               <pre
                 v-if="comp.returns.shape"
@@ -67,27 +69,27 @@
             </div>
 
             <div class="cr-field">
-              <div class="cr-field-title">Configure</div>
+              <div class="cr-field-title">{{ t("nodeDesignerRef.ui.configure") }}</div>
               <ul class="cr-config">
                 <li v-for="p in comp.configure" :key="p.prop">
-                  <code>{{ p.prop }}</code> — {{ p.desc }}
+                  <code>{{ p.prop }}</code> — {{ tr(`configure.${p.prop}`, comp, p.desc) }}
                 </li>
               </ul>
             </div>
 
             <div class="cr-field">
-              <div class="cr-field-title">How to use</div>
+              <div class="cr-field-title">{{ t("nodeDesignerRef.ui.howToUse") }}</div>
               <pre class="help-code"><code>{{ comp.howToUse }}</code></pre>
             </div>
 
             <div class="cr-field">
-              <div class="cr-field-title">When to use</div>
-              <p class="cr-when">{{ comp.whenToUse }}</p>
+              <div class="cr-field-title">{{ t("nodeDesignerRef.ui.whenToUse") }}</div>
+              <p class="cr-when">{{ tr("whenToUse", comp, comp.whenToUse) }}</p>
             </div>
 
             <div v-if="comp.note" class="help-note">
               <i class="fa-solid fa-lightbulb"></i>
-              <span>{{ comp.note }}</span>
+              <span>{{ tr("note", comp, comp.note) }}</span>
             </div>
           </div>
         </CollapsibleSection>
@@ -95,9 +97,9 @@
       <div class="modal-actions">
         <button type="button" class="help-docs-link" @click="openDocs">
           <i class="fa-solid fa-book"></i>
-          Full guide: creating custom nodes
+          {{ t("nodeDesignerRef.ui.fullGuide") }}
         </button>
-        <button class="btn btn-primary" @click="emit('close')">Close</button>
+        <button class="btn btn-primary" @click="emit('close')">{{ t("nodeDesignerRef.ui.close") }}</button>
       </div>
     </div>
   </div>
@@ -105,11 +107,20 @@
 
 <script setup lang="ts">
 import { nextTick, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import CollapsibleSection from "../../components/common/CollapsibleSection/CollapsibleSection.vue";
 import { componentDocs, returnsChip } from "./componentDocs";
 import { docsUrl } from "../../lib/docsLinks";
 import { desktop } from "../../../lib/desktop";
 import type { ComponentType } from "./designerState";
+
+const { t, te } = useI18n();
+
+/** Fall back to the English catalogue text when a key is missing. */
+const tr = (path: string, comp: { type: string }, fallback: string): string => {
+  const key = `nodeDesignerRef.${comp.type}.${path}`;
+  return te(key) ? t(key) : fallback;
+};
 
 const props = withDefaults(
   defineProps<{
