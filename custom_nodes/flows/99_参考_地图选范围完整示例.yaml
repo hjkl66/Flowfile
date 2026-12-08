@@ -1,0 +1,259 @@
+flowfile_version: 0.27.1
+flowfile_id: 777888999
+flowfile_name: 99_参考_地图选范围完整示例
+flowfile_settings:
+  description: 读取事故表 → 生成点位 → 在地图上选定范围 → 空间连接筛出范围内的事故 → 上图
+  execution_mode: Performance
+  execution_location: auto
+  auto_save: false
+  show_detailed_progress: true
+  validate_settings: true
+  max_parallel_workers: 4
+  source_registration_id: null
+  parameters: []
+nodes:
+- id: 1
+  type: database_reader
+  is_start_node: true
+  description: 读取 tgis_nx.demo.accidents（100,177 行）
+  node_reference: null
+  x_position: 40
+  y_position: 240
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: null
+  outputs: [2]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    database_settings:
+      connection_mode: reference
+      database_connection: null
+      database_connection_name: T-GIS 事故示例 (PostGIS)
+      database_name: tgis_nx
+      schema_name: demo
+      table_name: accidents
+      query: null
+      query_mode: table
+    fields: []
+- id: 2
+  type: create_points
+  is_start_node: false
+  description: 用 lon / lat 生成点位（geometry 列）
+  node_reference: null
+  x_position: 320
+  y_position: 240
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [1]
+  outputs: [5]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    settings:
+      coordinates:
+        latitude: lat
+        longitude: lon
+        output_column: geometry
+        other_crs: false
+      system:
+        crs: EPSG:28992
+    kernel_id: null
+    output_names: [main]
+    settings_format_version: 1
+    is_user_defined: true
+- id: 3
+  type: map_area
+  is_start_node: false
+  description: 在地图上框选行政区划（517.geojson）
+  node_reference: null
+  x_position: 320
+  y_position: 500
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [1]
+  outputs: [5]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    settings:
+      howto: {}
+      data:
+        boundary_path: /app/user_data/workspaces/2/517.geojson
+        key_field: BZ1
+        geometry_column: ''
+        lon_column: ''
+        lat_column: ''
+        label_columns: ''
+        max_features: 20000
+      pick:
+        mode: click
+        key_column: ''
+        key_field: BZ1
+        selected: 640303, 640323, 640502
+        wkt: ''
+        west: 0
+        south: 0
+        east: 0
+        north: 0
+        area_name: 框选范围
+      map:
+        basemap: gaode
+        theme: light
+        fill_color: '#3D9BF2'
+        point_radius: 2.5
+        select_color: '#E5484D'
+        center_lon: 106.28
+        center_lat: 38.47
+        zoom: 7
+      output:
+        name_column: range_name
+        geometry_column: geometry
+      artifact:
+        artifact_name: 范围地图
+    kernel_id: geo-demo
+    output_names: [main]
+    settings_format_version: 1
+    is_user_defined: true
+- id: 5
+  type: spatial_join
+  is_start_node: false
+  description: 事故点落在哪个范围内（matched = 范围内）
+  node_reference: null
+  x_position: 620
+  y_position: 340
+  group_id: null
+  left_input_id: null
+  right_input_id: 3
+  input_ids: [2]
+  outputs: [4, 6]
+  output_handles: [output-0, output-1]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    settings:
+      match:
+        left_geometry: geometry
+        right_geometry: geometry
+        method: inside
+        use_distance: false
+      nearby:
+        distance: 1000.0
+        unit: meters
+    kernel_id: null
+    output_names: [matched, unmatched]
+    settings_format_version: 1
+    is_user_defined: true
+- id: 4
+  type: map_preview_deckgl
+  is_start_node: false
+  description: 范围内的事故点上图
+  node_reference: null
+  x_position: 920
+  y_position: 240
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [5]
+  outputs: []
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    settings:
+      map:
+        geometry_column: geometry
+        label_columns: []
+        color_by_column: ''
+        max_features: 50000
+      label:
+        rank_column: ''
+        rank_top_n: 20
+        rank_top_label: 高发
+        rank_top_color: '#E5484D'
+        rank_mid_n: 50
+        rank_mid_label: 多发
+        rank_mid_color: '#F2994A'
+        rank_other_label: 正常
+        rank_other_color: '#9AA5B8'
+        rank_label_column: 分组
+      style:
+        fill_color: '#3D9BF2'
+        stroke_color: '#1B4F9C'
+        point_radius: 3
+        line_width: 2
+        opacity: 0.85
+        pitch: 0
+        theme: light
+      artifact:
+        artifact_name: 范围内事故点
+    kernel_id: geo-demo
+    output_names: [main]
+    settings_format_version: 1
+    is_user_defined: true
+- id: 6
+  type: map_preview_deckgl
+  is_start_node: false
+  description: 范围外的事故点（对照）
+  node_reference: null
+  x_position: 920
+  y_position: 480
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [5]
+  outputs: []
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    settings:
+      map:
+        geometry_column: geometry
+        label_columns: []
+        color_by_column: ''
+        max_features: 50000
+      label:
+        rank_column: ''
+        rank_top_n: 20
+        rank_top_label: 高发
+        rank_top_color: '#E5484D'
+        rank_mid_n: 50
+        rank_mid_label: 多发
+        rank_mid_color: '#F2994A'
+        rank_other_label: 正常
+        rank_other_color: '#9AA5B8'
+        rank_label_column: 分组
+      style:
+        fill_color: '#9AA5B8'
+        stroke_color: '#64748B'
+        point_radius: 2
+        line_width: 1
+        opacity: 0.7
+        pitch: 0
+        theme: light
+      artifact:
+        artifact_name: 范围外事故点
+    kernel_id: geo-demo
+    output_names: [main]
+    settings_format_version: 1
+    is_user_defined: true
+connectors: []

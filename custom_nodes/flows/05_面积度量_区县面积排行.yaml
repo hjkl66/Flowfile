@@ -1,0 +1,115 @@
+flowfile_version: 0.27.1
+flowfile_id: 880010005
+flowfile_name: 05_面积度量_区县面积排行
+flowfile_settings:
+  description: 读取区县面 → 球面面积度量（平方公里）→ 排序 → 写回数据库
+  execution_mode: Performance
+  execution_location: local
+  auto_save: false
+  show_detailed_progress: true
+  validate_settings: true
+  max_parallel_workers: 4
+  parameters: []
+nodes:
+- id: 1
+  type: database_reader
+  is_start_node: true
+  description: 读取区县面
+  node_reference: null
+  x_position: 40
+  y_position: 200
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: null
+  outputs: [2]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    database_settings:
+      connection_mode: reference
+      database_connection: null
+      database_connection_name: T-GIS 事故示例 (PostGIS)
+      database_name: tgis_nx
+      schema_name: null
+      table_name: null
+      query: "SELECT xzqh_code, xzqh_name, geom FROM nx_lhy_h5.ry_xzqh WHERE type = '区县'"
+      query_mode: query
+    fields: []
+- id: 2
+  type: measure
+  is_start_node: false
+  description: 计算面积（平方公里）与中心点
+  node_reference: null
+  x_position: 340
+  y_position: 200
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [1]
+  outputs: [3]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    settings:
+      measure:
+        geometry_column: geom
+        measurements: [area, centre_coords]
+        units: kilometers
+    kernel_id: null
+    output_names: [main]
+    settings_format_version: 1
+    is_user_defined: true
+- id: 3
+  type: sort
+  is_start_node: false
+  description: 面积从大到小
+  node_reference: null
+  x_position: 640
+  y_position: 200
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [2]
+  outputs: [4]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    sort_input:
+    - column: area
+      how: desc
+- id: 4
+  type: database_writer
+  is_start_node: false
+  description: 写回 demo.county_area
+  node_reference: null
+  x_position: 940
+  y_position: 200
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [3]
+  outputs: []
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    database_write_settings:
+      connection_mode: reference
+      database_connection: null
+      database_connection_name: T-GIS 事故示例 (PostGIS)
+      schema_name: demo
+      table_name: county_area
+      if_exists: replace
+connectors: []

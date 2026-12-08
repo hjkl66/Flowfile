@@ -1,0 +1,213 @@
+flowfile_version: 0.27.1
+flowfile_id: 880010003
+flowfile_name: 03_缓冲区分析_道路周边事故
+flowfile_settings:
+  description: 道路做 100 米缓冲区 → 事故点落入缓冲区 → 按道路统计事故数（兴庆区）→ 写回数据库
+  execution_mode: Performance
+  execution_location: local
+  auto_save: false
+  show_detailed_progress: true
+  validate_settings: true
+  max_parallel_workers: 4
+  parameters: []
+nodes:
+- id: 1
+  type: database_reader
+  is_start_node: true
+  description: 读取兴庆区道路（772 条）
+  node_reference: null
+  x_position: 40
+  y_position: 120
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: null
+  outputs: [2]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    database_settings:
+      connection_mode: reference
+      database_connection: null
+      database_connection_name: T-GIS 事故示例 (PostGIS)
+      database_name: tgis_nx
+      schema_name: null
+      table_name: null
+      query: "SELECT road_id, road_name, road_type, geom84 FROM nx_lhy_h5.ry_road WHERE geom84 IS NOT NULL AND xzqh = '640104'"
+      query_mode: query
+    fields: []
+- id: 2
+  type: buffer
+  is_start_node: false
+  description: 道路两侧各扩 100 米
+  node_reference: null
+  x_position: 340
+  y_position: 120
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [1]
+  outputs: [5]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    settings:
+      buffer:
+        geometry_column: geom84
+        distance: 100.0
+        unit: meters
+        output_column: zone
+        smoother: false
+      shape:
+        quad_segments: 8.0
+    kernel_id: null
+    output_names: [main]
+    settings_format_version: 1
+    is_user_defined: true
+- id: 3
+  type: database_reader
+  is_start_node: true
+  description: 读取事故点
+  node_reference: null
+  x_position: 40
+  y_position: 420
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: null
+  outputs: [4]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    database_settings:
+      connection_mode: reference
+      database_connection: null
+      database_connection_name: T-GIS 事故示例 (PostGIS)
+      database_name: tgis_nx
+      schema_name: demo
+      table_name: accidents
+      query: null
+      query_mode: table
+    fields: []
+- id: 4
+  type: create_points
+  is_start_node: false
+  description: 经纬度生成点
+  node_reference: null
+  x_position: 340
+  y_position: 420
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [3]
+  outputs: [5]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    settings:
+      coordinates:
+        latitude: lat
+        longitude: lon
+        output_column: geometry
+        other_crs: false
+      system:
+        crs: EPSG:28992
+    kernel_id: null
+    output_names: [main]
+    settings_format_version: 1
+    is_user_defined: true
+- id: 5
+  type: spatial_join
+  is_start_node: false
+  description: 事故点是否落在道路缓冲区内
+  node_reference: null
+  x_position: 640
+  y_position: 260
+  group_id: null
+  left_input_id: null
+  right_input_id: 2
+  input_ids: [4]
+  outputs: [6, 7]
+  output_handles: [output-0, output-1]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    settings:
+      match:
+        left_geometry: geometry
+        right_geometry: zone
+        method: inside
+        use_distance: false
+      nearby:
+        distance: 1000.0
+        unit: meters
+    kernel_id: null
+    output_names: [matched, unmatched]
+    settings_format_version: 1
+    is_user_defined: true
+- id: 6
+  type: group_by
+  is_start_node: false
+  description: 按道路统计事故数
+  node_reference: null
+  x_position: 940
+  y_position: 260
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [5]
+  outputs: [7]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    groupby_input:
+      agg_cols:
+      - old_name: road_name
+        agg: groupby
+      - old_name: accident_id
+        agg: count
+        new_name: accident_cnt
+        output_type: Numeric
+- id: 7
+  type: database_writer
+  is_start_node: false
+  description: 写回 demo.road_accident_count
+  node_reference: null
+  x_position: 1240
+  y_position: 260
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [6]
+  outputs: []
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    database_write_settings:
+      connection_mode: reference
+      database_connection: null
+      database_connection_name: T-GIS 事故示例 (PostGIS)
+      schema_name: demo
+      table_name: road_accident_count
+      if_exists: replace
+connectors: []

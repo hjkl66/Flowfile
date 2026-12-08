@@ -1,0 +1,185 @@
+flowfile_version: 0.27.1
+flowfile_id: 880010006
+flowfile_name: 06_地图框选_范围内事故
+flowfile_settings:
+  description: 在地图上框选/点选区县作为范围条件 → 筛出范围内事故 → 写回数据库
+  execution_mode: Performance
+  execution_location: local
+  auto_save: false
+  show_detailed_progress: true
+  validate_settings: true
+  max_parallel_workers: 4
+  parameters: []
+nodes:
+- id: 1
+  type: database_reader
+  is_start_node: true
+  description: 读取事故点
+  node_reference: null
+  x_position: 40
+  y_position: 260
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: null
+  outputs: [2]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    database_settings:
+      connection_mode: reference
+      database_connection: null
+      database_connection_name: T-GIS 事故示例 (PostGIS)
+      database_name: tgis_nx
+      schema_name: demo
+      table_name: accidents
+      query: null
+      query_mode: table
+    fields: []
+- id: 2
+  type: create_points
+  is_start_node: false
+  description: 经纬度生成点
+  node_reference: null
+  x_position: 340
+  y_position: 260
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [1]
+  outputs: [4]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    settings:
+      coordinates:
+        latitude: lat
+        longitude: lon
+        output_column: geometry
+        other_crs: false
+      system:
+        crs: EPSG:28992
+    kernel_id: null
+    output_names: [main]
+    settings_format_version: 1
+    is_user_defined: true
+- id: 3
+  type: map_area
+  is_start_node: false
+  description: 在地图上选范围（演示已预选兴庆区+金凤区）
+  node_reference: null
+  x_position: 340
+  y_position: 560
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [1]
+  outputs: [4]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    settings:
+      howto: {}
+      data:
+        boundary_path: /app/user_data/workspaces/2/517.geojson
+        key_field: BZ1
+        geometry_column: ''
+        lon_column: ''
+        lat_column: ''
+        label_columns: ''
+        max_features: 20000
+      pick:
+        mode: click
+        key_column: ''
+        key_field: BZ1
+        selected: '640104, 640106'
+        wkt: ''
+        west: 0
+        south: 0
+        east: 0
+        north: 0
+        area_name: 框选范围
+      map:
+        basemap: gaode
+        theme: light
+        fill_color: '#3D9BF2'
+        point_radius: 2.5
+        select_color: '#E5484D'
+        center_lon: 106.28
+        center_lat: 38.47
+        zoom: 10
+      output:
+        name_column: range_name
+        geometry_column: geometry
+      artifact:
+        artifact_name: 框选地图
+    kernel_id: geo-demo
+    output_names: [main]
+    settings_format_version: 1
+    is_user_defined: true
+- id: 4
+  type: spatial_join
+  is_start_node: false
+  description: 事故是否落在框选范围内
+  node_reference: null
+  x_position: 640
+  y_position: 400
+  group_id: null
+  left_input_id: null
+  right_input_id: 3
+  input_ids: [2]
+  outputs: [5, 6]
+  output_handles: [output-0, output-1]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    settings:
+      match:
+        left_geometry: geometry
+        right_geometry: geometry
+        method: inside
+        use_distance: false
+      nearby:
+        distance: 1000.0
+        unit: meters
+    kernel_id: null
+    output_names: [matched, unmatched]
+    settings_format_version: 1
+    is_user_defined: true
+- id: 5
+  type: database_writer
+  is_start_node: false
+  description: 写回 demo.accident_in_area
+  node_reference: null
+  x_position: 940
+  y_position: 400
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [4]
+  outputs: []
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    database_write_settings:
+      connection_mode: reference
+      database_connection: null
+      database_connection_name: T-GIS 事故示例 (PostGIS)
+      schema_name: demo
+      table_name: accident_in_area
+      if_exists: replace
+connectors: []

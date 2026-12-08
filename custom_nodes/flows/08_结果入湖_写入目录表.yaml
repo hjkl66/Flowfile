@@ -1,0 +1,167 @@
+flowfile_version: 0.27.1
+flowfile_id: 880010008
+flowfile_name: 08_结果入湖_写入目录表
+flowfile_settings:
+  description: 把 PostGIS 里的分析结果同时发布到数据目录（Delta 表），供可视化与 API 直接使用
+  execution_mode: Performance
+  execution_location: local
+  auto_save: false
+  show_detailed_progress: true
+  validate_settings: true
+  max_parallel_workers: 4
+  parameters: []
+nodes:
+- id: 1
+  type: database_reader
+  is_start_node: true
+  description: 读取 各区县事故数
+  node_reference: null
+  x_position: 40
+  y_position: 120
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: null
+  outputs: [2]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    database_settings:
+      connection_mode: reference
+      database_connection: null
+      database_connection_name: T-GIS 事故示例 (PostGIS)
+      database_name: tgis_nx
+      schema_name: null
+      table_name: null
+      query: "SELECT xzqh_name, xzqh_code, accident_cnt FROM demo.accident_by_county"
+      query_mode: query
+    fields: []
+- id: 2
+  type: catalog_writer
+  is_start_node: false
+  description: 发布 事故按区县统计
+  node_reference: null
+  x_position: 380
+  y_position: 120
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [1]
+  outputs: []
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    catalog_write_settings:
+      table_name: accident_by_county
+      namespace_full_name: General.GIS 演示
+      write_mode: overwrite
+      description: 各区县事故总数（由 02 流程的计算结果发布）
+- id: 3
+  type: database_reader
+  is_start_node: true
+  description: 读取 事故高发道路 TOP15
+  node_reference: null
+  x_position: 40
+  y_position: 360
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: null
+  outputs: [4]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    database_settings:
+      connection_mode: reference
+      database_connection: null
+      database_connection_name: T-GIS 事故示例 (PostGIS)
+      database_name: tgis_nx
+      schema_name: null
+      table_name: null
+      query: "SELECT road_name, accident_cnt FROM demo.road_accident_count ORDER BY accident_cnt DESC LIMIT 15"
+      query_mode: query
+    fields: []
+- id: 4
+  type: catalog_writer
+  is_start_node: false
+  description: 发布 事故高发道路
+  node_reference: null
+  x_position: 380
+  y_position: 360
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [3]
+  outputs: []
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    catalog_write_settings:
+      table_name: road_hotspot
+      namespace_full_name: General.GIS 演示
+      write_mode: overwrite
+      description: 事故最多的 15 条道路（由 03 流程的计算结果发布）
+- id: 5
+  type: database_reader
+  is_start_node: true
+  description: 读取 区县面积
+  node_reference: null
+  x_position: 40
+  y_position: 600
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: null
+  outputs: [6]
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    database_settings:
+      connection_mode: reference
+      database_connection: null
+      database_connection_name: T-GIS 事故示例 (PostGIS)
+      database_name: tgis_nx
+      schema_name: null
+      table_name: null
+      query: "SELECT xzqh_name, area, centre_lat, centre_lon FROM demo.county_area"
+      query_mode: query
+    fields: []
+- id: 6
+  type: catalog_writer
+  is_start_node: false
+  description: 发布 区县面积
+  node_reference: null
+  x_position: 380
+  y_position: 600
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: [5]
+  outputs: []
+  output_handles: [output-0]
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: local
+    output_field_config: null
+    catalog_write_settings:
+      table_name: county_area_rank
+      namespace_full_name: General.GIS 演示
+      write_mode: overwrite
+      description: 各区县面积与中心点（由 05 流程的计算结果发布）
+connectors: []
