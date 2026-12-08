@@ -1,10 +1,10 @@
 <template>
   <div class="designer-empty-state">
     <div class="empty-content">
-      <div v-if="recentsToShow.length" class="empty-recents">
+      <div v-if="visibleRecents.length" class="empty-recents">
         <h4 class="recents-title">{{ t("designer.recentFlows") }}</h4>
         <ul class="recents-list">
-          <li v-for="flow in recentsToShow" :key="flow.path">
+          <li v-for="flow in visibleRecents" :key="flow.path">
             <div
               class="recent-row"
               role="button"
@@ -35,7 +35,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   recentDisplayName,
@@ -54,6 +54,11 @@ const { recentFlows, reconcileWithCatalog } = useRecentFlows();
 // Miniature of the Home screen's recents — full management (remove, context menu) stays there.
 const recentsToShow = computed(() => recentFlows.value.slice(0, 5));
 
+// A fresh browser profile has no recents; the catalog still knows every registered flow, so
+// show those instead of an empty canvas.
+const catalogFallback = ref<RecentFlow[]>([]);
+const visibleRecents = computed(() => (recentFlows.value.length ? recentsToShow.value : catalogFallback.value));
+
 const parentFolder = (path: string): string => {
   const parts = path.split(/[/\\]/).filter(Boolean);
   return parts.length > 1 ? parts[parts.length - 2] : "";
@@ -61,6 +66,24 @@ const parentFolder = (path: string): string => {
 
 onMounted(() => {
   reconcileWithCatalog();
+  if (recentFlows.value.length) return;
+  void (async () => {
+    try {
+      const { CatalogApi } = await import("../../api");
+      const flows = await CatalogApi.getFlows();
+      catalogFallback.value = flows
+        .filter((f) => f.file_exists !== false && !!f.flow_path)
+        .slice(0, 5)
+        .map((f) => ({
+          path: f.flow_path,
+          name: f.name,
+          lastOpened: 0,
+          catalogId: f.id,
+        }));
+    } catch {
+      /* best-effort: an empty list just leaves the canvas blank */
+    }
+  })();
 });
 </script>
 
