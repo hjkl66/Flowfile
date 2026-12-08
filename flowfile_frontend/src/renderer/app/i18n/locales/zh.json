@@ -2,7 +2,7 @@
   "menu": {
     "pages": "页面导航",
     "menuWidth": "菜单宽度",
-    "home": "项目",
+    "home": "首页",
     "designer": "流程",
     "catalog": "资源",
     "catalogBrowse": "目录浏览",
@@ -1564,7 +1564,7 @@
     "dashboards": "仪表盘",
     "dashboardsDesc": "用你的数据做图表和仪表盘",
     "tutorialAria": "教程",
-    "newToFlowfile": "第一次使用 Flowfile？",
+    "newToFlowfile": "第一次使用 T-ETL？",
     "tutorialSub": "大约 3 分钟做出第一个流程，全程分步引导。",
     "startTutorial": "开始教程",
     "dismiss": "关闭",
@@ -1923,7 +1923,7 @@
       "intro": "直接创建数据"
     },
     "read": {
-      "title": "读取数据",
+      "title": "读取文件",
       "intro": "从 CSV、Excel 或 Parquet 文件加载数据"
     },
     "join": {
