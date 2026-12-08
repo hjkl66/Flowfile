@@ -272,9 +272,9 @@
         <div class="info-card clickable" @click="$emit('openTab', 'visuals')">
           <div class="info-card-header">
             <i class="fa-solid fa-chart-pie"></i>
-            <h4>{{ t("catalogOverview.visuals") }}</h4>
+            <h4>{{ t("catalogOverview.dashboards") }}</h4>
           </div>
-          <p>{{ t("catalogOverview.visualsBody") }}</p>
+          <p>{{ t("catalogOverview.dashboardsBody") }}</p>
         </div>
         <div class="info-card clickable" @click="$emit('openTab', 'apis')">
           <div class="info-card-header">

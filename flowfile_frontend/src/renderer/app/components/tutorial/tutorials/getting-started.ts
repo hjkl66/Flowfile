@@ -120,7 +120,7 @@ export const gettingStartedTutorial: Tutorial = {
       get content() {
         return tc("tutorial.gettingStarted.create-flow.content", sampleParams);
       },
-      target: "[data-tutorial='quick-create-main-btn']",
+      target: "[data-tutorial='empty-new-flow-btn']",
       position: "bottom",
       interaction: "spotlight",
       advanceWhen: { event: "flow-created" },

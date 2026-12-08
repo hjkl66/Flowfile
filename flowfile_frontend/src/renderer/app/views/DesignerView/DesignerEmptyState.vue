@@ -20,7 +20,12 @@
       <p class="empty-description">{{ t("designer.emptyDesc") }}</p>
 
       <div class="empty-actions">
-        <button type="button" class="empty-btn empty-btn--primary" @click="emit('new-flow')">
+        <button
+          type="button"
+          class="empty-btn empty-btn--primary"
+          data-tutorial="empty-new-flow-btn"
+          @click="emit('new-flow')"
+        >
           <span class="material-icons btn-icon">add</span>
           <span>{{ t("designer.newFlow") }}</span>
         </button>

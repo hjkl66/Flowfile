@@ -1,5 +1,7 @@
 {
   "menu": {
+    "pages": "页面导航",
+    "menuWidth": "菜单宽度",
     "home": "项目",
     "designer": "流程",
     "catalog": "资源",
@@ -902,6 +904,8 @@
     "favorites": "收藏"
   },
   "catalogOverview": {
+    "dashboards": "仪表盘",
+    "dashboardsBody": "从目录表或 SQL 查询构建图表，并组装成仪表盘。保存的图表与其来源数据保持关联，可在「仪表盘」页签中查看。",
     "title": "数据目录总览",
     "registeredFlows": "已注册流程",
     "totalRuns": "总运行次数",
@@ -1481,6 +1485,8 @@
     "search": "搜索"
   },
   "home": {
+    "dashboards": "仪表盘",
+    "dashboardsDesc": "用你的数据做图表和仪表盘",
     "tutorialAria": "教程",
     "newToFlowfile": "第一次使用 Flowfile？",
     "tutorialSub": "大约 3 分钟做出第一个流程，全程分步引导。",
@@ -1529,6 +1535,10 @@
     "saveDesc": "保存对该流程的改动。点击 ▼ 可使用“另存为…”。",
     "saveShortcutHint": "即可保存。",
     "moreSaveOptions": "更多保存选项",
+    "publishToHub": "发布到 Hub…",
+    "run": "运行",
+    "stop": "停止",
+    "stopping": "正在停止…",
     "openTitle": "打开",
     "openDesc": "打开一个已有流程。",
     "openShortcutHint": "即可打开选择器。",
@@ -1574,6 +1584,11 @@
     "parametersHintSuffix": "语法引用。"
   },
   "designer": {
+    "newOrOpen": "新建或打开流程",
+    "moreTabs": "更多页签",
+    "scrollTabsLeft": "向左滚动标签页",
+    "scrollTabsRight": "向右滚动标签页",
+    "running": "正在运行",
     "panelTitle": "数据操作",
     "loadingFlows": "正在加载流程…",
     "loadingFlow": "正在加载流程…",

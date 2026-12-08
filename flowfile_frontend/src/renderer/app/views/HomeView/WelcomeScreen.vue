@@ -235,8 +235,8 @@
           <button class="explore-tile" @click="goVisuals">
             <span class="explore-icon"><i class="fa-solid fa-chart-pie"></i></span>
             <span class="explore-text">
-              <span class="explore-label">{{ t("home.visuals") }}</span>
-              <span class="explore-desc">{{ t("home.visualsDesc") }}</span>
+              <span class="explore-label">{{ t("home.dashboards") }}</span>
+              <span class="explore-desc">{{ t("home.dashboardsDesc") }}</span>
             </span>
           </button>
           <button class="explore-tile" @click="goSchedules">

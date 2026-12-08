@@ -5,7 +5,6 @@
 
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { View, Minus } from "@element-plus/icons-vue";
 import { useNodeStore } from "../../../stores/column-store";
 import { useEditorStore } from "../../../stores/editor-store";
 import { useItemStore } from "../../common/DraggableItem/stateStore";
@@ -22,10 +21,6 @@ const { t } = useI18n();
 
 const runButton = ref<InstanceType<typeof RunButton> | null>(null);
 const showShareLink = ref(false);
-
-// The assistant pill sits in the header again (it was parked while the drawer
-// was still reachable only from Settings → AI and Ctrl/⌘+K).
-const SHOW_AI_TRIGGER = true;
 
 const showFlowResult = computed(() => nodeStore.showFlowResult);
 
@@ -64,68 +59,67 @@ defineExpose({
 
 <template>
   <div class="right-cluster">
-    <ai-assistant-trigger v-if="SHOW_AI_TRIGGER" />
+    <ai-assistant-trigger />
 
     <pop-over :content="t('designerHeader.codeToggle')" placement="bottom">
       <button
-        class="header-btn action-btn"
+        class="header-btn"
         data-tutorial="generate-code-btn"
-        :class="{ active: nodeStore.showCodeGenerator }"
+        :class="{ 'is-on': nodeStore.showCodeGenerator }"
         :aria-label="
-          nodeStore.showCodeGenerator ? t('designerHeader.codeHide') : t('designerHeader.codeShow')
+          nodeStore.showCodeGenerator
+            ? t('designerHeader.codeHide')
+            : t('designerHeader.codeShow')
         "
         :aria-pressed="nodeStore.showCodeGenerator"
         type="button"
         @click="toggleCodeGenerator"
       >
-        <span class="material-icons btn-icon" aria-hidden="true">code</span>
-        <span class="btn-text">{{ t("designerHeader.code") }}</span>
+        <span class="material-icons" aria-hidden="true">code</span>
+        <span class="header-btn__label">{{ t("designerHeader.code") }}</span>
       </button>
     </pop-over>
 
-    <pop-over :content="t('designerHeader.runFlow')" placement="bottom">
-      <run-button ref="runButton" :flow-id="nodeStore.flow_id" data-tutorial="run-btn" />
-    </pop-over>
+    <span class="header-sep" aria-hidden="true" />
 
-    <span class="cluster-separator" aria-hidden="true" />
-
-    <pop-over :content="t('designerHeader.shareLink')" placement="bottom">
+    <pop-over :content="t('designerHeader.toggleResults')" placement="bottom">
       <button
-        class="header-btn action-btn action-btn--icon-only"
+        class="header-btn header-btn--icon"
+        :class="{ 'is-on': showFlowResult }"
         type="button"
-        :aria-label="t('designerHeader.shareLinkAria')"
-        @click="showShareLink = true"
+        :aria-label="showFlowResult ? t('designerHeader.hideResults') : t('designerHeader.showResults')"
+        :aria-pressed="showFlowResult"
+        @click="toggleResults"
       >
-        <span class="material-icons btn-icon" aria-hidden="true">link</span>
+        <span class="material-icons" aria-hidden="true">terminal</span>
       </button>
     </pop-over>
 
     <pop-over :content="t('designerHeader.flowSettings')" placement="bottom">
       <button
-        class="header-btn action-btn action-btn--icon-only"
+        class="header-btn header-btn--icon"
         data-tutorial="settings-btn"
         type="button"
         :aria-label="t('designerHeader.flowSettings')"
         @click="openSettings"
       >
-        <span class="material-icons btn-icon" aria-hidden="true">settings</span>
+        <span class="material-icons" aria-hidden="true">tune</span>
       </button>
     </pop-over>
 
-    <pop-over :content="t('designerHeader.toggleResults')" placement="bottom">
+    <pop-over :content="t('designerHeader.shareLink')" placement="bottom">
       <button
-        class="header-btn action-btn action-btn--icon-only"
-        :class="{ active: showFlowResult }"
+        class="header-btn header-btn--icon"
         type="button"
-        :aria-label="
-          showFlowResult ? t('designerHeader.hideResults') : t('designerHeader.showResults')
-        "
-        :aria-pressed="showFlowResult"
-        @click="toggleResults"
+        :aria-label="t('designerHeader.shareLinkAria')"
+        @click="showShareLink = true"
       >
-        <el-icon v-if="!showFlowResult"><View /></el-icon>
-        <el-icon v-else><Minus /></el-icon>
+        <span class="material-icons" aria-hidden="true">link</span>
       </button>
+    </pop-over>
+
+    <pop-over :content="t('designerHeader.runFlow')" placement="bottom">
+      <run-button ref="runButton" :flow-id="nodeStore.flow_id" data-tutorial="run-btn" />
     </pop-over>
 
     <share-link-dialog v-if="showShareLink" v-model="showShareLink" />
@@ -136,64 +130,8 @@ defineExpose({
 .right-cluster {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-2);
-  height: 50px;
-  padding-right: var(--spacing-3);
+  gap: 2px;
+  height: 100%;
   font-family: var(--font-family-base);
-}
-
-.action-btn:hover {
-  background-color: var(--color-background-tertiary);
-  border-color: var(--color-border-secondary);
-}
-
-.action-btn:active {
-  transform: translateY(1px);
-  box-shadow: none;
-}
-
-.action-btn.active {
-  background-color: var(--color-accent-subtle);
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
-
-.action-btn--icon-only {
-  padding: 0;
-  min-width: 28px;
-  justify-content: center;
-}
-
-.btn-icon {
-  font-size: 14px;
-  color: var(--color-text-secondary);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-}
-
-.action-btn:hover .btn-icon {
-  color: var(--color-text-primary);
-}
-
-.action-btn.active .btn-icon {
-  color: var(--color-accent);
-}
-
-.btn-text {
-  white-space: nowrap;
-}
-
-.cluster-separator {
-  display: inline-block;
-  width: 1px;
-  height: 20px;
-  background: var(--color-border-primary);
-  margin: 0 var(--spacing-1);
-}
-
-.action-btn--icon-only :deep(.el-icon) {
-  font-size: 14px;
-  line-height: 1;
 }
 </style>
