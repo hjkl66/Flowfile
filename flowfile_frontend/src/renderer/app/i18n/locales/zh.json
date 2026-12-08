@@ -692,7 +692,7 @@
     "start": "启动",
     "stop": "停止",
     "standaloneNotice": "调度器正作为独立服务运行。请到启动它的那个进程中管理。",
-    "embeddedNotice": "调度器运行在 Flowfile 进程内，仅在 Flowfile 运行期间调度才会生效。",
+    "embeddedNotice": "调度器运行在 T-ETL进程内，仅在 T-ETL 运行期间调度才会生效。",
     "standaloneQuestion": "想作为独立服务运行？",
     "standaloneAnswer": "你可以把调度器作为独立的后台服务运行，这样即使关闭界面它也会继续工作：",
     "emptyDescription": "创建调度，即可按定时器或数据表更新自动运行流程。",
@@ -1271,7 +1271,7 @@
     "whatAre": "什么是密钥？",
     "whatAreBody": "密钥是 API Key、密码、令牌等敏感值，你只需保存一次，之后按名称引用。每个值在保存时都会用主密钥加密，并且保存后不会再显示。",
     "whereFrom": "它们从哪里来？",
-    "whereFromBody": "有些由你手动添加；很多则是自动生成的：当你配置数据库、云存储或 Google Analytics 连接时，Flowfile 会自动把凭据作为密钥保存到这里——因此列表里既有你添加的密钥，也有连接托管的密钥。",
+    "whereFromBody": "有些由你手动添加；很多则是自动生成的：当你配置数据库、云存储或 Google Analytics 连接时，T-ETL 会自动把凭据作为密钥保存到这里——因此列表里既有你添加的密钥，也有连接托管的密钥。",
     "howToUse": "如何使用密钥",
     "step1Title": "添加密钥。",
     "step1BodyPrefix": "为它取个名称（例如",
@@ -1279,7 +1279,7 @@
     "step2Title": "按名称引用。",
     "step2Body": "在节点的密钥字段中，或在配置数据库、云存储、Kafka 连接时选择该密钥——不必再次粘贴原始值。",
     "step3Title": "运行流程。",
-    "step3Body": "Flowfile 会在运行时按需解密。密钥值不会出现在流程文件、日志或界面中。",
+    "step3Body": "T-ETL 会在运行时按需解密。密钥值不会出现在流程文件、日志或界面中。",
     "manageSecrets": "管理密钥",
     "storedCount": "已保存 {count} 个密钥。",
     "backToIntro": "返回介绍",
@@ -1757,8 +1757,8 @@
     "schedules": "调度"
   },
   "telemetry": {
-    "headline": "帮助改进 Flowfile？",
-    "body": "Flowfile 可以向项目自建的收集端 events.flowfile.app 发送匿名使用事件，用于帮助确定开发优先级。该功能默认关闭。事件只描述你使用了哪些功能，绝不包含你的数据、文件路径、列名、公式或任何输入内容。若能更好地了解你的使用方式，会非常有帮助！",
+    "headline": "帮助改进 T-ETL？",
+    "body": "T-ETL 可以向项目自建的收集端 events.flowfile.app 发送匿名使用事件，用于帮助确定开发优先级。该功能默认关闭。事件只描述你使用了哪些功能，绝不包含你的数据、文件路径、列名、公式或任何输入内容。若能更好地了解你的使用方式，会非常有帮助！",
     "envVarPrefix": "运维人员可以通过设置 ",
     "envVarSuffix": " 彻底禁用。",
     "exampleToggle": "查看示例事件",
@@ -1863,7 +1863,7 @@
       },
       "watch-run": {
         "title": "看它跑起来",
-        "content": "\n        <p>Flowfile 会一个节点一个节点地处理数据：</p>\n        <ul style=\"margin: 12px 0; padding-left: 20px;\">\n          <li><strong>蓝色</strong>——正在运行</li>\n          <li><strong>绿色</strong>——执行成功</li>\n          <li><strong>红色</strong>——出错了</li>\n        </ul>\n      ",
+        "content": "\n        <p>T-ETL 会一个节点一个节点地处理数据：</p>\n        <ul style=\"margin: 12px 0; padding-left: 20px;\">\n          <li><strong>蓝色</strong>——正在运行</li>\n          <li><strong>绿色</strong>——执行成功</li>\n          <li><strong>红色</strong>——出错了</li>\n        </ul>\n      ",
         "hint": "等待运行结束…"
       },
       "view-results": {
@@ -2833,7 +2833,7 @@
     "title": "需要完成初始化",
     "subtitle": "配置主加密密钥后即可开始使用",
     "whatIsMasterKey": "什么是主密钥？",
-    "whatIsMasterKeyBody": "主密钥用于加密 Flowfile 中保存的所有密钥信息（API Key、密码、令牌）。必须先完成配置才能使用本应用。",
+    "whatIsMasterKeyBody": "主密钥用于加密 T-ETL 中保存的所有密钥信息（API Key、密码、令牌）。必须先完成配置才能使用本应用。",
     "generateMasterKey": "生成主密钥",
     "generating": "生成中…",
     "yourKey": "你生成的主密钥：",
@@ -2844,11 +2844,11 @@
     "importantLabel": "重要：",
     "backupWarning": "请妥善备份该密钥。一旦丢失，所有已保存的密钥信息都将无法恢复。",
     "generateFailed": "生成密钥失败，请检查后端服务是否正在运行。",
-    "footer": "Flowfile — 可视化数据处理"
+    "footer": "T-ETL — 可视化数据处理"
   },
   "about": {
-    "title": "关于 Flowfile",
-    "description": "Flowfile 是一个开源的可视化 ETL 平台。你可以在拖拽式画布上设计数据管道，也可以用 Polars 风格的 FlowFrame API 以 Python 编写，然后通过内置数据目录运行、调度和分享它们。",
+    "title": "关于 T-ETL",
+    "description": "T-ETL 是一个开源的可视化 ETL 平台。你可以在拖拽式画布上设计数据管道，也可以用 Polars 风格的 FlowFrame API 以 Python 编写，然后通过内置数据目录运行、调度和分享它们。",
     "documentation": "文档",
     "checkForUpdates": "检查更新"
   },
@@ -2924,7 +2924,7 @@
   },
   "telemetryCard": {
     "title": "匿名使用统计",
-    "description": "分享匿名使用事件，帮助我们确定 Flowfile 的改进优先级。默认关闭。事件只描述你用了哪些功能——绝不包含你的数据、文件路径、列名、公式或任何输入内容。",
+    "description": "分享匿名使用事件，帮助我们确定 T-ETL 的改进优先级。默认关闭。事件只描述你用了哪些功能——绝不包含你的数据、文件路径、列名、公式或任何输入内容。",
     "whatIsSent": "发送的内容：事件名称、分桶计数和应用版本——不包含你的任何输入。",
     "readExactly": "查看具体发送了什么",
     "unknownState": "无法读取遥测设置，当前状态未知——可能已开启，也可能已关闭。",
@@ -3442,8 +3442,8 @@
     "schemaPrediction": "输出结构预测（可选）",
     "schemaDependsOnData": "输出结构取决于数据取值",
     "mustRunTitle": "用户必须运行该节点才能看到输出列",
-    "mustRunBody": "没有输出结构预测时，Flowfile 不会猜测该节点的结构——下游节点会一直显示「运行该节点以解析列」直到它运行过。如果输出列无需数据即可推导，请在下方添加输出结构预测，让它们立刻解析出来。",
-    "schemaEmpty": "声明输出结构后，Flowfile 无需运行节点（也无需启动内核）即可立即预测列。它在仅有结构的输入上镜像 <code>process</code>——纯 Polars 节点可以直接 <code>return self.process(*inputs)</code>。",
+    "mustRunBody": "没有输出结构预测时，T-ETL不会猜测该节点的结构——下游节点会一直显示「运行该节点以解析列」直到它运行过。如果输出列无需数据即可推导，请在下方添加输出结构预测，让它们立刻解析出来。",
+    "schemaEmpty": "声明输出结构后，T-ETL 无需运行节点（也无需启动内核）即可立即预测列。它在仅有结构的输入上镜像 <code>process</code>——纯 Polars 节点可以直接 <code>return self.process(*inputs)</code>。",
     "addSchemaPrediction": "添加输出结构预测",
     "schemaPredictionTitle": "输出结构预测",
     "schemaPredictionHint": "输入与 process 对应：上游运行过就是真实数据，否则只有结构。返回带输出结构的帧，或返回 None 以回退为运行节点。",
@@ -3900,8 +3900,8 @@
     "stopFailed": "无法关闭项目",
     "settingsUpdated": "项目设置已更新",
     "settingsFailed": "无法更新项目设置",
-    "filesChangedTitle": "文件在 Flowfile 之外被修改",
-    "filesChangedBody": "{message}\n\n{changes}\n\n「应用」让 Flowfile 与文件夹中的文件一致，然后保存；「覆盖」用 Flowfile 持有的内容覆盖这些文件。"
+    "filesChangedTitle": "文件在 T-ETL 之外被修改",
+    "filesChangedBody": "{message}\n\n{changes}\n\n「应用」让 T-ETL 与文件夹中的文件一致，然后保存；「覆盖」用 T-ETL 持有的内容覆盖这些文件。"
   },
   "exploreData": {
     "readConfigFailed": "无法读取当前图表配置。",
@@ -4007,7 +4007,7 @@
     "settings": "设置",
     "noGitTitle": "版本历史不可用",
     "noGitBody": "服务器上没有安装 Git，因此无法保存或列出历史版本。请在 Flowfile 服务器上安装 git 以启用版本历史。",
-    "externalTitle": "文件在 Flowfile 之外被修改",
+    "externalTitle": "文件在 T-ETL 之外被修改",
     "externalBody": "该项目的部分文件被 Flowfile 之外的程序修改过。重新加载即可把这些改动带进来。",
     "secretsTitle": "本机上有 {n} 个密钥缺少取值",
     "secretsBefore": "使用它们的流程在你填入取值之前无法运行：",
@@ -4024,7 +4024,7 @@
     "mirrored": "你的工作已镜像到项目目录。",
     "willInclude": "这个版本将包含：",
     "stopUsing": "停止使用该项目",
-    "stopBody": "文件仍留在磁盘上——Flowfile 只是不再跟踪这个目录。",
+    "stopBody": "文件仍留在磁盘上——T_ETL 只是不再跟踪这个目录。",
     "statusClean": "已全部保存",
     "statusUnsaved": "有未保存修改",
     "statusExternal": "外部已修改"
@@ -4452,7 +4452,7 @@
     "selectColumn": "选择列"
   },
   "pyApi": {
-    "title": "FlowFile Python API 参考",
+    "title": "T-ETL Python API 参考",
     "dataIo": "数据输入 / 输出",
     "readInputAll": "把所有输入拼接成一个 Polars LazyFrame 读入（向后兼容）。",
     "readInputsDict": "把所有输入读入为一个按名称索引的 LazyFrame 列表字典。",
@@ -4475,7 +4475,7 @@
     "getGlobalVersion": "取回全局制品的指定版本。",
     "deleteGlobal": "按名称删除全局制品（可选指定版本）。",
     "logging": "日志",
-    "loggingDesc": "把日志消息发送到 FlowFile 日志查看器，便于调试和监控。",
+    "loggingDesc": "把日志消息发送到 T-ETL 日志查看器，便于调试和监控。",
     "log": "发送一条日志消息（默认级别：INFO）。",
     "logInfo": "发送 INFO 日志。",
     "logWarning": "发送 WARNING 日志。",
@@ -5851,7 +5851,7 @@
     "localFileNote": "有 {count} 个节点读取本地文件，接收方需要自己在浏览器中选择该文件。",
     "placeholderDefault": "该节点无法在浏览器版中运行。",
     "reason": {
-      "locked": "只能在完整版 Flowfile 中运行",
+      "locked": "只能在完整版 T-ETL 中运行",
       "absent": "浏览器版中没有这个节点",
       "catalog": "浏览器版的目录是各浏览器独立的存储",
       "code": "自定义 Python 代码不会随分享链接传递",
@@ -6036,7 +6036,7 @@
     "version": "T-GIS-ETL v{version}",
     "update": {
       "checking": "正在检查…",
-      "newer": "Flowfile {version} 已可用",
+      "newer": "T-ETL {version} 已可用",
       "current": "已是最新版本",
       "failed": "无法检查更新"
     }
