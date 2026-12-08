@@ -118,7 +118,7 @@
         </template>
       </el-dropdown>
 
-      <div class="new-flow-actions">
+      <div v-if="!flows.length" class="new-flow-actions">
         <button
           type="button"
           class="new-flow-btn new-flow-btn--primary"
