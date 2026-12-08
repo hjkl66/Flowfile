@@ -68,7 +68,7 @@ const tabs: { key: ActiveTab; label: string; sidebarKey: string; icon: string }[
   ...connectionTypes.map((t) => ({
     key: t.key,
     label: t.label,
-    sidebarKey: t.sidebarKey,
+    sidebarKey: t.sidebarKey ?? t.label,
     icon: t.icon,
   })),
 ];

@@ -20,7 +20,7 @@
           <i class="fa-solid fa-circle-check"></i>
           {{ statuses[type.key]!.text }}
         </span>
-        <h5 class="overview-card-title">{{ t(type.sidebarKey) }}</h5>
+        <h5 class="overview-card-title">{{ t(type.sidebarKey ?? type.label) }}</h5>
         <p class="overview-card-desc">{{ t(`connectionTypes.${type.key}.description`) }}</p>
         <span class="overview-card-cta">
           {{ ctaLabel(type.key) }}

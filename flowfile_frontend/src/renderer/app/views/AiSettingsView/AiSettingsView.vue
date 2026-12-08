@@ -85,7 +85,7 @@ const isAdmin = computed(() => authStore.isAdmin);
 const isEnablingFlag = ref(false);
 
 const tabs = computed(() =>
-  aiSettingsTabs.map((tab) => ({ key: tab.key, label: t(tab.sidebarKey), icon: tab.icon })),
+  aiSettingsTabs.map((tab) => ({ key: tab.key, label: t(tab.sidebarKey ?? tab.label), icon: tab.icon })),
 );
 
 const isTabKey = (value: unknown): value is AiSettingsTabKey =>
