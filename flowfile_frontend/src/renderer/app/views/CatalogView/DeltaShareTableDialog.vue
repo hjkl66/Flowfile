@@ -86,6 +86,7 @@ import {
   type DeltaSharingStatus,
 } from "../../api/deltaSharing.api";
 import { useAuthStore } from "../../stores/auth-store";
+import i18n from "../../i18n";
 import type { CatalogTable } from "../../types";
 import { detailOf } from "../../utils/apiDetail";
 import { defaultShareTarget, entryRefusal, shareNameError } from "./deltaSharing";
@@ -170,7 +171,7 @@ async function add() {
     pickDefaultTarget();
     const refusal = entryRefusal(share, props.table.id);
     if (refusal) {
-      ElMessage.warning(`Added to ${share.name}, but it is not served: ${refusal}`);
+      ElMessage.warning(i18n.global.t("deltaSharing.addedButNotServed", { share: share.name, refusal }));
     } else {
       ElMessage.success(
         `Added to ${share.name}. Grant it to a consumer under Manage Delta Sharing.`,

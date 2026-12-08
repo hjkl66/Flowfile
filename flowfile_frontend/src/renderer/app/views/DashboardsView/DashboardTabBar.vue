@@ -69,6 +69,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessageBox } from "element-plus";
 import { Back, Close, Delete, EditPen, MoreFilled, Plus, Right } from "@element-plus/icons-vue";
 import { DASHBOARD_TAB_TITLE_MAX, type DashboardLayout, type DashboardTab } from "../../types";
@@ -86,6 +87,8 @@ import {
  * A dashboard's tabs as Element Plus's tab list (roles, roving focus, arrow keys). In edit mode it
  * also adds, renames, reorders and deletes tabs, emitting the whole new layout as one change.
  */
+const { t } = useI18n();
+
 const props = defineProps<{
   layout: DashboardLayout;
   activeTabId: string | null;
@@ -133,16 +136,18 @@ const commitRename = () => {
   change(renameTab(props.layout, id, renameDraft.value));
 };
 
-const plural = (n: number) => (n === 1 ? "1 tile" : `${n} tiles`);
-
 const confirmDelete = async (tab: DashboardTab) => {
   const count = tilesOfTab(props.layout, tab.id).length;
   if (count) {
     try {
       await ElMessageBox.confirm(
-        `Delete "${tab.title}" and its ${plural(count)}? Undo brings them back.`,
-        "Delete tab",
-        { confirmButtonText: "Delete", cancelButtonText: "Keep it", type: "warning" },
+        t("dashboardToasts.deleteTabConfirm", { title: tab.title, count }),
+        t("dashboardToasts.deleteTabTitle"),
+        {
+          confirmButtonText: t("dashboardToasts.confirmDelete"),
+          cancelButtonText: t("dashboardToasts.keepIt"),
+          type: "warning",
+        },
       );
     } catch {
       return;
@@ -153,9 +158,12 @@ const confirmDelete = async (tab: DashboardTab) => {
   if (left.length === 1) {
     try {
       await ElMessageBox.confirm(
-        `Only "${left[0].title}" is left. Go back to a plain canvas? Its tiles stay.`,
-        "One tab left",
-        { confirmButtonText: "Plain canvas", cancelButtonText: "Keep the tab" },
+        t("dashboardToasts.lastTabWarning", { title: left[0].title }),
+        t("dashboardToasts.oneTabLeftTitle"),
+        {
+          confirmButtonText: t("dashboardToasts.plainCanvas"),
+          cancelButtonText: t("dashboardToasts.keepTab"),
+        },
       );
       next = dissolveTabs(next);
     } catch {

@@ -300,7 +300,7 @@ const onBrowserSignIn = async () => {
       { hub_url: form.hubUrl.trim(), device_name: form.deviceName.trim() || undefined },
       (url) => desktop.openExternal(url),
     );
-    if (next) ElMessage.success(`Connected to ${next.org_name ?? next.hub_url}.`);
+    if (next) ElMessage.success(t("hub.connected", { org: next.org_name ?? next.hub_url }));
   } catch (error) {
     if (error instanceof BrowserSignInUnavailable) {
       hubRefusedBrowser.value = true;
@@ -330,7 +330,7 @@ const onConnect = async () => {
       password: form.password,
       device_name: form.deviceName.trim() || undefined,
     });
-    ElMessage.success(`Connected to ${next.org_name ?? next.hub_url}.`);
+    ElMessage.success(t("hub.connected", { org: next.org_name ?? next.hub_url }));
   } catch (error) {
     ElMessage.error((error as Error).message);
   } finally {
@@ -341,7 +341,7 @@ const onConnect = async () => {
 const onDisconnect = async () => {
   try {
     await hub.disconnect();
-    ElMessage.success("Disconnected from the hub.");
+    ElMessage.success(t("hub.disconnected"));
   } catch (error) {
     ElMessage.error((error as Error).message);
   }

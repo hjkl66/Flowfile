@@ -310,6 +310,7 @@
 import { computed, onMounted, reactive, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { flowfileCorebaseURL } from "../../../config/constants";
+import i18n from "../../i18n";
 import { ApiConsumersApi, type ApiConsumer } from "../../api/apiConsumers.api";
 import {
   DeltaSharingApi,
@@ -425,8 +426,8 @@ async function createShare() {
 async function deleteShare(share: DeltaShare) {
   try {
     await ElMessageBox.confirm(
-      `Delete share "${share.name}"? Its recipients lose access at once; the tables are not touched.`,
-      "Delete share",
+      i18n.global.t("deltaSharing.deleteConfirm", { name: share.name }),
+      i18n.global.t("deltaSharing.deleteTitle"),
       { type: "warning", confirmButtonText: "Delete" },
     );
   } catch {
@@ -570,8 +571,8 @@ async function saveProfile() {
 }
 
 async function copy(text: string) {
-  if (await copyTextEverywhere(text)) ElMessage.success("Copied");
-  else ElMessage.error("Copy failed");
+  if (await copyTextEverywhere(text)) ElMessage.success(i18n.global.t("common.copied"));
+  else ElMessage.error(i18n.global.t("deltaSharing.copyFailed"));
 }
 
 onMounted(load);

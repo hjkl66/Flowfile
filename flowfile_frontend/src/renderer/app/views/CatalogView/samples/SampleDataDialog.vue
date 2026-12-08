@@ -69,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { ElMessageBox } from "element-plus";
 import type { SampleDataset } from "../../../api/samples.api";
 import { useSampleDataStore } from "../../../stores/sample-data-store";
@@ -77,6 +78,7 @@ import { approxBytes, installedAt, scaleName } from "./sampleFormat";
 
 const emit = defineEmits<{ (e: "openNamespace", namespaceId: number): void }>();
 
+const { t } = useI18n();
 const store = useSampleDataStore();
 
 function isBusy(dataset: string): boolean {
@@ -90,11 +92,15 @@ async function confirmRemove(dataset: SampleDataset, scale: number | null) {
   const installed = installedAt(dataset, scale);
   if (!installed) return;
   const label = scale === null ? dataset.title : `${dataset.title} ${scaleName(scale)}`;
-  const flows = dataset.flows.length ? ", its flows and their schedules" : "";
+  const flows = dataset.flows.length ? t("samples.removeFlows") : "";
   try {
     await ElMessageBox.confirm(
-      `This removes ${installed.tables} tables from ${installed.catalog}.${installed.schema_name}${flows}. ` +
-        "You can load it again at any time.",
+      t("samples.removeConfirm", {
+        tables: installed.tables,
+        catalog: installed.catalog,
+        schema: installed.schema_name,
+        flows,
+      }),
       `Remove ${label}?`,
       { confirmButtonText: "Remove", cancelButtonText: "Keep", type: "warning" },
     );

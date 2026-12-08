@@ -39,6 +39,7 @@
 
 <script lang="ts" setup>
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { copyTextEverywhere } from "../../../../../utils/clipboardUtils";
 import {
@@ -49,6 +50,8 @@ import {
   type SentRequest,
   type TraceEntry,
 } from "./restApiView";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   entry: SentRequest | TraceEntry;
@@ -70,9 +73,9 @@ const requestText = computed(() => {
 
 const copyCurl = async () => {
   if (await copyTextEverywhere(toCurl(props.entry, props.secretName))) {
-    ElMessage.success("Copied. The secret is a variable, not its value.");
+    ElMessage.success(t("restApiReader.copiedSecret"));
   } else {
-    ElMessage.error("Could not copy to the clipboard.");
+    ElMessage.error(t("restApiReader.copyFailed"));
   }
 };
 </script>

@@ -1,4 +1,5 @@
 import { ElMessage } from "element-plus";
+import i18n from "../../i18n";
 import { saveCsv, saveFile } from "../../utils/tableExport";
 import { toCsv } from "./tableTile";
 import { downloadName, resultColumns } from "./tileActions";
@@ -24,13 +25,13 @@ export async function downloadChartCsv(
     const { chartToWorkflow } = await import("@kanaries/graphic-walker");
     const { rows, error } = await query(chartToWorkflow(chart as any));
     if (error) {
-      ElMessage.error(`Could not read the chart's data: ${error}`);
+      ElMessage.error(i18n.global.t("dashboardToasts.readChartDataFailed", { error }));
       return;
     }
     await saveCsv(toCsv(resultColumns(rows), rows), downloadName(title, "csv", "chart"));
   } catch (err) {
     console.error("Chart CSV download failed:", err);
-    ElMessage.error("Could not download the chart's data.");
+    ElMessage.error(i18n.global.t("dashboardToasts.downloadFailed"));
   }
 }
 
@@ -41,7 +42,7 @@ export async function downloadChartImage(
   title: string,
 ): Promise<void> {
   if (!image) {
-    ElMessage.warning("The chart is not drawn yet.");
+    ElMessage.warning(i18n.global.t("dashboardToasts.notDrawn"));
     return;
   }
   try {
@@ -55,7 +56,7 @@ export async function downloadChartImage(
     );
   } catch (err) {
     console.error("Chart image download failed:", err);
-    ElMessage.error("Could not save the chart's image.");
+    ElMessage.error(i18n.global.t("dashboardToasts.saveImageFailed"));
   }
 }
 

@@ -225,14 +225,12 @@ const backupNow = async () => {
 
 const restartNow = async () => {
   restoring.value = true;
-  ElMessage.info("Restarting Flowfile…");
+  ElMessage.info(t("backups.restarting"));
   try {
     await desktop.relaunchApp();
   } catch {
     restoring.value = false;
-    ElMessage.error(
-      "Couldn't restart Flowfile. Please make sure you quit Flowfile and open it again to apply the restore.",
-    );
+    ElMessage.error(t("backups.restartFailed"));
     await load();
   }
 };
@@ -298,12 +296,12 @@ const cancelPending = async () => {
   try {
     const cancelled = await cancelDbRestore();
     if (cancelled) {
-      ElMessage.success("Restore cancelled");
+      ElMessage.success(t("backups.restoreCancelled"));
     } else {
-      ElMessage.info("No restore was waiting: it was already applied or removed.");
+      ElMessage.info(t("backups.restoreNotWaiting"));
     }
   } catch (e) {
-    ElMessage.error(backendMessage(e, "Couldn't cancel the restore"));
+    ElMessage.error(backendMessage(e, t("backups.cancelFailed")));
   } finally {
     restoring.value = false;
   }

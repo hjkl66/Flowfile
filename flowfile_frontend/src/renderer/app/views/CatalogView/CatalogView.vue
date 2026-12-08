@@ -1236,7 +1236,7 @@ async function handleRestoreVersion(version: number) {
     );
   } catch (e: any) {
     if (e?.response?.status === 409) {
-      ElMessage.error("The table changed since you loaded it. Refresh and try again.");
+      ElMessage.error(t("catalogMessages.tableChanged"));
       return;
     }
     const detail = e?.response?.data?.detail;
@@ -1404,7 +1404,7 @@ async function copyTableReferences(ids: number[]) {
     .map((t) => buildTableRef(tableReference(t)));
   const ok = await copyToClipboard(refs.join("\n"));
   if (ok) ElMessage.success(`Copied ${refs.length} references`);
-  else ElMessage.error("Failed to copy references");
+  else ElMessage.error(t("catalogMessages.copyReferencesFailed"));
 }
 
 function onArtifactContextMenu(payload: { artifact: GlobalArtifact; x: number; y: number }) {

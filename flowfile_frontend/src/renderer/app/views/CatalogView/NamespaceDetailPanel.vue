@@ -338,10 +338,13 @@ async function removeExternal() {
   const catalog = props.namespace;
   try {
     await ElMessageBox.confirm(
-      `Remove "${catalog.name}" from Flowfile? Its schemas and the stored sign-in go from Flowfile; the other ` +
-        "catalog and its tables are not touched.",
-      "Remove from Flowfile",
-      { confirmButtonText: "Remove", cancelButtonText: "Cancel", type: "warning" },
+      t("catalogMessages.removeCatalogConfirm", { name: catalog.name }),
+      t("catalogMessages.removeTitle"),
+      {
+        confirmButtonText: t("catalogMessages.removeBtn"),
+        cancelButtonText: t("dashboardToasts.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;

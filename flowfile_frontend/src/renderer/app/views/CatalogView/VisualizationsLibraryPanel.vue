@@ -278,7 +278,7 @@ function closeViewer() {
 async function onKeep(item: CatalogVisualization) {
   try {
     await store.detachVisualization(item.id);
-    ElMessage.success(`"${item.name}" is now a chart of its own`);
+    ElMessage.success(t("catalogMessages.nowOwnChart", { name: item.name }));
   } catch (err: any) {
     ElMessage.error(err?.response?.data?.detail ?? err?.message ?? String(err));
   }

@@ -109,6 +109,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { useCatalogStore } from "../../../stores/catalog-store";
 import { useSemanticModelStore } from "../../../stores/semantic-model-store";
@@ -119,6 +120,7 @@ import SemanticJoinDialog from "./SemanticJoinDialog.vue";
 import SemanticJoinList from "./SemanticJoinList.vue";
 import { chipState } from "./semanticFormat";
 
+const { t } = useI18n();
 const props = defineProps<{ catalog: NamespaceTree }>();
 const emit = defineEmits<{ "open-semantic-model": [schemaId: number] }>();
 
@@ -161,7 +163,7 @@ function noteOwner(name: string, ...ids: number[]) {
     schemas.value.find((s) => (s.tables ?? []).some((t) => t.id === id)),
   );
   if (!from || from !== to) return;
-  ElMessage.info(`${name} joins two tables of ${from.name}, so it is kept in that schema's model.`);
+  ElMessage.info(t("semantic.joinedInSchema", { name, from: from.name }));
 }
 
 async function decide(group: string, action: "accept" | "reject") {

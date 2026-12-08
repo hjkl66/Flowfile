@@ -205,7 +205,7 @@ const handleCreateAtPath = async (flowPath: string) => {
     const registers = registerInCatalog.value && registersFromFileTab.value;
     const namespaceId = registers ? selectedNamespaceId.value : null;
     const newFlowId = await createFlow(flowPath, null, namespaceId, registers);
-    ElMessage.success("Flow created");
+    ElMessage.success(t("headerMessages.flowCreated"));
 
     isVisible.value = false;
     const catalogRef =

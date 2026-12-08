@@ -1,6 +1,7 @@
 // Removing a metric or a join: asked first, sent as a retract, so the history keeps it
 import { ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import i18n from "../../../i18n";
 import { SemanticModelApi } from "../../../api/semanticModel.api";
 import { useSemanticModelStore } from "../../../stores/semantic-model-store";
 import {
@@ -56,7 +57,7 @@ export function useSemanticRemoval(onError: (message: string) => void = ElMessag
     removing.value = of.key;
     try {
       await store.removeSubject(of.key);
-      ElMessage.success(`Removed ${of.name}.`);
+      ElMessage.success(i18n.global.t("semantic.removed", { name: of.name }));
       return true;
     } catch (e) {
       onError(errorText(e, `Could not remove the ${noun}`));

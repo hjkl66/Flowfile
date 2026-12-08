@@ -332,7 +332,6 @@
     "spinners": "Spinners",
     "login": "Login",
     "maps": "Maps",
-    "pages": "Pages",
     "modals": "Modals",
     "notifications": "Notifications",
     "progressBars": "Progress Bars",
@@ -923,7 +922,8 @@
     "search": "Search",
     "status": "Status",
     "undo": "Undo",
-    "yes": "Yes"
+    "yes": "Yes",
+    "unknown": "unknown error"
   },
   "telemetryCard": {
     "title": "Anonymous usage telemetry",
@@ -2267,7 +2267,9 @@
     "stopped": "Stopped tracking the project",
     "stopFailed": "Could not close project",
     "settingsUpdated": "Project settings updated",
-    "settingsFailed": "Could not update project settings"
+    "settingsFailed": "Could not update project settings",
+    "filesChangedTitle": "Files changed outside Flowfile",
+    "filesChangedBody": "{message}\n\n{changes}\n\nApply makes Flowfile match the folder's files, then saves. Overwrite saves what Flowfile holds over those files."
   },
   "exploreData": {
     "readConfigFailed": "Failed to read the current chart configuration.",
@@ -4643,7 +4645,8 @@
     "title": "Title",
     "truncated": "Truncated",
     "up": "Up",
-    "willBeSavedAs": "Will Be Saved As"
+    "willBeSavedAs": "Will Be Saved As",
+    "uploadedCount": "Uploaded {count} file(s)"
   },
   "catalogRegister": {
     "registeredHint": "Registered flows show up in the catalog and keep run history",
@@ -5354,8 +5357,9 @@
     "yourConnections": "Your Connections"
   },
   "headerMessages": {
-    "flowCreateFailed": "Flow Create Failed",
-    "flowCreated": "Flow Created"
+    "flowCreateFailed": "Failed to create flow",
+    "flowCreated": "Flow created",
+    "flowSaved": "Flow saved"
   },
   "home": {
     "dashboards": "Dashboards",
@@ -5547,7 +5551,8 @@
     "typeChecking": "Type Checking",
     "typeCheckingDesc": "Type Checking Desc",
     "validationMode": "Validation Mode",
-    "validationModeDesc": "Validation Mode Desc"
+    "validationModeDesc": "Validation Mode Desc",
+    "updateUndoLabel": "Update node settings"
   },
   "notebook": {
     "push": "Push"
@@ -5558,7 +5563,8 @@
     "namespace": "Namespace",
     "noFlows": "No Flows",
     "selectNamespace": "Select Namespace",
-    "title": "Title"
+    "title": "Title",
+    "noPublishedVersion": "This flow has no published version yet."
   },
   "palette": {
     "addToFavorites": "Add To Favorites",
@@ -6473,5 +6479,87 @@
       "parameters": "Flow parameters do not travel in the link; the browser runs the values as configured.",
       "localFile": "Node {node} reads the local file '{file}'. The recipient has to supply that file in the browser."
     }
+  },
+  "restApiReader": {
+    "copiedSecret": "Copied. The secret is a variable, not its value.",
+    "copyFailed": "Could not copy to the clipboard."
+  },
+  "backups": {
+    "restarting": "Restarting Flowfile…",
+    "restartFailed": "Couldn't restart Flowfile. Please make sure you quit Flowfile and open it again to apply the restore.",
+    "restoreCancelled": "Restore cancelled",
+    "restoreNotWaiting": "No restore was waiting: it was already applied or removed.",
+    "cancelFailed": "Couldn't cancel the restore"
+  },
+  "samples": {
+    "defaultTitle": "Sample data",
+    "scaleSuffix": "{title} at scale factor {scale}",
+    "loaded": "{label} loaded: {tables} tables, {rows} rows in {seconds}s",
+    "loadFailed": "{label} could not be loaded: {error}",
+    "loadCancelled": "Loading {label} was cancelled; nothing was kept.",
+    "removeConfirm": "This removes {tables} tables from {catalog}.{schema}{flows}. You can load it again at any time.",
+    "removeFlows": ", its flows and their schedules"
+  },
+  "catalogMessages": {
+    "tableChanged": "The table changed since you loaded it. Refresh and try again.",
+    "copyReferencesFailed": "Failed to copy references",
+    "removeCatalogConfirm": "Remove \"{name}\" from Flowfile? Its schemas and the stored sign-in go from Flowfile; the other catalog and its tables are not touched.",
+    "removeTitle": "Remove from Flowfile",
+    "removeBtn": "Remove",
+    "nowOwnChart": "\"{name}\" is now a chart of its own"
+  },
+  "deltaSharing": {
+    "addedButNotServed": "Added to {share}, but it is not served: {refusal}",
+    "deleteConfirm": "Delete share \"{name}\"? Its recipients lose access at once; the tables are not touched.",
+    "copyFailed": "Copy failed"
+  },
+  "semantic": {
+    "joinedInSchema": "{name} joins two tables of {from}, so it is kept in that schema's model.",
+    "copyFailed": "Could not copy",
+    "savedUnchecked": "Saved, but the rule could not be checked now. It is judged when it runs.",
+    "removed": "Removed {name}."
+  },
+  "hub": {
+    "connected": "Connected to {org}.",
+    "disconnected": "Disconnected from the hub."
+  },
+  "project": {
+    "branchActivated": "It starts at the current version and is checked out.",
+    "onNewBranch": "On new branch {name}",
+    "codeCopied": "Code copied",
+    "pushed": "Pushed {branch}. Changes not saved as a version were not pushed: save a version first.",
+    "dropMergeConfirm": "Drop the merge? Nothing was applied, so this project stays as it is.",
+    "newBranchTitle": "New branch",
+    "createBranch": "Create",
+    "abortMergeTitle": "Abort the merge",
+    "abortMerge": "Abort the merge",
+    "pushedClean": "Pushed {branch}"
+  },
+  "hubPublish": {
+    "openReplaces": "Opening v{version} replaces your local copy of this flow. Edits you have not published are lost."
+  },
+  "dashboardToasts": {
+    "movedToCharts": "\"{name}\" is now a chart of its own",
+    "deleted": "Deleted \"{name}\"",
+    "deleteConfirm": "Delete dashboard \"{name}\"{charts}? This cannot be undone.",
+    "noRowsToDownload": "There are no rows to download yet.",
+    "readRowsFailed": "Could not read the rows: {error}",
+    "downloadCapped": "The download holds the first {rows} rows; narrow the filter",
+    "deleteTabConfirm": "Delete \"{title}\" and its {count} tiles? Undo brings them back.",
+    "lastTabWarning": "Only \"{title}\" is left. Go back to a plain canvas? Its tiles stay.",
+    "csvFailed": "Chart CSV download failed:",
+    "downloadFailed": "Could not download the chart's data.",
+    "notDrawn": "The chart is not drawn yet.",
+    "saveImageFailed": "Could not save the chart's image.",
+    "chartsOnIt": " and the {count} charts made on it",
+    "deleteTitle": "Delete dashboard",
+    "deleteTabTitle": "Delete tab",
+    "oneTabLeftTitle": "One tab left",
+    "confirmDelete": "Delete",
+    "cancel": "Cancel",
+    "keepIt": "Keep it",
+    "plainCanvas": "Plain canvas",
+    "keepTab": "Keep the tab",
+    "readChartDataFailed": "Could not read the chart's data: {error}"
   }
 }

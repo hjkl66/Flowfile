@@ -3,6 +3,7 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { SamplesApi, type SampleJob, type SamplesOverview } from "../api/samples.api";
+import i18n from "../i18n";
 import { useCatalogStore } from "./catalog-store";
 
 const POLL_MS = 700;
@@ -73,17 +74,24 @@ export const useSampleDataStore = defineStore("sample-data", () => {
 
   async function finished(job: SampleJob) {
     const title =
-      overview.value?.datasets.find((d) => d.key === job.dataset)?.title ?? "Sample data";
-    const label = job.scale === null ? title : `${title} at scale factor ${job.scale}`;
+      overview.value?.datasets.find((d) => d.key === job.dataset)?.title ?? i18n.global.t("samples.defaultTitle");
+    const label = job.scale === null ? title : i18n.global.t("samples.scaleSuffix", { title, scale: job.scale });
     const seconds = Math.max(1, Math.round((job.finished_at ?? job.started_at) - job.started_at));
     if (job.status === "done") {
       ElMessage.success(
-        `${label} loaded: ${job.tables_done} tables, ${job.rows_written.toLocaleString()} rows in ${seconds}s`,
+        i18n.global.t("samples.loaded", {
+          label,
+          tables: job.tables_done,
+          rows: job.rows_written.toLocaleString(),
+          seconds,
+        }),
       );
     } else if (job.status === "failed") {
-      ElMessage.error(`${label} could not be loaded: ${job.error ?? "unknown error"}`);
+      ElMessage.error(
+        i18n.global.t("samples.loadFailed", { label, error: job.error ?? i18n.global.t("common.unknown") }),
+      );
     } else if (job.status === "cancelled") {
-      ElMessage.info(`Loading ${label} was cancelled; nothing was kept.`);
+      ElMessage.info(i18n.global.t("samples.loadCancelled", { label }));
     }
     await Promise.all([refresh(), useCatalogStore().initialize(true)]);
   }

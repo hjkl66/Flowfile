@@ -260,6 +260,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
   listMergeConflicts,
@@ -311,6 +312,7 @@ const emit = defineEmits<{
 }>();
 
 const isVisible = ref(props.visible);
+const { t } = useI18n();
 const picker = ref<InstanceType<typeof CatalogNamespacePicker> | null>(null);
 const loading = ref(false);
 const busy = ref(false);
@@ -460,7 +462,7 @@ async function openInstead() {
   const current = conflict.value.current;
   try {
     await ElMessageBox.confirm(
-      `Opening v${current.version} replaces your local copy of this flow. Edits you have not published are lost.`,
+      t("hubPublish.openReplaces", { version: current.version }),
       openInsteadLabel(current),
       { type: "warning", confirmButtonText: openInsteadLabel(current), cancelButtonText: "Cancel" },
     );

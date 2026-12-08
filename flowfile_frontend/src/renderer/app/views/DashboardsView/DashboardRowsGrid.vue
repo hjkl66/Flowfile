@@ -78,6 +78,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { ArrowLeft, ArrowRight, SortDown, SortUp, Warning } from "@element-plus/icons-vue";
 import {
@@ -120,6 +121,8 @@ import {
  * filter step to every query, so the rows, the total and a download agree. The page and a header
  * sort are this view's own and never saved.
  */
+const { t } = useI18n();
+
 const props = defineProps<{
   source: TileSource | null;
   config?: DashboardTableConfig | null;
@@ -294,7 +297,7 @@ const cellTitle = (value: unknown): string | undefined => {
 const downloadCsv = async (title?: string | null) => {
   const source = props.source;
   if (source == null || props.fields == null || !columns.value.length) {
-    ElMessage.warning("There are no rows to download yet.");
+    ElMessage.warning(t("dashboardToasts.noRowsToDownload"));
     return;
   }
   try {
@@ -310,14 +313,14 @@ const downloadCsv = async (title?: string | null) => {
       TABLE_CSV_ROW_CAP + 1,
     );
     if (resp.error) {
-      ElMessage.error(`Could not read the rows: ${resp.error}`);
+      ElMessage.error(t("dashboardToasts.readRowsFailed", { error: resp.error }));
       return;
     }
     const { rows: kept, capped } = capRows(resp.rows);
     await saveCsv(toCsv(columns.value, kept), csvFileName(title));
     if (capped) {
       ElMessage.warning(
-        `The download holds the first ${TABLE_CSV_ROW_CAP.toLocaleString()} rows; narrow the filters to get the rest.`,
+        t("dashboardToasts.downloadCapped", { rows: TABLE_CSV_ROW_CAP.toLocaleString() }),
       );
     }
   } catch (err: any) {

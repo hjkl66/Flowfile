@@ -20,10 +20,13 @@
 
 <script setup lang="ts">
 import { ref, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { ProjectFolderEdited, ProjectUnsavedChanges } from "../../api/project.errors";
 import { useProjectStore } from "../../stores/project-store";
 import { changeLines, confirmRecoveryPoint } from "./recoveryPoint";
+
+const { t } = useI18n();
 
 withDefaults(
   defineProps<{
@@ -59,8 +62,11 @@ type FolderChoice = "apply" | "overwrite" | null;
 const askApplyOrOverwrite = async (edited: ProjectFolderEdited): Promise<FolderChoice> => {
   try {
     await ElMessageBox.confirm(
-      `${edited.message}\n\n${changeLines(edited.changes)}\n\nApply makes Flowfile match the folder's files, then saves. Overwrite saves what Flowfile holds over those files.`,
-      "Files changed outside Flowfile",
+      t("projectToasts.filesChangedBody", {
+        message: edited.message,
+        changes: changeLines(edited.changes),
+      }),
+      t("projectToasts.filesChangedTitle"),
       {
         confirmButtonText: "Apply and save",
         cancelButtonText: "Overwrite",

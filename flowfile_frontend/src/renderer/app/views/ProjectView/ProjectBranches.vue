@@ -174,6 +174,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { desktop } from "../../../lib/desktop";
@@ -206,6 +207,7 @@ import type {
 const store = useProjectStore();
 const flowStore = useFlowStore();
 const router = useRouter();
+const { t } = useI18n();
 
 const state = ref<ProjectBranchState | null>(null);
 const merge = ref<ProjectMergeState | null>(null);
@@ -294,10 +296,10 @@ const onNewBranch = async () => {
   let name: string;
   try {
     ({ value: name } = await ElMessageBox.prompt(
-      "It starts at the current version and is checked out.",
-      "New branch",
+      t("project.branchActivated"),
+      t("project.newBranchTitle"),
       {
-        confirmButtonText: "Create",
+        confirmButtonText: t("project.createBranch"),
         inputPlaceholder: "feature/fx-rates",
         inputValidator: (v: string) => branchNameError(v) ?? true,
       },
@@ -308,7 +310,7 @@ const onNewBranch = async () => {
   await run(busy, async () => {
     await ProjectApi.createBranch(name.trim());
     await load();
-    ElMessage.success(`On new branch ${name.trim()}`);
+    ElMessage.success(t("project.onNewBranch", { name: name.trim() }));
   });
 };
 
@@ -395,7 +397,7 @@ const startGithubSignIn = async () => {
 
 const copyGithubCode = async () => {
   if (githubSignIn.value && (await copyTextEverywhere(githubSignIn.value.user_code))) {
-    ElMessage.success("Code copied");
+    ElMessage.success(t("project.codeCopied"));
   }
 };
 
@@ -415,11 +417,9 @@ const onPush = () =>
     const answer = await ProjectApi.push();
     await load();
     if (answer.unsaved) {
-      ElMessage.warning(
-        `Pushed ${answer.branch}. Changes not saved as a version were not pushed: save a version first.`,
-      );
+      ElMessage.warning(t("project.pushed", { branch: answer.branch }));
     } else {
-      ElMessage.success(`Pushed ${answer.branch}`);
+      ElMessage.success(t("project.pushedClean", { branch: answer.branch }));
     }
   });
 
@@ -464,9 +464,13 @@ const onConclude = () =>
 const onAbort = async () => {
   try {
     await ElMessageBox.confirm(
-      "Drop the merge? Nothing was applied, so this project stays as it is.",
-      "Abort the merge",
-      { confirmButtonText: "Abort the merge", cancelButtonText: "Keep it", type: "warning" },
+      t("project.dropMergeConfirm"),
+      t("project.abortMergeTitle"),
+      {
+        confirmButtonText: t("project.abortMerge"),
+        cancelButtonText: t("dashboardToasts.keepIt"),
+        type: "warning",
+      },
     );
   } catch {
     return;

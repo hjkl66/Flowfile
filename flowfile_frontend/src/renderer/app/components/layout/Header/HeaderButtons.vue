@@ -319,11 +319,11 @@ const handleQuickCreate = async () => {
     nodeStore.setFlowId(createdFlowId);
     await recordCurrentFlowAsRecent();
     emit("refreshFlow");
-    ElMessage.success("Flow created");
+    ElMessage.success(t("headerMessages.flowCreated"));
     tutorialStore.notify({ type: "flow-created", flowId: createdFlowId });
   } catch (error) {
     console.error("Failed to create flow:", error);
-    ElMessage.error("Failed to create flow");
+    ElMessage.error(t("headerMessages.flowCreateFailed"));
   }
 };
 
@@ -538,7 +538,7 @@ const openSaveModal = async () => {
       }
       if (saved) noteAtOpen(saved);
       if (saved?.save_note) ElMessage.success({ message: saved.save_note, duration: 6000 });
-      else ElMessage.success("Flow saved");
+      else ElMessage.success(t("headerMessages.flowSaved"));
       tutorialStore.notify({ type: "flow-saved", flowId: nodeStore.flow_id });
     } catch (error: any) {
       ElMessage.error({

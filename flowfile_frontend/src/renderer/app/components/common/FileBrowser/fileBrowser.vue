@@ -643,7 +643,7 @@ const uploadFiles = async (picked: File[]) => {
     uploading.value = false;
     uploadProgress.value = null;
   }
-  if (uploaded) ElMessage.success(`Uploaded ${uploaded} file${uploaded === 1 ? "" : "s"}`);
+  if (uploaded) ElMessage.success(t("fileBrowser.uploadedCount", { count: uploaded }));
   if (currentPath.value === folder) await loadDirectoryContents(folder);
 };
 

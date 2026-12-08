@@ -902,7 +902,7 @@ const onKeepChart = async (vizId: number | null) => {
   try {
     const kept = await catalogStore.detachVisualization(vizId);
     refreshVizTiles(vizId);
-    ElMessage.success(`"${kept.name}" is now in Charts`);
+    ElMessage.success(t("dashboardToasts.movedToCharts", { name: kept.name }));
   } catch (error) {
     ElMessage.error(catalogSaveErrorMessage(error, "The chart could not be kept."));
   }

@@ -239,7 +239,7 @@ function handleRowClick(flow: FlowRegistration) {
 /** Opens a hub flow's newest version as the person's copy (`openHubFlowVersion` asks about unpublished edits). */
 async function openHubRow(flow: FlowRegistration) {
   if (!flow.flow_uuid || flow.latest_version == null) {
-    ElMessage.error("This flow has no published version yet.");
+    ElMessage.error(t("openDialog.noPublishedVersion"));
     return;
   }
   try {

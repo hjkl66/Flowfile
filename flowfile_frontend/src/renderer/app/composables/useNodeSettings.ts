@@ -1,5 +1,6 @@
 import { ref, watch, type Ref } from "vue";
 import { ElMessage } from "element-plus";
+import i18n from "../i18n";
 import type { NodeBase } from "../types/node.types";
 import type { GraphOperation } from "../types/flow.types";
 import { useNodeStore } from "../stores/node-store";
@@ -225,7 +226,7 @@ export function useNodeSettings<T extends NodeBase>(
 
   const saveSettings = (): Promise<boolean> =>
     options.getEdgesToDrop
-      ? saveSettingsDroppingEdges("Update node settings", options.getEdgesToDrop())
+      ? saveSettingsDroppingEdges(i18n.global.t("nodeSettings.updateUndoLabel"), options.getEdgesToDrop())
       : save();
 
   const saveSettingsWithOperations = (

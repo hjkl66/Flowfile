@@ -91,7 +91,8 @@
     "saving": "保存中…",
     "warning": "警告",
     "undo": "撤销",
-    "redo": "重做"
+    "redo": "重做",
+    "unknown": "未知错误"
   },
   "ga": {
     "title": "Google Analytics 连接",
@@ -1434,7 +1435,8 @@
     "flows": "流程",
     "loadingFlows": "正在加载流程…",
     "selectNamespace": "请选择命名空间以浏览流程。",
-    "noFlows": "该命名空间下还没有注册的流程。"
+    "noFlows": "该命名空间下还没有注册的流程。",
+    "noPublishedVersion": "这个流程还没有已发布的版本。"
   },
   "createDialog": {
     "title": "新建流程",
@@ -1443,7 +1445,8 @@
   },
   "headerMessages": {
     "flowCreated": "流程已创建",
-    "flowCreateFailed": "创建流程失败"
+    "flowCreateFailed": "创建流程失败",
+    "flowSaved": "流程已保存"
   },
   "saveDialog": {
     "title": "保存流程",
@@ -2017,7 +2020,8 @@
     "fileName": "文件名",
     "fileNamePlaceholder": "输入文件名（例如 my_flow）",
     "willBeSavedAs": "将保存为：",
-    "overwriteConfirm": "确定要覆盖“{name}”吗？"
+    "overwriteConfirm": "确定要覆盖“{name}”吗？",
+    "uploadedCount": "已上传 {count} 个文件"
   },
   "columnPicker": {
     "defaultTitle": "选择列",
@@ -2601,7 +2605,8 @@
     "dataType": "数据类型",
     "defaultValue": "默认值",
     "tipLabel": "提示：",
-    "tipBody": "当输入数据中缺少某些字段时，将使用默认值。"
+    "tipBody": "当输入数据中缺少某些字段时，将使用默认值。",
+    "updateUndoLabel": "更新节点设置"
   },
   "palette": {
     "searchPlaceholder": "搜索节点…",
@@ -3676,7 +3681,9 @@
     "stopped": "已停止跟踪该项目",
     "stopFailed": "无法关闭项目",
     "settingsUpdated": "项目设置已更新",
-    "settingsFailed": "无法更新项目设置"
+    "settingsFailed": "无法更新项目设置",
+    "filesChangedTitle": "文件在 Flowfile 之外被修改",
+    "filesChangedBody": "{message}\n\n{changes}\n\n「应用」让 Flowfile 与文件夹中的文件一致，然后保存；「覆盖」用 Flowfile 持有的内容覆盖这些文件。"
   },
   "exploreData": {
     "readConfigFailed": "无法读取当前图表配置。",
@@ -5624,5 +5631,87 @@
       "parameters": "流程参数不会随链接传递，浏览器版会按当前配置的值运行。",
       "localFile": "节点 {node} 读取本地文件「{file}」，接收方需要在浏览器中自己提供该文件。"
     }
+  },
+  "restApiReader": {
+    "copiedSecret": "已复制。密钥是一个变量，不是它的值。",
+    "copyFailed": "无法复制到剪贴板。"
+  },
+  "backups": {
+    "restarting": "正在重启 Flowfile…",
+    "restartFailed": "无法重启 Flowfile。请退出 Flowfile 后重新打开，以应用还原。",
+    "restoreCancelled": "已取消还原",
+    "restoreNotWaiting": "没有等待中的还原：它已被应用或已移除。",
+    "cancelFailed": "无法取消还原"
+  },
+  "samples": {
+    "defaultTitle": "示例数据",
+    "scaleSuffix": "{title}（缩放系数 {scale}）",
+    "loaded": "{label} 已载入：{tables} 张表、{rows} 行，用时 {seconds} 秒",
+    "loadFailed": "{label} 载入失败：{error}",
+    "loadCancelled": "已取消载入 {label}，没有保留任何内容。",
+    "removeConfirm": "这会从 {catalog}.{schema} 移除 {tables} 张表{flows}。你可以随时重新载入。",
+    "removeFlows": "，以及它的流程和调度"
+  },
+  "catalogMessages": {
+    "tableChanged": "表在加载后发生了变化，请刷新后重试。",
+    "copyReferencesFailed": "复制引用失败",
+    "removeCatalogConfirm": "从 Flowfile 移除 \"{name}\"？它的 schema 与保存的登录信息会一并移除；另一个目录及其表不受影响。",
+    "removeTitle": "从 Flowfile 移除",
+    "removeBtn": "移除",
+    "nowOwnChart": "\"{name}\" 现在是一个独立的图表"
+  },
+  "deltaSharing": {
+    "addedButNotServed": "已加入 {share}，但未被提供：{refusal}",
+    "deleteConfirm": "删除分享 \"{name}\"？接收方会立即失去访问权限；表本身不受影响。",
+    "copyFailed": "复制失败"
+  },
+  "semantic": {
+    "joinedInSchema": "{name} 连接的是 {from} 的两张表，因此保留在该 schema 的模型中。",
+    "copyFailed": "无法复制",
+    "savedUnchecked": "已保存，但该规则现在无法校验；它会在运行时判定。",
+    "removed": "已移除 {name}。"
+  },
+  "hub": {
+    "connected": "已连接到 {org}。",
+    "disconnected": "已断开与 Hub 的连接。"
+  },
+  "project": {
+    "branchActivated": "它从当前版本开始，并已检出。",
+    "onNewBranch": "在新分支 {name} 上",
+    "codeCopied": "代码已复制",
+    "pushed": "已推送 {branch}。未保存为版本的改动没有推送：请先保存一个版本。",
+    "dropMergeConfirm": "放弃这次合并？没有应用任何内容，项目保持原样。",
+    "newBranchTitle": "新建分支",
+    "createBranch": "创建",
+    "abortMergeTitle": "放弃合并",
+    "abortMerge": "放弃合并",
+    "pushedClean": "已推送 {branch}"
+  },
+  "hubPublish": {
+    "openReplaces": "打开 v{version} 会覆盖本流程的本地副本。尚未发布的改动会丢失。"
+  },
+  "dashboardToasts": {
+    "movedToCharts": "\"{name}\" 现在是一个独立的图表",
+    "deleted": "已删除 \"{name}\"",
+    "deleteConfirm": "删除看板 \"{name}\"{charts}？此操作无法撤销。",
+    "noRowsToDownload": "还没有可下载的行。",
+    "readRowsFailed": "无法读取数据行：{error}",
+    "downloadCapped": "下载只包含前 {rows} 行，请缩小筛选范围",
+    "deleteTabConfirm": "删除 \"{title}\" 及其 {count} 个磁贴？撤销可以恢复。",
+    "lastTabWarning": "只剩 \"{title}\" 了。要回到普通画布吗？其中的磁贴会保留。",
+    "csvFailed": "图表 CSV 下载失败：",
+    "downloadFailed": "无法下载图表数据。",
+    "notDrawn": "图表尚未绘制。",
+    "saveImageFailed": "无法保存图表图片。",
+    "chartsOnIt": "及其上生成的 {count} 个图表",
+    "deleteTitle": "删除看板",
+    "deleteTabTitle": "删除标签页",
+    "oneTabLeftTitle": "只剩一个标签页",
+    "confirmDelete": "删除",
+    "cancel": "取消",
+    "keepIt": "保留",
+    "plainCanvas": "普通画布",
+    "keepTab": "保留标签页",
+    "readChartDataFailed": "无法读取图表数据：{error}"
   }
 }
