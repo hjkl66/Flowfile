@@ -1718,6 +1718,110 @@
       "completion": {
         "title": "完成啦！",
         "content": "\n        <p>你已经创建、运行、保存并导出了第一个流程。</p>\n        <p>下次可能会用到的快捷键：</p>\n        <ul style=\"margin: 12px 0; padding-left: 20px;\">\n          <li><strong>Ctrl+S</strong>——保存流程</li>\n          <li><strong>Ctrl+E</strong>——运行流程</li>\n          <li><strong>Ctrl+G</strong>——显示/隐藏代码面板</li>\n          <li><strong>Ctrl+C/V</strong>——复制/粘贴节点</li>\n          <li><strong>Delete</strong>——删除选中的节点</li>\n        </ul>\n        <p style=\"margin-top: 16px;\">\n          <strong>继续学习：</strong>访问\n          <a href=\"https://edwardvaneechoud.github.io/Flowfile/\" target=\"_blank\" style=\"color: var(--color-accent); text-decoration: underline;\">文档</a>\n          了解进阶功能与更多教程。\n        </p>\n      "
+      },
+      "wrongEdge": "连上了——但不是正确的一对。{detail}",
+      "create-flow": {
+        "title": "新建一个流程",
+        "content": "\n        <p>点击<strong>新建流程</strong>按钮，立刻得到一个可以开始编辑的空流程。</p>\n        <p style=\"font-size: 12px; color: var(--color-text-secondary);\">它左边的 <strong>+</strong> 会展开菜单，可以选择在指定位置新建，或者打开已有流程。</p>\n      ",
+        "hint": "点击高亮的「新建流程」按钮"
+      },
+      "add-manual-input": {
+        "title": "加入你的数据",
+        "content": "\n        <p>在<strong>输入源</strong>里找到<strong>手动输入</strong>，把它<strong>拖到画布上</strong>。</p>\n        <p>它让你直接把示例数据敲进流程里——测试时最方便。</p>\n      ",
+        "hint": "把「手动输入」拖到画布上"
+      },
+      "open-input-settings": {
+        "title": "打开节点设置",
+        "content": "\n        <p><strong>点击刚加的手动输入节点</strong>。</p>\n        <p>右侧会展开它的设置面板，可以在那里定义列和行。</p>\n      ",
+        "hint": "点击高亮的节点"
+      },
+      "enter-sample-data": {
+        "title": "填入示例数据",
+        "content": "\n        <p><strong>复制</strong>下面的示例数据，点击<strong>编辑 JSON</strong>，粘贴进去，再点<strong>将 JSON 应用到表</strong>：</p>\n        <div style=\"background: var(--color-background-muted); padding: 8px; border-radius: 4px; margin: 8px 0 4px; font-family: monospace; font-size: 11px; max-height: 120px; overflow: auto;\">{sampleHtml}</div>\n        <button class=\"tutorial-copy-btn\" data-copy=\"{sampleEncoded}\">\n          <span class=\"material-icons\">content_copy</span> 复制示例数据\n        </button>\n        <p style=\"font-size: 12px; color: var(--color-text-secondary); margin-top: 10px;\">列类型会自动识别。如果你打算手工敲行，记得在列头里设置每列的类型。面板关掉了？再点一次节点就能重新打开。</p>\n      "
+      },
+      "add-group-by": {
+        "title": "加入分组聚合节点",
+        "content": "\n        <p><strong>分组聚合</strong>按类别汇总数据——比如\"每个国家的总营收\"。</p>\n        <p>从<strong>聚合</strong>里把<strong>分组聚合</strong>节点拖到画布上。</p>\n      ",
+        "hint": "把「分组聚合」拖到画布上"
+      },
+      "connect-input-to-groupby": {
+        "title": "把节点连起来",
+        "content": "\n        <p>数据通过<strong>连线</strong>在节点之间流动。两个节点已在画布上高亮。</p>\n        <p>从「手动输入」<strong>右侧</strong>的小圆点拖到「分组聚合」<strong>左侧</strong>的圆点。</p>\n        <p style=\"font-size: 12px; color: var(--color-text-secondary);\">右侧的端口把数据送出去，左侧的端口把数据接进来。</p>\n      ",
+        "hint": "把「手动输入」连到「分组聚合」"
+      },
+      "open-groupby-settings": {
+        "title": "打开分组聚合",
+        "content": "<p><strong>点击分组聚合节点</strong>来配置聚合方式。</p>",
+        "hint": "点击高亮的节点"
+      },
+      "configure-groupby": {
+        "title": "配置聚合",
+        "content": "\n        <p>在列列表里<strong>右键 country</strong>，选择<strong>分组字段</strong>；再<strong>右键 revenue</strong>，选择<strong>求和</strong>。</p>\n        <p style=\"font-size: 12px; color: var(--color-text-secondary);\">也可以把列直接拖进设置表格，再在那里选动作。结果就是：每个国家的总营收。</p>\n      "
+      },
+      "add-write-data": {
+        "title": "加入写出数据节点",
+        "content": "\n        <p>该把结果存下来了。</p>\n        <p>从<strong>输出操作</strong>里把<strong>写出数据</strong>节点拖到画布上。</p>\n      ",
+        "hint": "把「写出数据」拖到画布上"
+      },
+      "connect-groupby-to-write": {
+        "title": "接上输出",
+        "content": "\n        <p>连接<strong>分组聚合 → 写出数据</strong>（两个节点都已高亮）：从分组聚合右侧的端口拖到写出数据左侧的端口。</p>\n      ",
+        "hint": "把「分组聚合」连到「写出数据」"
+      },
+      "open-write-settings": {
+        "title": "打开写出数据",
+        "content": "<p><strong>点击写出数据节点</strong>，选择结果写到哪里。</p>",
+        "hint": "点击高亮的节点"
+      },
+      "configure-write-data": {
+        "title": "设置输出文件",
+        "content": "\n        <p>为你的 CSV 选一个<strong>文件名和位置</strong>——例如 <code>revenue_per_country.csv</code>。</p>\n      "
+      },
+      "open-flow-settings": {
+        "title": "看一下流程设置",
+        "content": "\n        <p>运行之前，点击<strong>齿轮图标</strong>打开流程设置。</p>\n      ",
+        "hint": "点击齿轮图标"
+      },
+      "execution-settings": {
+        "title": "执行设置",
+        "content": "\n        <p>做本教程时把<strong>执行模式</strong>设为<strong>开发</strong>——它会运行每个节点并保留结果，方便你逐步检查。<strong>性能</strong>模式只计算输出需要的部分：更快，但没有预览。</p>\n        <p style=\"font-size: 12px; color: var(--color-text-secondary);\"><strong>执行位置</strong>决定流程跑在哪个 worker 上（<strong>自动</strong>就是默认 worker）；<strong>并行 worker 数</strong>限制同时运行的独立节点数量。更多见\n        <a href=\"https://edwardvaneechoud.github.io/Flowfile/users/build-flows-visually.html?h=build+ship+performanc+development#4-build-in-development-ship-in-performance\" target=\"_blank\" rel=\"noopener\" style=\"color: var(--color-accent); text-decoration: underline;\">文档</a>。</p>\n        <p>看完关掉设置面板即可。</p>\n      "
+      },
+      "run-flow": {
+        "title": "运行流程",
+        "content": "\n        <p>点击<strong>运行</strong>执行整个流程。</p>\n        <p style=\"font-size: 12px; color: var(--color-text-secondary);\">开发模式下每个节点的结果都会被缓存，所以之后可以逐个预览每一步。</p>\n      ",
+        "hint": "点击「运行」按钮"
+      },
+      "watch-run": {
+        "title": "看它跑起来",
+        "content": "\n        <p>Flowfile 会一个节点一个节点地处理数据：</p>\n        <ul style=\"margin: 12px 0; padding-left: 20px;\">\n          <li><strong>蓝色</strong>——正在运行</li>\n          <li><strong>绿色</strong>——执行成功</li>\n          <li><strong>红色</strong>——出错了</li>\n        </ul>\n      ",
+        "hint": "等待运行结束…"
+      },
+      "view-results": {
+        "title": "看看结果",
+        "content": "\n        <p><strong>点击任意节点</strong>，在下方的数据预览里查看它的输出。</p>\n        <p>对比一下「手动输入」（原始行）和「分组聚合」（每个国家一行）。</p>\n        <p style=\"font-size: 12px; color: var(--color-text-secondary);\">如果某个节点变红了，打开它、补全设置，再运行一次。看不到预览数据？确认流程是在<strong>开发</strong>模式下运行的（齿轮图标 → 执行模式）——性能模式不缓存预览。</p>\n      "
+      },
+      "layout-controls": {
+        "title": "用布局工具整理一下",
+        "content": "\n        <p>面板堆得乱七八糟？<strong>点击高亮的按钮</strong>打开<strong>布局控制</strong>，试试：</p>\n        <ul style=\"margin: 12px 0; padding-left: 20px;\">\n          <li><strong>重置布局图</strong>——自动排列画布上的节点</li>\n          <li><strong>重置窗口布局</strong>——把面板放回默认位置</li>\n          <li><strong>平铺 / 层叠</strong>——整理已打开的面板</li>\n        </ul>\n      "
+      },
+      "save-flow": {
+        "title": "保存流程",
+        "content": "\n        <p>点击「保存」旁边的 <strong>▼</strong>，选<strong>另存为…</strong>，自己选名字和文件夹。（直接点<strong>保存</strong>会存到 Flowfile 的默认位置。）</p>\n        <p>流程保存为 <strong>YAML</strong>——可读、对 Git 友好，也能在命令行里运行。</p>\n      ",
+        "hint": "保存你的流程"
+      },
+      "save-location": {
+        "title": "选一个位置",
+        "content": "\n        <p>选好文件夹和文件名，然后点<strong>在此新建文件</strong>。</p>\n        <p style=\"font-size: 12px; color: var(--color-text-secondary);\"><strong>目录</strong>页签会把流程登记到数据目录里——适合在一个地方统一跟踪和管理流程。这里先存到本机就行。对话框关掉了？再点 ▼ → 另存为…，或者直接点保存用默认位置。</p>\n      ",
+        "hint": "选好保存位置，然后创建文件"
+      },
+      "generate-code": {
+        "title": "生成 Python 代码",
+        "content": "\n        <p>点击<strong>代码</strong>，把流程看成 Python/Polars 代码——适合放进 Python 项目、学习 Polars，或者做生产管道。</p>\n      ",
+        "hint": "点击「代码」按钮"
+      },
+      "code-preview": {
+        "title": "你的 Python 代码",
+        "content": "\n        <p>这就是你的流程对应的 Python 代码，显示在画布旁边的面板里（拖动它的左边沿可以调宽度）。<strong>FlowFrame</strong> 是 Flowfile 的 Python API；<strong>Polars</strong> 是纯 Polars 代码，不依赖 Flowfile；<strong>项目</strong>导出一个可直接运行的项目；<strong>笔记本</strong>让你以 Python 单元格的方式编辑流程。</p>\n        <p><strong>导出代码</strong>会把 FlowFrame 或 Polars 代码保存成 .py 文件；面板会记住你这次选的模式，下次直接用。</p>\n      "
       }
     },
     "ui": {
@@ -5743,7 +5847,7 @@
     "lightMode": "浅色模式",
     "darkMode": "深色模式",
     "signOut": "退出登录",
-    "version": "Flowfile v{version}",
+    "version": "T-GIS-ETL v{version}",
     "update": {
       "checking": "正在检查…",
       "newer": "Flowfile {version} 已可用",

@@ -90,12 +90,6 @@
                 <i class="fa-solid fa-list-check"></i>
                 <span>{{ t("topbar.browseIssues") }}</span>
               </button>
-              <div class="topbar-menu-divider" aria-hidden="true"></div>
-              <button class="topbar-menu-item" @click="openLink(REPO_URL)">
-                <i class="fa-brands fa-github"></i>
-                <span>{{ t("topbar.repo") }}</span>
-              </button>
-              <p class="topbar-menu-status">{{ t("topbar.opensGithub") }}</p>
             </div>
           </el-popover>
         </span>
@@ -140,10 +134,6 @@
                 <span>{{ t("topbar.privacy") }}</span>
               </button>
               <div class="topbar-menu-divider" aria-hidden="true"></div>
-              <button class="topbar-menu-item" @click="openReleaseNotes">
-                <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                <span>{{ t("topbar.releaseNotes") }}</span>
-              </button>
               <button class="topbar-menu-item" :disabled="checking" @click="handleCheckForUpdates">
                 <i class="fa-solid fa-rotate"></i>
                 <span>{{ t("topbar.checkUpdates") }}</span>
@@ -192,7 +182,7 @@ import { NodeRequestDialog, PageHelpModal } from "../../common";
 import type { PageHelpContent } from "../../common/PageHelpModal/types";
 import authService from "../../../services/auth.service";
 import { desktop } from "../../../../lib/desktop";
-import { DISCUSSIONS_URL, DOCS_BASE_URL, ISSUES_URL, REPO_URL } from "../../../lib/docsLinks";
+import { DISCUSSIONS_URL, DOCS_BASE_URL, ISSUES_URL } from "../../../lib/docsLinks";
 import { openBugReport } from "../../../composables/useBugReport";
 import { useAuthStore } from "../../../stores/auth-store";
 import { useTheme } from "../../../composables/useTheme";
@@ -291,7 +281,6 @@ const {
   checking,
   statusText: updateStatus,
   checkForUpdates,
-  openReleaseNotes,
 } = useAppUpdate();
 
 async function handleCheckForUpdates() {

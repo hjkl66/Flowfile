@@ -27,9 +27,6 @@
     <!-- Interactive Tutorial Overlay -->
     <TutorialOverlay />
 
-    <!-- Floating Tutorial Start Button -->
-    <TutorialStartButton v-if="!presentation.presenting" />
-
     <!-- One-time anonymous telemetry opt-in (shows itself only when undecided) -->
     <TelemetryConsentModal />
 
@@ -48,7 +45,6 @@ import TopBar from "../components/layout/TopBar/TopBar.vue";
 import { railDrawerOpen, railPhone } from "../components/layout/Sidebar/rail";
 import ChangePasswordModal from "../components/common/ChangePasswordModal/ChangePasswordModal.vue";
 import TutorialOverlay from "../components/tutorial/TutorialOverlay.vue";
-import TutorialStartButton from "../components/tutorial/TutorialStartButton.vue";
 import TelemetryConsentModal from "../components/settings/TelemetryConsentModal.vue";
 import UpdateAvailableModal from "../components/settings/UpdateAvailableModal.vue";
 import GlobalSearchPalette from "../features/search/GlobalSearchPalette.vue";
