@@ -119,7 +119,7 @@
     "connectedAs": "已连接为",
     "editConnection": "编辑 Google Analytics 连接",
     "addConnectionTitle": "添加 Google Analytics 连接",
-    "oauthGuideTitle": "为 Flowfile 配置 Google OAuth",
+    "oauthGuideTitle": "为 T-ETL 配置 Google OAuth",
     "oauthGuideIntro": "以下步骤使用你自己的 Google OAuth 客户端来配置「使用 Google 登录」。整个过程在 Google Cloud 控制台约需 5 分钟。如果你希望更省事，可以改用服务账号：创建一个服务账号、下载其 JSON 密钥，并把它的邮箱添加为 GA4 媒体资源的「查看者」——无需 OAuth 客户端。",
     "step1Title": "选择你的 Google Cloud 项目。",
     "step1aTitle": "已经在使用 Google Cloud？",
@@ -150,10 +150,10 @@
     "step6Title": "复制客户端 ID 和客户端密钥。",
     "step6Body": "把它们和同一重定向 URI 一起粘贴到下方的「Google OAuth」卡片，然后点击「保存」。",
     "step7Title": "添加连接。",
-    "step7Body": "点击「添加连接」并命名，然后点击「连接 Google 账号」。使用对你的 GA4 媒体资源有「查看者」权限的 Google 账号登录。Flowfile 只保存 refresh token，并使用你的用户派生密钥加密。",
+    "step7Body": "点击「添加连接」并命名，然后点击「连接 Google 账号」。使用对你的 GA4 媒体资源有「查看者」权限的 Google 账号登录。T-ETL 只保存 refresh token，并使用你的用户派生密钥加密。",
     "openAddConnection": "打开「添加连接」",
     "whyOwnClientTitle": "为什么需要你自己的 OAuth 客户端？",
-    "whyOwnClientBody": "GA4 数据按账号隔离，Google 要求同意屏幕归属于实际读取数据的一方。你保存客户端密钥后，Flowfile 不会再看到它——它会用你的主密钥加密存储。",
+    "whyOwnClientBody": "GA4 数据按账号隔离，Google 要求同意屏幕归属于实际读取数据的一方。你保存客户端密钥后，T-ETL 不会再看到它——它会用你的主密钥加密存储。",
     "deleteConnectionTitle": "删除连接",
     "deleteConfirmPrefix": "确定要删除连接",
     "deleteConfirmSuffix": "吗？",
@@ -344,7 +344,7 @@
       "defaultWorkerTitle": "默认 worker",
       "defaultWorkerBody": "本服务器内置的 worker，负责运行常规数据节点（连接、筛选、公式……）。它的预热池让进程在节点之间保持就绪，省去每个节点的启动开销；进程在流程运行时按需启动，空闲后退出。管理员可在「后端」标签页顶部管理它。",
       "otherWorkersTitle": "其他 worker",
-      "otherWorkersBody": "管理员在「后端」标签页添加的其他主机上的 worker。流程或节点可以在设置中按 id 选择其中一个，「握手」按钮用于检查该 worker 是否与本 Flowfile 匹配。每个 worker 各自维护自己的预热池。",
+      "otherWorkersBody": "管理员在「后端」标签页添加的其他主机上的 worker。流程或节点可以在设置中按 id 选择其中一个，「握手」按钮用于检查该 worker 是否与本 T-ETL 匹配。每个 worker 各自维护自己的预热池。",
       "kernelsSectionBody": "内核是运行在 Docker 容器中的隔离 Python 环境，可在沙箱中执行 Python Script 节点和自定义代码，并支持安装任意软件包。",
       "isolatedTitle": "隔离执行",
       "isolatedBody": "每个内核都在各自的 Docker 容器中运行，拥有独立的 Python 环境",
@@ -440,7 +440,7 @@
       "restoreSafeTitle": "还原前会先预览",
       "restoreSafeBody": "在真正执行前，你会先看到这次还原将新增、修改和删除哪些内容。",
       "secretsLocalTitle": "密钥不会离开你的机器",
-      "outsideTitle": "在 Flowfile 之外被改过？"
+      "outsideTitle": "在 T-ETL 之外被改过？"
     },
     "dashboards": {
       "title": "仪表盘",
@@ -1053,7 +1053,7 @@
     "loadUsersFailed": "加载用户失败，请重试。"
   },
   "aiPanel": {
-    "placeholder": "询问任何关于 Flowfile 或你的数据的问题…",
+    "placeholder": "询问任何关于 T-ETL 或你的数据的问题…",
     "placeholderNoProvider": "请先在“设置 → AI”中配置模型提供方，然后开始对话。",
     "aboutTitle": "关于 AI 助手",
     "aboutHeading": "关于",
@@ -1168,9 +1168,9 @@
   },
   "compute": {
     "privacyTitle": "隐私",
-    "privacyDesc": "控制 Flowfile 分享哪些信息。匿名使用遥测默认关闭——未经同意绝不会发送任何数据。",
+    "privacyDesc": "控制 T-ETL 分享哪些信息。匿名使用遥测默认关闭——未经同意绝不会发送任何数据。",
     "backupsTitle": "备份",
-    "backupsDesc": "数据目录数据库的快照，包含 Flowfile 保存的连接、密钥、调度与目录元数据。每次数据库迁移前和桌面版更新前都会自动创建一次。",
+    "backupsDesc": "数据目录数据库的快照，包含 T-ETL 保存的连接、密钥、调度与目录元数据。每次数据库迁移前和桌面版更新前都会自动创建一次。",
     "adminSetting": "管理员设置",
     "backupsLockedDesc": "数据库快照是全服务器范围的，由管理员统一管理。你的流程及其数据不受影响。",
     "backendsTitle": "计算后端",
@@ -1210,7 +1210,7 @@
     "addWorkerAction": "添加 worker",
     "dataExchange": "数据交换",
     "adminLockedTitle": "管理员设置",
-    "adminLockedBody": "Flowfile 可以访问哪些 worker 是全服务器范围的设置，由管理员管理。你的流程会自动使用 worker 服务。",
+    "adminLockedBody": "T-ETL 可以访问哪些 worker 是全服务器范围的设置，由管理员管理。你的流程会自动使用 worker 服务。",
     "rowToggleShow": "显示 {id} 的详情",
     "rowToggleHide": "隐藏 {id} 的详情",
     "handshakeAria": "与 {id} 握手",
@@ -1381,7 +1381,7 @@
   },
   "aiSettings": {
     "title": "助手",
-    "description": "Flowfile 的 AI 功能使用哪些模型，以及 agent 如何把改动应用到你的流程。这些设置在任何地方都生效：聊天抽屉、⌘K、下一节点建议、调度文本与代码生成。",
+    "description": "T-ETL 的 AI 功能使用哪些模型，以及 agent 如何把改动应用到你的流程。这些设置在任何地方都生效：聊天抽屉、⌘K、下一节点建议、调度文本与代码生成。",
     "models": "模型",
     "noProvider": "还没有配置服务商",
     "noProviderBefore": "在",
@@ -1397,7 +1397,7 @@
     "verifyName": "校验计划完成情况",
     "verifyDesc": "agent 结束后，再检查一遍计划中的每一步是否都已应用。每次 agent 运行会多一轮 LLM 调用。当多步计划（例如在流程中间插入节点并重新连线）有时只完成第 1 步就结束时，这个选项很有用。",
     "flowFrameName": "FlowFrame 代码",
-    "flowFrameDesc": "模型用 Flowfile 的 Python 方言编写流程（与笔记本面板显示的代码相同），Flowfile 会把它读成节点但不执行。代码会显示在聊天气泡中。更快、更可靠，尤其在小型模型和端侧模型上。默认。",
+    "flowFrameDesc": "模型用 T-ETL 的 Python 方言编写流程（与笔记本面板显示的代码相同），T-ETL 会把它读成节点但不执行。代码会显示在聊天气泡中。更快、更可靠，尤其在小型模型和端侧模型上。默认。",
     "nodeJsonName": "节点设置",
     "nodeJsonDesc": "模型直接写出每个节点的设置，与早期版本相同。在你把流程添加到画布之前不会做任何校验。",
     "liveName": "实时（REPL）",
@@ -1437,7 +1437,7 @@
     "orPickAnother": "或换一个服务商。",
     "ownModels": "自有模型",
     "ownModelsPartial": "部分模型",
-    "pageDescription": "选择 Flowfile 各项 AI 功能使用的模型。",
+    "pageDescription": "选择 T-ETL 各项 AI 功能使用的模型。",
     "perTaskHint": "每个任务都可以用不同的模型。",
     "mainModelHint": "大部分 AI 功能都用这个模型。",
     "provider": "服务商",
@@ -1773,12 +1773,12 @@
   "tutorial": {
     "startButton": "开始交互式教程",
     "gettingStarted": {
-      "name": "Flowfile 入门引导",
+      "name": "T-ETL 入门引导",
       "description": "从输入到输出，学会创建你的第一个数据流",
       "wrongNode": "这是另一个节点——可以留着，也可以选中后按 Delete 删除。这一步需要 {node}。",
       "wrongSettings": "这是另一个节点的设置——请点击高亮的 {node} 节点。",
       "welcome": {
-        "title": "欢迎使用 Flowfile！",
+        "title": "欢迎使用 T-ETL！",
         "content": "\n        <p>在本次引导里，你将亲手做出第一个数据流。</p>\n        <p>我们会依次完成：</p>\n        <ul style=\"margin: 12px 0; padding-left: 20px;\">\n          <li>新建一个流程</li>\n          <li>用「Manual Input」录入数据</li>\n          <li>用「Group By」做聚合</li>\n          <li>把结果写入 CSV 文件</li>\n          <li>运行流程，并把它导出为 Python 代码</li>\n        </ul>\n      "
       },
       "orientation": {
@@ -1876,7 +1876,7 @@
       },
       "save-flow": {
         "title": "保存流程",
-        "content": "\n        <p>点击「保存」旁边的 <strong>▼</strong>，选<strong>另存为…</strong>，自己选名字和文件夹。（直接点<strong>保存</strong>会存到 Flowfile 的默认位置。）</p>\n        <p>流程保存为 <strong>YAML</strong>——可读、对 Git 友好，也能在命令行里运行。</p>\n      ",
+        "content": "\n        <p>点击「保存」旁边的 <strong>▼</strong>，选<strong>另存为…</strong>，自己选名字和文件夹。（直接点<strong>保存</strong>会存到 T-ETL 的默认位置。）</p>\n        <p>流程保存为 <strong>YAML</strong>——可读、对 Git 友好，也能在命令行里运行。</p>\n      ",
         "hint": "保存你的流程"
       },
       "save-location": {
@@ -1891,7 +1891,7 @@
       },
       "code-preview": {
         "title": "你的 Python 代码",
-        "content": "\n        <p>这就是你的流程对应的 Python 代码，显示在画布旁边的面板里（拖动它的左边沿可以调宽度）。<strong>FlowFrame</strong> 是 Flowfile 的 Python API；<strong>Polars</strong> 是纯 Polars 代码，不依赖 Flowfile；<strong>项目</strong>导出一个可直接运行的项目；<strong>笔记本</strong>让你以 Python 单元格的方式编辑流程。</p>\n        <p><strong>导出代码</strong>会把 FlowFrame 或 Polars 代码保存成 .py 文件；面板会记住你这次选的模式，下次直接用。</p>\n      "
+        "content": "\n        <p>这就是你的流程对应的 Python 代码，显示在画布旁边的面板里（拖动它的左边沿可以调宽度）。<strong>FlowFrame</strong> 是 T-ETL 的 Python API；<strong>Polars</strong> 是纯 Polars 代码，不依赖 T-ETL；<strong>项目</strong>导出一个可直接运行的项目；<strong>笔记本</strong>让你以 Python 单元格的方式编辑流程。</p>\n        <p><strong>导出代码</strong>会把 FlowFrame 或 Polars 代码保存成 .py 文件；面板会记住你这次选的模式，下次直接用。</p>\n      "
       }
     },
     "ui": {
@@ -2432,7 +2432,7 @@
     },
     "waitFor": {
       "title": "等待（Wait For）",
-      "explainer1": "左侧输入原样通过；右侧输入只用于强制先后顺序——它的数据会被丢弃，Flowfile 只是等那个节点执行完毕。",
+      "explainer1": "左侧输入原样通过；右侧输入只用于强制先后顺序——它的数据会被丢弃，T-ETL 只是等那个节点执行完毕。",
       "explainer2": "例如让「应用模型」等「训练模型」完成，或让下游节点等待某个副作用节点先跑完。"
     },
     "apiResponse": {
@@ -2482,7 +2482,7 @@
       "pollTimeout": "轮询超时（秒）",
       "syncName": "同步名称（可选）",
       "syncNamePlaceholder": "用于跨运行跟踪偏移量的唯一键",
-      "syncNameHint": "设置后，Flowfile 会在多次流程运行之间记录消费者偏移量，实现增量读取",
+      "syncNameHint": "设置后，T-ETL 会在多次流程运行之间记录消费者偏移量，实现增量读取",
       "resetOffsets": "重置偏移量",
       "resetOffsetsHint": "清除已记录的偏移量，下次运行会从起始偏移量重新读取全部消息",
       "schema": "结构",
@@ -2939,7 +2939,7 @@
     "description": "flowfile_catalog.db 的副本——包含连接、密钥、调度与目录元数据。不包含流程文件和表数据。",
     "backupNow": "立即备份",
     "disabled": "快照功能已关闭：FLOWFILE_DB_BACKUP_KEEP 被设为 {keep}。迁移或版本更新前不会再自动创建快照。",
-    "retention": "Flowfile 只保留最近 {keep} 个快照，更早的会被清理。可用 FLOWFILE_DB_BACKUP_KEEP 调整数量。",
+    "retention": "T-ETL 只保留最近 {keep} 个快照，更早的会被清理。可用 FLOWFILE_DB_BACKUP_KEEP 调整数量。",
     "loading": "正在加载快照…",
     "madeBy": "创建版本",
     "reason": "原因",
@@ -2951,15 +2951,15 @@
     "reasonPreUpdate": "更新前",
     "reasonManual": "手动",
     "reasonMigration": "迁移前 {from} → {to}",
-    "restartToFinish": "重启 Flowfile 以完成还原。",
+    "restartToFinish": "重启 T-ETL 以完成还原。",
     "cancelRestore": "取消还原",
     "beforeRestoreHint": "当前数据库会先保存为「还原前」快照，因此这一步可以撤销。",
     "restore": "还原",
     "reasonPreRestore": "还原前",
     "reasonProjectRestore": "项目还原前",
     "tableDataUntouched": "表数据和流程文件保持磁盘上的原样，因此目录里可能列出已变更或已不存在的表。",
-    "restartWarning": "Flowfile 会立即重启：设计器里正在运行的流程会被中断，打开流程的未保存改动会丢失。请先保存流程。",
-    "manualRestoreAfter": " 后重启 Flowfile。",
+    "restartWarning": "T-ETL 会立即重启：设计器里正在运行的流程会被中断，打开流程的未保存改动会丢失。请先保存流程。",
+    "manualRestoreAfter": " 后重启 T-ETL。",
     "manualRestoreBefore": "若需手动恢复，请把快照复制为 ",
     "restoreHint": "可以从上面的任意一份快照恢复。"
   },
@@ -3009,7 +3009,7 @@
     "downloadHint": "{flavour} 镜像本机还没有。创建内核时会先下载它（几百 MB），再安装软件包（约 2 分钟）。",
     "customImageUri": "自定义镜像 URI",
     "customImageHint": "（必须带版本标签）",
-    "customImageHelp": "必须是符合 Flowfile 内核运行时契约的 Docker 镜像。需要使用 <code>:1.2.3</code> 这样的标签或 <code>@sha256:…</code> 摘要，以保证内核运行可复现。",
+    "customImageHelp": "必须是符合 T-ETL 内核运行时契约的 Docker 镜像。需要使用 <code>:1.2.3</code> 这样的标签或 <code>@sha256:…</code> 摘要，以保证内核运行可复现。",
     "preinstalled": "镜像中已预装：",
     "extraPackages": "额外 Python 包",
     "extraPackagesHint": "（可选，建议固定版本）",
@@ -3251,7 +3251,7 @@
     "installed": "已安装",
     "modifiedHint": "该节点的文件在安装后被修改过，已不再与仓库版本一致。",
     "modifiedLocally": "本地已修改",
-    "incompatibleHint": "需要 Flowfile {version} 或更高版本。",
+    "incompatibleHint": "需要 T-ETL {version} 或更高版本。",
     "incompatible": "不兼容",
     "installedLoadError": "已安装 {name}，但加载失败：{error}",
     "installedOk": "已安装 {name}，现在可以在流程编辑器中使用。",
@@ -3317,7 +3317,7 @@
     "unknownAuthor": "未知作者",
     "canDo": "这个节点能做什么",
     "needsPackages": "该节点需要的 Python 软件包",
-    "depNote": "安装后，Flowfile 会帮你挑选或创建一个包含这些软件包的内核。",
+    "depNote": "安装后，T-ETL 会帮你挑选或创建一个包含这些软件包的内核。",
     "riskCopy": "社区节点在发布前会经过审核与扫描，但它是由第三方编写的代码，会使用你的数据以及你分配给它的任何密钥运行。扫描只揭示能力——并不构成安全保证。请只安装来自你信任的作者的节点。",
     "viewSource": "在 GitHub 上查看源码",
     "ack": "我明白该节点会运行第三方代码，并具有上方列出的能力，我选择安装它。"
@@ -3327,7 +3327,7 @@
     "loadFailed": "无法加载节点",
     "local": "本地",
     "viewSource": "查看源码",
-    "requires": "需要 Flowfile {version} 或更高版本"
+    "requires": "需要 T-ETL {version} 或更高版本"
   },
   "nodeDesigner": {
     "restoreBanner": "你上次会话中有未保存的修改。",
@@ -3419,7 +3419,7 @@
   },
   "envPicker": {
     "localTitle": "本地（Polars）",
-    "localDesc": "在 Flowfile worker 中运行。速度快，不需要 Docker。",
+    "localDesc": "在 T-ETL worker 中运行。速度快，不需要 Docker。",
     "kernelTitle": "隔离内核",
     "kernelDesc": "在 Docker 容器中运行，可用你自己的依赖。",
     "kernelsAvailable": "可用内核 {n} 个",
@@ -3894,7 +3894,7 @@
     "reloadTitle": "重新加载项目",
     "reloaded": "项目已从磁盘重新加载",
     "reloadFailed": "无法重新加载项目",
-    "stopBody": "停止跟踪该项目？你的文件会留在磁盘上；Flowfile 只是不再镜像和版本化这个目录。",
+    "stopBody": "停止跟踪该项目？你的文件会留在磁盘上；T-ETL 只是不再镜像和版本化这个目录。",
     "stopTitle": "停止跟踪",
     "stopped": "已停止跟踪该项目",
     "stopFailed": "无法关闭项目",
@@ -3909,7 +3909,7 @@
   },
   "aiProviders": {
     "title": "模型提供方",
-    "description": "为 Flowfile AI 功能所使用的 LLM 服务商自带密钥。密钥会与其他密钥一样加密保存；本地 Ollama 服务器不需要密钥。",
+    "description": "为 T-ETL AI 功能所使用的 LLM 服务商自带密钥。密钥会与其他密钥一样加密保存；本地 Ollama 服务器不需要密钥。",
     "count": "模型提供方（{n}）",
     "loading": "正在加载服务商…",
     "empty": "没有可用的服务商",
@@ -3953,7 +3953,7 @@
     "expectTitle": "这个规模的模型能做什么",
     "goodAt": "<strong>擅长：</strong>聊你的流程、解释节点、撰写描述，以及用一句话构建简单流程（简单构建）。所有内容都不会离开你的机器。",
     "cantDo": "<strong>做不到：</strong>Agent。Auto-agent 与 Agent 模式需要通过工具调用逐步构建，这些小模型不支持，因此在选择端侧 AI 期间，聊天只提供「对话」和「简单构建」。",
-    "rougher": "<strong>粗糙之处：</strong>回答不如云端模型细腻，偶尔会写错列名，在 CPU 上响应也更慢。为了适配内存，Flowfile 只把流程的精简视图发过去（每个节点最多 12 列），⌘K 与下一节点建议也更容易失准。流程较大时，请添加云端服务商或 Ollama。",
+    "rougher": "<strong>粗糙之处：</strong>回答不如云端模型细腻，偶尔会写错列名，在 CPU 上响应也更慢。为了适配内存，T-ETL 只把流程的精简视图发过去（每个节点最多 12 列），⌘K 与下一节点建议也更容易失准。流程较大时，请添加云端服务商或 Ollama。",
     "olderModel": "旧模型",
     "downloadMb": "约 {n} MB 下载",
     "contextTokens": "最多 {n} 个 token 上下文",
@@ -4006,9 +4006,9 @@
   "projectManage": {
     "settings": "设置",
     "noGitTitle": "版本历史不可用",
-    "noGitBody": "服务器上没有安装 Git，因此无法保存或列出历史版本。请在 Flowfile 服务器上安装 git 以启用版本历史。",
+    "noGitBody": "服务器上没有安装 Git，因此无法保存或列出历史版本。请在 T-ETL 服务器上安装 git 以启用版本历史。",
     "externalTitle": "文件在 T-ETL 之外被修改",
-    "externalBody": "该项目的部分文件被 Flowfile 之外的程序修改过。重新加载即可把这些改动带进来。",
+    "externalBody": "该项目的部分文件被 T-ETL 之外的程序修改过。重新加载即可把这些改动带进来。",
     "secretsTitle": "本机上有 {n} 个密钥缺少取值",
     "secretsBefore": "使用它们的流程在你填入取值之前无法运行：",
     "secretsAfter": "。独立密钥请在「密钥」中填写；连接则需要打开并重新输入凭据。",
@@ -4034,7 +4034,7 @@
     "adminTitle": "仅限管理员",
     "adminBody": "本服务器上项目跟踪仅对管理员账号开放。如需版本化项目，请联系管理员。",
     "offTitle": "本服务器已关闭项目跟踪",
-    "offBody": "管理员可以在 Flowfile core 服务上设置环境变量 <code>FLOWFILE_ENABLE_PROJECTS=true</code> 并重启（例如 <code>docker compose up -d</code>）来启用。",
+    "offBody": "管理员可以在 T-ETL core 服务上设置环境变量 <code>FLOWFILE_ENABLE_PROJECTS=true</code> 并重启（例如 <code>docker compose up -d</code>）来启用。",
     "offBody2": "启用后，项目会创建在你自己的私有区域中，并对管理员账号开放。"
   },
   "projectPicker": {
@@ -4073,7 +4073,7 @@
     "projectIdHint": "在控制台顶部栏点击项目名称即可看到，也可在仪表盘的 <em>Project info</em> 卡片中找到。形如 <code>my-project-123456</code>（是小写 ID，不是显示名称）。之后我们会把所有控制台链接都指向它。",
     "confirmProject": "我已选好项目",
     "createSaTitle": "创建服务账号",
-    "createSaBody": "服务账号是 Flowfile 用来读取报表的“机器人”Google 登录账号——无需写代码，在 Google 控制台里大约 5 分钟。",
+    "createSaBody": "服务账号是 T-ETL 用来读取报表的“机器人”Google 登录账号——无需写代码，在 Google 控制台里大约 5 分钟。",
     "createSaStep1": "打开 <a>Service Accounts</a> 页面并点击 <em>Create service account</em>。",
     "createSaStep2": "给它起个名字并点击 <em>Done</em>。它会获得自己的邮箱地址。",
     "confirmSa": "我已创建服务账号",
@@ -4131,13 +4131,13 @@
     "clientId": "客户端 ID",
     "clientSecret": "客户端密钥",
     "keepSecretPlaceholder": "留空则保留已保存的密钥",
-    "configHint": "Flowfile 会用主密钥把密钥加密后保存，并且绝不会把它返回给浏览器。",
+    "configHint": "T-ETL 会用主密钥把密钥加密后保存，并且绝不会把它返回给浏览器。",
     "alreadySetup": "该实例已配置好 Google 登录——你只需要连接一个账号。",
     "reconfigure": "重新配置 OAuth 客户端",
     "connectTitle": "命名并连接你的 Google 账号",
     "connectBody": "<em>连接 Google 账号</em> 会打开 Google 登录。请使用对你的 GA4 媒体资源具有 <strong>查看者</strong> 权限的账号。",
     "verifyTitle": "测试连接",
-    "verifyBody": "我们来确认 Flowfile 能读取你的 Google Analytics 数据。",
+    "verifyBody": "我们来确认 T-ETL 能读取你的 Google Analytics 数据。",
     "verifyFailHint": "请确认{account}具有 <strong>查看者</strong> 权限，且媒体资源 ID 正确，然后重新测试。",
     "signedInAccount": "已登录账号",
     "confirmHint": "完成后请勾选上方复选框，然后点击 <em>下一步</em> 继续。",
@@ -4772,7 +4772,7 @@
     "leaveBlankKeep": "留空则保持原有值",
     "sessionTokenOnlyTemporary": "仅用于临时凭证",
     "sessionTokenHint": "已保存的令牌与它的密钥对绑定：若填写新的 access key ID 或 secret access key 而不提供令牌，令牌会被移除。",
-    "profileHint": "取自运行 Flowfile 的机器上 AWS 配置文件中的 profile。留空则使用默认凭证。",
+    "profileHint": "取自运行 T-ETL 的机器上 AWS 配置文件中的 profile。留空则使用默认凭证。",
     "toggleAwsSecret": "切换 AWS 密钥可见性",
     "toggleSessionToken": "切换 AWS 会话令牌可见性",
     "toggleAzureKey": "切换 Azure 密钥可见性",
@@ -4842,7 +4842,7 @@
     "serviceAccountKey": "服务账号密钥（JSON）",
     "howToCreate": "如何创建？",
     "helpTitle": "如何创建服务账号密钥",
-    "helpIntro": "服务账号是一种“机器人”Google 登录身份，Flowfile 用它来读取你的报表。无需写代码——在 Google 网站上大约 5 分钟即可完成。",
+    "helpIntro": "服务账号是一种“机器人”Google 登录身份，T-ETL 用它来读取你的报表。无需写代码——在 Google 网站上大约 5 分钟即可完成。",
     "step1Title": "创建机器人账号。",
     "step1Open": "打开",
     "step1After": "并点击“创建服务账号”（或复用现有的）。给它起个名字并点击“完成”。它会获得自己的邮箱地址。",
@@ -4879,7 +4879,7 @@
     "connectedAs": "已连接：{email}",
     "reconnect": "重新连接",
     "connectGoogleAccount": "连接 Google 账号",
-    "connectHint": "在新窗口中打开 Google 登录。Flowfile 会保存一个刷新令牌（加密存储），以便代表你读取 GA4 数据。",
+    "connectHint": "在新窗口中打开 Google 登录。T-ETL 会保存一个刷新令牌（加密存储），以便代表你读取 GA4 数据。",
     "saveConnection": "保存连接"
   },
   "nbPanel": {
@@ -5284,7 +5284,7 @@
   "alertsPanel": {
     "title": "告警",
     "channels": "通道",
-    "intro": "当你的某个流程运行结束，Flowfile 会向通道推送消息。先添加一个通道，再选择需要接收哪些结果——可作用于全部流程，也可只作用于单个调度。",
+    "intro": "当你的某个流程运行结束，T-ETL 会向通道推送消息。先添加一个通道，再选择需要接收哪些结果——可作用于全部流程，也可只作用于单个调度。",
     "addChannel": "添加通道",
     "webhook": "Webhook",
     "active": "启用",
@@ -5880,8 +5880,8 @@
     "copyFailed": "无法复制到剪贴板。"
   },
   "backups": {
-    "restarting": "正在重启 Flowfile…",
-    "restartFailed": "无法重启 Flowfile。请退出 Flowfile 后重新打开，以应用还原。",
+    "restarting": "正在重启 T-ETL…",
+    "restartFailed": "无法重启 T-ETL。请退出 T-ETL 后重新打开，以应用还原。",
     "restoreCancelled": "已取消还原",
     "restoreNotWaiting": "没有等待中的还原：它已被应用或已移除。",
     "cancelFailed": "无法取消还原"
@@ -5898,8 +5898,8 @@
   "catalogMessages": {
     "tableChanged": "表在加载后发生了变化，请刷新后重试。",
     "copyReferencesFailed": "复制引用失败",
-    "removeCatalogConfirm": "从 Flowfile 移除 \"{name}\"？它的 schema 与保存的登录信息会一并移除；另一个目录及其表不受影响。",
-    "removeTitle": "从 Flowfile 移除",
+    "removeCatalogConfirm": "从 T-ETL 移除 \"{name}\"？它的 schema 与保存的登录信息会一并移除；另一个目录及其表不受影响。",
+    "removeTitle": "从 T-ETL 移除",
     "removeBtn": "移除",
     "nowOwnChart": "\"{name}\" 现在是一个独立的图表"
   },
@@ -6022,7 +6022,7 @@
     "requestNode": "请求节点",
     "askQuestion": "提问",
     "browseIssues": "浏览未解决的问题",
-    "repo": "在 GitHub 上查看 Flowfile",
+    "repo": "在 GitHub 上查看 T-ETL",
     "opensGithub": "会在浏览器中打开 GitHub。",
     "tutorial": "交互式教程",
     "templates": "模板",
@@ -6064,8 +6064,8 @@
     "runsOnHint": "每次运行在哪里计算。默认 worker 必须能从这台服务器访问到。"
   },
   "kernelsView": {
-    "pageDescription": "用于运行 Python 脚本和自定义节点的隔离 Python 环境。每个内核都是一个独立的 Docker 容器，有自己的依赖包。普通数据节点不需要内核 —— 它们在 Flowfile 的默认 worker 上运行（见「后端」页）。",
-    "pageDescriptionLead": "用于运行 Python 脚本和自定义节点的隔离 Python 环境。每个内核都是一个独立的 Docker 容器，有自己的依赖包。普通数据节点不需要内核 —— 它们在 Flowfile 的默认 worker 上运行",
+    "pageDescription": "用于运行 Python 脚本和自定义节点的隔离 Python 环境。每个内核都是一个独立的 Docker 容器，有自己的依赖包。普通数据节点不需要内核 —— 它们在 T-ETL 的默认 worker 上运行（见「后端」页）。",
+    "pageDescriptionLead": "用于运行 Python 脚本和自定义节点的隔离 Python 环境。每个内核都是一个独立的 Docker 容器，有自己的依赖包。普通数据节点不需要内核 —— 它们在 T-ETL 的默认 worker 上运行",
     "backendsHint": "（见「后端」页）。"
   },
   "aiAssistant": {
