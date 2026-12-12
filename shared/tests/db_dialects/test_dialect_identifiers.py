@@ -13,7 +13,7 @@ from shared.db_dialects import dialect_catalog, get_dialect, get_dialect_or_gene
 from shared.db_dialects.identifiers import identifier_parts, is_identifier_path, is_plain_path
 from shared.db_writer import write_dataframe_to_database
 
-PLAIN_DIALECTS = ("postgresql", "mysql", "sqlite", "duckdb", "mssql", "denodo")
+PLAIN_DIALECTS = ("postgresql", "mysql", "sqlite", "duckdb", "mssql", "denodo", "kingbase", "dameng")
 
 SNOWFLAKE_ACCEPTS = [
     '"USER$analyst"',

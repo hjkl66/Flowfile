@@ -43,6 +43,13 @@ RUN pip install --no-cache-dir --retries 10 --timeout 120 \
     rm -rf $POETRY_CACHE_DIR /root/.cache /root/.cargo/registry /root/.cargo/git && \
     python -c "import polars, pydantic, pyarrow, fastapi, deltalake, pyogrio, shapely, pyproj; print('deps ok:', polars.__version__)"
 
+# Dameng DM8: dmPython (native driver) + dmSQLAlchemy (its SQLAlchemy 2.x dialect).
+# Kept in its own layer so the requirements layer above stays cached.
+RUN pip install --no-cache-dir --retries 10 --timeout 120 \
+        --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
+        dmpython==2.6.1 dmsqlalchemy==2.0.17 && \
+    python -c "import dmPython, dmSQLAlchemy; print('dameng drivers ok')"
+
 # Runtime stage
 FROM python:3.12.15-slim
 
@@ -67,6 +74,13 @@ RUN set -eux; \
     curl -fsSL -o /tmp/ic.zip https://download.oracle.com/otn_software/linux/instantclient/1927000/instantclient-basic-linux.x64-19.27.0.0.0dbru.zip; \
     python -c "import zipfile; zipfile.ZipFile('/tmp/ic.zip').extractall('/opt/oracle')"; \
     rm -f /tmp/ic.zip; \
+    # zipfile.extractall 不还原软链，会把 libclntsh.so 这类条目解成「内容为链接目标的小文件」，\
+    # init_oracle_client 读到它直接报 DPI-1047（file too short），于是静默落回 thin 模式、11g 报 DPY-3010。
+    for f in /opt/oracle/instantclient_19_27/*; do \
+        [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c%s "$f")" -lt 1000 ] && \
+            tgt=$(cat "$f") && [ -e "/opt/oracle/instantclient_19_27/$tgt" ] && rm -f "$f" && \
+            ln -s "$tgt" "$f"; \
+    done; \
     for f in /opt/oracle/instantclient_19_27/lib*.so*; do \
         [ -f "$f" ] && [ "$(stat -c%s "$f")" -gt 1000 ] && ln -sf "$f" "/usr/local/lib/$(basename "$f")"; \
     done; \
@@ -82,7 +96,9 @@ COPY flowfile_worker/flowfile_worker /app/flowfile_worker
 
 RUN mkdir -p /app/user_data /app/internal_storage
 
+# dmPython looks its bundled OpenSSL copies up on the loader path (the wheel's dmssl/).
 ENV PYTHONPATH=/app \
+    LD_LIBRARY_PATH=/usr/local/lib/python3.12/site-packages/dmssl \
     FLOWFILE_MODE=docker \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1

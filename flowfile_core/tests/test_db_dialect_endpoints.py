@@ -53,8 +53,13 @@ def test_get_db_dialects():
     assert by_name["sqlite"]["default_port"] is None
     assert by_name["postgresql"]["default_port"] == 5432
     assert by_name["postgresql"]["supports_ssl"] is True
-    # Snowflake's driver is an optional extra; every other driver ships with Flowfile.
-    assert all(d["available"] is True for d in dialects if d["name"] != "snowflake")
+    # Snowflake and Dameng have optional drivers; every other driver ships with Flowfile.
+    optional_drivers = {"snowflake", "dameng"}
+    assert all(d["available"] is True for d in dialects if d["name"] not in optional_drivers)
+    for dialect in dialects:
+        assert isinstance(dialect["available"], bool)
+        if not dialect["available"]:
+            assert dialect["install_hint"], f"{dialect['name']} must say how to install its driver"
     snowflake = by_name["snowflake"]
     assert snowflake["display_name"] == "Snowflake"
     assert snowflake["saved_connection_only"] is True
@@ -62,6 +67,18 @@ def test_get_db_dialects():
     assert snowflake["install_hint"] == 'pip install "flowfile[snowflake]"'
     assert isinstance(snowflake["available"], bool)
     assert all(d["auth_methods"] == [] and d["saved_connection_only"] is False for d in dialects if d is not snowflake)
+
+
+def test_catalogues_the_domestic_dialects():
+    by_name = {d["name"]: d for d in client.get("/db_dialects").json()}
+    kingbase = by_name["kingbase"]
+    assert kingbase["display_name"] == "KingbaseES (人大金仓)"
+    assert kingbase["default_port"] == 54321
+    assert kingbase["supports_ssl"] is True
+    dameng = by_name["dameng"]
+    assert dameng["display_name"] == "Dameng (达梦)"
+    assert dameng["default_port"] == 5236
+    assert dameng["install_hint"] == "pip install dmPython dmSQLAlchemy"
 
 
 def test_create_db_connection_rejects_unknown_dialect():

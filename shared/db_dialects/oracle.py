@@ -62,11 +62,11 @@ def _ensure_client_mode() -> None:
     global _client_mode_checked
     if _client_mode_checked:
         return
-    _client_mode_checked = True
     try:
         import oracledb
 
         if not oracledb.is_thin_mode():
+            _client_mode_checked = True
             return
         lib_dir = find_client_lib_dir()
         if lib_dir:
@@ -74,7 +74,11 @@ def _ensure_client_mode() -> None:
             logger.info("Oracle Instant Client loaded from %s", lib_dir)
         else:
             logger.debug("No Oracle Instant Client found; staying in thin mode")
+        _client_mode_checked = True
     except Exception as exc:  # noqa: BLE001 - thin mode remains usable for 12.1+
+        # Not cached: a client that failed to load once (partial install, missing
+        # libaio) must not pin the whole process to thin mode, which cannot talk
+        # to a pre-12.1 server at all.
         logger.warning("Could not start the Oracle client (thick mode): %s", exc)
 
 

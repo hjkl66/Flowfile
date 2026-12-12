@@ -1132,14 +1132,19 @@ def _connected_message(details: dict[str, str]) -> str:
     return ", ".join(parts) + "."
 
 
+def _unavailable_message(dialect) -> str:
+    hint = f" Install it with: {dialect.install_hint}, then restart Flowfile." if dialect.install_hint else ""
+    return f"The {dialect.display_name} driver is not installed.{hint}"
+
+
 @router.post("/db_connection_lib/test", tags=["db_connections"], response_model=DatabaseConnectionTestResult)
 def check_db_connection(
     body: DatabaseConnectionTestRequest, current_user=Depends(get_current_active_user)
 ) -> DatabaseConnectionTestResult:
     """Opens a saved connection the caller may use and reports whether it works; HTTP 200 either way.
 
-    A dialect that can describe its session (Snowflake) answers who and where; any other runs ``SELECT 1``
-    through its read path. 404 only for a connection the caller cannot see.
+    A dialect that can describe its session (Snowflake) answers who and where; any other runs its
+    probe query through its read path. 404 only for a connection the caller cannot see.
     """
     connection = get_local_database_connection(body.connection_name, current_user.id)
     if connection is None:
@@ -1153,6 +1158,8 @@ def check_db_connection(
         unavailable = snowflake_unavailable_message()
         if unavailable:
             return DatabaseConnectionTestResult(success=False, message=unavailable)
+    elif not dialect.is_available():
+        return DatabaseConnectionTestResult(success=False, message=_unavailable_message(dialect))
     password = None
     try:
         password = decrypt_secret(connection.password.get_secret_value()).get_secret_value()
@@ -1162,7 +1169,7 @@ def check_db_connection(
         uri = connection_uri(connection, password)
         info = dialect.session_info(uri)
         if info is None:
-            read_sql("SELECT 1", uri, logger, database_type=connection.database_type)
+            read_sql(dialect.probe_query, uri, logger, database_type=connection.database_type)
             return DatabaseConnectionTestResult(success=True, message="Connection successful.")
         details = {key: str(value) for key, value in info.items() if value}
         return DatabaseConnectionTestResult(success=True, message=_connected_message(details), details=details)
@@ -1215,6 +1222,9 @@ def test_db_connection(
     from shared.sql_utils import construct_sql_uri, get_sqlalchemy_uri
 
     _require_known_database_type(input_connection.database_type)
+    dialect = get_dialect_or_generic(input_connection.database_type)
+    if not dialect.is_available():
+        raise HTTPException(422, _unavailable_message(dialect))
     password = input_connection.password.get_secret_value() if input_connection.password else ""
     if not password and input_connection.connection_name:
         saved = get_database_connection_schema(db, input_connection.connection_name, current_user.id)
@@ -1223,7 +1233,6 @@ def test_db_connection(
             decrypted = decrypt_secret(saved.password.get_secret_value())
             password = decrypted.get_secret_value() if hasattr(decrypted, "get_secret_value") else str(decrypted)
 
-    dialect = get_dialect_or_generic(input_connection.database_type)
     uri = construct_sql_uri(
         database_type=input_connection.database_type,
         host=input_connection.host,

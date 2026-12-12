@@ -90,6 +90,8 @@ describe("getDbDialects", () => {
       "mssql",
       "denodo",
       "oracle",
+      "dameng",
+      "kingbase",
       "snowflake",
     ]);
   });

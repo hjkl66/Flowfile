@@ -25,8 +25,10 @@ from shared.db_dialects.builtin import (
     PostgresDialect,
     SQLiteDialect,
 )
+from shared.db_dialects.dameng import DamengDialect
 from shared.db_dialects.denodo import DenodoDialect
 from shared.db_dialects.duckdb import DuckDBDialect
+from shared.db_dialects.kingbase import KingbaseDialect
 from shared.db_dialects.mssql import MSSQLDialect
 from shared.db_dialects.oracle import OracleDialect
 from shared.db_dialects.snowflake import SnowflakeDialect
@@ -36,11 +38,13 @@ if TYPE_CHECKING:
 
 __all__ = [
     "POSTGRES_FAMILY",
+    "DamengDialect",
     "DbDialect",
     "DenodoDialect",
     "DialectInfo",
     "DuckDBDialect",
     "GenericDialect",
+    "KingbaseDialect",
     "KNOWN_DIALECT_NAMES",
     "MSSQLDialect",
     "OracleDialect",
@@ -66,6 +70,8 @@ _BUILTIN_DIALECTS: tuple[DbDialect, ...] = (
     MSSQLDialect(),
     DenodoDialect(),
     OracleDialect(),
+    DamengDialect(),
+    KingbaseDialect(),
     SnowflakeDialect(),
 )
 
