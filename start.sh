@@ -9,6 +9,8 @@
 #   ./start.sh docker     rebuild the frontend image, then recreate the stack
 #   ./start.sh sync       build the web bundle locally and copy it into the running
 #                         frontend container (no registry access needed)
+#   ./start.sh fixperm    give flowfile_data/ back to your host user so the editor
+#                         can save flows and outputs (Ctrl+S)
 #   ./start.sh docker-stop  docker compose down
 #
 # Logs land in .dev-logs/. Press Ctrl+C to stop everything started by this run.
@@ -125,6 +127,26 @@ cmd_docker() { # arg: frontend (default) | all
   yellow "an existing database keeps the password it already has."
   yellow "This repo's docker-compose.yml publishes the UI on 8081 — run"
   yellow "  FLOWFILE_WEB_PORT=8081 ./start.sh status   to probe it."
+
+  # core writes everything as root (the container runs as root), so every flow,
+  # output and catalog file it creates is root-owned and the host editor can no
+  # longer save over it. Hand the tree back; root inside the container keeps
+  # full access, so this only adds permission for the host user.
+  cmd_fixperm || true
+}
+
+# Chown the mounted user-data tree to the invoking host user.
+# The container runs as root, so it can chown its own bind mount — no sudo needed.
+cmd_fixperm() {
+  have docker || { red "docker not found"; exit 1; }
+  local cid uid gid
+  cid="$( cd "$ROOT" && docker compose ps -q flowfile-core )"
+  [[ -n "$cid" ]] || { red "flowfile-core is not running — start it first"; exit 1; }
+  uid="$(id -u)"
+  gid="$(id -g)"
+  blue "Handing /app/user_data back to ${USER:-uid$uid} ($uid:$gid)..."
+  docker exec -u 0 "$cid" chown -R "$uid:$gid" /app/user_data
+  green "Done — flowfile_data/ is writable again (Ctrl+S works in the editor)."
 }
 
 # Build the web bundle on the host and copy it into the running nginx container.
@@ -295,9 +317,10 @@ case "${1:-start}" in
   status) cmd_status ;;
   docker) cmd_docker "${2:-frontend}" ;;
   sync) cmd_sync ;;
+  fixperm) cmd_fixperm ;;
   docker-stop) cmd_docker_stop ;;
   *)
-    echo "usage: $0 [start|backend|stop|status|docker [frontend|all]|sync|docker-stop]"
+    echo "usage: $0 [start|backend|stop|status|docker [frontend|all]|sync|fixperm|docker-stop]"
     exit 1
     ;;
 esac

@@ -132,3 +132,14 @@ tools/telemetry_collector/data/
 /alteryx_nodes/
 /alteryx_nodes_data/
 docker-compose.override.yml
+
+# 内网部署镜像/数据包（大文件，不入库）
+dist_images/
+
+# 本地 SSO 配置与密钥备份，绝不入库
+.env.sso
+.env.backup.*
+
+# 本地地图/测试产物
+/data/355_deckgl_map.html
+/data/sz_rm/
