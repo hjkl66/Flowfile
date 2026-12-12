@@ -1,33 +1,14 @@
-"""Re-lay a saved Flowfile flow so the data flow reads in one direction.
+"""Re-lay a saved Flowfile flow into a compact snake grid.
 
 The layered layout Flowfile writes when it saves a flow puts every node on one
 long row: a 17-node chain ends up 3000 px wide and the canvas is mostly empty
-horizontal scrolling. This offers two packings that keep the reading order
-obvious:
-
-``wrap`` (default)
-    Rows of N, every row left to right. Only the one edge that wraps to the next
-    row runs backwards, so the flow reads like wrapped text.
-
-``columns``
-    Text-column order: fill a column top to bottom, then continue at the top of
-    the next column. Every edge runs either downward or rightward, but a long
-    chain jumps back up once per column, which crosses the whole canvas.
-
-``layers``
-    Left to right by dependency depth: a node sits one column right of its
-    deepest parent, and nodes of equal depth stack vertically. Edges only ever
-    run rightward. Best when the flow has parallel branches; a pure chain still
-    becomes one wide row.
-
-``snake``
-    Rows of N, reversing every other row. Compact, but odd rows run right to
-    left, which makes the direction hard to follow - kept for comparison only.
+horizontal scrolling. This walks the flow in topological order and wraps it into
+a grid, reversing every other row so the wiring keeps flowing forward.
 
 Only ``x_position`` / ``y_position`` lines are rewritten; every other byte of the
 file is left alone.
 
-    python tools/relayout_flow.py flow.yaml [more.yaml ...] [--mode wrap] [--per-row 6]
+    python tools/relayout_flow.py flow.yaml [more.yaml ...] [--cols N] [--dx PX] [--dy PX]
 
 Open the flow again after running this: core keeps an open flow in memory, so a
 browser reload alone still shows the old coordinates.
@@ -36,7 +17,6 @@ browser reload alone still shows the old coordinates.
 from __future__ import annotations
 
 import argparse
-import math
 import re
 import sys
 from pathlib import Path
@@ -80,51 +60,7 @@ def topological_order(nodes: list[dict]) -> list[int]:
     return order
 
 
-def wrap_positions(order: list[int], per_row: int, dx: int, dy: int) -> dict[int, tuple[int, int]]:
-    """Rows of N, left to right, no reversal: reads like wrapped text."""
-    positions: dict[int, tuple[int, int]] = {}
-    for index, node_id in enumerate(order):
-        row, col = divmod(index, per_row)
-        positions[node_id] = (col * dx, row * dy)
-    return positions
-
-
-def column_positions(order: list[int], per_col: int, dx: int, dy: int) -> dict[int, tuple[int, int]]:
-    """Text-column order: top to bottom, then the next column, never reversing."""
-    positions: dict[int, tuple[int, int]] = {}
-    for index, node_id in enumerate(order):
-        col, row = divmod(index, per_col)
-        positions[node_id] = (col * dx, row * dy)
-    return positions
-
-
-def depth_positions(nodes: list[dict], dx: int, dy: int) -> dict[int, tuple[int, int]]:
-    """Left to right by dependency depth; equal depths stack vertically."""
-    by_id = {node["id"]: node for node in nodes}
-    depth: dict[int, int] = {}
-
-    def of(node_id: int, seen: frozenset[int] = frozenset()) -> int:
-        if node_id in depth:
-            return depth[node_id]
-        if node_id in seen:                      # a cycle: break here
-            return 0
-        parents = (_parents(by_id[node_id]) & set(by_id)) - {node_id}
-        depth[node_id] = 0 if not parents else 1 + max(of(p, seen | {node_id}) for p in parents)
-        return depth[node_id]
-
-    for node_id in by_id:
-        of(node_id)
-
-    rows: dict[int, int] = {}
-    positions: dict[int, tuple[int, int]] = {}
-    for node_id in sorted(by_id, key=lambda i: (depth[i], i)):
-        row = rows.get(depth[node_id], 0)
-        rows[depth[node_id]] = row + 1
-        positions[node_id] = (depth[node_id] * dx, row * dy)
-    return positions
-
-
-def snake_positions(order: list[int], cols: int, dx: int, dy: int) -> dict[int, tuple[int, int]]:
+def grid_positions(order: list[int], cols: int, dx: int, dy: int) -> dict[int, tuple[int, int]]:
     positions: dict[int, tuple[int, int]] = {}
     for index, node_id in enumerate(order):
         row, col = divmod(index, cols)
@@ -134,18 +70,10 @@ def snake_positions(order: list[int], cols: int, dx: int, dy: int) -> dict[int, 
     return positions
 
 
-def relayout(path: Path, mode: str, size: int, dx: int, dy: int) -> str:
+def relayout(path: Path, cols: int, dx: int, dy: int) -> str:
     text = path.read_text(encoding="utf-8")
     flow = yaml.safe_load(text)
-    order = topological_order(flow["nodes"])
-    if mode == "layers":
-        positions = depth_positions(flow["nodes"], dx, dy)
-    elif mode == "snake":
-        positions = snake_positions(order, size, dx, dy)
-    elif mode == "columns":
-        positions = column_positions(order, size, dx, dy)
-    else:
-        positions = wrap_positions(order, size, dx, dy)
+    positions = grid_positions(topological_order(flow["nodes"]), cols, dx, dy)
 
     lines: list[str] = []
     current: int | None = None
@@ -162,24 +90,21 @@ def relayout(path: Path, mode: str, size: int, dx: int, dy: int) -> str:
     path.write_text("".join(lines), encoding="utf-8")
     width = max(x for x, _ in positions.values()) + dx
     height = max(y for _, y in positions.values()) + dy
-    cols = len({x for x, _ in positions.values()})
-    rows = len({y for _, y in positions.values()})
-    return f"{path.name}: {len(positions)} 节点 → {width}×{height} px（{cols} 列 × {rows} 行，{mode}）"
+    return f"{path.name}: {len(positions)} 节点 → {width}×{height} px（{cols} 列）"
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="把流程排成方向清晰的布局。")
+    parser = argparse.ArgumentParser(description="把流程排成紧凑的蛇形网格。")
     parser.add_argument("flows", nargs="+", type=Path)
-    parser.add_argument("--mode", choices=("wrap", "columns", "layers", "snake"), default="wrap")
-    parser.add_argument("--per-row", type=int, default=6, help="wrap / snake 每行节点数，也是 columns 每列节点数")
+    parser.add_argument("--cols", type=int, default=5)
     parser.add_argument("--dx", type=int, default=340)
     parser.add_argument("--dy", type=int, default=260)
     args = parser.parse_args(argv)
 
-    if args.per_row < 1:
-        parser.error("--per-row must be at least 1")
+    if args.cols < 1:
+        parser.error("--cols must be at least 1")
     for flow_path in args.flows:
-        print(relayout(flow_path, args.mode, args.per_row, args.dx, args.dy))
+        print(relayout(flow_path, args.cols, args.dx, args.dy))
     return 0
 
 
