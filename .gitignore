@@ -59,7 +59,11 @@ test-results/
 flowfile.db
 flowfile_catalog.db
 local_data
-/custom_nodes/
+# 自定义节点源码入库；custom_nodes/flows 与 archive 是本地流程数据，不入库
+/custom_nodes/*
+!/custom_nodes/README.md
+!/custom_nodes/install.py
+!/custom_nodes/spatial/
 /flowfile_core/tests/support_files/flows/new_flow.flowfile
 /flowfile_frame/tests/output_csv.csv
 /output_csv.csv
