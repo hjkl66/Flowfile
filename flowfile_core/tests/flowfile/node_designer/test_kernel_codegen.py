@@ -42,6 +42,22 @@ class GreetNode(nd.CustomNodeBase):
         return lf.with_columns((pl.lit(self._prefix()) + pl.col(col)).alias("greeting"))
 '''
 
+FLUSH_LEFT_STRING_SOURCE = '''
+from flowfile import node_designer as nd
+
+
+class TemplateNode(nd.CustomNodeBase):
+    node_name: str = "Template"
+
+    def _page(self) -> str:
+        return r"""<!DOCTYPE html>
+<html><body>hi</body></html>"""
+
+    def process(self, *inputs):
+        assert "<!DOCTYPE html>" in self._page()
+        return inputs[0]
+'''
+
 MULTI_OUTPUT_SOURCE = '''
 import polars as pl
 
@@ -202,6 +218,26 @@ class TestGeneratedContent:
             number_of_inputs=1,
         )
         assert "def _prefix(self)" in script
+
+    def test_helper_with_flush_left_string_stays_a_method(self):
+        """A helper holding a flush-left triple-quoted block must not be re-nested.
+
+        ``textwrap.dedent`` strips only a common prefix, so the flush-left lines of
+        such a block pinned the helper at its original indent and it ended up
+        nested inside the method before it — present in the source, absent on the
+        node, surfacing as ``'_Node' object has no attribute '_page'`` at run time.
+        """
+        script = generate_kernel_script(
+            node_source=FLUSH_LEFT_STRING_SOURCE,
+            class_name="TemplateNode",
+            settings_values={},
+            output_names=["main"],
+            number_of_inputs=1,
+        )
+        assert "\n    def _page(self)" in script
+        assert "\n        def _page(self)" not in script
+        ast.parse(script)
+        _run(script, {"main": [pl.LazyFrame({"x": [1]})]})
 
     def test_node_own_import_lifted_sdk_import_dropped(self):
         script = generate_kernel_script(

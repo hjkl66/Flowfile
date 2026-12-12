@@ -27,7 +27,11 @@ include = [
     { path = "flowfile_core/flowfile_core/kernel/kernel_image_manifest.json", format = "sdist" },
     { path = "flowfile_core/flowfile_core/kernel/kernel_image_manifest.json", format = "wheel" },
     { path = "flowfile_core/flowfile_core/flowfile/share/wasm_node_support.json", format = "sdist" },
-    { path = "flowfile_core/flowfile_core/flowfile/share/wasm_node_support.json", format = "wheel" }
+    { path = "flowfile_core/flowfile_core/flowfile/share/wasm_node_support.json", format = "wheel" },
+    # Browser libs the map nodes need; served from /vendor so an air-gapped
+    # install never falls back to a public CDN (see routes/vendor.py).
+    { path = "flowfile_core/flowfile_core/static/vendor/*", format = "sdist" },
+    { path = "flowfile_core/flowfile_core/static/vendor/*", format = "wheel" }
 ]
 
 [tool.poetry.dependencies]

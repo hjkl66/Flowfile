@@ -209,6 +209,31 @@ export class CustomNodeSchemaError extends Error {
 
 // --- API function to fetch the schema ---
 /**
+ * Asks the node itself to draw the editor its artifact usually holds, using the
+ * settings as the drawer has them right now.
+ *
+ * A picker node (map_area) computes nothing, so waiting for a run just to see the
+ * map is a wall. Nodes without `render_settings_preview()` answer 404 and the
+ * caller falls back to reading the published artifact.
+ */
+export async function getCustomNodeSettingsPreview(
+  nodeKey: string,
+  settings: Record<string, Record<string, unknown>> | null,
+): Promise<string | null> {
+  try {
+    const response = await axios.post<{ html: string | null }>(
+      `/user_defined_components/custom-node-settings-preview`,
+      { node_key: nodeKey, settings: settings ?? {} },
+      { headers: { accept: "application/json" } },
+    );
+    return response.data?.html ?? null;
+  } catch {
+    // Any failure here is not worth a dialog: the caller retries via the artifact.
+    return null;
+  }
+}
+
+/**
  * Fetches the complete UI definition for a custom node from the backend.
  * Throws {@link CustomNodeSchemaError} on the missing/broken node surfaces so
  * the drawer can render the right card instead of a generic error string.

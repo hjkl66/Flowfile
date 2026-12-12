@@ -74,8 +74,16 @@ def _verbatim(stmt: ast.stmt, lines: list[str]) -> str:
     start = stmt.lineno
     for deco in getattr(stmt, "decorator_list", []):
         start = min(start, deco.lineno)
-    segment = "\n".join(lines[start - 1 : stmt.end_lineno])
-    return textwrap.dedent(segment)
+    segment = lines[start - 1 : stmt.end_lineno]
+    # Strip the definition's own indentation line by line. textwrap.dedent would
+    # remove the *common* prefix instead, so a method holding a flush-left
+    # triple-quoted block (an HTML template, say) kept its indent, landed nested
+    # inside the method before it, and was silently missing at run time.
+    head = lines[stmt.lineno - 1]
+    indent = head[: len(head) - len(head.lstrip())]
+    if not indent:
+        return "\n".join(segment)
+    return "\n".join(line[len(indent) :] if line.startswith(indent) else line for line in segment)
 
 
 def _extract_node_imports(module: ast.Module, source: str) -> list[str]:

@@ -89,6 +89,7 @@ from flowfile_core.routes.palette_layout import router as palette_layout_router
 from flowfile_core.routes.system_exchange import router as system_exchange_router
 from flowfile_core.routes.system_worker import router as system_worker_router
 from flowfile_core.routes.telemetry import router as telemetry_router
+from flowfile_core.routes.vendor import router as vendor_router
 from flowfile_core.routes.user_defined_components import router as user_defined_components_router
 from flowfile_core.routes.user_groups import router as user_groups_router
 from flowfile_core.scheduler import FlowScheduler, get_scheduler, set_scheduler
@@ -269,6 +270,9 @@ app.add_middleware(
 app.add_middleware(change_feed.ClientOriginMiddleware)
 
 app.include_router(public_router)
+# Open-source browser libraries the map artifacts load with a plain <script> tag,
+# which cannot carry a token. Kept beside the public router for that reason.
+app.include_router(vendor_router)
 app.include_router(router)
 app.include_router(catalog_samples_router)
 app.include_router(catalog_router)

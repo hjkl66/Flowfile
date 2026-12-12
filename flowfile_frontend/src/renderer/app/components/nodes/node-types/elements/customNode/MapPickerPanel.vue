@@ -7,7 +7,13 @@ form for room. */
   <div class="map-entry">
     <div class="map-entry__lead">{{ t("mapPicker.lead") }}</div>
     <div class="map-entry__row">
-      <button class="map-entry__btn" type="button" :disabled="!artifactName" @click="openDialog">
+      <button
+        class="map-entry__btn"
+        type="button"
+        :disabled="!!disabledReason"
+        :title="disabledReason || ''"
+        @click="openDialog"
+      >
         <span class="map-entry__icon">public</span>
         {{ buttonLabel }}
       </button>
@@ -20,7 +26,7 @@ form for room. */
       >
         {{ t("mapPicker.clear") }}
       </button>
-      <span v-if="!artifactName" class="map-entry__need">{{ t("mapPicker.needNameFirst") }}</span>
+      <span v-if="disabledReason" class="map-entry__need">{{ disabledReason }}</span>
     </div>
 
     <!-- The selection is editable here, not just readable: a wrong pick is removed
@@ -72,7 +78,16 @@ form for room. */
         :srcdoc="document"
         sandbox="allow-scripts allow-downloads"
       ></iframe>
-      <p v-else class="map-picker__hint">{{ t("mapPicker.notRun") }}</p>
+      <!-- No map yet is the normal first-open state, not an error: name the one
+           missing action instead of leaving a one-line dead end. -->
+      <div v-else class="map-dialog__empty">
+        <p class="map-dialog__empty-title">{{ t("mapPicker.notRun") }}</p>
+        <ol class="map-dialog__empty-steps">
+          <li>{{ t("mapPicker.notRunStep1") }}</li>
+          <li>{{ t("mapPicker.notRunStep2") }}</li>
+          <li>{{ t("mapPicker.notRunStep3") }}</li>
+        </ol>
+      </div>
     </div>
   </el-dialog>
 </template>
@@ -81,6 +96,7 @@ form for room. */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { KernelApi } from "@/api/kernel.api";
+import { getCustomNodeSettingsPreview } from "./interface";
 import type { MapPickerBinding } from "./mapPicker";
 
 interface Props {
@@ -137,6 +153,19 @@ const selectedKeys = computed(() =>
 
 const hasSelection = computed(() => selectedKeys.value.length > 0 || !!wktText.value);
 
+/**
+ * Why the map cannot open yet, as a sentence naming the one thing to fix. Empty
+ * when everything is in place. A disabled button with no reason is the worst
+ * state for this panel: it is exactly what "I cannot work out how to use it"
+ * looks like.
+ */
+const disabledReason = computed(() => {
+  // No kernel and no run are needed to draw the map: the node renders it from its
+  // settings alone. Only a missing artifact name blocks, and only for the write-back.
+  if (!artifactName.value) return t("mapPicker.needNameFirst");
+  return "";
+});
+
 function writeSelection(keys: string[]) {
   emit("picked", { selected: keys.join(", "), wkt: "" });
 }
@@ -166,20 +195,33 @@ const summaryText = computed(() => {
 });
 
 async function refresh() {
-  if (!artifactName.value || !props.kernelId) return;
   busy.value = true;
   message.value = "";
   try {
+    // The node draws this map from its settings alone, so ask it first: the map then
+    // opens before anything has run, and it follows an edited boundary file. Only a
+    // node that offers no preview (404) falls back to the published artifact.
+    const preview = await getCustomNodeSettingsPreview(props.binding.nodeKey, props.formData);
+    if (preview) {
+      document.value = preview;
+      return;
+    }
+    // An artifact-backed map only exists after a run, which needs the node's kernel.
+    if (!artifactName.value || !props.kernelId) {
+      document.value = "";
+      message.value = !artifactName.value
+        ? t("mapPicker.needNameFirst")
+        : t("mapPicker.needKernel");
+      return;
+    }
     const payload = await KernelApi.getArtifactPreview(
       props.kernelId,
       props.flowId,
       artifactName.value,
     );
     document.value = payload?.mime_type === "text/html" ? payload.data : "";
-    if (!document.value) message.value = t("mapPicker.notRun");
   } catch {
     document.value = "";
-    message.value = t("mapPicker.notRun");
   } finally {
     busy.value = false;
   }
@@ -187,7 +229,9 @@ async function refresh() {
 
 function openDialog() {
   dialogOpen.value = true;
-  if (!document.value) void refresh();
+  // Always redraw: the preview is generated fresh from the current settings, so an
+  // edited boundary file or basemap shows up on the next open.
+  void refresh();
 }
 
 /**
@@ -388,6 +432,28 @@ watch([artifactName, () => props.kernelId], () => {
   border: none;
   border-radius: 6px;
   background: #fff;
+}
+
+.map-dialog__empty {
+  padding: 2.2rem 1.6rem;
+  border: 1px dashed var(--color-border-light, rgba(15, 23, 42, 0.22));
+  border-radius: 6px;
+  background: rgba(46, 143, 230, 0.03);
+}
+
+.map-dialog__empty-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 0 0 0.7rem;
+  color: var(--color-text-primary, #0f172a);
+}
+
+.map-dialog__empty-steps {
+  margin: 0;
+  padding-left: 1.3rem;
+  font-size: 0.82rem;
+  line-height: 1.9;
+  color: var(--color-text-secondary, #64748b);
 }
 
 .map-picker__btn {

@@ -29,6 +29,8 @@ export interface MapPickerBinding {
   modeDrawValue: string;
   /** Keys the map artifact posts back (see map_area.py's iframe script). */
   messageSource: string;
+  /** The node key, for asking the node to draw the map before it has run. */
+  nodeKey: string;
 }
 
 /** Node type -> how its map editor writes back. */
@@ -46,6 +48,7 @@ export const MAP_PICKER_NODES: Record<string, MapPickerBinding> = {
     modeClickValue: "click",
     modeDrawValue: "draw",
     messageSource: "flowfile-map-area",
+    nodeKey: "map_area",
   },
 };
 

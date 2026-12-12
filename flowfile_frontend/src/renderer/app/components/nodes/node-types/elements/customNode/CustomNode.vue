@@ -552,10 +552,16 @@ async function hydrateKernels(seq: number) {
     await refreshMatch(nodeDeps.value, nodeDisplayName.value);
     if (seq !== loadSeq) return;
   }
-  // Auto-preselect a full match, but only when nothing was ever persisted —
-  // selectedKernelId is seeded from the saved binding before stage 2 runs.
+  // Auto-preselect when nothing was ever persisted (selectedKernelId is seeded
+  // from the saved binding before stage 2 runs). A full dependency match wins;
+  // a node that declares no dependencies has nothing to satisfy, so its first
+  // kernel is a safe default. An empty picker is not neutral: every
+  // kernel-backed tool on the node goes dead with it — the map picker reads its
+  // map through the kernel — which reads to the user as "this node is broken".
   if (selectedKernelId.value === null) {
-    const auto = pickAutoSelect(matches.value, availableKernels.value);
+    const auto = hasDeps.value
+      ? pickAutoSelect(matches.value, availableKernels.value)
+      : (sortedKernels.value[0]?.id ?? null);
     if (auto) selectedKernelId.value = auto;
   }
 }

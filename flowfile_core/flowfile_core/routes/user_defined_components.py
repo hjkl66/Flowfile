@@ -150,6 +150,45 @@ def _node_info_from_entry(entry: LoadedNode) -> CustomNodeInfo:
     )
 
 
+class CustomNodeSettingsPreviewRequest(BaseModel):
+    """Unsaved settings for a node, as the drawer holds them."""
+
+    node_key: str
+    settings: dict[str, Any] | None = None
+
+
+@router.post(
+    "/custom-node-settings-preview",
+    summary="Let a node draw its settings editor before it has run",
+)
+def custom_node_settings_preview(
+    body: CustomNodeSettingsPreviewRequest, current_user=Depends(get_current_active_user)
+):
+    """Render the editor a node normally contributes as its artifact, without running it.
+
+    A picker node (map_area) has nothing to compute: its map follows the settings and
+    an optional boundary file, so requiring a run first stops a person at a wall. The
+    node opts in by defining ``render_settings_preview()``; every other node answers
+    404 and the drawer falls back to reading the published artifact.
+
+    The node class is exec'd here, which is the trust level an installed node already
+    has: placing it in a flow does the same thing.
+    """
+    node_class = registry.get_class(body.node_key)
+    if node_class is None:
+        raise HTTPException(status_code=404, detail=f"Custom node '{body.node_key}' is not available")
+    if not hasattr(node_class, "render_settings_preview"):
+        raise HTTPException(
+            status_code=404, detail=f"Custom node '{body.node_key}' has no settings preview"
+        )
+    try:
+        instance = node_class(initial_values=body.settings or {})
+        html = instance.render_settings_preview()
+    except Exception as exc:  # a bad setting or an unreadable file is the person's to fix
+        raise HTTPException(status_code=422, detail=f"{type(exc).__name__}: {exc}") from exc
+    return {"html": html or None}
+
+
 @router.get("/custom-node-schema", summary="Get the UI schema for a custom node instance")
 def get_simple_custom_object(flow_id: int, node_id: int, current_user=Depends(get_current_active_user)):
     """Return the frontend schema (with current values) for a user-defined node in a flow."""
