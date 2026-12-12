@@ -70,6 +70,11 @@ class SnapToLayerSettings(nd.NodeSettings):
             label="参考图层几何列", data_types=["Binary", "String"], required=True
         ),
         key_column=nd.ColumnSelector(label="要素 ID 列（可选）"),
+        carry_columns=nd.ColumnSelector(
+            label="带回的列（可选）",
+            multiple=True,
+            description="比如路名、方向、段长。选了的列会跟着挂到每个点上，下游不用再 join 一次。",
+        ),
     )
 
     match: nd.Section = nd.Section(
@@ -235,12 +240,15 @@ class SnapToLayer(nd.CustomNodeBase):
 
     # ── the query ───────────────────────────────────────────────────────────
 
-    def _sql(self, radius_m: float, has_key: bool) -> str:
+    def _sql(self, radius_m: float, has_key: bool, carry: list[tuple[str, str]]) -> str:
         layer_id = "s.lid" if has_key else "NULL"
+        # The layer view already exposes the carried columns under their output names.
+        carried = "".join(f', s."{dst}"' for _, dst in carry)
+        carried_names = "".join(f', "{dst}"' for _, dst in carry)
         return f"""
         WITH candidates AS (
             SELECT p."{_ROW}" AS k,
-                   {layer_id} AS lid,
+                   {layer_id} AS lid{carried},
                    ST_Distance(
                        ST_Transform(p.g, 'EPSG:4326', p.zone, true),
                        ST_Transform(s.g, 'EPSG:4326', p.zone, true)
@@ -260,7 +268,7 @@ class SnapToLayer(nd.CustomNodeBase):
         SELECT k AS "{_ROW}",
                ST_X(cp) AS snap_lon, ST_Y(cp) AS snap_lat,
                d AS snap_dist_m, frac AS snap_frac,
-               CAST(lid AS VARCHAR) AS snap_layer_id
+               CAST(lid AS VARCHAR) AS snap_layer_id{carried_names}
         FROM nearest WHERE rn = 1
         """
 
@@ -280,10 +288,28 @@ class SnapToLayer(nd.CustomNodeBase):
         if not layer_col:
             raise ValueError("请在第二输入里选择参考图层的几何列。")
         key_col = (layer_cfg.key_column.value or "").strip()
+        carry_cols = [c for c in (layer_cfg.carry_columns.value or []) if c]
+
+        layer_schema = dict(layer_lf.collect_schema())
+        unknown = [c for c in carry_cols if c not in layer_schema]
+        if unknown:
+            raise ValueError(
+                f"参考图层里没有这些列：{', '.join(unknown)}。"
+                f"现有列：{', '.join(layer_schema)}"
+            )
+        # 同名时加后缀，绝不用图层的列覆盖调用方自己的列
+        carry = [
+            (src, f"{src}_layer" if src in pts_schema or src == "snap_layer_id" else src)
+            for src in carry_cols
+        ]
+        carry_dtypes = [layer_schema[src] for src, _ in carry]
 
         radius_m = self._radius_m()
         ok_m = self._ok_m()
 
+        out_schema = dict(pts_schema)
+        out_schema.update({name: dtype for name, dtype in _OUTPUTS})
+        out_schema.update(dict(zip([dst for _, dst in carry], carry_dtypes)))
         lock = threading.Lock()
         state: dict = {}
 
@@ -301,11 +327,13 @@ class SnapToLayer(nd.CustomNodeBase):
                             else pl.lit(None, dtype=pl.Utf8)
                         ).alias("lid"),
                     ]
+                    + [pl.col(src).alias(dst) for src, dst in carry]
                 )
                 con.register("_layer_raw", prepared)
+                extra = "".join(f', "{dst}"' for _, dst in carry)
                 con.execute(
                     "CREATE OR REPLACE TEMP VIEW _layer AS "
-                    "SELECT ST_GeomFromText(g) AS g, lid FROM _layer_raw WHERE g IS NOT NULL"
+                    f"SELECT ST_GeomFromText(g) AS g, lid{extra} FROM _layer_raw WHERE g IS NOT NULL"
                 )
                 state["layer"] = True
 
@@ -342,7 +370,7 @@ class SnapToLayer(nd.CustomNodeBase):
                 FROM (SELECT "{_ROW}", ST_GeomFromText(g) AS _g FROM _pts_raw WHERE g IS NOT NULL)
                 """
             )
-            matched = con.execute(self._sql(radius_m, bool(key_col))).pl()
+            matched = con.execute(self._sql(radius_m, bool(key_col), carry)).pl()
 
             out = local.join(matched, on=_ROW, how="left", maintain_order="left").drop(_ROW)
             status = (
@@ -353,16 +381,15 @@ class SnapToLayer(nd.CustomNodeBase):
                 .otherwise(pl.lit("review", dtype=pl.Utf8))
                 .alias("snap_status")
             )
-            return out.with_columns(
-                [
-                    pl.col("snap_lon").cast(pl.Float64),
-                    pl.col("snap_lat").cast(pl.Float64),
-                    pl.col("snap_dist_m").cast(pl.Float64),
-                    pl.col("snap_frac").cast(pl.Float64),
-                    pl.col("snap_layer_id").cast(pl.Utf8),
-                    status,
-                ]
-            )
+            casts = [
+                pl.col("snap_lon").cast(pl.Float64),
+                pl.col("snap_lat").cast(pl.Float64),
+                pl.col("snap_dist_m").cast(pl.Float64),
+                pl.col("snap_frac").cast(pl.Float64),
+                pl.col("snap_layer_id").cast(pl.Utf8),
+                status,
+            ] + [pl.col(dst).cast(dtype) for (_, dst), dtype in zip(carry, carry_dtypes)]
+            return out.with_columns(casts).select(list(out_schema))
 
         def apply(chunk: pl.DataFrame) -> pl.DataFrame:
             with lock:
@@ -370,12 +397,17 @@ class SnapToLayer(nd.CustomNodeBase):
                     state["con"] = self._connect()
                 return work(chunk, state["con"])
 
-        schema = dict(pts_schema)
-        schema.update({name: dtype for name, dtype in _OUTPUTS})
-        return pts_lf.map_batches(apply, schema=schema, streamable=True)
-
+        return pts_lf.map_batches(apply, schema=out_schema, streamable=True)
     def predict_output_schema(self, *inputs: pl.LazyFrame) -> pl.LazyFrame:
-        """No database, no geometry work: just the six new columns as empty shells."""
-        return inputs[0].with_columns(
+        """No database, no geometry work: the new columns as empty shells."""
+        frame = inputs[0].with_columns(
             [pl.lit(None, dtype=dtype).alias(name) for name, dtype in _OUTPUTS]
         )
+        if len(inputs) > 1:
+            layer_schema = dict(inputs[1].collect_schema())
+            pts_names = set(dict(inputs[0].collect_schema()))
+            for src in (self.settings_schema.layer.carry_columns.value or []):
+                if src in layer_schema:
+                    dst = f"{src}_layer" if src in pts_names or src == "snap_layer_id" else src
+                    frame = frame.with_columns(pl.lit(None, dtype=layer_schema[src]).alias(dst))
+        return frame
