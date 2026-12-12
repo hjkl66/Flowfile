@@ -567,6 +567,55 @@ df = ff.read_database("denodo-vdp", query="SELECT customer_id, revenue FROM cust
 
 Reads and queries are supported; writing to Denodo has not been verified against a live server.
 
+### KingbaseES (人大金仓)
+
+KingbaseES connections use `database_type="kingbase"` (default port 54321) and speak PostgreSQL's
+wire protocol through psycopg2, so `read_database`, `write_database` and browsing behave as they do
+for PostgreSQL. Enable `ssl_enabled` when the server requires it:
+
+```python
+ff.create_database_connection(
+    connection_name="kingbase-analytics",
+    database_type="kingbase",
+    host="kingbase.example.com",
+    port=54321,
+    database="analytics",
+    username="user",
+    password="pass",
+    ssl_enabled=True,
+)
+
+df = ff.read_database("kingbase-analytics", schema_name="public", table_name="orders")
+```
+
+Live-server verification is still pending.
+
+### Dameng DM8 (达梦)
+
+Dameng connections use `database_type="dameng"` (default port 5236) and need the optional
+`dmPython` and `dmSQLAlchemy` drivers (`pip install dmPython dmSQLAlchemy`; Linux x86_64/aarch64 and
+Windows wheels only — they are bundled in the Docker images). Outside the Docker images, export the
+wheel's `dmssl` directory on `LD_LIBRARY_PATH` before starting Flowfile
+(`export LD_LIBRARY_PATH="$(python -c 'import site; print(site.getsitepackages()[0])')/dmssl"`).
+A DM instance holds schemas rather than separate databases, so leave `database` empty and name the
+schema on the read or write:
+
+```python
+ff.create_database_connection(
+    connection_name="dameng-analytics",
+    database_type="dameng",
+    host="dm.example.com",
+    port=5236,
+    username="SYSDBA",
+    password="pass",
+)
+
+df = ff.read_database("dameng-analytics", schema_name="ANALYTICS", table_name="ORDERS")
+```
+
+Reads, browsing and writes go through Dameng's SQLAlchemy dialect; live-server verification is
+still pending.
+
 ### Snowflake
 
 Snowflake connections use `database_type="snowflake"`. `host` is the account (an identifier such as

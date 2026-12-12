@@ -28,6 +28,8 @@ and Cloud Storage Writer nodes without re-entering credentials each time.
 | **DuckDB** | `duckdb` |
 | **SQL Server** | `mssql` |
 | **Denodo** | `denodo` |
+| **KingbaseES (人大金仓)** | `kingbase` |
+| **Dameng DM8 (达梦)** | `dameng` |
 | **Snowflake** | `snowflake` — see [Snowflake](#snowflake) |
 
 !!! note "File-based connections (SQLite, DuckDB)"
@@ -47,6 +49,23 @@ and Cloud Storage Writer nodes without re-entering credentials each time.
     reader node are supported — virtual databases are listed as schemas and views as tables.
     Writing to Denodo has not been verified against a live Denodo server. Arrow Flight SQL (port 9994) for faster large extracts is planned.
 
+!!! note "KingbaseES (人大金仓)"
+    KingbaseES V8 speaks PostgreSQL's wire protocol, so it uses the standard psycopg2 driver with
+    the default port **54321**. Enable **SSL** when the server requires it. Reading, browsing and
+    writing go through the same paths as PostgreSQL; live-server verification is still pending.
+
+!!! note "Dameng DM8 (达梦)"
+    Dameng needs its optional drivers, `dmPython` and `dmSQLAlchemy` (both are installed in the
+    Flowfile Docker images). On a pip install, run `pip install dmPython dmSQLAlchemy` — the
+    wheels are published for Linux x86_64/aarch64 and Windows, not macOS. The driver loads its
+    bundled OpenSSL from `dmssl`, so a process started outside the Docker images needs that
+    directory on `LD_LIBRARY_PATH` before it starts:
+    `export LD_LIBRARY_PATH="$(python -c 'import site; print(site.getsitepackages()[0])')/dmssl"`.
+    The default port is **5236**. A DM instance holds schemas rather than separate databases, so leave **Database**
+    empty and pick the schema on the reader/writer node instead. DM's SQL is Oracle-compatible;
+    reads, browsing and writes go through its SQLAlchemy dialect. Live-server verification is
+    still pending.
+
 !!! note "DuckDB `INTERVAL` columns"
     `INTERVAL` columns are read as text — calendar intervals (months) have no fixed length,
     so there is no matching Polars type.
@@ -60,7 +79,7 @@ and Cloud Storage Writer nodes without re-entering credentials each time.
 | Field | Description | Example |
 |-------|-------------|---------|
 | **Connection Name** | Unique identifier for this connection | `prod_postgres` |
-| **Database Type** | PostgreSQL, MySQL, SQLite, DuckDB, SQL Server, Denodo, or Snowflake | `postgresql` |
+| **Database Type** | PostgreSQL, MySQL, SQLite, DuckDB, SQL Server, Denodo, KingbaseES, Dameng, or Snowflake | `postgresql` |
 | **Host** | Database server hostname | `db.example.com` |
 | **Port** | Database port | `5432` |
 | **Database** | Database name | `analytics` |
