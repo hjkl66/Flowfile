@@ -51,6 +51,7 @@ from flowfile_core.kernel.execution import (
 )
 from flowfile_core.kernel.matching import verify_kernel_for_node
 from flowfile_core.schemas import input_schema
+from shared.storage_config import is_server_mode
 
 
 class CustomNodeBuildersMixin(GraphMixinBase):
@@ -384,6 +385,27 @@ class CustomNodeBuildersMixin(GraphMixinBase):
         stamped = getattr(getattr(self.get_node(node_id), "setting_input", None), "user_id", None)
         return stamped if stamped is not None else self._owner_user_id
 
+    def _own_or_managed_kernel(self, kernel_id: str, user_id: int | None) -> str:
+        """The kernel a step runs on: the one it names when that is *user_id*'s, else their own kernel.
+
+        A flow exported from another install carries someone else's kernel id. On a desktop that
+        binding is harmless; on a multi-user server it would refuse the run, so the step falls back
+        to the runner's own managed kernel — the same one Polars Code uses — instead of failing.
+        """
+        if not is_server_mode() or user_id is None:
+            return kernel_id
+        manager = root().get_kernel_manager()
+        if manager.get_kernel_sync(kernel_id) is not None and manager.get_kernel_owner(kernel_id) == user_id:
+            return kernel_id
+
+        from flowfile_core.kernel.polars_code import owner_kernel
+
+        logger.info(
+            "step names kernel %s, which this runner does not own; using their managed kernel instead",
+            kernel_id,
+        )
+        return owner_kernel(user_id, root().get_kernel_manager)
+
     def _execute_on_kernel(
         self,
         *,
@@ -410,7 +432,10 @@ class CustomNodeBuildersMixin(GraphMixinBase):
         if hold is not None:
             hold.check(self.flow_id, node_id, kernel_id)
         manager = root().get_kernel_manager()
-        require_own_kernel(manager, kernel_id, self._acting_user_id(node_id))
+        acting_user = self._acting_user_id(node_id)
+        # An exported flow names a kernel it cannot own here; run it on the runner's own instead.
+        kernel_id = self._own_or_managed_kernel(kernel_id, acting_user)
+        require_own_kernel(manager, kernel_id, acting_user)
         if required_dependencies:
             # Fail fast on provable dependency mismatches; an unknown kernel id falls through to execute_sync.
             kernel_info = manager.get_kernel_sync(kernel_id)
