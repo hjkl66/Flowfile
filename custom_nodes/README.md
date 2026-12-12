@@ -59,6 +59,58 @@
 
 > ⚠️ 只有一条中心线时，双向道路的上下行会被混在一起，流量会翻倍。
 
+### 真实数据跑通的配方（点位矫正示例数据 · 58 点）
+
+`flowfile_data/workspaces/2/geom/` 下有一份可打开的流程
+`百米段流量_通用算子版.yaml`（7 个节点，全部通用算子）：
+
+```
+读 Excel(轨迹纠偏-58点)
+  → 轨迹→线(序号 排序，轨迹 ID 留空 = 整表一条轨迹)
+  → 线加密取点(25 米)
+  → 吸附到图层(参考图层=百米段 GeoJSON，半径 120m，可信 60m)
+  → 过滤(snap_layer_id 非空) → group_by(段) 统计车次
+```
+
+实测：58 点 → 327 采样点 → **76 段 / 8.96 km（全部上行）**，与示例说明「跨度约 8 km」吻合。
+**只用原始 58 点直接吸附只有 17 段 / 2.00 km**——加密这一步带来 4.5 倍覆盖。
+
+#### 两条真实数据的坑
+
+**① 参考图层的主键必须唯一。**
+`dim_100ld_dir.u_id` 只有 26 个不同值（是「路段」，不是「百米段」），拿它当 key 会让
+join 爆炸（327 个点变成 965 段）。用 `objectid`（12,143 行唯一）或 `u_id||'-'||idx`。
+
+**② 双向道路要做「方向多数表决」。**
+一辆车只走一个方向，但 GPS 噪声（本例 9m 中位、p99 66m）会让少数点吸到对向车道
+（实测 8/84 段）。修法**不需要写代码**，是两个标准节点：
+
+```
+吸附结果 ⋈ 段维表(带 cx)
+  → group_by(轨迹, cx) 计数 → 取每个轨迹计数最大的 cx → 过滤掉其余
+```
+
+表决后 84 段 → 76 段，全部为 `上行`。**不要把这个规则写进算子**，它是数据集相关的
+后处理。
+
+### 从数据库导出参考图层
+
+百米段图层可以直接从 `sz_rm` 库导出成 GeoJSON（12,143 段，4 MB）：
+
+```sql
+COPY (
+  SELECT json_build_object('type','FeatureCollection','features', json_agg(json_build_object(
+    'type','Feature','geometry', ST_AsGeoJSON(geom)::json,
+    'properties', json_build_object(
+      'seg_id', objectid, 'u_id', u_id, 'idx', idx, 'dldm', dldm,
+      'cx', cx, 'name', name, 'len_m', round(ST_Length(geom_m)::numeric, 1))
+  )))
+  FROM sz_rm.dim_100ld_dir WHERE geom IS NOT NULL
+) TO '/tmp/100ld_dir.geojson';
+```
+
+导出的 GeoJSON 用「读空间数据」节点接进流程即可，**核心不再需要连数据库**。
+
 它们都声明 `node_category = "Spatial"`，前端把该分组作为与「聚合」平级的顶层分组显示
 （`BUILTIN_GROUPS` 里的 `spatial` 项，纯展示层，不影响执行与保存格式）。
 

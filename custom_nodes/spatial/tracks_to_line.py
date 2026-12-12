@@ -23,9 +23,14 @@ class TracksToLineSettings(nd.NodeSettings):
             "同一个轨迹的所有点用「轨迹 ID」分组，按「时间」排序后连成一条线。\n"
             "有几何列就用几何列，没有就选经度、纬度两列。"
         ),
-        track_id=nd.ColumnSelector(label="轨迹 ID 列", required=True),
+        track_id=nd.ColumnSelector(
+            label="轨迹 ID 列",
+            description="留空 = 整张表当成一条轨迹（单车/单次的抓拍数据就是这种）。",
+        ),
         time_column=nd.ColumnSelector(
-            label="时间列（决定点的顺序）", data_types=nd.Types.AnyDate, required=True
+            label="排序或时间列（决定点的顺序）",
+            data_types=[nd.Types.AnyDate, nd.Types.Numeric],
+            required=True,
         ),
         geometry_column=nd.ColumnSelector(
             label="几何列（优先）", data_types=["Binary", "String"]
@@ -103,14 +108,15 @@ class TracksToLine(nd.CustomNodeBase):
 
     def process(self, *inputs: pl.LazyFrame) -> pl.LazyFrame:
         track, ts, geom, lon, lat = self._names()
-        if not track or not ts:
-            raise ValueError("请选择「轨迹 ID 列」和「时间列」。")
+        if not ts:
+            raise ValueError("请选择决定点顺序的列（时间或序号）。")
 
         df = inputs[0].collect()
         schema = dict(df.schema)
-        for name, label in ((track, "轨迹 ID 列"), (ts, "时间列")):
-            if name not in schema:
-                raise ValueError(f"{label} '{name}' 不在数据里。现有列：{', '.join(schema)}")
+        if ts not in schema:
+            raise ValueError(f"排序列 '{ts}' 不在数据里。现有列：{', '.join(schema)}")
+        if track and track not in schema:
+            raise ValueError(f"轨迹 ID 列 '{track}' 不在数据里。现有列：{', '.join(schema)}")
 
         if geom and geom in schema:
             if schema[geom] == pl.Binary:
@@ -118,12 +124,18 @@ class TracksToLine(nd.CustomNodeBase):
                     "二进制的几何列暂不支持；请先用「读取空间数据」或「坐标→点」得到 WKT 文本列。"
                 )
             point_sql = 'ST_GeomFromText("g")'
-            prepared = df.select(pl.col(track).alias("tid"), pl.col(ts).alias("ts"), pl.col(geom).alias("g"))
+            prepared = df.select(
+                (pl.col(track) if track else pl.lit("1", dtype=pl.Utf8)).alias("tid"),
+                pl.col(ts).alias("ts"),
+                pl.col(geom).alias("g"),
+            )
         elif lon and lat and lon in schema and lat in schema:
             point_sql = 'ST_Point(CAST("x" AS DOUBLE), CAST("y" AS DOUBLE))'
             prepared = df.select(
-                pl.col(track).alias("tid"), pl.col(ts).alias("ts"),
-                pl.col(lon).alias("x"), pl.col(lat).alias("y"),
+                (pl.col(track) if track else pl.lit("1", dtype=pl.Utf8)).alias("tid"),
+                pl.col(ts).alias("ts"),
+                pl.col(lon).alias("x"),
+                pl.col(lat).alias("y"),
             )
         else:
             raise ValueError("没有可用的几何列，也没有可用的经度/纬度列。")
@@ -137,8 +149,8 @@ class TracksToLine(nd.CustomNodeBase):
                 SELECT CAST(tid AS VARCHAR) AS track_id,
                        ST_AsText(ST_MakeLine(array_agg({point_sql} ORDER BY ts))) AS track_geometry,
                        count(*) AS point_count,
-                       min(ts) AS start_time,
-                       max(ts) AS end_time
+                       min(ts) AS order_start,
+                       max(ts) AS order_end
                 FROM _track_pts
                 GROUP BY tid
                 HAVING count(*) >= 2
@@ -150,22 +162,20 @@ class TracksToLine(nd.CustomNodeBase):
 
         name = (self.settings_schema.out.geometry_name.value or "track_geometry").strip() or "track_geometry"
         out = out.rename({"track_geometry": name})
-        out = out.with_columns(
-            [
-                pl.col("start_time").cast(pl.Datetime),
-                pl.col("end_time").cast(pl.Datetime),
-            ]
-        )
         return out.lazy()
 
     def predict_output_schema(self, *inputs: pl.LazyFrame) -> pl.LazyFrame:
         name = (self.settings_schema.out.geometry_name.value or "track_geometry").strip() or "track_geometry"
+        order_dtype = pl.Utf8
+        if inputs:
+            ts = (self.settings_schema.main.time_column.value or "").strip()
+            order_dtype = dict(inputs[0].collect_schema()).get(ts, pl.Utf8)
         return pl.LazyFrame(
             schema={
                 "track_id": pl.Utf8,
                 name: pl.Utf8,
                 "point_count": pl.Int64,
-                "start_time": pl.Datetime,
-                "end_time": pl.Datetime,
+                "order_start": order_dtype,
+                "order_end": order_dtype,
             }
         )
