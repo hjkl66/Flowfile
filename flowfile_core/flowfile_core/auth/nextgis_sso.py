@@ -87,43 +87,69 @@ def _remember(ticket: str) -> bool:
         return True
 
 
+def _verify_urls() -> list[str]:
+    """Platforms to ask, in order.
+
+    ``FLOWFILE_SSO_VERIFY_URL`` may hold several URLs separated by commas: one
+    Flowfile is sometimes embedded by more than one platform (a demo platform
+    and the real one). A ticket is only valid on the platform that issued it,
+    so the others answer 401 and cost nothing but a round trip.
+    """
+    raw = (os.environ.get("FLOWFILE_SSO_VERIFY_URL") or "").strip()
+    return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+def _verify_url() -> str:
+    urls = _verify_urls()
+    return urls[0] if urls else ""
+
+
 def _redeem(ticket: str) -> dict[str, Any] | None:
     """Ask the platform who this ticket belongs to; None when it is not valid."""
-    url = _verify_url()
-    if not url:
+    urls = _verify_urls()
+    if not urls:
         logger.error(
             "FLOWFILE_SSO_VERIFY_URL is not set: no ticket can be verified, so nobody signs in "
             "through the platform."
         )
         return None
-    try:
-        response = httpx.post(
-            url,
-            json={"ticket": ticket},
-            timeout=_timeout(),
-            headers={"Accept": "application/json"},
-        )
-    except httpx.HTTPError as exc:
-        logger.warning("Could not reach the sign-in platform at %s: %s", url, exc)
-        return None
-    if response.status_code != 200:
-        logger.info("The platform refused a ticket (%s)", response.status_code)
-        return None
-    try:
-        answer = response.json()
-    except ValueError:
-        logger.warning("The platform answered a ticket with something that is not JSON.")
-        return None
-    username = str(answer.get("username") or "").strip()
-    if not username:
-        logger.warning("The platform accepted a ticket but named nobody.")
-        return None
-    return {
-        "username": username,
-        "email": answer.get("email") or None,
-        "display_name": answer.get("display_name") or answer.get("full_name") or None,
-        "is_admin": bool(answer.get("is_admin")),
-    }
+
+    reachable = False
+    for url in urls:
+        try:
+            response = httpx.post(
+                url,
+                json={"ticket": ticket},
+                timeout=_timeout(),
+                headers={"Accept": "application/json"},
+            )
+        except httpx.HTTPError as exc:
+            logger.warning("Could not reach the sign-in platform at %s: %s", url, exc)
+            continue
+        reachable = True
+        if response.status_code != 200:
+            logger.info("The platform at %s refused a ticket (%s)", url, response.status_code)
+            continue
+        try:
+            answer = response.json()
+        except ValueError:
+            logger.warning("The platform answered a ticket with something that is not JSON.")
+            continue
+        username = str(answer.get("username") or "").strip()
+        if not username:
+            logger.warning("The platform accepted a ticket but named nobody.")
+            continue
+        logger.info("The platform at %s accepted a ticket for '%s'", url, username)
+        return {
+            "username": username,
+            "email": answer.get("email") or None,
+            "display_name": answer.get("display_name") or answer.get("full_name") or None,
+            "is_admin": bool(answer.get("is_admin")),
+        }
+
+    if not reachable:
+        logger.warning("No sign-in platform could be reached (checked %s).", ", ".join(urls))
+    return None
 
 
 def _user(db, who: dict[str, Any]):
@@ -139,13 +165,18 @@ def _user(db, who: dict[str, Any]):
     # The account exists here so Flowfile's own tables (flows, catalog, grants)
     # can point at it. The password is a random unusable string: nobody signs in
     # with it, see password_refusal below.
+    #
+    # ⚠️ 字段名以本仓库的 ``User`` 模型为准：有 ``disabled`` / ``is_admin`` /
+    #    ``must_change_password``，**没有** ``is_active``（传了会 TypeError → 500）。
     user = db_models.User(
         username=username,
         email=who.get("email"),
         full_name=who.get("display_name"),
         hashed_password=get_password_hash(os.urandom(32).hex()),
         is_admin=bool(who.get("is_admin")),
-        is_active=True,
+        disabled=False,
+        # 密码是随机串，没人会用它登录；标记「不需要改密码」免得被引导到改密页
+        must_change_password=False,
     )
     db.add(user)
     db.commit()
