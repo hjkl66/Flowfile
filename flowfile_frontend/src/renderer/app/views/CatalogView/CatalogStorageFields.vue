@@ -41,6 +41,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { CloudConnectionPicker } from "../../components/common";
 import type { FullCloudStorageConnectionInterface } from "../CloudConnectionView/CloudConnectionTypes";
 import CloudPathPicker from "../../components/common/FileBrowser/CloudPathPicker.vue";
@@ -54,6 +55,8 @@ const props = defineProps<{
   connectionsLoading: boolean;
 }>();
 
+const { t } = useI18n();
+
 const emit = defineEmits<{
   "update:uri": [value: string];
   "update:connection": [value: FullCloudStorageConnectionInterface | null];
@@ -62,7 +65,7 @@ const emit = defineEmits<{
 const showBrowser = ref(false);
 
 const error = computed(() =>
-  catalogStorageError(props.uri, props.connection?.connectionName ?? null),
+  catalogStorageError(props.uri, props.connection?.connectionName ?? null, t),
 );
 
 const browseDisabledReason = computed<string | null>(() => {

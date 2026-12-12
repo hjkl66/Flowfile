@@ -45,7 +45,7 @@ export interface NavSection {
 
 const catalogRows = (group: CatalogTabGroup): NavItem[] =>
   catalogTabs
-    .filter((t) => t.group === group)
+    .filter((t) => t.group === group && !t.hidden)
     .map((t) => ({
       key: t.key,
       name: "catalog",

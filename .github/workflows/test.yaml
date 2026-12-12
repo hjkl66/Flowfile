@@ -835,6 +835,15 @@ jobs:
       - name: Run frontend unit tests (vitest)
         run: npm run test:unit
 
+      # A key added to one catalogue only leaves the other language showing English
+      # (zh falls back to gb) or the raw key. The existing backlog lives in
+      # scripts/i18n-baseline.json; only new drift fails.
+      - name: Check locale parity (zh / gb)
+        run: npm run check:locales
+
+      - name: Check for new hard-coded template text
+        run: npm run check:hardcoded
+
       - name: Build Web Version
         run: npm run build:web
 

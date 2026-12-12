@@ -168,7 +168,11 @@ const onDelete = async (d: Dashboard) => {
     await ElMessageBox.confirm(
       t("dashboardToasts.deleteConfirm", { name: d.name, charts }),
       t("dashboardToasts.deleteTitle"),
-      { type: "warning", confirmButtonText: t("dashboardToasts.confirmDelete"), cancelButtonText: t("dashboardToasts.cancel") },
+      {
+        type: "warning",
+        confirmButtonText: t("dashboardToasts.confirmDelete"),
+        cancelButtonText: t("dashboardToasts.cancel"),
+      },
     );
   } catch {
     return;

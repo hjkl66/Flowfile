@@ -19,7 +19,11 @@
         <span class="scheduler-dot" :class="status.active ? 'dot-green' : 'dot-orange'"></span>
         <span class="scheduler-status-text">
           {{ status.place ? `${status.place}: ` : ""
-          }}{{ status.active ? t("schedulesOverview.schedulerRunning") : t("schedulesOverview.schedulerStopped") }}
+          }}{{
+            status.active
+              ? t("schedulesOverview.schedulerRunning")
+              : t("schedulesOverview.schedulerStopped")
+          }}
         </span>
         <span v-if="status.active && status.heartbeat_at" class="scheduler-heartbeat">
           {{ t("schedulesOverview.lastHeartbeat", { time: formatDate(status.heartbeat_at) }) }}

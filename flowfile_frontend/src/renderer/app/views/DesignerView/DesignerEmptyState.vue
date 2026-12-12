@@ -57,7 +57,9 @@ const recentsToShow = computed(() => recentFlows.value.slice(0, 5));
 // A fresh browser profile has no recents; the catalog still knows every registered flow, so
 // show those instead of an empty canvas.
 const catalogFallback = ref<RecentFlow[]>([]);
-const visibleRecents = computed(() => (recentFlows.value.length ? recentsToShow.value : catalogFallback.value));
+const visibleRecents = computed(() =>
+  recentFlows.value.length ? recentsToShow.value : catalogFallback.value,
+);
 
 const parentFolder = (path: string): string => {
   const parts = path.split(/[/\\]/).filter(Boolean);

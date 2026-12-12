@@ -109,6 +109,7 @@
     v-model="modalVisibleForSettings"
     :title="t('flowSettings.title')"
     width="min(640px, calc(100vw - 32px))"
+    append-to-body
     custom-class="high-z-index-dialog"
   >
     <div v-if="flowSettings">

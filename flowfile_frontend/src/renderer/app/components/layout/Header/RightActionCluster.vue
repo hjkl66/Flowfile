@@ -67,9 +67,7 @@ defineExpose({
         data-tutorial="generate-code-btn"
         :class="{ 'is-on': nodeStore.showCodeGenerator }"
         :aria-label="
-          nodeStore.showCodeGenerator
-            ? t('designerHeader.codeHide')
-            : t('designerHeader.codeShow')
+          nodeStore.showCodeGenerator ? t('designerHeader.codeHide') : t('designerHeader.codeShow')
         "
         :aria-pressed="nodeStore.showCodeGenerator"
         type="button"
@@ -87,7 +85,9 @@ defineExpose({
         class="header-btn header-btn--icon"
         :class="{ 'is-on': showFlowResult }"
         type="button"
-        :aria-label="showFlowResult ? t('designerHeader.hideResults') : t('designerHeader.showResults')"
+        :aria-label="
+          showFlowResult ? t('designerHeader.hideResults') : t('designerHeader.showResults')
+        "
         :aria-pressed="showFlowResult"
         @click="toggleResults"
       >

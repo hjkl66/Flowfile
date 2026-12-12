@@ -5,13 +5,13 @@
     "home": "首页",
     "designer": "流程",
     "catalog": "资源",
-    "catalogBrowse": "目录浏览",
+    "catalogBrowse": "流程目录",
     "catalogFavorites": "收藏",
     "catalogRuns": "运行历史",
     "catalogSchedules": "调度",
     "catalogAlerts": "告警",
     "catalogSql": "SQL 查询",
-    "catalogNotebook": "笔记本",
+    "catalogNotebook": "备忘录",
     "catalogVisuals": "可视化",
     "catalogApis": "API",
     "catalogCustomNodes": "自定义节点",
@@ -20,14 +20,14 @@
     "catalogGroupAnalyze": "分析",
     "catalogGroupOperate": "运维",
     "catalogGroupExtend": "扩展",
-    "project": "项目",
+    "project": "Git 设置",
     "connectionsOverview": "概览",
     "connectionsDatabase": "数据库",
     "connectionsCloud": "云存储",
     "connectionsKafka": "Kafka",
     "connectionsGoogleAnalytics": "Google Analytics",
     "connectionsSecrets": "密钥",
-    "settingsGroupAi": "AI",
+    "settingsGroupAi": "智能体配置",
     "aiProviders": "模型提供方",
     "aiAssistant": "AI 助手",
     "nodeDesigner": "节点设计器",
@@ -47,7 +47,7 @@
     "i18nManager": "语言文案",
     "computeHub": "Hub",
     "workspace": "工作区",
-    "connections": "连接",
+    "connections": "数据源管理",
     "compute": "计算",
     "ai": "AI"
   },
@@ -440,7 +440,16 @@
       "restoreSafeTitle": "还原前会先预览",
       "restoreSafeBody": "在真正执行前，你会先看到这次还原将新增、修改和删除哪些内容。",
       "secretsLocalTitle": "密钥不会离开你的机器",
-      "outsideTitle": "在 T-ETL 之外被改过？"
+      "outsideTitle": "在 T-ETL 之外被改过？",
+      "artifactsBody": "在「设置」里选择数据目录表、看板和机器学习模型是否也纳入版本管理。",
+      "gitBody": "每个版本都是一次真实的 Git 提交，所以可以把文件夹推送到 GitHub 或任意远端，用来备份、分享或协作。",
+      "outsideBody": "如果项目文件被其他工具改过，用「重新加载」把那些改动拉回来。",
+      "restoreBody": "把整个项目回滚到更早的快照。回滚前会先自动保存一次，所以可以撤销。",
+      "saveBody": "写一句简短说明，就能把当前所有内容存成一个快照。想存多少次都行。",
+      "secretsBody": "在新电脑上打开？请重新输入密码和 API Key，流程才能运行。",
+      "secretsLocalBody": "密码和密钥不会存进项目文件夹。换一台电脑时会要求你重新输入。",
+      "stopBody": "随时可以断开这个文件夹。你的文件仍然在磁盘上——只是 Flowfile 不再镜像它们。",
+      "whatBody": "项目会把电脑上的一个文件夹变成安全、带版本的副本——底层是标准的 Git 仓库。你工作时，流程、连接和调度会自动镜像到那里。因为它就是 Git，所以很适合同步到 GitHub 或任意远端。"
     },
     "dashboards": {
       "title": "仪表盘",
@@ -774,7 +783,8 @@
     "standard": "标准",
     "timestamp": "时间",
     "versionHistory": "版本历史",
-    "virtual": "虚拟表"
+    "virtual": "虚拟表",
+    "dataPreview": "数据预览"
   },
   "flowDetail": {
     "rename": "重命名",
@@ -920,6 +930,7 @@
   },
   "catalogTree": {
     "shareNamespace": "共享命名空间",
+    "readOnlyNamespaceTitle": "只读 —— 需要有编辑（管理）权限才能保存到这里",
     "addSchema": "添加模式",
     "registerTable": "注册数据表",
     "registerFlow": "注册流程",
@@ -1443,7 +1454,9 @@
     "provider": "服务商",
     "localEndpointsMissing": "没有找到本地 AI 的接口。重启 flowfile_core 让该功能生效，然后重试。",
     "localServiceUnreachable": "无法连接本地 AI 服务。",
-    "localProviderLabel": "本地 AI"
+    "localProviderLabel": "本地 AI",
+    "agent": "智能体",
+    "simpleBuild": "简单构建"
   },
   "templates": {
     "title": "流程模板",
@@ -1561,6 +1574,8 @@
     "search": "搜索"
   },
   "home": {
+    "templatesInProgressTitle": "功能开发中",
+    "templatesInProgress": "示例模板库正在开发中，敬请期待。现在可以用「新建流程」或「打开流程」开始。",
     "dashboards": "仪表盘",
     "dashboardsDesc": "用你的数据做图表和仪表盘",
     "tutorialAria": "教程",
@@ -2150,6 +2165,14 @@
       "title": "空间连接",
       "intro": "按位置给每行打上所属区域——每位客户对应其行政区，每起事件对应其辖区。匹配与未匹配的行分别输出。"
     },
+    "spatial_snap": {
+      "title": "数据附着",
+      "intro": "把经纬度拉到最近的道路上，并把道路五要素（路名、方向、参照点、公里米）附着到每一行；同时给出纠偏坐标。原始经纬度保持不变，拿不准时 status 会标 review。"
+    },
+    "road_forward_geocode": {
+      "title": "五要素→经纬度",
+      "intro": "「数据附着」的反向：把道路 + 方向 + 公里 + 米 换算回经纬度，两种输入（结构化列或 ddms 文本）。两条候选链相距太远时标「有歧义」而不给错点。"
+    },
     "distance": {
       "title": "距离计算",
       "intro": "为每行计算两地之间的实际地面距离，可选公里、米或英里。直接使用经纬度列，无需配置。"
@@ -2172,7 +2195,11 @@
     },
     "map_area": {
       "title": "地图选范围",
-      "intro": "在表单里选一个 GeoJSON，运行后点节点下方带数字的↑徽标（或数据面板 → 产物 → 查看）在地图上点选行政区划，把结果粘贴回「已选」再运行。也可以拖框、画多边形，或直接把面数据接到本节点。"
+      "intro": "在表单里选一个 GeoJSON，运行后点「在地图上选范围」按钮（或数据面板 → 产物 → 查看）在地图上点选行政区划，选完直接写回表单，不用粘贴。也可以拖框、画多边形，或直接把面数据接到本节点。"
+    },
+    "map_time_link": {
+      "title": "时空联动地图",
+      "intro": "上半地图、下半 24 小时柱状图，两者联动：点一根柱子，地图就切到那一小时；点地图上的一段路，柱子就换成这一段自己的一天。"
     }
   },
   "fileBrowser": {
@@ -4245,7 +4272,8 @@
     "tokenFound": "下一页令牌位于 ",
     "initialToken": "初始令牌",
     "columnsHint": "先测试请求即可查看列；否则列会在首次运行时推断",
-    "sentAsPrefix": "发送方式："
+    "sentAsPrefix": "发送方式：",
+    "strategy": "策略"
   },
   "cloudFile": {
     "fileSettings": "文件设置",
@@ -5161,6 +5189,30 @@
     "openInEditor": "在编辑器中打开流程",
     "flowOverview": "流程概览",
     "favoritesTitle": "收藏",
+    "favorites": "收藏",
+    "about": "关于目录",
+    "orgTitle": "组织方式",
+    "orgBodyBefore": "流程与表按",
+    "orgBodyMiddle": "和",
+    "orgBodyAfter": "组织起来。用目录做大的划分（比如按团队或业务域），用 schema 在目录内做更细的区分。",
+    "catalogs": "目录",
+    "schemas": "schema",
+    "tablesArtifacts": "表与产物",
+    "tablesArtifactsBody": "把数据集注册为目录表，就能集中预览和跟踪。流程产出的产物会存档并带版本记录。",
+    "virtualTables": "虚拟流程表",
+    "virtualBodyBefore": "虚拟流程表不在磁盘上存数据。查询时它现场执行一个已注册的流程来现算出结果。",
+    "virtualBodyMiddle": "图标与一个",
+    "virtualBodyAfter": "徽标会出现在目录树里。优化过的虚拟表可以把查询谓词下推到流程里，执行更快。",
+    "virtual": "虚拟",
+    "bolt": "闪电",
+    "runHistoryBody": "每个已注册的流程都会自动记录执行。可以查看状态、耗时和节点级进度。",
+    "schedules": "调度",
+    "schedulesBody": "用 cron 或表触发调度自动执行流程。监控运行中的任务并在一个地方管理所有调度。",
+    "demoData": "演示数据",
+    "demoBodyBefore": "加载一套自包含的",
+    "demoBodyAfter": "目录，里面有示例表和一条每日汇率同步流程，方便试用 Flowfile。用完可以再删掉。",
+    "loadDemo": "加载演示数据",
+    "removeDemo": "移除演示数据",
     "actViewTable": "查看表",
     "actUseInFlow": "在流程中使用",
     "actInsertNotebook": "插入到笔记本",
@@ -5445,6 +5497,22 @@
     "clickOrDrag": "点击或拖到画布上。",
     "allTables": "全部表"
   },
+  "storageEdit": {
+    "uriScheme": "存储 URI 必须以 s3://、gs://、abfss:// 开头",
+    "needConnection": "这个 URI 需要选一个存储连接",
+    "needUri": "这个连接需要填存储 URI（例如 s3://bucket/path）",
+    "locked": "存储不能再改：它已经存了 {tables}。要换存储请新建一个目录。",
+    "seeded": "General 目录由 Flowfile 自己创建，不能删除。",
+    "deleteBlocked": "只能删除空目录；这个目录里还有 {held}。",
+    "heldSep": "、",
+    "kind": {
+      "flows": "{n} 个流程",
+      "tables": "{n} 张表",
+      "notebooks": "{n} 个笔记本",
+      "visualizations": "{n} 个可视化",
+      "artifacts": "{n} 个产物"
+    }
+  },
   "nsDetail": {
     "storage": "存储",
     "editStorage": "编辑存储",
@@ -5463,7 +5531,10 @@
     "signIn": "登录",
     "region": "区域",
     "account": "账号",
-    "project": "项目"
+    "project": "项目",
+    "localHint": "这个目录里的表存放在 Flowfile 托管的本地目录下。",
+    "loadingConnection": "正在加载连接详情…",
+    "connectionUnavailable": "连接详情不可用——它可能属于其他用户，或已不存在。"
   },
   "vtModal": {
     "title": "创建虚拟表",
@@ -5536,7 +5607,8 @@
     "general": "通用",
     "localFlows": "本地流程",
     "unnamedFlows": "未命名流程",
-    "pythonEditor": "Python 编辑器"
+    "pythonEditor": "Python 编辑器",
+    "default": "默认"
   },
   "dashLibrary": {
     "title": "仪表盘",
@@ -5555,7 +5627,9 @@
     "vacuumAnyway": "仍然执行 Vacuum",
     "optimizeTitle": "优化表",
     "compactOnly": "仅合并（不做 Z-order）",
-    "vacuumTitle": "清理表"
+    "vacuumTitle": "清理表",
+    "optimize": "优化",
+    "vacuum": "清理（Vacuum）"
   },
   "tableEditor": {
     "loadingData": "正在加载表数据…",
@@ -5814,7 +5888,7 @@
     "title": "在地图上选范围",
     "reload": "重新加载地图",
     "loading": "加载中…",
-    "noArtifact": "地图还没有名称：在「保存的地图 → 名称」里填一个，运行节点后这里会出现可点的地图。",
+    "noArtifact": "地图还没有名称：在「⑤ 地图名称」里填一个，运行节点后这里会出现可点的地图。",
     "notRun": "还没有可显示的地图：先运行一次本节点。",
     "picked": "已写入表单：选中 {count} 项。点「完成」关闭后再点「应用」保存。",
     "pickedShape": "已把画出的范围写入表单。点「完成」关闭后再点「应用」保存。",
@@ -5825,11 +5899,15 @@
     "openWithCount": "在地图上选范围（已选 {count} 项）",
     "done": "完成",
     "hint": "点选行政区划，或拖矩形 / 画多边形；选择会直接写回表单。",
-    "needNameFirst": "先填「保存的地图 → 名称」并运行节点",
+    "needNameFirst": "先填「⑤ 地图名称」并运行节点",
     "nothingPicked": "还没有选范围。",
     "summaryKeys": "已选：{keys}",
     "summaryShape": "已画出范围：{shape}",
-    "lead": "点下面的按钮打开地图：可以点选行政区划、拖矩形、画多边形；选完直接写回表单，不用复制粘贴。"
+    "lead": "点下面的按钮打开地图：可以点选行政区划、拖矩形、画多边形；选完直接写回表单，不用复制粘贴。",
+    "needKernel": "先在「执行环境」里选一个内核：地图由它生成，没选就出不来。",
+    "notRunStep1": "在「① 数据」里选好行政区划文件（也可以把「读取空间数据」的输出接进来）。",
+    "notRunStep2": "关掉这个窗口，点右上角「运行」把本节点跑一次。",
+    "notRunStep3": "再打开这里——地图就出来了，直接点选要的区 / 乡（可多选）。"
   },
   "shareLinkDialog": {
     "title": "分享链接",
@@ -5961,6 +6039,26 @@
     "deleteTitle": "删除共享"
   },
   "semantic": {
+    "title": "语义模型",
+    "intro": "每个 schema 有自己的模型。打开一个，描述它的表并定义指标。",
+    "noSchemas": "这个目录还没有 schema。",
+    "open": "打开",
+    "start": "开始",
+    "notModelled": "尚未建模",
+    "counts": "已采纳 {accepted} 条 · {pending} 条待审核",
+    "joinsTitle": "跨 schema 连接",
+    "suggestJoins": "推荐连接",
+    "addJoin": "添加连接",
+    "loading": "加载中…",
+    "retry": "重试",
+    "noJoins": "还没有跨 schema 的连接。连好之后，一个 schema 里的指标就可以引用另一个 schema 的表。",
+    "nothingToSuggest": "没有新的可推荐连接。",
+    "acrossSchemas": "{n} 条跨 schema，在这里等待审核",
+    "withinSchema": "{n} 条同一 schema 内，在那个 schema 的审核页等待",
+    "proposed": "共提出 {n} 条连接：{parts}。",
+    "partsSep": "；",
+    "couldNotUpdate": "无法更新该连接",
+    "couldNotSuggest": "无法推荐连接",
     "joinedInSchema": "{name} 连接的是 {from} 的两张表，因此保留在该 schema 的模型中。",
     "copyFailed": "无法复制",
     "savedUnchecked": "已保存，但该规则现在无法校验；它会在运行时判定。",
@@ -6463,5 +6561,11 @@
         "name_prefix": "只列出名称以该前缀开头的密钥，例如 \"API_KEY_\"。"
       }
     }
+  },
+  "tables": {
+    "loading": "加载中"
+  },
+  "sliders": {
+    "label": "标签"
   }
 }

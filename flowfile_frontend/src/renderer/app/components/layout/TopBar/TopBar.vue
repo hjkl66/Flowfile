@@ -132,10 +132,7 @@
                 <i class="fa-solid fa-layer-group"></i>
                 <span>{{ t("topbar.templates") }}</span>
               </button>
-              <button class="topbar-menu-item" @click="handleOpenDocumentation">
-                <i class="fa-solid fa-book"></i>
-                <span>{{ t("topbar.documentation") }}</span>
-              </button>
+              <!-- Documentation is removed for this install: the docs site is public internet. -->
               <button class="topbar-menu-item" @click="handleOpenPrivacy">
                 <i class="fa-solid fa-shield-halved"></i>
                 <span>{{ t("topbar.privacy") }}</span>
@@ -155,7 +152,9 @@
                 <i class="fa-solid fa-right-from-bracket"></i>
                 <span>{{ t("topbar.signOut") }}</span>
               </button>
-              <p v-if="version" class="topbar-menu-version">{{ t("topbar.version", { version }) }}</p>
+              <p v-if="version" class="topbar-menu-version">
+                {{ t("topbar.version", { version }) }}
+              </p>
             </div>
           </el-popover>
         </span>
@@ -189,7 +188,7 @@ import { NodeRequestDialog, PageHelpModal } from "../../common";
 import type { PageHelpContent } from "../../common/PageHelpModal/types";
 import authService from "../../../services/auth.service";
 import { desktop } from "../../../../lib/desktop";
-import { DISCUSSIONS_URL, DOCS_BASE_URL, ISSUES_URL } from "../../../lib/docsLinks";
+import { DISCUSSIONS_URL, ISSUES_URL } from "../../../lib/docsLinks";
 import { openBugReport } from "../../../composables/useBugReport";
 import { useAuthStore } from "../../../stores/auth-store";
 import { useTheme } from "../../../composables/useTheme";
@@ -278,18 +277,9 @@ const handleOpenPrivacy = () => {
   router.push({ name: "compute", query: { tab: "privacy" } });
 };
 
-const handleOpenDocumentation = () => {
-  void desktop.openExternal(DOCS_BASE_URL);
-};
-
 const morePopover = ref<{ hide: () => void } | null>(null);
 
-const {
-  version,
-  checking,
-  statusText: updateStatus,
-  checkForUpdates,
-} = useAppUpdate();
+const { version, checking, statusText: updateStatus, checkForUpdates } = useAppUpdate();
 
 async function handleCheckForUpdates() {
   // An offered release opens the prompt modal in AppLayout; get out of its way.

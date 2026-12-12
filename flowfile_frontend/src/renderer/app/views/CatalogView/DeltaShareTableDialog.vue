@@ -171,7 +171,9 @@ async function add() {
     pickDefaultTarget();
     const refusal = entryRefusal(share, props.table.id);
     if (refusal) {
-      ElMessage.warning(i18n.global.t("deltaSharing.addedButNotServed", { share: share.name, refusal }));
+      ElMessage.warning(
+        i18n.global.t("deltaSharing.addedButNotServed", { share: share.name, refusal }),
+      );
     } else {
       ElMessage.success(
         `Added to ${share.name}. Grant it to a consumer under Manage Delta Sharing.`,

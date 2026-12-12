@@ -7,6 +7,7 @@
     :title="t('saveDialog.title')"
     width="70%"
     :close-on-click-modal="false"
+    append-to-body
     custom-class="high-z-index-dialog"
     @closed="handleDialogClosed"
   >

@@ -19,6 +19,10 @@
     "test:cloud": "playwright test tests/cloud-storage-flow.spec.ts",
     "test:unit": "vitest run --config vitest.config.ts",
     "test:unit:watch": "vitest --config vitest.config.ts",
+    "check:locales": "node scripts/check-i18n-parity.mjs --check",
+    "check:locales:update": "node scripts/check-i18n-parity.mjs --update-baseline",
+    "check:hardcoded": "node scripts/check-hardcoded-text.mjs --check",
+    "check:hardcoded:update": "node scripts/check-hardcoded-text.mjs --update-baseline",
     "check:i18n": "node scripts/check-english-toasts.mjs",
     "check:i18n:strict": "node scripts/check-english-toasts.mjs --strict"
   },

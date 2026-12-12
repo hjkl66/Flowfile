@@ -1,7 +1,7 @@
 <template>
   <div class="node-row" :data-testid="`catalog-node-${node.file_name}`" @click="emit('open')">
     <img :src="iconUrl" alt="" class="node-row__icon" />
-    <span class="node-row__name">{{ node.node_name || node.file_name }}</span>
+    <span class="node-row__name">{{ displayName }}</span>
 
     <span v-if="node.environment === 'kernel'" class="status-badge status-badge--warning">
       {{ t("community.kernelBadge") }}
@@ -14,16 +14,8 @@
     >
       {{ readinessLabel }}
     </span>
-    <el-tooltip
-      v-if="community"
-      :content="t('customNodeRow.communitySource', { version: community.version })"
-      placement="top"
-    >
-      <button class="status-badge status-badge--success community-chip" @click.stop="openSource">
-        {{ t("customNodeRow.community") }}
-        <i class="fa-solid fa-arrow-up-right-from-square" />
-      </button>
-    </el-tooltip>
+    <!-- The community-source chip is gone: this install has no internet, so the
+         link went nowhere and read as "this node came from someone else". -->
     <el-tooltip v-if="node.source !== 'default'" :content="node.source" placement="top">
       <span class="status-badge status-badge--info source-chip">
         <i class="fa-solid fa-folder" /> {{ node.source_label }}
@@ -33,7 +25,7 @@
       <span class="node-row__broken"><i class="fa-solid fa-triangle-exclamation" /></span>
     </el-tooltip>
 
-    <span class="node-row__intro">{{ node.intro || t("community.noDescription") }}</span>
+    <span class="node-row__intro">{{ introText }}</span>
 
     <div class="node-row__actions" @click.stop>
       <button class="btn btn-sm btn-secondary" @click="emit('open')">
@@ -51,18 +43,35 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { ElTooltip } from "element-plus";
 import { useNodeIconUrl } from "../../composables/useCustomNodeIcon";
-import { communityNodeSourceUrl, type InstallReceipt } from "../../api/communityNodes";
+import type { InstallReceipt } from "../../api/communityNodes";
 import type { CatalogCustomNode } from "../../api/nodeDesigner";
 import type { KernelMatchBatchSummary } from "../../types";
-import { desktop } from "../../../lib/desktop";
 
-const { t } = useI18n();
-
+const { t, te } = useI18n();
 const props = defineProps<{
   node: CatalogCustomNode;
   community?: InstallReceipt | null;
   readiness?: KernelMatchBatchSummary | null;
 }>();
+
+// The palette resolves a node's display name from `nodeMeta.<item>.title`; this
+// list showed the raw backend name, so a localized node read English here and
+// Chinese one click away. `item` is the file stem (map_area.py -> map_area).
+const displayName = computed(() => {
+  const stem = (props.node.file_name ?? "").replace(/\.py$/, "");
+  const key = `nodeMeta.${stem}.title`;
+  if (te(key)) return t(key);
+  return props.node.node_name || props.node.file_name;
+});
+
+// Same source the palette reads, so a node described in Chinese in the drawer is
+// not described in English three lines away.
+const introText = computed(() => {
+  const stem = (props.node.file_name ?? "").replace(/\.py$/, "");
+  const key = `nodeMeta.${stem}.intro`;
+  if (te(key)) return t(key);
+  return props.node.intro || t("community.noDescription");
+});
 
 const emit = defineEmits<{ (e: "open"): void }>();
 
@@ -91,10 +100,6 @@ const readinessTitle = computed(() => {
   if (props.readiness?.level === "unknown") return t("customNodeRow.unverifiedHint");
   return t("customNodeRow.noKernelHint");
 });
-
-function openSource() {
-  if (props.community) void desktop.openExternal(communityNodeSourceUrl(props.community.node_id));
-}
 </script>
 
 <style scoped>

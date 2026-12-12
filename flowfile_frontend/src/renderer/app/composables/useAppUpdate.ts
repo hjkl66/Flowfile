@@ -42,7 +42,8 @@ export function useAppUpdate() {
 
   const statusText = computed(() => {
     if (checking.value) return i18n.global.t("topbar.update.checking");
-    if (outcome.value === "newer") return i18n.global.t("topbar.update.newer", { version: newerVersion.value });
+    if (outcome.value === "newer")
+      return i18n.global.t("topbar.update.newer", { version: newerVersion.value });
     if (outcome.value === "current") return i18n.global.t("topbar.update.current");
     if (outcome.value === "failed") return i18n.global.t("topbar.update.failed");
     return "";

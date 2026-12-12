@@ -6,6 +6,7 @@ const SYSTEM_NAMESPACE_KEYS: Record<string, string> = {
   "Local Flows": "namespaceNames.localFlows",
   "Unnamed Flows": "namespaceNames.unnamedFlows",
   "Python Editor": "namespaceNames.pythonEditor",
+  default: "namespaceNames.default",
 };
 
 /** The translated label for a namespace/schema name; user names pass through. */

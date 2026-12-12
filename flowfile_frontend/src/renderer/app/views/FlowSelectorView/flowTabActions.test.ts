@@ -88,6 +88,19 @@ describe("tabMenuOptions", () => {
     expect(disabledOf(opts, "close-left")).toBe(true);
     expect(disabledOf(opts, "close-right")).toBe(true);
   });
+
+  // The view once forgot to pass `t`, so the menu silently fell back to English.
+  it("uses the supplied translate for every label", () => {
+    const labels = tabMenuOptions(ids, 20, (key: string) => `zh:${key}`).map((o) => o.label);
+    expect(labels).toEqual([
+      "zh:flowTab.rename",
+      "zh:flowTab.close",
+      "zh:flowTab.closeOthers",
+      "zh:flowTab.closeAll",
+      "zh:flowTab.closeLeft",
+      "zh:flowTab.closeRight",
+    ]);
+  });
 });
 
 describe("withSettings", () => {

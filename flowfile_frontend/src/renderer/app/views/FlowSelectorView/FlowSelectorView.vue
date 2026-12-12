@@ -493,6 +493,7 @@ const tabMenuOptionsComputed = computed(() =>
     ? tabMenuOptions(
         flows.value.map((f) => f.flow_id),
         tabMenu.value.flowId,
+        (key: string) => t(key),
       )
     : [],
 );

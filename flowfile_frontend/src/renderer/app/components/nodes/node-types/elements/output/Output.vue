@@ -14,6 +14,7 @@
           <el-input
             v-if="nodeOutput.output_settings"
             v-model="nodeOutput.output_settings.directory"
+            class="file-dir-input"
             size="small"
             @change="handleFolderChange"
           />
@@ -517,18 +518,29 @@ defineExpose({
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+  /* 不允许被右侧输入框挤压，避免「文件夹」竖排换行 */
+  flex: 0 0 auto;
+  white-space: nowrap;
   background-color: var(--color-button-secondary);
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 5px 12px;
   color: var(--color-text-inverse);
   font-size: 13px;
+  line-height: 1.4;
   cursor: pointer;
   transition: all 0.3s ease;
 }
 
 .file-upload-label:hover {
   background-color: var(--color-button-secondary-hover);
+}
+
+/* 路径输入框占满剩余宽度，且允许内部文本截断而不是撑破行 */
+.file-upload-row > .file-dir-input {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .warning-message {

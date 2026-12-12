@@ -48,6 +48,9 @@ export interface CatalogTabDef {
   icon: string; // FontAwesome class
   sidebarKey: string; // i18n key for the side menu's row label
   group: CatalogTabGroup; // tab-bar cluster; a divider renders between groups
+  // Shipped but switched off for air-gapped installs: the row and the page tab
+  // both skip it, while the panel and its route stay in the build.
+  hidden?: boolean;
 }
 
 // Ordered as a workflow: find data, work with it, operate/monitor it, extend
@@ -129,6 +132,8 @@ export const catalogTabs: CatalogTabDef[] = [
     icon: "fa-solid fa-store",
     sidebarKey: "menu.catalogCommunity",
     group: "extend",
+    // Off: this install is air-gapped, and the community registry needs GitHub.
+    hidden: true,
   },
 ];
 
@@ -154,7 +159,7 @@ export function catalogSectionOfTab(key: string | undefined): CatalogSection | n
 }
 
 export function catalogTabsInSection(section: CatalogSection): CatalogTabDef[] {
-  return catalogTabs.filter((t) => CATALOG_SECTION_GROUPS[section].includes(t.group));
+  return catalogTabs.filter((t) => !t.hidden && CATALOG_SECTION_GROUPS[section].includes(t.group));
 }
 
 /** The Schedules tab's count: the schedules the tab lists, a remote catalog's included; null until the screen has

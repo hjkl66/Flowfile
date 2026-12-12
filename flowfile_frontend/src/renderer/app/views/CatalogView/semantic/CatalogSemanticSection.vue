@@ -1,11 +1,11 @@
 <template>
   <section class="catalog-semantic" data-testid="catalog-semantic-section">
-    <h3 class="group-title">Semantic models</h3>
+    <h3 class="group-title">{{ t("semantic.title") }}</h3>
     <p class="hint spaced">
-      Each schema has its own model. Open one to describe its tables and define its metrics.
+      {{ t("semantic.intro") }}
     </p>
 
-    <p v-if="schemas.length === 0" class="hint spaced">This catalog has no schemas yet.</p>
+    <p v-if="schemas.length === 0" class="hint spaced">{{ t("semantic.noSchemas") }}</p>
     <ul v-else class="list">
       <li
         v-for="schema in schemas"
@@ -14,7 +14,7 @@
         data-testid="catalog-semantic-schema"
       >
         <i class="fa-solid fa-sitemap schema-icon"></i>
-        <span class="name">{{ schema.name }}</span>
+        <span class="name">{{ namespaceLabel(schema.name) }}</span>
         <span class="hint grow">{{ countsText(schema) }}</span>
         <button
           type="button"
@@ -22,13 +22,13 @@
           data-testid="catalog-semantic-open"
           @click="emit('open-semantic-model', schema.id)"
         >
-          {{ modelled(schema) ? "Open" : "Start" }}
+          {{ modelled(schema) ? t("semantic.open") : t("semantic.start") }}
         </button>
       </li>
     </ul>
 
     <div class="toolbar joins-header">
-      <h3 class="group-title">Joins across schemas</h3>
+      <h3 class="group-title">{{ t("semantic.joinsTitle") }}</h3>
       <div class="line">
         <button
           type="button"
@@ -40,7 +40,7 @@
           <i
             :class="suggesting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-wand-magic-sparkles'"
           ></i>
-          Suggest joins
+          {{ t("semantic.suggestJoins") }}
         </button>
         <button
           type="button"
@@ -49,22 +49,21 @@
           :disabled="model === null"
           @click="showDialog = true"
         >
-          <i class="fa-solid fa-plus"></i> Add join
+          <i class="fa-solid fa-plus"></i> {{ t("semantic.addJoin") }}
         </button>
       </div>
     </div>
     <p v-if="outcome" class="hint spaced" data-testid="catalog-semantic-outcome">{{ outcome }}</p>
 
-    <p v-if="store.loading && model === null" class="hint spaced">Loading…</p>
+    <p v-if="store.loading && model === null" class="hint spaced">{{ t("semantic.loading") }}</p>
     <p v-else-if="store.error && model === null" class="line error spaced" role="alert">
       {{ store.error }}
       <button type="button" class="btn btn-secondary btn-sm" @click="store.load(catalog.id)">
-        Retry
+        {{ t("semantic.retry") }}
       </button>
     </p>
     <p v-else-if="joins.length === 0" class="hint spaced" data-testid="catalog-semantic-no-joins">
-      No joins across schemas yet. A metric in one schema can use a table of another once they are
-      joined.
+      {{ t("semantic.noJoins") }}
     </p>
     <SemanticJoinList
       v-else
@@ -115,7 +114,7 @@ import { useCatalogStore } from "../../../stores/catalog-store";
 import { useSemanticModelStore } from "../../../stores/semantic-model-store";
 import type { NamespaceTree } from "../../../types/catalog.types";
 import { errorText } from "../../../types/semantic.types";
-import { plural } from "../../../utils/text";
+import { namespaceLabel } from "../../../utils/namespaceLabels";
 import SemanticJoinDialog from "./SemanticJoinDialog.vue";
 import SemanticJoinList from "./SemanticJoinList.vue";
 import { chipState } from "./semanticFormat";
@@ -147,8 +146,8 @@ const modelled = ({ semantic_model: m }: NamespaceTree) =>
 
 function countsText(s: NamespaceTree): string {
   const m = s.semantic_model;
-  if (!m || !modelled(s)) return "Not modelled yet";
-  return `${m.accepted} accepted · ${m.pending + m.stale} waiting for review`;
+  if (!m || !modelled(s)) return t("semantic.notModelled");
+  return t("semantic.counts", { accepted: m.accepted, pending: m.pending + m.stale });
 }
 
 /** `schema.table` for a dataset key of this catalog; any other key as it is. */
@@ -172,7 +171,7 @@ async function decide(group: string, action: "accept" | "reject") {
     const result = await store.reviewBatch([{ action, group }]);
     if (result.errors.length && !result.changed.length) ElMessage.error(result.errors[0].message);
   } catch (e) {
-    ElMessage.error(errorText(e, `Could not ${action} the join`));
+    ElMessage.error(errorText(e, t("semantic.couldNotUpdate")));
   } finally {
     deciding.value = false;
   }
@@ -185,17 +184,17 @@ async function suggestJoins() {
   try {
     const added = (await store.suggestModel(["join"])).added.joins;
     if (added === 0) {
-      outcome.value = "Nothing new to suggest.";
+      outcome.value = t("semantic.nothingToSuggest");
       return;
     }
     const across = joins.value.filter((j) => !before.has(j.key)).length;
     const within = Math.max(added - across, 0);
     const parts = [];
-    if (across) parts.push(`${across} across schemas, waiting for review here`);
-    if (within) parts.push(`${within} within one schema, waiting in that schema's Review`);
-    outcome.value = `${plural(added, "join")} proposed: ${parts.join("; ")}.`;
+    if (across) parts.push(t("semantic.acrossSchemas", { n: across }));
+    if (within) parts.push(t("semantic.withinSchema", { n: within }));
+    outcome.value = t("semantic.proposed", { n: added, parts: parts.join(t("semantic.partsSep")) });
   } catch (e) {
-    outcome.value = errorText(e, "Could not suggest joins");
+    outcome.value = errorText(e, t("semantic.couldNotSuggest"));
   } finally {
     suggesting.value = false;
   }

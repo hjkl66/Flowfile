@@ -4,9 +4,9 @@
     <div class="mb-3">
       <h2 class="page-title">{{ t("compute.kernelsTitle") }}</h2>
       <p class="page-description">
-        {{ t("kernelsView.pageDescriptionLead") }}<template v-if="authStore.isAdmin">{{
-          t("kernelsView.backendsHint")
-        }}</template><template v-else>.</template>
+        {{ t("kernelsView.pageDescriptionLead")
+        }}<template v-if="authStore.isAdmin">{{ t("kernelsView.backendsHint") }}</template
+        ><template v-else>.</template>
       </p>
     </div>
 

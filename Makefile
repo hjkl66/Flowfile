@@ -429,6 +429,27 @@ check_fl_completions: fl_completions
 	fi
 	@echo "ff completions are in sync."
 
+# Drift check: fail when a locale key was added to only one of zh.json / gb.json,
+# or an English stub ("Title") was left behind. Compares against
+# flowfile_frontend/scripts/i18n-baseline.json so the existing backlog does not
+# block CI; run `make locales_baseline` after fixing a batch to lock it in.
+check_locales:
+	@cd flowfile_frontend && node scripts/check-i18n-parity.mjs --check
+
+# Accept today's locale drift as the new baseline.
+locales_baseline:
+	@cd flowfile_frontend && node scripts/check-i18n-parity.mjs --update-baseline
+
+# Drift check: fail when a Vue template gains a user-facing English string that
+# does not go through t(). Compares against scripts/hardcoded-text-baseline.json,
+# so the existing backlog does not block CI while a new one does.
+check_hardcoded_text:
+	@cd flowfile_frontend && node scripts/check-hardcoded-text.mjs --check
+
+# Accept today's hard-coded template text as the new baseline.
+hardcoded_text_baseline:
+	@cd flowfile_frontend && node scripts/check-hardcoded-text.mjs --update-baseline
+
 # Regenerate the formula function reference (docs/users/formulas/functions.md)
 # and the counts snippet index.md includes, from the polars-expr-transformer
 # docstrings. Run after bumping the polars-expr-transformer pin.
@@ -504,4 +525,4 @@ bump-version-kernel:
 	@$(MAKE) kernel_manifest
 
 # Phony targets
-.PHONY: all update_lock force_lock install_python_deps build_python_services rename_sidecars services sign_sidecars clean_dmg_mounts build_tauri_app build_tauri_win build_tauri_mac build_tauri_mac_arm build_tauri_linux measure_bundle test_built_services clean generate_key force_key install_e2e test_e2e test_e2e_dev test_e2e_cloud stop_servers clean_kernels clean_kernel_images rebuild_kernel notebook_kernel_dev clean_test test_coverage stubs check_stubs fl_completions check_fl_completions formula_docs check_formula_docs kernel_manifest check_kernel_manifest check_kernel_data wasm_node_manifest check_wasm_node_manifest check_share_data bump-version check-version bump-version-kernel
+.PHONY: all update_lock force_lock install_python_deps build_python_services rename_sidecars services sign_sidecars clean_dmg_mounts build_tauri_app build_tauri_win build_tauri_mac build_tauri_mac_arm build_tauri_linux measure_bundle test_built_services clean generate_key force_key install_e2e test_e2e test_e2e_dev test_e2e_cloud stop_servers clean_kernels clean_kernel_images rebuild_kernel notebook_kernel_dev clean_test test_coverage stubs check_stubs fl_completions check_fl_completions formula_docs check_formula_docs kernel_manifest check_kernel_manifest check_kernel_data wasm_node_manifest check_wasm_node_manifest check_share_data check_locales locales_baseline check_hardcoded_text hardcoded_text_baseline bump-version check-version bump-version-kernel

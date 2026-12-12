@@ -36,6 +36,7 @@ import { isDesktop } from "../../../lib/desktop";
 import { useTutorialStore } from "../../stores/tutorial-store";
 import { gettingStartedTutorial } from "../../components/tutorial/tutorials";
 import { useI18n } from "vue-i18n";
+import { ElMessageBox } from "element-plus";
 
 const { t } = useI18n();
 
@@ -99,7 +100,11 @@ onBeforeUnmount(() => {
 });
 
 const goToDesigner = () => router.push({ name: "designer" });
-const browseTemplates = () => router.push({ name: "templates" });
+const browseTemplates = () =>
+  ElMessageBox.alert(t("home.templatesInProgress"), t("home.templatesInProgressTitle"), {
+    confirmButtonText: t("common.ok"),
+    type: "info",
+  });
 
 const recordCreatedFlow = async (flowId: number, catalogRef?: string) => {
   try {

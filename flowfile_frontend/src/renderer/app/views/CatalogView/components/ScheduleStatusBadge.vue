@@ -6,7 +6,8 @@
     <i class="fa-solid fa-circle-check" /> {{ t("scheduleTable.enabled") }}
   </span>
   <span v-else class="status-badge paused" :title="reason ?? undefined">
-    <i class="fa-solid fa-circle-pause" /> {{ t("scheduleTable.disabled") }}<template v-if="reason">: {{ reason }}</template>
+    <i class="fa-solid fa-circle-pause" /> {{ t("scheduleTable.disabled")
+    }}<template v-if="reason">: {{ reason }}</template>
   </span>
 </template>
 

@@ -1,8 +1,8 @@
 <template>
   <div class="flow-picker">
     <div class="flow-picker-pane">
-      <div class="pane-header">Namespace</div>
-      <div v-if="treeLoading" class="pane-status">Loading namespaces...</div>
+      <div class="pane-header">{{ t("openDialog.namespace") }}</div>
+      <div v-if="treeLoading" class="pane-status">{{ t("catalogRegister.loading") }}</div>
       <div v-else-if="treeError" class="pane-status error">{{ treeError }}</div>
       <div v-else class="pane-body">
         <namespace-tree-item
@@ -16,14 +16,14 @@
       </div>
     </div>
     <div class="flow-picker-pane">
-      <div class="pane-header">Flows</div>
+      <div class="pane-header">{{ t("openDialog.flows") }}</div>
       <div v-if="!selectedNamespaceId" class="pane-status">
-        Select a namespace to see its flows.
+        {{ t("openDialog.selectNamespace") }}
       </div>
-      <div v-else-if="flowsLoading" class="pane-status">Loading flows...</div>
+      <div v-else-if="flowsLoading" class="pane-status">{{ t("openDialog.loadingFlows") }}</div>
       <div v-else-if="flowsError" class="pane-status error">{{ flowsError }}</div>
       <div v-else-if="flows.length === 0" class="pane-status">
-        This namespace has no registered flows.
+        {{ t("openDialog.noFlows") }}
       </div>
       <div v-else class="pane-body flow-list">
         <button
@@ -47,11 +47,14 @@
 
 <script setup lang="ts">
 import { ref, watch, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import NamespaceTreeItem from "./NamespaceTreeItem.vue";
 import { CatalogApi } from "../../../api";
 import { filterSelectableNamespaces } from "../../../types";
 import type { FlowRegistration, NamespaceTree } from "../../../types";
 import { withoutHubRows } from "../../../views/CatalogView/hubRows";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   modelValue: number | null;

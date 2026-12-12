@@ -32,6 +32,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { CatalogApi } from "../../api/catalog.api";
 import type { NamespaceTree } from "../../types/catalog.types";
@@ -44,6 +45,8 @@ import { catalogStorageError } from "./catalogStorageEdit";
 const props = defineProps<{ visible: boolean; catalog: NamespaceTree }>();
 const emit = defineEmits(["close"]);
 
+const { t } = useI18n();
+
 const catalogStore = useCatalogStore();
 const storageUri = ref("");
 const selectedConnection = ref<FullCloudStorageConnectionInterface | null>(null);
@@ -52,7 +55,7 @@ const connectionsLoading = ref(false);
 const saving = ref(false);
 
 const connectionName = computed(() => selectedConnection.value?.connectionName ?? null);
-const storageError = computed(() => catalogStorageError(storageUri.value, connectionName.value));
+const storageError = computed(() => catalogStorageError(storageUri.value, connectionName.value, t));
 const changed = computed(
   () =>
     (storageUri.value.trim() || null) !== (props.catalog.storage_uri ?? null) ||

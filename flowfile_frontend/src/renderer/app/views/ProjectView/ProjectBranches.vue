@@ -463,15 +463,11 @@ const onConclude = () =>
 
 const onAbort = async () => {
   try {
-    await ElMessageBox.confirm(
-      t("project.dropMergeConfirm"),
-      t("project.abortMergeTitle"),
-      {
-        confirmButtonText: t("project.abortMerge"),
-        cancelButtonText: t("dashboardToasts.keepIt"),
-        type: "warning",
-      },
-    );
+    await ElMessageBox.confirm(t("project.dropMergeConfirm"), t("project.abortMergeTitle"), {
+      confirmButtonText: t("project.abortMerge"),
+      cancelButtonText: t("dashboardToasts.keepIt"),
+      type: "warning",
+    });
   } catch {
     return;
   }

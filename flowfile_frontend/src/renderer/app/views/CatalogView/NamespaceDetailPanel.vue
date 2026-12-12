@@ -124,7 +124,7 @@
         class="btn btn-secondary btn-sm"
         data-testid="catalog-edit-storage"
         :disabled="!!storageLocked"
-        :title="storageLocked ?? 'Edit storage'"
+        :title="storageLocked ?? t('nsDetail.editStorage')"
         @click="showStorageEditor = true"
       >
         <i class="fa-solid fa-pen"></i>
@@ -179,14 +179,13 @@
 
     <template v-if="!isHub && !external">
       <p v-if="!isCloud" class="storage-hint">
-        Tables in this catalog are stored on the local filesystem under Flowfile's managed catalog
-        directory.
+        {{ t("nsDetail.localHint") }}
       </p>
       <p v-else-if="loadingConnection" class="storage-hint">
-        <i class="fa-solid fa-spinner fa-spin"></i> Loading connection details…
+        <i class="fa-solid fa-spinner fa-spin"></i> {{ t("nsDetail.loadingConnection") }}
       </p>
       <p v-else-if="!connection" class="storage-hint muted">
-        Connection details unavailable — it may be owned by another user or no longer exist.
+        {{ t("nsDetail.connectionUnavailable") }}
       </p>
       <p v-if="storageLocked && changesStorage" class="storage-hint muted">
         {{ storageLocked }}
@@ -376,8 +375,8 @@ watch(
   { immediate: true },
 );
 
-const storageLocked = computed(() => storageLockedReason(props.namespace));
-const deleteBlocked = computed(() => deleteBlockedReason(props.namespace));
+const storageLocked = computed(() => storageLockedReason(props.namespace, t));
+const deleteBlocked = computed(() => deleteBlockedReason(props.namespace, t));
 
 async function deleteCatalog() {
   if (deleteBlocked.value) return;

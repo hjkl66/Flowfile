@@ -12,6 +12,7 @@
     :title="t('openDialog.title')"
     width="70%"
     :close-on-click-modal="false"
+    append-to-body
     custom-class="high-z-index-dialog"
   >
     <div class="open-dialog-body">

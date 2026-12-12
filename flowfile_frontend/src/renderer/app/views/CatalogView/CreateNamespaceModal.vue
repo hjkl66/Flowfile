@@ -38,6 +38,7 @@
 
 <script setup lang="ts">
 import { ref, watch, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { CatalogApi } from "../../api/catalog.api";
 import type { NamespaceCreate } from "../../types/catalog.types";
@@ -52,6 +53,8 @@ const props = defineProps<{
   visible: boolean;
   parentId: number | null;
 }>();
+
+const { t } = useI18n();
 
 const emit = defineEmits(["close"]);
 
@@ -71,7 +74,7 @@ const nameError = computed(() =>
 const storageError = computed(() =>
   props.parentId
     ? null
-    : catalogStorageError(storageUri.value, selectedConnection.value?.connectionName ?? null),
+    : catalogStorageError(storageUri.value, selectedConnection.value?.connectionName ?? null, t),
 );
 
 async function loadConnections() {

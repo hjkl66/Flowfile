@@ -315,13 +315,13 @@
     "designer": "Designer",
     "templates": "Templates",
     "catalog": "Catalog",
-    "catalogBrowse": "Catalog",
+    "catalogBrowse": "Flow catalog",
     "catalogFavorites": "Favorites",
     "catalogRuns": "Run History",
     "catalogSchedules": "Schedules",
     "catalogAlerts": "Alerts",
     "catalogSql": "SQL",
-    "catalogNotebook": "Notebook",
+    "catalogNotebook": "Memos",
     "catalogVisuals": "Dashboards",
     "catalogApis": "APIs",
     "catalogCustomNodes": "Custom Nodes",
@@ -351,9 +351,9 @@
     "colors": "Colors",
     "spacing": "Spacing",
     "sliders": "Sliders",
-    "connections": "Connections",
-    "project": "Project",
-    "settingsGroupAi": "AI",
+    "connections": "Data sources",
+    "project": "Git",
+    "settingsGroupAi": "Assistant settings",
     "nodeDesigner": "Node Designer",
     "compute": "Compute",
     "settings": "Settings",
@@ -708,21 +708,21 @@
     "administrator": "Administrator",
     "createUser": "Create User",
     "creating": "Creating",
-    "deleteUserTitle": "Delete User Title",
-    "description": "Description",
+    "deleteUserTitle": "Delete User",
+    "description": "Manage users and their permissions.",
     "editUser": "Edit User",
     "emailOptional": "Email Optional",
     "fullNameOptional": "Full Name Optional",
     "loading": "Loading",
-    "passwordPlaceholder": "Password Placeholder",
+    "passwordPlaceholder": "Enter a password",
     "pwMinLength": "Pw Min Length",
     "pwNumber": "Pw Number",
     "pwSpecial": "Pw Special",
-    "searchPlaceholder": "Search Placeholder",
+    "searchPlaceholder": "Search users…",
     "searchUsers": "Search Users",
-    "title": "Title",
+    "title": "User Management",
     "togglePassword": "Toggle Password",
-    "usernamePlaceholder": "Username Placeholder",
+    "usernamePlaceholder": "Enter a username",
     "users": "Users"
   },
   "tutorial": {
@@ -1094,9 +1094,9 @@
     "addNewGroup": "Add New Group",
     "createGroup": "Create Group",
     "creating": "Creating",
-    "description": "Description",
+    "description": "A user group is a named set of users used to share resources — secrets, connections, tables, flows, models and visualizations. Share a resource with a group and every member gets access at once. Only an administrator can create groups.",
     "descriptionOptional": "Description Optional",
-    "descriptionPlaceholder": "Description Placeholder",
+    "descriptionPlaceholder": "What is this group for?",
     "groups": "Groups",
     "loading": "Loading",
     "name": "Name",
@@ -1106,9 +1106,9 @@
     "roleMemberDesc": "Role Member Desc",
     "roleOwner": "Role Owner",
     "roleOwnerDesc": "Role Owner Desc",
-    "rolesIntro": "Roles Intro",
+    "rolesIntro": "A member's role only governs managing the group itself — who can administer it. That is separate from the use/manage level granted when a resource is shared with the group.",
     "rolesToggle": "Roles Toggle",
-    "title": "Title"
+    "title": "User Groups"
   },
   "kernelMatch": {
     "shouldHaveAll": "✓ should have all packages",
@@ -1395,9 +1395,9 @@
       "saveFirstTitle": "Flows must be saved before registering",
       "saveFirstBody": "Save your flow in the Designer first, then register it here for scheduling.",
       "runHistorySection": "Run History Section",
-      "runHistorySectionBody": "Run History Section Body",
+      "runHistorySectionBody": "Every registered flow records its runs: status, duration, node-level progress and historical state snapshots",
       "virtualTables": "Virtual Tables",
-      "virtualTablesBody": "Virtual Tables Body"
+      "virtualTablesBody": "Stores no data on disk: the registered flow runs on demand when queried. The tree shows a bolt icon and a Virtual badge"
     },
     "connections": {
       "title": "Connections",
@@ -1538,29 +1538,29 @@
       "tileMenuTitle": "Tile menu → Edit chart, Remove from dashboard",
       "tileMenuBody": "The three-dot menu in the tile header offers chart edit and tile removal in edit mode.",
       "autosave": "Autosave",
-      "autosaveBody": "Autosave Body"
+      "autosaveBody": "Changes save automatically; the dot beside the name shows whether it is saved. A new dashboard is created on the first change, so one you never touched leaves no empty shell. Revert restores the dashboard to how it looked when opened."
     },
     "designer": {
-      "addNodesBody": "Add Nodes Body",
-      "addNodesTitle": "Add Nodes Title",
-      "connectNodesBody": "Connect Nodes Body",
-      "connectNodesTitle": "Connect Nodes Title",
-      "overviewBody": "Overview Body",
-      "overviewTitle": "Overview Title",
-      "quickTipsTitle": "Quick Tips Title",
-      "runFlowsBody": "Run Flows Body",
-      "runFlowsTitle": "Run Flows Title",
-      "saveReuseBody": "Save Reuse Body",
-      "saveReuseTitle": "Save Reuse Title",
-      "tipConfigureBody": "Tip Configure Body",
-      "tipConfigureTitle": "Tip Configure Title",
-      "tipConnectBody": "Tip Connect Body",
-      "tipConnectTitle": "Tip Connect Title",
-      "tipMultiSelectBody": "Tip Multi Select Body",
-      "tipMultiSelectTitle": "Tip Multi Select Title",
-      "tipShortcutsBody": "Tip Shortcuts Body",
-      "tipShortcutsTitle": "Tip Shortcuts Title",
-      "title": "Title"
+      "addNodesBody": "Right-click the canvas, or drag from the node panel on the left, to add a transformation step",
+      "addNodesTitle": "Add nodes",
+      "connectNodesBody": "Drag from an output endpoint to an input endpoint to define how data flows between steps",
+      "connectNodesTitle": "Connect nodes",
+      "overviewBody": "The flow designer is the visual workspace for building a data pipeline. Drag nodes onto the canvas, connect them, then run the flow to process the data.",
+      "overviewTitle": "Overview",
+      "quickTipsTitle": "Quick tips",
+      "runFlowsBody": "Run the whole flow, or a single node, to preview the intermediate result",
+      "runFlowsTitle": "Run flows",
+      "saveReuseBody": "Save a flow to disk and register it in the data catalog so it can be scheduled",
+      "saveReuseTitle": "Save and reuse",
+      "tipConfigureBody": "Every node has settings to adjust — column selection, filter conditions, join keys and so on.",
+      "tipConfigureTitle": "Click a node to configure it",
+      "tipConnectBody": "An unconnected node receives no data. Check the whole pipeline is wired up.",
+      "tipConnectTitle": "Connect before you run",
+      "tipMultiSelectBody": "Alt-click nodes (or Shift-drag a box) to select several at once, then drag them together or group them from the context menu.",
+      "tipMultiSelectTitle": "Alt-click to select several nodes",
+      "tipShortcutsBody": "Shortcuts save hunting for buttons.",
+      "tipShortcutsTitle": "Ctrl+S saves, Ctrl+E runs",
+      "title": "Flow Designer"
     }
   },
   "popout": {
@@ -1889,7 +1889,7 @@
     "label": "Label",
     "group": "Group",
     "defaultValue": "Default Value",
-    "placeholder": "Placeholder",
+    "placeholder": "Placeholder text",
     "defaultPath": "Default Path",
     "mode": "Mode",
     "modeOpen": "Pick an existing file",
@@ -2326,7 +2326,7 @@
     "stagedDesc": "Multi-stage planner. Reviews each step before staging a diff for you to accept. Reliable on small / local models.",
     "singleShotName": "Single-shot full",
     "singleShotDesc": "Exposes the entire tool catalog at once. Best for large models that handle complex prompts well.",
-    "agentLabel": "Agent Label",
+    "agentLabel": "Agent",
     "buildingFlows": "Building Flows",
     "colModel": "Col Model",
     "colProvider": "Col Provider",
@@ -2336,7 +2336,7 @@
     "modelsPerTask": "Models Per Task",
     "sameAsMain": "Same As Main",
     "sendDataValues": "Send Data Values",
-    "simpleBuildLabel": "Simple Build Label",
+    "simpleBuildLabel": "Simple build",
     "taskCharts": "Task Charts",
     "taskDashboardPages": "Task Dashboard Pages",
     "taskNodeSettings": "Task Node Settings",
@@ -3283,11 +3283,11 @@
       "numberOfGroups": "Number Of Groups",
       "orderBy": "Order By",
       "outputName": "Output Name",
-      "outputNamePlaceholder": "Output Name Placeholder",
+      "outputNamePlaceholder": "Output column name",
       "parameter": "Parameter",
       "parameterHint": "Parameter Hint",
       "partitionBy": "Partition By",
-      "partitionPlaceholder": "Partition Placeholder",
+      "partitionPlaceholder": "Choose the columns to group by",
       "rankAverage": "Rank Average",
       "rankDense": "Rank Dense",
       "rankMax": "Rank Max",
@@ -3344,7 +3344,7 @@
       "removeNulls": "Remove Nulls",
       "replaceNulls": "Replace Nulls",
       "replaceNullsNumeric": "Replace Nulls Numeric",
-      "replaceNullsText": "Replace Nulls Text",
+      "replaceNullsText": "Fill text columns with an empty string",
       "scopeHint": "Scope Hint",
       "selectedColumns": "Selected Columns",
       "trimWhitespace": "Trim Whitespace"
@@ -3362,19 +3362,19 @@
       "mode": "Mode",
       "original": "Original",
       "prefix": "Prefix",
-      "prefixPlaceholder": "Prefix Placeholder",
+      "prefixPlaceholder": "e.g. src_",
       "preview": "Preview",
       "renamed": "Renamed",
       "selectColumns": "Select Columns",
       "selectDataType": "Select Data Type",
       "specificColumns": "Specific Columns",
       "suffix": "Suffix",
-      "suffixPlaceholder": "Suffix Placeholder"
+      "suffixPlaceholder": "e.g. _raw"
     },
     "externalSource": {
-      "placeholder": "Placeholder",
+      "placeholder": "Choose an external source type",
       "sampleUsers": "Sample Users",
-      "subtitle": "Subtitle"
+      "subtitle": "Choose an external source type"
     },
     "filter": {
       "advancedFilter": "Advanced Filter",
@@ -3400,17 +3400,17 @@
       "value": "Value"
     },
     "flowInput": {
-      "description": "Description",
+      "description": "A placeholder for the parent flow's data. When this flow runs inside another one through a Run Flow node, the input connected there replaces this node's data.",
       "inputName": "Input Name",
-      "inputNamePlaceholder": "Input Name Placeholder",
+      "inputNamePlaceholder": "e.g. orders",
       "sampleData": "Sample Data",
       "sampleHint": "Sample Hint",
-      "portLabel": "Port Label"
+      "portLabel": "\"{name}\""
     },
     "flowOutput": {
       "outputName": "Output Name",
-      "outputNamePlaceholder": "Output Name Placeholder",
-      "portLabel": "Port Label"
+      "outputNamePlaceholder": "e.g. result",
+      "portLabel": "\"{name}\""
     },
     "formula": {
       "collapse": "Collapse",
@@ -3419,7 +3419,7 @@
       "moveDown": "Move Down",
       "moveUp": "Move Up",
       "outputColumnHint": "Output Column Hint",
-      "outputColumnPlaceholder": "Output Column Placeholder",
+      "outputColumnPlaceholder": "Output column",
       "removeFormula": "Remove Formula"
     },
     "gate": {
@@ -3456,14 +3456,14 @@
       "selectParameter": "Select Parameter",
       "singleOutput": "Single Output",
       "value": "Value",
-      "valueListPlaceholder": "Value List Placeholder",
-      "valuePlaceholder": "Value Placeholder"
+      "valueListPlaceholder": "value1, value2",
+      "valuePlaceholder": "Enter a value"
     },
     "graphSolver": {
       "assignAsFrom": "Assign As From",
       "assignAsTo": "Assign As To",
       "fromColumn": "From Column",
-      "inputPlaceholder": "Input Placeholder",
+      "inputPlaceholder": "Enter a value",
       "outputColumn": "Output Column",
       "toColumn": "To Column"
     },
@@ -3472,9 +3472,9 @@
       "addSelectedKeys": "Add Selected Keys",
       "aggregate": "Aggregate",
       "aggregateColumnAria": "Aggregate Column Aria",
-      "aggregateColumnTitle": "Aggregate Column Title",
+      "aggregateColumnTitle": "Aggregate {name}…",
       "aggregateSelected": "Aggregate Selected",
-      "chipTitle": "Chip Title",
+      "chipTitle": "Show the {count} rows of {agg}",
       "duplicateCount": "Duplicate Count",
       "duplicateNameHint": "Duplicate Name Hint",
       "duplicateNames": "Duplicate Names",
@@ -3486,7 +3486,7 @@
       "removeColumn": "Remove Column",
       "removeColumnAria": "Remove Column Aria",
       "settingsCount": "Settings Count",
-      "settingsLabel": "Settings Label",
+      "settingsLabel": "Group settings",
       "staleColumn": "Stale Column"
     },
     "join": {
@@ -3527,13 +3527,13 @@
       "startOffset": "Start Offset",
       "syncName": "Sync Name",
       "syncNameHint": "Sync Name Hint",
-      "syncNamePlaceholder": "Sync Name Placeholder",
+      "syncNamePlaceholder": "A unique key for tracking offsets across runs",
       "topicName": "Topic Name",
       "topicSection": "Topic Section"
     },
     "listFiles": {
       "allTypes": "All Types",
-      "dialogTitle": "Dialog Title",
+      "dialogTitle": "Choose the folder to list",
       "fileTypes": "File Types",
       "fileTypesHint": "File Types Hint",
       "files": "Files",
@@ -3545,7 +3545,7 @@
       "maxDepth": "Max Depth",
       "maxRows": "Max Rows",
       "noLimit": "No Limit",
-      "pathPlaceholder": "Path Placeholder",
+      "pathPlaceholder": "Folder path, or ${param_name}/subfolder",
       "searchSubfolders": "Search Subfolders",
       "subfolders": "Subfolders"
     },
@@ -3557,18 +3557,18 @@
       "newColumns": "New Columns",
       "output": "Output",
       "overwrite": "Overwrite",
-      "prefixPlaceholder": "Prefix Placeholder",
-      "suffixPlaceholder": "Suffix Placeholder"
+      "prefixPlaceholder": "e.g. New_",
+      "suffixPlaceholder": "e.g. _pct"
     },
     "output": {
       "excelUpdateCaveat": "Excel Update Caveat",
       "excelUpdateInfo": "Excel Update Info",
       "fileType": "File Type",
       "folder": "Folder",
-      "namePlaceholder": "Name Placeholder",
+      "namePlaceholder": "Choose a file or create one",
       "select": "Select",
       "selectOption": "Select Option",
-      "selectTargetTitle": "Select Target Title",
+      "selectTargetTitle": "Choose the folder or file to write to",
       "useSuggestion": "Use Suggestion",
       "writeMode": {
         "append": "Append",
@@ -3582,10 +3582,10 @@
     },
     "randomSplit": {
       "mustEqual100": "Must Equal100",
-      "namePlaceholder": "Name Placeholder",
+      "namePlaceholder": "Name",
       "removeSplit": "Remove Split",
       "seedOptional": "Seed Optional",
-      "seedPlaceholder": "Seed Placeholder",
+      "seedPlaceholder": "Leave blank for a fully random split",
       "splits": "Splits"
     },
     "read": {
@@ -3593,16 +3593,16 @@
       "directory": "Directory",
       "fileFormat": "File Format",
       "filePathColumn": "File Path Column",
-      "filePathColumnPlaceholder": "File Path Column Placeholder",
+      "filePathColumnPlaceholder": "Optional: a column to hold the source file path",
       "fileSpecs": "File Specs",
       "pathPlaceholderPrefix": "Path Placeholder Prefix",
       "read": "Read",
-      "selectFileTitle": "Select File Title",
+      "selectFileTitle": "Choose the file or folder to read",
       "singleFile": "Single File",
       "source": "Source"
     },
     "recordCount": {
-      "intro": "Intro",
+      "intro": "Reads the total record count of the selected table in one step.",
       "noSetup": "No Setup"
     },
     "recordId": {
@@ -3625,25 +3625,25 @@
       "randomRows": "Random Rows",
       "seed": "Seed",
       "seedHint": "Seed Hint",
-      "seedPlaceholder": "Seed Placeholder",
+      "seedPlaceholder": "Leave blank for a random sample",
       "size": "Size"
     },
     "select": {
-      "title": "Title"
+      "title": "Select Data"
     },
     "sqlQuery": {
       "connectedHint": "Connected Hint",
-      "title": "Title"
+      "title": "SQL Query"
     },
     "textToRows": {
       "columnToSplit": "Column To Split",
       "outputColumn": "Output Column",
-      "outputColumnPlaceholder": "Output Column Placeholder",
+      "outputColumnPlaceholder": "Enter the output column name",
       "splitByColumn": "Split By Column",
       "splitByValue": "Split By Value",
-      "splitColumnLabel": "Split Column Label",
+      "splitColumnLabel": "Column holding the value to split",
       "splitValue": "Split Value",
-      "splitValuePlaceholder": "Split Value Placeholder"
+      "splitValuePlaceholder": "Enter the value to split on"
     },
     "unique": {
       "any": "Any",
@@ -3655,7 +3655,7 @@
     "waitFor": {
       "explainer1": "Explainer1",
       "explainer2": "Explainer2",
-      "title": "Title"
+      "title": "Wait For"
     }
   },
   "cloudConn": {
@@ -3859,9 +3859,9 @@
     "localChipTitle": "On-device AI runs on your machine. It handles chat and simple builds, but can't run the Agent (no tool calling) and gives rougher answers than a cloud model.",
     "localChip": "On-device · chat & simple build",
     "stop": "Stop",
-    "aboutBody": "About Body",
+    "aboutBody": "Chat about your data and the canvas, or describe the change you want and the assistant proposes graph edits for you to confirm.",
     "aboutHeading": "About Heading",
-    "aboutTitle": "About Title",
+    "aboutTitle": "About the AI assistant",
     "clearConversation": "Clear Conversation",
     "emptyAgent": "Empty Agent",
     "emptyChat": "Empty Chat",
@@ -3870,7 +3870,7 @@
     "noProviders": "No Providers",
     "noProvidersPrefix": "No Providers Prefix",
     "noProvidersSuffix": "No Providers Suffix",
-    "placeholder": "Placeholder",
+    "placeholder": "Ask anything about T-ETL or your data…",
     "placeholderNoProvider": "Placeholder No Provider",
     "suggestion1": "Suggestion1",
     "suggestion2": "Suggestion2",
@@ -4190,7 +4190,7 @@
     "dashboardAiTables": "Dashboard Ai Tables",
     "dashboardAiUpTo": "Dashboard Ai Up To",
     "dashboardAiWith": "Dashboard Ai With",
-    "favoritesTitle": "Favorites Title",
+    "favoritesTitle": "Favorites",
     "pickedMany": "Picked Many",
     "pickedOne": "Picked One"
   },
@@ -4479,7 +4479,7 @@
     "colTimestamp": "Col Timestamp",
     "colType": "Col Type",
     "columns": "Columns",
-    "dataPreviewTitle": "Data Preview Title",
+    "dataPreviewTitle": "Data Preview",
     "editDataHint": "Edit Data Hint",
     "favorite": "Favorite",
     "loadingPreview": "Loading Preview",
@@ -4494,6 +4494,22 @@
     "shareTable": "Share Table",
     "trackChangesHint": "Track Changes Hint",
     "unfavorite": "Unfavorite"
+  },
+  "storageEdit": {
+    "uriScheme": "Storage URI must start with s3://, gs://, abfss://, …",
+    "needConnection": "Select a storage connection for this URI",
+    "needUri": "Enter a storage URI (e.g. s3://bucket/path) for this connection",
+    "locked": "Its storage can't change: it holds {tables}. Create a new catalog to use other storage.",
+    "seeded": "The General catalog is created by Flowfile and cannot be deleted.",
+    "deleteBlocked": "Only an empty catalog can be deleted; this one holds {held}.",
+    "heldSep": ", ",
+    "kind": {
+      "flows": "{n} flow | {n} flows",
+      "tables": "{n} table | {n} tables",
+      "notebooks": "{n} notebook | {n} notebooks",
+      "visualizations": "{n} visualization | {n} visualizations",
+      "artifacts": "{n} model | {n} models"
+    }
   },
   "nsDetail": {
     "storage": "Storage",
@@ -4591,7 +4607,8 @@
     "general": "General",
     "localFlows": "Local Flows",
     "unnamedFlows": "Unnamed Flows",
-    "pythonEditor": "Python Editor"
+    "pythonEditor": "Python Editor",
+    "default": "Default"
   },
   "dashLibrary": {
     "title": "Dashboards",
@@ -4639,13 +4656,13 @@
     "createNewFileHere": "Create New File Here",
     "enterBucket": "Enter Bucket",
     "fileName": "File Name",
-    "fileNamePlaceholder": "File Name Placeholder",
+    "fileNamePlaceholder": "Enter a file name (e.g. my_flow)",
     "loadMore": "Load More",
     "noFiles": "No Files",
     "openFile": "Open File",
     "overwriteFile": "Overwrite File",
     "rootListingDenied": "Root Listing Denied",
-    "searchPlaceholder": "Search Placeholder",
+    "searchPlaceholder": "Search files…",
     "selectDeltaTable": "Select Delta Table",
     "selectDirectory": "Select Directory",
     "showHidden": "Show Hidden",
@@ -4654,7 +4671,7 @@
     "sortModified": "Sort Modified",
     "sortName": "Sort Name",
     "sortSize": "Sort Size",
-    "title": "Title",
+    "title": "File Browser",
     "truncated": "Truncated",
     "up": "Up",
     "willBeSavedAs": "Will Be Saved As",
@@ -4670,25 +4687,25 @@
     "chooseNamespace": "Choose namespace"
   },
   "dataDock": {
-    "statsAria": "「{column}」的统计信息",
-    "close": "关闭",
-    "computing": "正在计算统计信息——本地运行的步骤可能会重新执行。",
-    "statsRunNeeded": "运行这一步后才能看到列统计信息。",
-    "statsFailed": "无法计算统计信息。",
-    "retry": "重试",
-    "rows": "行数",
-    "filled": "非空",
-    "nulls": "空值",
-    "unique": "唯一值",
-    "min": "最小值",
-    "max": "最大值",
-    "avg": "平均值",
-    "nullPct": "{pct}% 空值",
-    "nullBarAria": "{pct}% 的值为空",
-    "badgeEmpty": "空表",
-    "badgeAllNull": "全为空",
-    "badgeConstant": "常量列",
-    "badgeUniqueKey": "唯一键",
+    "statsAria": "Column statistics for {column}",
+    "close": "Close",
+    "computing": "Computing column statistics — a step running locally may re-execute.",
+    "statsRunNeeded": "Run this step to see its column statistics.",
+    "statsFailed": "Could not compute the statistics.",
+    "retry": "Retry",
+    "rows": "Rows",
+    "filled": "Filled",
+    "nulls": "Nulls",
+    "unique": "Unique",
+    "min": "Min",
+    "max": "Max",
+    "avg": "Mean",
+    "nullPct": "{pct}% null",
+    "nullBarAria": "{pct}% of the values are null",
+    "badgeEmpty": "Empty table",
+    "badgeAllNull": "All null",
+    "badgeConstant": "Constant column",
+    "badgeUniqueKey": "Unique key",
     "selectStep": "Select a step to observe the data",
     "tabData": "Data",
     "tabArtifacts": "Artifacts",
@@ -4782,9 +4799,9 @@
   },
   "about": {
     "checkForUpdates": "Check For Updates",
-    "description": "Description",
+    "description": "T-ETL is an open-source visual ETL platform. Design a data pipeline on a drag-and-drop canvas, or write it in Python with a Polars-style FlowFrame API, then run, schedule and share it through the built-in data catalog.",
     "documentation": "Documentation",
-    "title": "Title"
+    "title": "About T-ETL"
   },
   "aggOption": {
     "concat": "Concat",
@@ -4845,7 +4862,7 @@
     "registerFlow": "Register Flow",
     "registerTable": "Register Table",
     "schedules": "Schedules",
-    "searchPlaceholder": "Search Placeholder",
+    "searchPlaceholder": "Search…",
     "showCatalogs": "Show Catalogs",
     "showTabLabels": "Show Tab Labels",
     "showUnavailable": "Show Unavailable"
@@ -4856,36 +4873,36 @@
     "allFlows": "All Flows",
     "allTables": "All Tables",
     "apis": "Apis",
-    "apisBody": "Apis Body",
+    "apisBody": "Publish a flow as an HTTP data API. Manage parameters, keys and consumers, or test an endpoint, on the APIs tab.",
     "favoriteFlows": "Favorite Flows",
     "favoriteTables": "Favorite Tables",
     "favorites": "Favorites",
     "gettingStarted": "Getting Started",
     "organization": "Organization",
-    "organizationBody": "Organization Body",
+    "organizationBody": "Flows and tables are organised by catalog and schema: a catalog for broad grouping (say by team or domain) and a schema for a finer split inside it.",
     "registeredFlows": "Registered Flows",
     "rowsCount": "Rows Count",
     "runHistory": "Run History",
-    "runHistoryBody": "Run History Body",
+    "runHistoryBody": "Every registered flow records each execution automatically. See the status, duration and node-level progress, and open a snapshot to inspect what ran.",
     "runsCount": "Runs Count",
     "schedulerNotRunning": "Scheduler Not Running",
     "schedulerRunning": "Scheduler Running",
     "schedules": "Schedules",
-    "schedulesBody": "Schedules Body",
+    "schedulesBody": "Run flows automatically with cron-based or table-triggered schedules. Monitor the runs in flight and manage the schedules on the Schedules tab.",
     "tables": "Tables",
     "tablesArtifacts": "Tables Artifacts",
-    "tablesArtifactsBody": "Tables Artifacts Body",
-    "title": "Title",
+    "tablesArtifactsBody": "Register datasets as catalog tables to preview and track them centrally. Artifacts a flow produces keep their versions and link back to the run that made them.",
+    "title": "Catalog Overview",
     "totalRuns": "Total Runs",
     "virtual": "Virtual",
     "virtualCount": "Virtual Count",
     "visuals": "Visuals",
-    "visualsBody": "Visuals Body",
-    "welcomeBody": "Welcome Body",
+    "visualsBody": "Build charts from catalog tables or SQL queries and assemble them into dashboards. Saved visualizations stay tied to their source data on the Visualizations tab.",
+    "welcomeBody": "Organise flows into catalogs and schemas, track run history and favourite the flows you use most.",
     "welcomeStep1": "Welcome Step1",
     "welcomeStep2": "Welcome Step2",
     "welcomeStep3": "Welcome Step3",
-    "welcomeTitle": "Welcome Title"
+    "welcomeTitle": "Welcome to Catalog"
   },
   "catalogTree": {
     "addSchema": "Add Schema",
@@ -4909,6 +4926,7 @@
     "scd2Table": "Scd2 Table",
     "semanticModel": "Semantic Model",
     "shareNamespace": "Share Namespace",
+    "readOnlyNamespaceTitle": "Read-only — you need edit (manage) access to save here",
     "sqlSource": "Sql Source",
     "sqlVisualization": "Sql Visualization",
     "tableFileMissing": "Table File Missing",
@@ -4929,26 +4947,26 @@
     "account": "Account",
     "actionCreate": "Action Create",
     "actionUpdate": "Action Update",
-    "addTitle": "Add Title",
+    "addTitle": "Add cloud storage connection",
     "created": "Created",
     "customEndpoint": "Custom Endpoint",
     "deleteFailed": "Delete Failed",
     "deleted": "Deleted",
-    "description": "Description",
-    "editTitle": "Edit Title",
+    "description": "Cloud storage connections reach services such as AWS S3 and Azure Data Lake Storage. Create and manage them here, then use them in your data flows.",
+    "editTitle": "Edit cloud storage connection",
     "empty": "Empty",
     "emptyHint": "Empty Hint",
-    "formDescription": "Form Description",
+    "formDescription": "Configure the cloud storage connection. Pick the storage type and the authentication method, then fill in the credentials it needs.",
     "loadFailed": "Load Failed",
     "profile": "Profile",
     "region": "Region",
     "saveFailed": "Save Failed",
     "sslDisabled": "Ssl Disabled",
-    "title": "Title",
+    "title": "Cloud Storage Connections",
     "unknownError": "Unknown Error",
     "updated": "Updated",
     "whatAre": "What Are",
-    "whatAreBody": "What Are Body",
+    "whatAreBody": "A cloud storage connection holds the credentials and settings needed to reach cloud storage securely. Configure it once and reuse it in flows without re-entering the credentials.",
     "yourConnections": "Your Connections"
   },
   "codePane": {
@@ -4961,18 +4979,18 @@
     "popout": "Popout",
     "project": "Project",
     "refresh": "Refresh",
-    "title": "Title"
+    "title": "Generated Code"
   },
   "columnPicker": {
     "clearFilterToReorder": "Clear Filter To Reorder",
     "clearSelection": "Clear Selection",
     "clickToRevert": "Click To Revert",
     "dataType": "Data Type",
-    "defaultTitle": "Default Title",
+    "defaultTitle": "Select columns",
     "deselect": "Deselect",
     "dragToReorder": "Drag To Reorder",
     "filterColumns": "Filter Columns",
-    "filterPlaceholder": "Filter Placeholder",
+    "filterPlaceholder": "Filter columns…",
     "from": "From",
     "keep": "Keep",
     "keepAll": "Keep All",
@@ -5008,34 +5026,34 @@
   },
   "connectionTypes": {
     "cloud": {
-      "description": "Description"
+      "description": "Connect to S3, Google Cloud Storage or Azure Blob Storage"
     },
     "database": {
-      "description": "Description"
+      "description": "Connect to a SQL database such as PostgreSQL, MySQL or SQL Server"
     },
     "google_analytics": {
-      "description": "Description"
+      "description": "Read GA4 reports with a service-account key or an OAuth sign-in"
     },
     "kafka": {
-      "description": "Description"
+      "description": "Configure a Kafka broker for streaming ingestion and publishing"
     },
     "secrets": {
-      "description": "Description"
+      "description": "Keep API keys and passwords in encrypted storage"
     }
   },
   "connections": {
     "countBadge": "Count Badge",
-    "description": "Description",
+    "description": "Manage the connection for every external integration in one place. Pick a connection type to start — saved connections are reusable across all flows.",
     "manage": "Manage",
     "notSetUp": "Not Set Up",
     "open": "Open",
     "setUp": "Set Up",
-    "title": "Title"
+    "title": "Connections"
   },
   "createDialog": {
     "createInCatalog": "Create In Catalog",
     "fileWillBeCreated": "File Will Be Created",
-    "title": "Title"
+    "title": "New Flow"
   },
   "cronFreq": {
     "custom": "Custom",
@@ -5047,8 +5065,8 @@
   },
   "dashboardEditor": {
     "continueDraft": "Continue Draft",
-    "descPlaceholder": "Desc Placeholder",
-    "namePlaceholder": "Name Placeholder",
+    "descPlaceholder": "Description (optional)",
+    "namePlaceholder": "Dashboard name",
     "newViz": "New Viz",
     "startFresh": "Start Fresh",
     "unfinished": "Unfinished"
@@ -5061,7 +5079,7 @@
     "colorLine": "Color Line",
     "colorPurple": "Color Purple",
     "colorSlate": "Color Slate",
-    "colorText": "Color Text",
+    "colorText": "Text",
     "imgFill": "Img Fill",
     "imgFit": "Img Fit",
     "listInCharts": "List In Charts"
@@ -5079,46 +5097,46 @@
   },
   "database": {
     "addConnection": "Add Connection",
-    "addTitle": "Add Title",
+    "addTitle": "Add database connection",
     "connectionName": "Connection Name",
     "createConnection": "Create Connection",
     "databaseName": "Database Name",
-    "databasePlaceholder": "Database Placeholder",
+    "databasePlaceholder": "Database name",
     "databaseType": "Database Type",
     "deleteConfirmPrefix": "Delete Confirm Prefix",
     "deleteConfirmSuffix": "Delete Confirm Suffix",
-    "deleteTitle": "Delete Title",
+    "deleteTitle": "Delete connection",
     "deleteWarning": "Delete Warning",
-    "description": "Description",
-    "editTitle": "Edit Title",
+    "description": "Database connections read and write data in a database. Create and manage them here, then reuse them in any data flow.",
+    "editTitle": "Edit database connection",
     "empty": "Empty",
     "emptyHint": "Empty Hint",
     "enableSsl": "Enable Ssl",
     "filePath": "File Path",
-    "filePathPlaceholder": "File Path Placeholder",
-    "formDescription": "Form Description",
+    "filePathPlaceholder": "/path/to/database.db",
+    "formDescription": "Configure the database connection. You can use host and port, or a connection URL.",
     "host": "Host",
-    "hostPlaceholder": "Host Placeholder",
+    "hostPlaceholder": "localhost or an IP address",
     "leaveBlankKeep": "Leave Blank Keep",
     "loadFailed": "Load Failed",
     "loading": "Loading",
     "modify": "Modify",
-    "namePlaceholder": "Name Placeholder",
+    "namePlaceholder": "my_postgres_db",
     "noDatabase": "No Database",
     "password": "Password",
-    "passwordPlaceholder": "Password Placeholder",
+    "passwordPlaceholder": "Password",
     "port": "Port",
     "share": "Share",
     "testConnection": "Test Connection",
     "testOk": "Test Ok",
     "testing": "Testing",
-    "title": "Title",
+    "title": "Database Connections",
     "togglePassword": "Toggle Password",
     "updateConnection": "Update Connection",
     "username": "Username",
     "usingUrl": "Using Url",
     "whatAre": "What Are",
-    "whatAreBody": "What Are Body",
+    "whatAreBody": "A database connection holds the credentials and settings needed to reach a database securely. Configure it once and reuse it in flows without re-entering the credentials.",
     "yourConnections": "Your Connections"
   },
   "designer": {
@@ -5128,7 +5146,7 @@
     "scrollTabsRight": "Scroll tabs right",
     "running": "Running",
     "emptyDesc": "Empty Desc",
-    "emptyTitle": "Empty Title",
+    "emptyTitle": "No flow open",
     "importAlteryx": "Import Alteryx",
     "loadingFlow": "Loading Flow",
     "loadingFlows": "Loading Flows",
@@ -5136,7 +5154,7 @@
     "newShortcut": "New Shortcut",
     "openFlow": "Open Flow",
     "openShortcut": "Open Shortcut",
-    "panelTitle": "Panel Title",
+    "panelTitle": "Data operations",
     "recentFlows": "Recent Flows",
     "releaseToClose": "Release To Close",
     "aiTab": "Ai Tab",
@@ -5161,7 +5179,7 @@
     "createAtLocation": "Create At Location",
     "createDesc": "Create Desc",
     "createShortcutHint": "Create Shortcut Hint",
-    "createTitle": "Create Title",
+    "createTitle": "New",
     "flowSettings": "Flow Settings",
     "hideResults": "Hide Results",
     "importAlteryx": "Import Alteryx",
@@ -5169,11 +5187,11 @@
     "moreSaveOptions": "More Save Options",
     "openDesc": "Open Desc",
     "openShortcutHint": "Open Shortcut Hint",
-    "openTitle": "Open Title",
+    "openTitle": "Open",
     "runFlow": "Run Flow",
     "saveDesc": "Save Desc",
     "saveShortcutHint": "Save Shortcut Hint",
-    "saveTitle": "Save Title",
+    "saveTitle": "Save",
     "shareLink": "Share Link",
     "shareLinkAria": "Share Link Aria",
     "showResults": "Show Results",
@@ -5196,16 +5214,16 @@
   "fileManager": {
     "deleteConfirmPrefix": "Delete Confirm Prefix",
     "deleteFile": "Delete File",
-    "deleteTitle": "Delete Title",
+    "deleteTitle": "Delete file",
     "deleteWarning": "Delete Warning",
-    "description": "Description",
+    "description": "Upload and manage the data files in the shared directory.",
     "dropHint": "Drop Hint",
     "empty": "Empty",
     "files": "Files",
     "loading": "Loading",
     "searchFiles": "Search Files",
     "supported": "Supported",
-    "title": "Title",
+    "title": "File Manager",
     "uploadFiles": "Upload Files"
   },
   "filterOperator": {
@@ -5236,7 +5254,7 @@
     "dataLineage": "Data Lineage",
     "deleteScheduleConfirm": "Delete Schedule Confirm",
     "deleteScheduleFailed": "Delete Schedule Failed",
-    "deleteScheduleTitle": "Delete Schedule Title",
+    "deleteScheduleTitle": "Delete schedule",
     "favorited": "Favorited",
     "fetchFailed": "Fetch Failed",
     "flowFileMissing": "Flow File Missing",
@@ -5276,9 +5294,9 @@
     "display": "Display",
     "execution": "Execution",
     "executionLocation": "Execution Location",
-    "executionLocationPlaceholder": "Execution Location Placeholder",
+    "executionLocationPlaceholder": "Choose where to execute",
     "executionMode": "Execution Mode",
-    "executionModePlaceholder": "Execution Mode Placeholder",
+    "executionModePlaceholder": "Choose the execution mode",
     "parallelWorkers": "Parallel Workers",
     "parallelWorkersHint": "Parallel Workers Hint",
     "parameters": "Parameters",
@@ -5287,13 +5305,13 @@
     "showDetails": "Show Details",
     "showEdgeLabels": "Show Edge Labels",
     "showEdgeLabelsHint": "Show Edge Labels Hint",
-    "title": "Title",
+    "title": "Flow Settings",
     "validateSettings": "Validate Settings",
     "validateSettingsHint": "Validate Settings Hint"
   },
   "ga": {
     "addConnection": "Add Connection",
-    "addConnectionTitle": "Add Connection Title",
+    "addConnectionTitle": "Add Google Analytics connection",
     "apiPage": "Api Page",
     "audience": "Audience",
     "branding": "Branding",
@@ -5309,23 +5327,23 @@
     "createProject": "Create Project",
     "deleteConfirmPrefix": "Delete Confirm Prefix",
     "deleteConfirmSuffix": "Delete Confirm Suffix",
-    "deleteConnectionTitle": "Delete Connection Title",
+    "deleteConnectionTitle": "Delete connection",
     "deleteFailed": "Delete Failed",
     "deleteWarning": "Delete Warning",
     "deleted": "Deleted",
     "descriptionEnd": "Description End",
-    "descriptionIntro": "Description Intro",
+    "descriptionIntro": "Via",
     "descriptionMid": "Description Mid",
     "editConnection": "Edit Connection",
     "emptyHint": "Empty Hint",
-    "emptyTitle": "Empty Title",
+    "emptyTitle": "You have not added a Google Analytics connection yet",
     "howItWorks": "How It Works",
-    "howItWorksBody": "How It Works Body",
+    "howItWorksBody": "Click Add connection and choose how to authenticate. A service account (recommended for scheduled flows) reads GA4 unattended — paste its JSON key and add its email as a Viewer on the property. Or use Sign in with Google to bind a specific person through OAuth. Either credential is stored encrypted with a key derived from your user.",
     "loadFailed": "Load Failed",
     "loadingConnections": "Loading Connections",
     "nameRequired": "Name Required",
-    "oauthGuideIntro": "Oauth Guide Intro",
-    "oauthGuideTitle": "Oauth Guide Title",
+    "oauthGuideIntro": "These steps set up Sign in with Google with your own Google OAuth client; it takes about 5 minutes in the Google Cloud console. If you would rather skip that, use a service account instead: create one, download its JSON key, and add its email as a Viewer on the GA4 property — no OAuth client needed.",
+    "oauthGuideTitle": "Set up Google OAuth for T-ETL",
     "oauthStartFailed": "Oauth Start Failed",
     "openAddConnection": "Open Add Connection",
     "popupBlocked": "Popup Blocked",
@@ -5334,39 +5352,39 @@
     "redirectUriCopied": "Redirect Uri Copied",
     "saveFailed": "Save Failed",
     "serviceAccount": "Service Account",
-    "serviceAccountLabel": "Service Account Label",
+    "serviceAccountLabel": "Service account:",
     "setUpConnection": "Set Up Connection",
     "signInCancelled": "Sign In Cancelled",
     "signInFailed": "Sign In Failed",
     "signInWithGoogle": "Sign In With Google",
     "startGuidedSetup": "Start Guided Setup",
-    "step1Title": "Step1 Title",
-    "step1aBody": "Step1a Body",
+    "step1Title": "Choose your Google Cloud project.",
+    "step1aBody": "Open",
     "step1aTail": "Step1a Tail",
-    "step1aTitle": "Step1a Title",
+    "step1aTitle": "Already using Google Cloud?",
     "step1bTail": "Step1b Tail",
-    "step1bTitle": "Step1b Title",
-    "step2Body": "Step2 Body",
+    "step1bTitle": "New to Google Cloud?",
+    "step2Body": "Open",
     "step2Tail": "Step2 Tail",
-    "step2Title": "Step2 Title",
-    "step3Body": "Step3 Body",
+    "step2Title": "Enable the Google Analytics Data API.",
+    "step3Body": "Configure",
     "step3Mid": "Step3 Mid",
     "step3Tail": "Step3 Tail",
-    "step3Title": "Step3 Title",
-    "step4Body": "Step4 Body",
+    "step3Title": "Configure the Google Auth Platform.",
+    "step4Body": "Go to",
     "step4Tail": "Step4 Tail",
-    "step4Title": "Step4 Title",
-    "step5Body": "Step5 Body",
+    "step4Title": "Create an OAuth client.",
+    "step5Body": "Under Authorized redirect URIs, add exactly:",
     "step5Tail": "Step5 Tail",
-    "step5Title": "Step5 Title",
-    "step6Body": "Step6 Body",
-    "step6Title": "Step6 Title",
-    "step7Body": "Step7 Body",
-    "step7Title": "Step7 Title",
-    "title": "Title",
+    "step5Title": "Add the redirect URI.",
+    "step6Body": "Paste them into the Google OAuth card below, together with the same redirect URI, then click Save.",
+    "step6Title": "Copy the client ID and client secret.",
+    "step7Body": "Click Add connection, name it, then click Connect Google account. Sign in with a Google account that is a Viewer on your GA4 property. T-ETL stores only the refresh token, encrypted with a key derived from your user.",
+    "step7Title": "Add the connection.",
+    "title": "Google Analytics Connection",
     "updateFailed": "Update Failed",
-    "whyOwnClientBody": "Why Own Client Body",
-    "whyOwnClientTitle": "Why Own Client Title",
+    "whyOwnClientBody": "GA4 data is isolated per account, so Google requires the consent screen to belong to whoever actually reads the data. Once you save the client secret, T-ETL never shows it again — it is stored encrypted with your master key.",
+    "whyOwnClientTitle": "Why your own OAuth client?",
     "yourConnections": "Your Connections"
   },
   "headerMessages": {
@@ -5419,45 +5437,47 @@
     "viewInCatalog": "View In Catalog",
     "visuals": "Visuals",
     "visualsDesc": "Visuals Desc",
-    "loadSampleData": "Load sample data…"
+    "loadSampleData": "Load sample data…",
+    "templatesInProgressTitle": "Coming soon",
+    "templatesInProgress": "The template gallery is still being built. For now, start from New flow or Open flow."
   },
   "kafka": {
     "addConnectionFirst": "Add Connection First",
-    "addTitle": "Add Title",
+    "addTitle": "Add Kafka connection",
     "createSync": "Create Sync",
-    "description": "Description",
-    "editTitle": "Edit Title",
+    "description": "Manage Kafka and Redpanda connections. Once created here, they are available to the Kafka source node in a flow.",
+    "editTitle": "Edit Kafka connection",
     "empty": "Empty",
     "emptyHint": "Empty Hint",
-    "formDescription": "Form Description",
+    "formDescription": "Configure the Kafka connection. Pick the security protocol and fill in the credentials it needs.",
     "schemaRegistry": "Schema Registry",
     "syncs": "Syncs",
     "test": "Test",
-    "title": "Title",
+    "title": "Kafka Connections",
     "user": "User",
     "whatAre": "What Are",
-    "whatAreBody": "What Are Body",
+    "whatAreBody": "A Kafka connection holds the broker addresses and credentials needed to reach a Kafka or Redpanda cluster securely. Configure it once, then reuse it in a Kafka source node to read from a topic.",
     "whatIsSync": "What Is Sync",
-    "whatIsSyncBody": "What Is Sync Body"
+    "whatIsSyncBody": "A sync creates a flow that writes the messages of a Kafka topic into a catalog table continuously. The flow appears in the catalog, where you can schedule it."
   },
   "layoutControls": {
     "cascade": "Cascade",
     "resetGraph": "Reset Graph",
     "resetWindow": "Reset Window",
     "tile": "Tile",
-    "title": "Title"
+    "title": "Layout Controls"
   },
   "login": {
     "footer": "Footer",
     "invalidCredentials": "Invalid Credentials",
     "loginFailed": "Login Failed",
     "password": "Password",
-    "passwordPlaceholder": "Password Placeholder",
+    "passwordPlaceholder": "Enter your password",
     "signIn": "Sign In",
-    "subtitle": "Subtitle",
-    "title": "Title",
+    "subtitle": "Sign in to continue",
+    "title": "Welcome to ETL Flows",
     "username": "Username",
-    "usernamePlaceholder": "Username Placeholder"
+    "usernamePlaceholder": "Enter your username"
   },
   "nodeIntro": {
     "kernelBadgeBase": "Kernel Badge Base",
@@ -5517,10 +5537,10 @@
     "window_functions": "Window functions"
   },
   "nodeMetaFallback": {
-    "intro": "Intro",
+    "intro": "Configure this node's settings",
     "kernelBase": "Kernel Base",
     "kernelDeps": "Kernel Deps",
-    "title": "Title"
+    "title": "Node Settings"
   },
   "nodeSettings": {
     "addField": "Add Field",
@@ -5547,9 +5567,9 @@
     "modeStrict": "Mode Strict",
     "modeValidate": "Mode Validate",
     "noSchema": "No Schema",
-    "nodeDescription": "Node Description",
+    "nodeDescription": "Node description",
     "nodeDescriptionDesc": "Node Description Desc",
-    "nodeDescriptionPlaceholder": "Node Description Placeholder",
+    "nodeDescriptionPlaceholder": "Add a description for this node…",
     "nodeReference": "Node Reference",
     "nodeReferenceDesc": "Node Reference Desc",
     "nodeReferenceTooltip": "Node Reference Tooltip",
@@ -5560,8 +5580,8 @@
       "main": "Main",
       "schema": "Schema"
     },
-    "tipBody": "Tip Body",
-    "tipLabel": "Tip Label",
+    "tipBody": "When the input data is missing some fields, the defaults are used.",
+    "tipLabel": "Tip:",
     "typeChecking": "Type Checking",
     "typeCheckingDesc": "Type Checking Desc",
     "validationMode": "Validation Mode",
@@ -5577,7 +5597,7 @@
     "namespace": "Namespace",
     "noFlows": "No Flows",
     "selectNamespace": "Select Namespace",
-    "title": "Title",
+    "title": "Open Flow",
     "noPublishedVersion": "This flow has no published version yet."
   },
   "palette": {
@@ -5586,7 +5606,7 @@
     "customChip": "Custom Chip",
     "hideNode": "Hide Node",
     "removeFromFavorites": "Remove From Favorites",
-    "searchPlaceholder": "Search Placeholder",
+    "searchPlaceholder": "Search nodes…",
     "unhideNode": "Unhide Node",
     "customGroups": {
       "geospatial": "Geospatial"
@@ -5666,7 +5686,7 @@
     "setAsValue": "Set As Value",
     "setColumnAs": "Set Column As",
     "settingsCount": "Settings Count",
-    "settingsLabel": "Settings Label",
+    "settingsLabel": "Pivot settings",
     "showRoleRow": "Show Role Row",
     "staleColumn": "Stale Column",
     "stillNeeds": "Still Needs",
@@ -5686,7 +5706,7 @@
     "arrayRequired": "Array Required",
     "autoDetect": "Auto Detect",
     "columnCount": "Column Count",
-    "columnPlaceholder": "Column Placeholder",
+    "columnPlaceholder": "Column {id}",
     "commaCsv": "Comma Csv",
     "copied": "Copied",
     "copyAll": "Copy All",
@@ -5705,7 +5725,7 @@
     "parseFailed": "Parse Failed",
     "pasteCsv": "Paste Csv",
     "pasteCsvHint": "Paste Csv Hint",
-    "pasteCsvTitle": "Paste Csv Title",
+    "pasteCsvTitle": "Paste CSV/TSV data",
     "pasteFirst": "Paste First",
     "rowCount": "Row Count",
     "rowsCopied": "Rows Copied",
@@ -5724,7 +5744,7 @@
     "error": "Error",
     "executionMode": "Execution Mode",
     "fixWithAi": "Fix With Ai",
-    "flowLabel": "Flow Label",
+    "flowLabel": "Flow:",
     "gatedOffHint": "Gated Off Hint",
     "hideDetails": "Hide Details",
     "noResults": "No Results",
@@ -5747,7 +5767,7 @@
   },
   "runDetail": {
     "clickForFullError": "Click For Full Error",
-    "colDescription": "Col Description",
+    "colDescription": "Description",
     "colDuration": "Col Duration",
     "colError": "Col Error",
     "colNode": "Col Node",
@@ -5770,8 +5790,8 @@
     "runType": "Run Type",
     "started": "Started",
     "status": "Status",
-    "title": "Title",
-    "viewLog": "View Log"
+    "title": "Run #{id}",
+    "viewLog": "View log"
   },
   "runHistory": {
     "allTriggers": "All Triggers",
@@ -5786,8 +5806,8 @@
     "colVersion": "Col Version",
     "designerRuns": "Designer Runs",
     "dispatchedRuns": "Dispatched Runs",
-    "emptyBody": "Empty Body",
-    "emptyTitle": "Empty Title",
+    "emptyBody": "Run a registered flow and its execution history appears here.",
+    "emptyTitle": "No runs recorded yet",
     "failed": "Failed",
     "manualRuns": "Manual Runs",
     "nodesHint": "Nodes Hint",
@@ -5807,10 +5827,10 @@
     "viewRunDetails": "View Run Details"
   },
   "saveConfirm": {
-    "body": "Body",
+    "body": "Save the changes to this flow before closing?",
     "bodyNamed": "Body Named",
     "no": "No",
-    "title": "Title",
+    "title": "Save Flow",
     "yes": "Yes"
   },
   "saveDialog": {
@@ -5832,20 +5852,20 @@
     "savedAsMiddle": "Saved As Middle",
     "savedAsPrefix": "Saved As Prefix",
     "selectedNamespace": "Selected Namespace",
-    "title": "Title",
+    "title": "Save Flow",
     "willOverwrite": "Will Overwrite",
     "workspace": "Workspace"
   },
   "scheduleDetail": {
     "addDescriptionHint": "Add Description Hint",
-    "addDescriptionPlaceholder": "Add Description Placeholder",
+    "addDescriptionPlaceholder": "Add a description…",
     "alertsCoveredByGlobal": "Alerts Covered By Global",
     "alertsEmpty": "Alerts Empty",
     "cancelRun": "Cancel Run",
     "created": "Created",
     "description": "Description",
     "disabled": "Disabled",
-    "editDescription": "Edit Description",
+    "editDescription": "Edit description",
     "editSchedule": "Edit Schedule",
     "enabled": "Enabled",
     "flowAlreadyRunning": "Flow Already Running",
@@ -5862,7 +5882,7 @@
     "runNow": "Run Now",
     "runsOn": "Runs On",
     "schedule": "Schedule",
-    "scheduleNamePlaceholder": "Schedule Name Placeholder",
+    "scheduleNamePlaceholder": "Schedule name…",
     "tableFallback": "Table Fallback",
     "tablesCount": "Tables Count",
     "triggerTable": "Trigger Table",
@@ -5881,21 +5901,21 @@
     "at": "At",
     "checking": "Checking",
     "createChannelFirst": "Create Channel First",
-    "createSubtitle": "Create Subtitle",
-    "createTitle": "Create Title",
+    "createSubtitle": "Run a flow automatically",
+    "createTitle": "New schedule",
     "cronExample": "Cron Example",
     "cronExpression": "Cron Expression",
     "cronHint": "Cron Hint",
     "describeIt": "Describe It",
-    "descriptionPlaceholder": "Description Placeholder",
+    "descriptionPlaceholder": "e.g. refresh the sales data nightly",
     "detailsOptional": "Details Optional",
-    "editSubtitle": "Edit Subtitle",
-    "editTitle": "Edit Title",
+    "editSubtitle": "Change when this flow runs",
+    "editTitle": "Edit schedule",
     "enterValidSchedule": "Enter Valid Schedule",
     "every": "Every",
     "flow": "Flow",
     "generate": "Generate",
-    "namePlaceholder": "Name Placeholder",
+    "namePlaceholder": "e.g. Daily sales refresh",
     "noTablesAvailable": "No Tables Available",
     "noTablesRegistered": "No Tables Registered",
     "notifyOnFailure": "Notify On Failure",
@@ -5916,24 +5936,24 @@
     "time": "Time",
     "triggerTable": "Trigger Table",
     "whenShouldItRun": "When Should It Run",
-    "typeCronSubtitle": "Type Cron Subtitle",
-    "typeCronTitle": "Type Cron Title",
-    "typeTableSetSubtitle": "Type Table Set Subtitle",
-    "typeTableSetTitle": "Type Table Set Title",
-    "typeTableSubtitle": "Type Table Subtitle",
-    "typeTableTitle": "Type Table Title"
+    "typeCronSubtitle": "Runs at the times you choose",
+    "typeCronTitle": "On a timetable",
+    "typeTableSetSubtitle": "Runs once when all the selected tables have refreshed",
+    "typeTableSetTitle": "When several tables update",
+    "typeTableSubtitle": "Runs after a table refreshes",
+    "typeTableTitle": "When a table updates"
   },
   "schedulesOverview": {
     "createSchedule": "Create Schedule",
     "embeddedNotice": "Embedded Notice",
-    "emptyDescription": "Empty Description",
-    "searchPlaceholder": "Search Placeholder",
+    "emptyDescription": "Create a schedule to run a flow automatically on a timer or when a table updates.",
+    "searchPlaceholder": "Search by flow or schedule name",
     "standaloneAnswer": "Standalone Answer",
     "standaloneNotice": "Standalone Notice",
     "standaloneQuestion": "Standalone Question",
     "start": "Start",
     "stop": "Stop",
-    "title": "Title",
+    "title": "Schedules Overview",
     "schedulerRunning": "Scheduler running",
     "schedulerStopped": "Scheduler not running",
     "lastHeartbeat": "Last heartbeat: {time}"
@@ -5944,21 +5964,21 @@
     "filter": "Filter",
     "hintAfter": "Hint After",
     "hintBefore": "Hint Before",
-    "inputLabel": "Input Label",
+    "inputLabel": "Search",
     "move": "Move",
     "noMatch": "No Match",
     "noMatchInKind": "No Match In Kind",
     "open": "Open",
-    "pageIntro": "Page Intro",
-    "placeholder": "Placeholder",
+    "pageIntro": "Searches everything you can see: catalogs and schemas, tables and their columns, flows, schedules, notebooks, charts, dashboards, global artifacts, Python kernels and custom nodes. Every word must match a name, a catalog.schema path, a description, a column, a package or a tag.",
+    "placeholder": "Search tables, columns, flows, schedules, notebooks, kernels…",
     "recent": "Recent",
     "recentSearches": "Recent Searches",
-    "resultsLabel": "Results Label",
+    "resultsLabel": "Results",
     "retry": "Retry",
     "searching": "Searching",
     "seeAllCount": "See All Count",
     "seeAllResults": "See All Results",
-    "title": "Title",
+    "title": "Search",
     "tooLong": "Too Long",
     "group": {
       "artifact": "Artifact",
@@ -5992,43 +6012,43 @@
     "addNewSecret": "Add New Secret",
     "addSecret": "Add Secret",
     "adding": "Adding",
-    "backToIntro": "Back To Intro",
+    "backToIntro": "Back to the introduction",
     "closeDelete": "Close Delete",
     "deleteAction": "Delete Action",
     "deleteSecret": "Delete Secret",
-    "deleteTitle": "Delete Title",
+    "deleteTitle": "Delete secret",
     "deleteWarning": "Delete Warning",
     "deleting": "Deleting",
-    "description": "Description",
+    "description": "Save a secret once, encrypted, and reuse it in flows and connections.",
     "empty": "Empty",
     "emptyHint": "Empty Hint",
     "howToUse": "How To Use",
     "loading": "Loading",
-    "manageDescription": "Manage Description",
+    "manageDescription": "Store and manage the credentials your integrations need, securely.",
     "manageSecrets": "Manage Secrets",
     "maskedValue": "Masked Value",
     "noResults": "No Results",
-    "searchPlaceholder": "Search Placeholder",
+    "searchPlaceholder": "Search secrets…",
     "searchSecrets": "Search Secrets",
     "secretName": "Secret Name",
-    "secretNamePlaceholder": "Secret Name Placeholder",
+    "secretNamePlaceholder": "api_key, database_password, …",
     "secretValue": "Secret Value",
-    "secretValuePlaceholder": "Secret Value Placeholder",
+    "secretValuePlaceholder": "Enter the secret value",
     "shareSecret": "Share Secret",
     "step1BodyPrefix": "Step1 Body Prefix",
     "step1BodySuffix": "Step1 Body Suffix",
-    "step1Title": "Step1 Title",
-    "step2Body": "Step2 Body",
-    "step2Title": "Step2 Title",
-    "step3Body": "Step3 Body",
-    "step3Title": "Step3 Title",
+    "step1Title": "Add a secret.",
+    "step2Body": "Pick the secret in a node's secret field, or when configuring a database, cloud storage or Kafka connection — no need to paste the raw value again.",
+    "step2Title": "Refer to it by name.",
+    "step3Body": "T-ETL decrypts it on demand at run time. The value never appears in a flow file, a log or the interface.",
+    "step3Title": "Run the flow.",
     "storedCount": "Stored Count",
-    "title": "Title",
+    "title": "Secrets",
     "toggleVisibility": "Toggle Visibility",
     "whatAre": "What Are",
-    "whatAreBody": "What Are Body",
+    "whatAreBody": "A secret is a sensitive value — an API key, password, token — that you save once and then refer to by name. Each value is encrypted with the master key when saved and is never shown again.",
     "whereFrom": "Where From",
-    "whereFromBody": "Where From Body",
+    "whereFromBody": "Some you add by hand; many are created for you: when you configure a database, cloud storage or Google Analytics connection, T-ETL saves the credential here as a secret — so the list holds both the secrets you added and the ones a connection manages.",
     "yourSecrets": "Your Secrets"
   },
   "setup": {
@@ -6040,12 +6060,12 @@
     "generateFailed": "Generate Failed",
     "generateMasterKey": "Generate Master Key",
     "generating": "Generating",
-    "importantLabel": "Important Label",
-    "subtitle": "Subtitle",
+    "importantLabel": "Important:",
+    "subtitle": "Set the master encryption key to get started",
     "thenRestart": "Then Restart",
-    "title": "Title",
+    "title": "Setup Required",
     "whatIsMasterKey": "What Is Master Key",
-    "whatIsMasterKeyBody": "What Is Master Key Body",
+    "whatIsMasterKeyBody": "The master key encrypts every secret T-ETL stores (API keys, passwords, tokens). It must be configured before you can use the app.",
     "yourKey": "Your Key"
   },
   "sidebar": {
@@ -6066,7 +6086,7 @@
   },
   "telemetry": {
     "accept": "Accept",
-    "body": "Body",
+    "body": "T-ETL can send anonymous usage events to the project's own collector at events.flowfile.app, to help prioritise development. It is off by default. An event only describes which features you used and never includes your data, file paths, column names, formulas or anything you entered. Knowing more about how you use it would help a lot!",
     "decline": "Decline",
     "docsLink": "Docs Link",
     "envVarPrefix": "Env Var Prefix",
@@ -6089,7 +6109,7 @@
     "noneInCategory": "None In Category",
     "subtitlePrefix": "Subtitle Prefix",
     "subtitleSuffix": "Subtitle Suffix",
-    "title": "Title"
+    "title": "Flow Templates"
   },
   "unpivot": {
     "byType": "By Type",
@@ -6113,7 +6133,7 @@
     "modeHint": "Mode Hint",
     "settingsByColumns": "Settings By Columns",
     "settingsByType": "Settings By Type",
-    "settingsLabel": "Settings Label",
+    "settingsLabel": "Unpivot settings",
     "showIndexKey": "Show Index Key",
     "showUnpivotColumn": "Show Unpivot Column",
     "unpivot": "Unpivot",
@@ -6138,9 +6158,9 @@
   "flowTab": {
     "close": "Close",
     "closeAll": "Close All",
-    "closeLeft": "Close Left",
+    "closeLeft": "Close Tabs to the Left",
     "closeOthers": "Close Others",
-    "closeRight": "Close Right",
+    "closeRight": "Close Tabs to the Right",
     "rename": "Rename"
   },
   "nodeDesc": {
@@ -6173,7 +6193,7 @@
     "readFile": "Read File",
     "readTable": "Read Table",
     "runFlow": "Run Flow",
-    "splitText": "Split Text",
+    "splitText": "Split {column} on \"{delimiter}\"",
     "trainModel": "Train Model",
     "trainModelPlain": "Train Model Plain",
     "union": "Union",
@@ -6190,268 +6210,302 @@
   },
   "nodeMeta": {
     "api_response": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Return this dataset as the response body of an HTTP API endpoint.",
+      "title": "API Response"
     },
     "apply_model": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Score data with a model trained by the Train Model node or saved in the catalog.",
+      "title": "Apply Model"
     },
     "buffer": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Grow each shape by a set distance, answering questions like \"which homes are within 500 m\". Measured on the ground, so it stays accurate away from the equator.",
+      "title": "Buffer"
     },
     "catalog_reader": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Read one table from the data catalog.",
+      "title": "Read from Catalog"
     },
     "catalog_writer": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Save the data as a table in the data catalog.",
+      "title": "Write to Catalog"
     },
     "cloud_storage_reader": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Read data from cloud storage such as AWS S3.",
+      "title": "Read from Cloud"
     },
     "cloud_storage_writer": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Save the data to cloud storage such as AWS S3.",
+      "title": "Write to Cloud"
     },
     "coordinate_system_conversion": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Convert coordinates between WGS84, GCJ-02 and BD-09.",
+      "title": "Coordinate System Conversion"
     },
     "coordinates_to_five_elements": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Reverse-geocode longitude and latitude into the five administrative elements.",
+      "title": "Coordinates to Address"
     },
     "create_points": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Turn two coordinate columns into map points, so an ordinary table can be buffered, measured, joined and drawn. Runs offline, nothing to configure.",
+      "title": "Create Points"
     },
     "cross_join": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Produce every combination of rows across two datasets.",
+      "title": "Cross Join"
     },
     "data_attachment": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Attach an attribute table to points by a matching key column.",
+      "title": "Attach by Key"
     },
     "data_cleansing": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Fix nulls, blanks, invalid characters and casing in one step.",
+      "title": "Clean Data"
     },
     "database_reader": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Load data from a database table or query.",
+      "title": "Read from Database"
     },
     "database_writer": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Save the data into a database table.",
+      "title": "Write to Database"
     },
     "distance": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Add the real ground distance between two places to each row, in kilometres, metres or miles. Works straight off coordinate columns.",
+      "title": "Distance"
     },
     "dynamic_rename": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Rename many columns at once by prefix, suffix or a formula.",
+      "title": "Rename Columns"
     },
     "evaluate_model": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Compare actual against predicted values and compute quality metrics.",
+      "title": "Evaluate Model"
     },
     "explode_hierarchy": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Expand a bill of materials or chart of accounts to every level, multiplying quantities along each path.",
+      "title": "Explode Hierarchy"
     },
     "explore_data": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Explore and analyse the data interactively.",
+      "title": "Explore Data"
     },
     "external_source": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Connect an external data source or API.",
+      "title": "External Source"
     },
     "filter": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Keep only the rows that match a condition.",
+      "title": "Filter"
     },
     "five_elements_to_coordinates": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Turn the five administrative elements into longitude and latitude.",
+      "title": "Address to Coordinates"
     },
     "flow_input": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "A named entry point for the data when this flow runs inside another flow.",
+      "title": "Flow Input"
     },
     "flow_output": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "A named exit point for the data when this flow runs inside another flow.",
+      "title": "Flow Output"
     },
     "formula": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Create or change a column with a custom expression.",
+      "title": "Formula"
     },
     "fuzzy_match": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Join datasets on similar values instead of an exact match.",
+      "title": "Fuzzy Match"
     },
     "gate": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Pass data through only when a condition holds — a flow-parameter rule, or a formula that must match at least one row of the control input (or of the data itself); otherwise the downstream nodes are skipped rather than failed. With the else output on, the data leaves through a second exit when the condition does not hold: a one-node if/else.",
+      "title": "Gate"
     },
     "google_analytics_reader": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Load a report from a Google Analytics 4 property.",
+      "title": "Google Analytics"
     },
     "graph_solver": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Group related records in graph-shaped data.",
+      "title": "Graph Solver"
     },
     "group_by": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Aggregate by groups and compute statistics.",
+      "title": "Group By"
     },
     "join": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Merge two datasets on matching column values.",
+      "title": "Join"
     },
     "kafka_source": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Read data from a Kafka or Redpanda topic.",
+      "title": "Kafka Source"
     },
     "list_files": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "List a folder's contents as a data table.",
+      "title": "List Files"
     },
     "manual_input": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Create data directly.",
+      "title": "Manual Input"
     },
     "map_preview": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Draw the shapes as a static map: plain Python renders SVG, no network and no kernel. Open it from this node's Artifacts tab after running.",
+      "title": "Map Preview (Python)"
     },
     "map_preview_deckgl": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Draw a pannable, zoomable, tiltable interactive map with deck.gl (WebGL) — smoother when the points are dense. Needs a kernel; open it from this node's Artifacts tab after running.",
+      "title": "Map Preview DeckGL"
     },
     "measure": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Add each shape's area, perimeter and centre as ordinary columns, ready to sort, filter and aggregate. Measured on the ground, accurate at any latitude.",
+      "title": "Measure"
     },
     "multi_field_formula": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Apply one expression across many columns at once.",
+      "title": "Multi-field Formula"
     },
     "output": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Save the data as a CSV, Excel or Parquet file.",
+      "title": "Write Data"
     },
     "perception_domain_fill": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Fill the perception points missing along a track (placeholder: passes its input through for now).",
+      "title": "Perception Domain Fill"
     },
     "pivot": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Turn data from long format into wide format.",
+      "title": "Pivot"
     },
     "point_correction": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Shift point coordinates by a metre offset.",
+      "title": "Point Correction"
     },
     "polars_code": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Write a custom Polars DataFrame transformation.",
+      "title": "Polars Code"
     },
     "polars_lazy_frame": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "A placeholder node for the lazily evaluated frame of a flow built in Python.",
+      "title": "LazyFrame Node"
     },
     "python_script": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Run Python code in an isolated kernel container.",
+      "title": "Python Script"
     },
     "random_split": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Assign rows at random to named groups (for example train/test).",
+      "title": "Random Split"
     },
     "read": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Load data from a CSV, Excel or Parquet file.",
+      "title": "Read File"
     },
     "record_count": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Count the total number of rows.",
+      "title": "Count Records"
     },
     "record_id": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Give every row a unique identifier.",
+      "title": "Record ID"
     },
     "rest_api_reader": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Read JSON data from a REST API with authentication and paging.",
+      "title": "REST API"
     },
     "run_flow": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Run a flow from the data catalog, mapping data and parameters into it.",
+      "title": "Run Flow"
     },
     "sample": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Work on only a part of the data.",
+      "title": "Sample"
     },
     "select": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Choose, rename and reorder the columns to keep.",
+      "title": "Select"
     },
     "sort": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Sort the data by one or more columns.",
+      "title": "Sort"
+    },
+    "spatial_snap": {
+      "title": "Data Attachment",
+      "intro": "Pulls each point onto the nearest road and attaches the road's five elements (name, direction, reference point, chainage) to the row, plus the corrected coordinates. The original lon/lat are never overwritten."
+    },
+    "road_forward_geocode": {
+      "title": "Five Elements to Coordinates",
+      "intro": "The reverse of Data Attachment: turns road + direction + kilometre + metre back into lon/lat, from structured columns or a ddms string. Returns ambiguous instead of a wrong point when two candidate chains disagree."
     },
     "spatial_join": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Tag each row with the area it falls inside — each customer with its district, each incident with its jurisdiction. Matched and unmatched rows come out separately.",
+      "title": "Spatial Join"
     },
     "spatial_read": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Read a Shapefile, GeoJSON, GeoParquet, FlatGeobuf, GeoPackage or KML as a table, one row per shape. Read from this machine; the first use downloads the map extension.",
+      "title": "Read Spatial Data"
     },
     "sql_query": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Write a SQL query against the connected data sources.",
+      "title": "SQL Query"
     },
     "text_to_rows": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Split text into several rows on a delimiter.",
+      "title": "Text to Rows"
     },
     "train_model": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Train a regression or classification model; it can be saved to the catalog.",
+      "title": "Train Model"
     },
     "union": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Stack several datasets row by row.",
+      "title": "Union"
     },
     "unique": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Drop duplicate rows based on the selected columns.",
+      "title": "Unique"
     },
     "unpivot": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Turn data from wide format into long format.",
+      "title": "Unpivot"
     },
     "wait_for": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Pass the left input through unchanged; the right input only constrains the order of execution.",
+      "title": "Wait"
     },
     "window_functions": {
-      "intro": "Intro",
-      "title": "Title"
+      "intro": "Rolling, cumulative, ranking and bucketing calculations, optionally per partition.",
+      "title": "Window Functions"
+    },
+    "map_time_link": {
+      "title": "Time-linked map",
+      "intro": "Map on top, 24 hourly bars below, linked both ways: click a bar to see that hour on the map, click a segment to see its own day."
     }
   },
   "mapPicker": {
-    "lead": "点下面的按钮打开地图：可以点选行政区划、拖矩形、画多边形；选完直接写回表单，不用复制粘贴。"
+    "title": "Pick an area on the map",
+    "reload": "Reload the map",
+    "loading": "Loading…",
+    "noArtifact": "This node has no map name yet. Fill in Map name (⑤), run the node, and the clickable map appears here.",
+    "notRun": "There is no map to show yet: run this node once.",
+    "picked": "Written into the settings: {count} selected. Click Done, then Apply to save.",
+    "pickedShape": "The shape you drew was written into the settings. Click Done, then Apply to save.",
+    "clear": "Clear selection",
+    "clearHint": "Clear everything selected and start over",
+    "removeOne": "Remove {key}",
+    "open": "Pick an area on the map",
+    "openWithCount": "Pick an area on the map ({count} selected)",
+    "done": "Done",
+    "hint": "Click districts, or drag a box / draw a polygon. Your choice is written straight back into the settings.",
+    "needNameFirst": "Fill in Map name (⑤) and run the node first",
+    "nothingPicked": "No area picked yet.",
+    "summaryKeys": "Selected: {keys}",
+    "summaryShape": "Drawn area: {shape}",
+    "lead": "Open the map below to click districts, drag a box or draw a polygon. What you pick is written straight back into the settings — nothing to copy and paste.",
+    "needKernel": "Pick a kernel under Execution environment first: the kernel builds this map, so without one there is nothing to open.",
+    "notRunStep1": "Choose a district file under Data (①) (or wire a Spatial Read output into this node).",
+    "notRunStep2": "Close this window and click Run once so this node produces its map.",
+    "notRunStep3": "Open this window again — the map is there. Click the districts you want, then Done."
   },
   "shareLinkDialog": {
     "title": "Share link",
@@ -6580,6 +6634,26 @@
     "copyFile": "Copy file"
   },
   "semantic": {
+    "title": "Semantic models",
+    "intro": "Each schema has its own model. Open one to describe its tables and define its metrics.",
+    "noSchemas": "This catalog has no schemas yet.",
+    "open": "Open",
+    "start": "Start",
+    "notModelled": "Not modelled yet",
+    "counts": "{accepted} accepted · {pending} waiting for review",
+    "joinsTitle": "Joins across schemas",
+    "suggestJoins": "Suggest joins",
+    "addJoin": "Add join",
+    "loading": "Loading…",
+    "retry": "Retry",
+    "noJoins": "No joins across schemas yet. A metric in one schema can use a table of another once they are joined.",
+    "nothingToSuggest": "Nothing new to suggest.",
+    "acrossSchemas": "{n} across schemas, waiting for review here",
+    "withinSchema": "{n} within one schema, waiting in that schema's Review",
+    "proposed": "{n} joins proposed: {parts}.",
+    "partsSep": "; ",
+    "couldNotUpdate": "Could not update the join",
+    "couldNotSuggest": "Could not suggest joins",
     "joinedInSchema": "{name} joins two tables of {from}, so it is kept in that schema's model.",
     "copyFailed": "Could not copy",
     "savedUnchecked": "Saved, but the rule could not be checked now. It is judged when it runs.",

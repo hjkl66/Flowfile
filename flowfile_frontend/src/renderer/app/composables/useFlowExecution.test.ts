@@ -288,7 +288,9 @@ describe("useFlowExecution.runFlow", () => {
 
     expect(mocks.externalTablesStale).toHaveBeenCalledOnce();
     expect(useEditorStore().isRunning).toBe(false);
-    expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: "Success" }));
+    expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ title: "Success" }),
+    );
     expect(vi.getTimerCount()).toBe(0);
   });
 

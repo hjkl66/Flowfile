@@ -4,6 +4,7 @@
     title="Publish to hub"
     width="min(560px, calc(100vw - 32px))"
     :close-on-click-modal="false"
+    append-to-body
     custom-class="high-z-index-dialog"
   >
     <div class="hub-dialog-body">

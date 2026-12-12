@@ -6,7 +6,7 @@
     <div
       class="ns-row"
       :class="{ selected: selectedId === node.id, selectable: isSelectable, disabled: isReadOnly }"
-      :title="isReadOnly ? 'Read-only — you need edit (manage) access to save here' : undefined"
+      :title="isReadOnly ? t('catalogTree.readOnlyNamespaceTitle') : undefined"
       @click="handleRowClick"
     >
       <i
@@ -20,7 +20,7 @@
         :class="node.level === 0 ? 'fa-solid fa-box-archive' : 'fa-solid fa-layer-group'"
         class="ns-icon"
       ></i>
-      <span class="ns-name">{{ node.name }}</span>
+      <span class="ns-name">{{ namespaceLabel(node.name) }}</span>
       <i v-if="isReadOnly" class="fa-solid fa-lock ns-lock"></i>
     </div>
     <div v-if="expanded && node.children && node.children.length > 0" class="ns-children">
@@ -40,9 +40,13 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import type { NamespaceTree } from "../../../types";
 import type { AccessInfo } from "../../../types/sharing.types";
 import { useWritableNamespaces } from "../../../composables/useWritableNamespaces";
+import { namespaceLabel } from "../../../utils/namespaceLabels";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   node: NamespaceTree;

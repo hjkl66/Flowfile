@@ -226,7 +226,10 @@ export function useNodeSettings<T extends NodeBase>(
 
   const saveSettings = (): Promise<boolean> =>
     options.getEdgesToDrop
-      ? saveSettingsDroppingEdges(i18n.global.t("nodeSettings.updateUndoLabel"), options.getEdgesToDrop())
+      ? saveSettingsDroppingEdges(
+          i18n.global.t("nodeSettings.updateUndoLabel"),
+          options.getEdgesToDrop(),
+        )
       : save();
 
   const saveSettingsWithOperations = (

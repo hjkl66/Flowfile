@@ -14,23 +14,24 @@
         <section class="cr-quickref">
           <div class="cr-field-title">{{ t("nodeDesignerRef.ui.quickRefTitle") }}</div>
           <p class="cr-lead">
-            {{ t("nodeDesignerRef.ui.quickRefLeadPrefix") }}<code>process</code>{{
-              t("nodeDesignerRef.ui.quickRefLeadSuffix")
-            }}
+            {{ t("nodeDesignerRef.ui.quickRefLeadPrefix") }}<code>process</code
+            >{{ t("nodeDesignerRef.ui.quickRefLeadSuffix") }}
           </p>
           <pre
             class="help-code"
           ><code>self.settings_schema.&lt;section&gt;.&lt;field&gt;.value</code></pre>
           <p class="cr-lead">
-            {{ t("nodeDesignerRef.ui.secretsPrefix") }}<code>.secret_value</code>{{
-              t("nodeDesignerRef.ui.secretsMiddle")
-            }}<code>.value</code>{{ t("nodeDesignerRef.ui.secretsSuffix") }}
+            {{ t("nodeDesignerRef.ui.secretsPrefix") }}<code>.secret_value</code
+            >{{ t("nodeDesignerRef.ui.secretsMiddle") }}<code>.value</code
+            >{{ t("nodeDesignerRef.ui.secretsSuffix") }}
           </p>
         </section>
 
         <div class="cr-section-label">
           <span>{{ t("nodeDesignerRef.ui.components") }}</span>
-          <span class="cr-section-hint">{{ t("nodeDesignerRef.ui.expandHint", { count: componentDocs.length }) }}</span>
+          <span class="cr-section-hint">{{
+            t("nodeDesignerRef.ui.expandHint", { count: componentDocs.length })
+          }}</span>
         </div>
 
         <CollapsibleSection
@@ -53,7 +54,11 @@
                 <i
                   :class="comp.needsInput ? 'fa-solid fa-plug' : 'fa-solid fa-plug-circle-xmark'"
                 ></i>
-                {{ comp.needsInput ? t("nodeDesignerRef.ui.needsInput") : t("nodeDesignerRef.ui.noInput") }}
+                {{
+                  comp.needsInput
+                    ? t("nodeDesignerRef.ui.needsInput")
+                    : t("nodeDesignerRef.ui.noInput")
+                }}
               </span>
             </div>
 
@@ -99,7 +104,9 @@
           <i class="fa-solid fa-book"></i>
           {{ t("nodeDesignerRef.ui.fullGuide") }}
         </button>
-        <button class="btn btn-primary" @click="emit('close')">{{ t("nodeDesignerRef.ui.close") }}</button>
+        <button class="btn btn-primary" @click="emit('close')">
+          {{ t("nodeDesignerRef.ui.close") }}
+        </button>
       </div>
     </div>
   </div>
