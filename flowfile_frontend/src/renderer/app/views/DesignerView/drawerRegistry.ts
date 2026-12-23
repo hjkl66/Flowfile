@@ -1,5 +1,6 @@
 // Single source of truth for the designer's tabbed drawers. Adding/moving a view
 // is a one-entry edit here — TabbedDrawer renders each from this declarative data.
+import i18n from "../../i18n";
 import { markRaw } from "vue";
 import NodeSettingsDrawer from "./NodeSettingsDrawer.vue";
 import LogViewer from "./LogViewer/LogViewer.vue";
@@ -37,7 +38,7 @@ export const drawers: DrawerDef[] = [
     tabs: [
       {
         id: "settings",
-        label: "Settings",
+        label: i18n.global.t("drawerCommon.settings"),
         component: markRaw(NodeSettingsDrawer),
         // Singleton (no remountKey): NodeSettingsDrawer's own watcher handles the
         // node switch + Apply/pushNodeData lifecycle while it stays mounted.
@@ -59,13 +60,13 @@ export const drawers: DrawerDef[] = [
     tabs: [
       {
         id: "results",
-        label: "Results",
+        label: i18n.global.t("search.resultsLabel"),
         component: markRaw(FlowResults),
         visibleWhen: () => true,
       },
       {
         id: "data",
-        label: "Data",
+        label: i18n.global.t("dataDock.tabData"),
         component: markRaw(DataPreview),
         // The Data window owns this tab while it is popped out.
         visibleWhen: (ctx) => dataTabVisible(readBottomDockState(ctx)),

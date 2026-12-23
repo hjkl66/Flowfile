@@ -11,15 +11,15 @@
     <Transition name="panel-fade">
       <div v-if="isOpen" class="panel" :style="panelStyle">
         <div class="panel-header">
-          <span class="panel-title">Layout Controls</span>
-          <button class="close-btn" title="Close" @click="isOpen = false">✕</button>
+          <span class="panel-title">{{ t("layoutControls.title") }}</span>
+          <button class="close-btn" :title="t('flowTab.close')" @click="isOpen = false">✕</button>
         </div>
         <div class="panel-body">
           <button class="control-btn" @click="runAction(arrangeLayout, 'tile')">
             <span class="icon">⊞</span> Tile Layout
           </button>
           <button class="control-btn" @click="runAction(arrangeLayout, 'cascade')">
-            <span class="icon">◫</span> Cascade
+            <span class="icon">◫</span> {{ t("layoutControls.cascade") }}
           </button>
           <button class="control-btn" @click="runAction(resetLayout)">
             <span class="icon">↺</span> Reset window Layout
@@ -34,7 +34,7 @@
       class="trigger-btn"
       :class="{ 'is-open': isOpen }"
       data-tutorial="layout-trigger-btn"
-      title="Layout Controls"
+      :title="t('layoutControls.title')"
       @mousedown="handleMouseDown"
       @click="handleClick"
     >
@@ -49,10 +49,13 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { ref, onMounted, onBeforeUnmount, computed, useTemplateRef } from "vue";
 import { useItemStore } from "./stateStore";
 
 import type { RenderRect } from "./layoutGeometry";
+
+const { t } = useI18n();
 const props = defineProps<{ dockRect: RenderRect | null }>();
 
 const emit = defineEmits<{

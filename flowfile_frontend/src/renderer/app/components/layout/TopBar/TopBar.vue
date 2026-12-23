@@ -15,24 +15,24 @@
       <router-link
         :to="{ name: 'home' }"
         class="app-topbar__brand"
-        title="Home"
-        aria-label="Home"
+        :title="t('topbar.home')"
+        :aria-label="t('topbar.home')"
         data-testid="topbar-logo"
       >
-        <Logo class="app-topbar__logo" width="24px" alt-text="Flowfile" />
-        <span class="app-topbar__brand-name" aria-hidden="true">Flowfile</span>
+        <Logo class="app-topbar__logo" width="24px" alt-:text="t('app.brand')" />
+        <span class="app-topbar__brand-name" aria-hidden="true">{{ t("app.brand") }}</span>
       </router-link>
     </div>
     <div class="app-topbar__center">
       <button
         type="button"
         class="app-topbar__search"
-        aria-label="Search"
+        :aria-label="t('search.title')"
         data-testid="topbar-search"
         @click="globalSearch.open()"
       >
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        <span class="app-topbar__search-label">Search</span>
+        <span class="app-topbar__search-label">{{ t("search.title") }}</span>
         <kbd class="app-topbar__search-keys">{{ searchShortcut }}</kbd>
       </button>
       <el-tooltip :content="assistantEntry.tooltip.value" placement="bottom">
@@ -58,11 +58,11 @@
       </el-tooltip>
     </div>
     <div class="app-topbar__right">
-      <el-tooltip v-if="currentPageHelp" content="Page info" placement="bottom">
+      <el-tooltip v-if="currentPageHelp" :content="t('topbar.pageInfo')" placement="bottom">
         <button
           type="button"
           class="app-topbar__button"
-          aria-label="Page info"
+          :aria-label="t('topbar.pageInfo')"
           data-testid="topbar-page-info"
           @click="showHelp = true"
         >
@@ -99,26 +99,26 @@
                 @click="handleReportIssue"
               >
                 <i class="fa-solid fa-bug"></i>
-                <span>Report an issue</span>
+                <span>{{ t("topbar.reportIssue") }}</span>
               </button>
               <button class="topbar-menu-item" @click="handleRequestNode">
                 <i class="fa-solid fa-lightbulb"></i>
-                <span>Request a node</span>
+                <span>{{ t("topbar.requestNode") }}</span>
               </button>
               <button class="topbar-menu-item" @click="openLink(DISCUSSIONS_URL)">
                 <i class="fa-solid fa-comments"></i>
-                <span>Ask a question</span>
+                <span>{{ t("topbar.askQuestion") }}</span>
               </button>
               <button class="topbar-menu-item" @click="openLink(ISSUES_URL)">
                 <i class="fa-solid fa-list-check"></i>
-                <span>Browse open issues</span>
+                <span>{{ t("topbar.browseIssues") }}</span>
               </button>
               <div class="topbar-menu-divider" aria-hidden="true"></div>
               <button class="topbar-menu-item" @click="openLink(REPO_URL)">
                 <i class="fa-brands fa-github"></i>
-                <span>Flowfile on GitHub</span>
+                <span>{{ t("topbar.repo") }}</span>
               </button>
-              <p class="topbar-menu-status">Opens GitHub in your browser.</p>
+              <p class="topbar-menu-status">{{ t("topbar.opensGithub") }}</p>
             </div>
           </el-popover>
         </span>
@@ -148,15 +148,15 @@
             <div class="topbar-menu">
               <button class="topbar-menu-item" @click="handleStartTutorial">
                 <span class="material-icons">school</span>
-                <span>Interactive tutorial</span>
+                <span>{{ t("topbar.tutorial") }}</span>
               </button>
               <button class="topbar-menu-item" @click="handleOpenTemplates">
                 <i class="fa-solid fa-layer-group"></i>
-                <span>Templates</span>
+                <span>{{ t("topbar.templates") }}</span>
               </button>
               <button class="topbar-menu-item" @click="handleOpenDocumentation">
                 <i class="fa-solid fa-book"></i>
-                <span>Documentation</span>
+                <span>{{ t("sidebar.documentation") }}</span>
               </button>
               <button class="topbar-menu-item" @click="handleOpenPrivacy">
                 <i class="fa-solid fa-shield-halved"></i>
@@ -165,11 +165,11 @@
               <div class="topbar-menu-divider" aria-hidden="true"></div>
               <button class="topbar-menu-item" @click="openReleaseNotes">
                 <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                <span>Release notes</span>
+                <span>{{ t("topbar.releaseNotes") }}</span>
               </button>
               <button class="topbar-menu-item" :disabled="checking" @click="handleCheckForUpdates">
                 <i class="fa-solid fa-rotate"></i>
-                <span>Check for updates</span>
+                <span>{{ t("topbar.checkUpdates") }}</span>
               </button>
               <p v-if="updateStatus" class="topbar-menu-status">{{ updateStatus }}</p>
               <div class="topbar-menu-divider" aria-hidden="true"></div>
@@ -179,7 +179,7 @@
               </button>
               <button v-if="showLogout" class="topbar-menu-item is-danger" @click="handleLogout">
                 <i class="fa-solid fa-right-from-bracket"></i>
-                <span>Sign out</span>
+                <span>{{ t("topbar.signOut") }}</span>
               </button>
               <p v-if="version" class="topbar-menu-version">Flowfile v{{ version }}</p>
             </div>

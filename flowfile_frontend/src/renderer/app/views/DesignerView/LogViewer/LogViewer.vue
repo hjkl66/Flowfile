@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, nextTick, ref, watch } from "vue";
 import { useDrawerStore } from "../../../stores/drawer-store";
 import { useEditorStore } from "../../../stores/editor-store";
@@ -9,6 +10,8 @@ import { runSummary } from "../../../utils/runDiagnostics";
 import { useNodeTypeName } from "../../../composables/useNodeTypeName";
 import { isErrorLevel, nodeLinkLabel, nodeShortLabel, parseLog, type LogLine } from "./logLines";
 import { useLogStream } from "./useLogStream";
+
+const { t } = useI18n();
 
 const props = withDefaults(defineProps<{ active?: boolean; inDesigner?: boolean }>(), {
   active: true,
@@ -242,9 +245,14 @@ defineExpose({ startStreamingLogs, stopStreamingLogs, clearLogs, logs });
         </label>
       </div>
       <div class="log-tools">
-        <button type="button" title="Read the log again" aria-label="Reload" @click="reload">
+        <button
+          type="button"
+          title="Read the log again"
+          :aria-label="t('catalogToasts.reload')"
+          @click="reload"
+        >
           <span class="material-icons" aria-hidden="true">refresh</span>
-          <span class="tool-label">Reload</span>
+          <span class="tool-label">{{ t("catalogToasts.reload") }}</span>
         </button>
         <button
           type="button"
@@ -278,7 +286,9 @@ defineExpose({ startStreamingLogs, stopStreamingLogs, clearLogs, logs });
         {{ retrying ? "autorenew" : "error_outline" }}
       </span>
       <span class="log-notice__text">{{ errorMessage }}</span>
-      <el-button v-if="!retrying" size="small" @click="reload">Reload</el-button>
+      <el-button v-if="!retrying" size="small" @click="reload">{{
+        t("catalogToasts.reload")
+      }}</el-button>
     </div>
     <div
       ref="container"
@@ -296,7 +306,7 @@ defineExpose({ startStreamingLogs, stopStreamingLogs, clearLogs, logs });
           <span class="material-icons log-empty__icon" aria-hidden="true">delete_sweep</span>
           <p class="log-empty__title">View cleared</p>
           <p>Reload to show the whole log again.</p>
-          <el-button size="small" @click="reload">Reload</el-button>
+          <el-button size="small" @click="reload">{{ t("catalogToasts.reload") }}</el-button>
         </template>
         <template v-else-if="editor.isRunning">
           <span class="material-icons log-empty__icon spin" aria-hidden="true">autorenew</span>
@@ -312,7 +322,7 @@ defineExpose({ startStreamingLogs, stopStreamingLogs, clearLogs, logs });
       <div v-else-if="lines.length && !visible.length" class="log-empty">
         <template v-if="search">
           <p class="log-empty__title">No lines match “{{ query.trim() }}”.</p>
-          <el-button size="small" @click="clearSearch">Clear search</el-button>
+          <el-button size="small" @click="clearSearch">{{ t("common.clearSearch") }}</el-button>
         </template>
         <template v-else>
           <p class="log-empty__title">{{ targetName }} wrote no lines.</p>

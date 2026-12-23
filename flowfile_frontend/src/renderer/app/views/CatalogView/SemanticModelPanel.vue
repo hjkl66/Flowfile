@@ -1,13 +1,15 @@
 <template>
   <div class="semantic-panel">
     <button class="back-btn" @click="emit('close')">
-      <i class="fa-solid fa-arrow-left"></i> Back
+      <i class="fa-solid fa-arrow-left"></i> {{ t("common.back") }}
     </button>
 
     <div v-if="store.loading && !model" class="state">Loading the semantic model…</div>
     <div v-else-if="store.error && !model" class="state error" role="alert">
       <span>{{ store.error }}</span>
-      <button class="btn btn-secondary btn-sm" @click="store.load(namespaceId)">Retry</button>
+      <button class="btn btn-secondary btn-sm" @click="store.load(namespaceId)">
+        {{ t("runDetail.retry") }}
+      </button>
     </div>
 
     <template v-else-if="model">
@@ -105,7 +107,7 @@
           <button
             type="button"
             class="icon-btn"
-            title="Dismiss"
+            :title="t('results.dismiss')"
             data-testid="suggest-notice-dismiss"
             @click="dismissResult"
           >
@@ -253,12 +255,17 @@ const statusText = computed(
 const showSuggestBox = ref(false);
 
 const tabs = computed<SemanticTabDef[]>(() => [
-  { key: "tables", label: "Tables", icon: "fa-solid fa-table", component: SemanticTablesTab },
+  {
+    key: "tables",
+    label: t("catalogTree.tables"),
+    icon: "fa-solid fa-table",
+    component: SemanticTablesTab,
+  },
   { key: "ask", label: "Ask", icon: "fa-solid fa-circle-question", component: SemanticAskTab },
   { key: "joins", label: "Joins", icon: "fa-solid fa-link", component: SemanticJoinsTab },
   {
     key: "metrics",
-    label: "Metrics",
+    label: t("gaReader.metrics"),
     icon: "fa-solid fa-chart-line",
     component: SemanticMetricsTab,
   },
@@ -271,7 +278,7 @@ const tabs = computed<SemanticTabDef[]>(() => [
   },
   {
     key: "history",
-    label: "History",
+    label: t("catalogReader.history"),
     icon: "fa-solid fa-clock-rotate-left",
     component: SemanticHistoryTab,
   },

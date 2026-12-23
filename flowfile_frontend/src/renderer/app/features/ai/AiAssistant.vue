@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The assistant's chat: picker, messages, composer; the dock fills `context` with the sources row.
 
+import { useI18n } from "vue-i18n";
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { useAiAgentStore, type AgentEvent } from "../../stores/ai-agent-store";
@@ -25,6 +26,8 @@ import AiNotSetUp from "./frame/AiNotSetUp.vue";
 import AiResultFrame from "./frame/AiResultFrame.vue";
 import { useMentionAutocomplete } from "./useMentionAutocomplete";
 import { promptPlaceholder } from "./nodeDesigner/nodeDesign";
+
+const { t } = useI18n();
 
 const aiStore = useAiStore();
 const aiSettings = useAiSettingsStore();
@@ -824,7 +827,7 @@ const showStandaloneThinking = computed<boolean>(() => {
 <template>
   <div class="ai-assistant">
     <div v-if="aiSettings.providersLoading && !isDisabledByFlag" class="ai-assistant__notice">
-      Loading providers…
+      {{ t("aiPanel.loadingProviders") }}
     </div>
 
     <div
@@ -850,7 +853,7 @@ const showStandaloneThinking = computed<boolean>(() => {
             class="ai-assistant__layout-prompt-btn"
             @click="aiSettings.dismissLiveResetNotice"
           >
-            Dismiss
+            {{ t("results.dismiss") }}
           </button>
         </div>
       </div>
@@ -902,19 +905,19 @@ const showStandaloneThinking = computed<boolean>(() => {
         class="ai-assistant__layout-prompt"
         role="status"
       >
-        <span class="ai-assistant__layout-prompt-text"> Reorganize the canvas layout? </span>
+        <span class="ai-assistant__layout-prompt-text"> {{ t("aiPanel.reorganizePrompt") }} </span>
         <div class="ai-assistant__layout-prompt-actions">
           <button
             class="ai-assistant__layout-prompt-btn ai-assistant__layout-prompt-btn--accept"
             @click="agentStore.acceptLayoutReorganize"
           >
-            Reorganize
+            {{ t("aiPanel.reorganize") }}
           </button>
           <button
             class="ai-assistant__layout-prompt-btn"
             @click="agentStore.dismissLayoutReorganize"
           >
-            Dismiss
+            {{ t("results.dismiss") }}
           </button>
         </div>
       </div>
@@ -949,7 +952,7 @@ const showStandaloneThinking = computed<boolean>(() => {
         v-if="agentStore.status === 'paused_drift' && agentStore.driftDetail"
         class="ai-assistant__drift-banner"
       >
-        <p class="ai-assistant__drift-title">⚠ Graph changed since the agent started</p>
+        <p class="ai-assistant__drift-title">{{ t("aiPanel.driftTitle") }}</p>
         <ul class="ai-assistant__drift-list">
           <li v-for="id in agentStore.driftDetail.missingNodeIds" :key="`missing-${id}`">
             {{ formatDriftRemoval(id) }}
@@ -964,7 +967,7 @@ const showStandaloneThinking = computed<boolean>(() => {
             class="ai-assistant__btn ai-assistant__btn--danger"
             @click="handleAgentResumeDiscard"
           >
-            Discard
+            {{ t("nodeDesigner.discard") }}
           </button>
           <button
             type="button"
@@ -1046,8 +1049,8 @@ const showStandaloneThinking = computed<boolean>(() => {
         />
         <div v-if="showStandaloneThinking" class="ai-assistant__thinking">
           <AiAvatar size="md" />
-          <span class="ai-assistant__thinking-role">Agent</span>
-          <AiThinkingDots label="Agent is thinking" />
+          <span class="ai-assistant__thinking-role">{{ t("aiSettings.agentLabel") }}</span>
+          <AiThinkingDots :label="t('aiPanel.agentThinking')" />
         </div>
       </div>
       <AiDiffPanel />
@@ -1127,7 +1130,7 @@ const showStandaloneThinking = computed<boolean>(() => {
           class="ai-assistant__btn ai-assistant__btn--danger"
           @click="handleAbort"
         >
-          Stop
+          {{ t("designerHeader.stop") }}
         </button>
         <button
           v-else

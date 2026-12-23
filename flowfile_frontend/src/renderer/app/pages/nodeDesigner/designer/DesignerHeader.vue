@@ -1,7 +1,9 @@
 <template>
   <header class="designer-header">
     <div class="identity">
-      <span class="breadcrumb">Node Designer <i class="fa-solid fa-chevron-right" /></span>
+      <span class="breadcrumb"
+        >{{ t("menu.nodeDesigner") }} <i class="fa-solid fa-chevron-right"
+      /></span>
       <NodeIcon v-if="!store.codeOnly" :icon="store.nodeMetadata.node_icon" :size="24" />
       <button
         v-if="!store.codeOnly"
@@ -20,17 +22,19 @@
         class="btn btn-secondary settings-button"
         :class="{ 'is-on': settingsActive }"
         data-testid="designer-settings"
-        aria-label="Node settings"
+        :aria-label="t('aiSettings.nodeJsonName')"
         aria-controls="node-designer-inspector"
         :aria-pressed="settingsActive"
         :title="settingsActive ? 'Hide node settings' : 'Show node settings'"
         @click="emit('toggle-settings')"
       >
         <i class="fa-solid fa-sliders" aria-hidden="true" />
-        <span class="settings-label-long">Node settings</span>
-        <span class="settings-label-short" aria-hidden="true">Settings</span>
+        <span class="settings-label-long">{{ t("aiSettings.nodeJsonName") }}</span>
+        <span class="settings-label-short" aria-hidden="true">{{
+          t("drawerCommon.settings")
+        }}</span>
       </button>
-      <span v-if="isDirty" class="dirty">Unsaved</span>
+      <span v-if="isDirty" class="dirty">{{ t("nodeDesigner.unsaved") }}</span>
     </div>
     <div class="actions">
       <button
@@ -85,17 +89,17 @@
         <button
           class="btn btn-icon btn-ghost"
           data-testid="designer-more"
-          aria-label="More actions"
+          :aria-label="t('nbPanel.moreActions')"
         >
           <i class="fa-solid fa-ellipsis" />
         </button>
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item data-testid="designer-new" @click="emit('new')">
-              <i class="fa-solid fa-file" /> New
+              <i class="fa-solid fa-file" /> {{ t("nodeDesigner.new") }}
             </el-dropdown-item>
             <el-dropdown-item data-testid="designer-browse" @click="emit('browse')">
-              <i class="fa-solid fa-folder-open" /> Browse
+              <i class="fa-solid fa-folder-open" /> {{ t("nodeDesigner.browse") }}
             </el-dropdown-item>
             <el-dropdown-item data-testid="designer-view-code" @click="emit('view-code')">
               <i class="fa-solid fa-code" /> View generated Python
@@ -105,7 +109,7 @@
               :disabled="saving"
               @click="emit('publish')"
             >
-              <i class="fa-solid fa-share-nodes" /> Publish
+              <i class="fa-solid fa-share-nodes" /> {{ t("nodeDesigner.publish") }}
             </el-dropdown-item>
             <HelpButton />
           </el-dropdown-menu>

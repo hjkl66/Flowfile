@@ -3,6 +3,7 @@
 // canvas event handlers binding `@run` / `@open-settings` to the
 // rightCluster ref's exposed runFlow / openSettings methods.
 
+import { useI18n } from "vue-i18n";
 import { computed, ref, watch } from "vue";
 import { useNodeStore } from "../../../stores/column-store";
 import { useEditorStore } from "../../../stores/editor-store";
@@ -16,6 +17,8 @@ import RunSummary from "../../../features/designer/editor/RunSummary.vue";
 import RunButton from "./run.vue";
 import PopOver from "../../../features/designer/editor/PopOver.vue";
 import ShareLinkDialog from "../../sharing/ShareLinkDialog.vue";
+
+const { t } = useI18n();
 
 const nodeStore = useNodeStore();
 const editorStore = useEditorStore();
@@ -108,7 +111,7 @@ defineExpose({
         @click="toggleCodeGenerator"
       >
         <span class="material-icons" aria-hidden="true">code</span>
-        <span class="header-btn__label">Code</span>
+        <span class="header-btn__label">{{ t("workspaceTabs.code") }}</span>
       </button>
     </pop-over>
 

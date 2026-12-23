@@ -5,11 +5,11 @@
       <button
         v-if="!hideHelp"
         class="btn btn-sm btn-secondary"
-        title="Show help"
+        :title="t('nodeDesigner.showHelp')"
         @click="showHelp = true"
       >
         <i class="fa-solid fa-circle-question"></i>
-        <span>Help</span>
+        <span>{{ t("nodeDesigner.help") }}</span>
       </button>
     </div>
     <p v-if="hint" class="code-hint">{{ hint }}</p>

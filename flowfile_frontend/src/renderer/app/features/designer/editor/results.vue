@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useAuthStore } from "../../../stores/auth-store";
 import type { NodeResult } from "../../../types";
@@ -20,6 +21,8 @@ import FailureCard from "./FailureCard.vue";
 import RunSummary from "./RunSummary.vue";
 import { useNodeTypeName } from "../../../composables/useNodeTypeName";
 import { useRunInspection } from "./useRunInspection";
+
+const { t } = useI18n();
 
 const props = withDefaults(defineProps<{ compact?: boolean }>(), { compact: false });
 const { editor, flow, results, report, current, problem, selectFailure, exists, logsFor } =
@@ -149,7 +152,11 @@ const isFailure = (row: NodeResult) => nodeTone(row) === "failed" && !banner.val
 function quickActions(row: NodeResult) {
   const id = row.node_id;
   const actions = [
-    { label: "Show on canvas", icon: "center_focus_strong", run: () => editor.requestLocate(id) },
+    {
+      label: t("shareLinkDialog.showOnCanvas"),
+      icon: "center_focus_strong",
+      run: () => editor.requestLocate(id),
+    },
     { label: "Preview data", icon: "table_view", run: () => editor.requestNodeData(id) },
     { label: "Open settings", icon: "tune", run: () => editor.requestNodeSettings(id) },
   ];
@@ -257,7 +264,7 @@ onMounted(revealFailure);
         @click="editor.requestRun()"
       >
         <span class="material-icons btn-icon" aria-hidden="true">play_arrow</span>
-        Run flow
+        {{ t("nodeIntro.run_flow") }}
       </el-button>
     </div>
     <template v-else>

@@ -10,7 +10,7 @@
              hint below it. -->
         <template v-if="aiSettings.aiDisabled">
           <div class="mb-3">
-            <h2 class="page-title">AI</h2>
+            <h2 class="page-title">{{ t("help.aiSettings.aI") }}</h2>
             <p class="page-description">Providers, models and assistant behaviour.</p>
           </div>
           <div class="card mb-3">
@@ -35,7 +35,7 @@
                     </div>
                     <p class="hint-text">
                       Turns AI on until restart. To keep it on, add
-                      <code>FEATURE_FLAG_AI=true</code> to <code>.env</code>.
+                      <code>FEATURE_FLAG_AI=true</code> {{ t("readExcel.to") }} <code>.env</code>.
                     </p>
                   </template>
                   <template v-else>

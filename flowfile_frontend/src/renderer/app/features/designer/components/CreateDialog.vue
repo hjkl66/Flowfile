@@ -25,7 +25,7 @@
           @click="createMode = 'catalog'"
         >
           <i class="fa-solid fa-book"></i>
-          <span>Catalog</span>
+          <span>{{ t("menu.catalog") }}</span>
         </button>
       </aside>
 
@@ -71,7 +71,7 @@
               >
             </div>
             <div class="form-group">
-              <label>Namespace</label>
+              <label>{{ t("search.group.namespace") }}</label>
               <catalog-namespace-picker
                 ref="catalogPicker"
                 v-model="selectedNamespaceId"
@@ -100,7 +100,7 @@
     </div>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="isVisible = false">Cancel</el-button>
+        <el-button @click="isVisible = false">{{ t("dashboardToasts.cancel") }}</el-button>
         <el-button
           v-if="createMode === 'catalog'"
           type="primary"

@@ -4,7 +4,7 @@
        changing the file-browser to a pure-selection mode. -->
   <el-dialog
     v-model="isVisible"
-    title="Save Flow"
+    :title="t('saveDialog.title')"
     width="70%"
     :close-on-click-modal="false"
     custom-class="high-z-index-dialog"
@@ -27,7 +27,7 @@
           @click="saveMode = 'catalog'"
         >
           <i class="fa-solid fa-book"></i>
-          <span>Catalog</span>
+          <span>{{ t("menu.catalog") }}</span>
         </button>
         <button
           v-else
@@ -36,7 +36,7 @@
           @click="publishInstead"
         >
           <i class="fa-solid fa-cloud-arrow-up"></i>
-          <span>Publish to hub…</span>
+          <span>{{ t("designerHeader.publishToHub") }}</span>
         </button>
       </aside>
 
@@ -101,7 +101,7 @@
               <span v-if="overwriteTargetHint" class="form-hint overwrite-hint">
                 Will overwrite <code>{{ overwriteTargetHint }}</code>
                 <el-button text type="primary" size="small" @click="clearOverwriteSelection">
-                  Clear
+                  {{ t("search.clear") }}
                 </el-button>
               </span>
               <span v-else class="form-hint">
@@ -146,8 +146,8 @@
                   </el-button>
                 </span>
                 <span v-else class="form-hint"
-                  >File will be saved as <code>{{ catalogFilePath }}</code> in
-                  <strong>{{ selectedNamespaceLabel }}</strong></span
+                  >File will be saved as <code>{{ catalogFilePath }}</code>
+                  {{ t("catalogRegister.in") }} <strong>{{ selectedNamespaceLabel }}</strong></span
                 >
               </div>
             </div>
@@ -164,7 +164,7 @@
         >
           Reading where this flow can be saved.
         </span>
-        <el-button @click="isVisible = false">Cancel</el-button>
+        <el-button @click="isVisible = false">{{ t("dashboardToasts.cancel") }}</el-button>
         <el-button
           v-if="shownMode === 'catalog' && movesFlow"
           data-testid="save-dialog-copy"

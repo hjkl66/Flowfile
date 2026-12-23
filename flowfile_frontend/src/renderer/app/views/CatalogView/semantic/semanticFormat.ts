@@ -1,5 +1,5 @@
-import { ElMessage } from "element-plus";
 import i18n from "../../../i18n";
+import { ElMessage } from "element-plus";
 import type {
   SemanticFact,
   SemanticFactStatus,
@@ -104,9 +104,9 @@ export const needsReview = (of: { status: SemanticFactStatus } | undefined): boo
 
 export const SOURCES: Record<SemanticSourceKind, { label: string; icon: string }> = {
   human: { label: "Person", icon: "fa-solid fa-user" },
-  ai: { label: "AI", icon: "fa-solid fa-wand-magic-sparkles" },
+  ai: { label: i18n.global.t("help.aiSettings.aI"), icon: "fa-solid fa-wand-magic-sparkles" },
   inferred: { label: "Rules", icon: "fa-solid fa-gears" },
-  catalog: { label: "Catalog", icon: "fa-solid fa-database" },
+  catalog: { label: i18n.global.t("menu.catalog"), icon: "fa-solid fa-database" },
   import: { label: "Import", icon: "fa-solid fa-file-import" },
   system: { label: "System", icon: "fa-solid fa-microchip" },
   other: { label: "Other", icon: "fa-solid fa-circle-question" },

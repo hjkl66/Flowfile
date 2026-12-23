@@ -11,7 +11,7 @@
           <span class="badge" :class="badgeClass">{{ badgeLabel }}</span>
         </div>
         <div class="connection-details">
-          <template v-if="localLoading">Checking this machine…</template>
+          <template v-if="localLoading">{{ t("onDevice.checking") }}</template>
           <template v-else-if="localError">{{ localError }}</template>
           <template v-else-if="status && !status.available">
             No prebuilt runtime for this OS and architecture.
@@ -24,7 +24,7 @@
           <template v-else-if="status">
             <span>{{ status.modelName }}</span>
             <span class="separator">•</span>
-            <span>runs on this machine, offline, no key</span>
+            <span>{{ t("onDevice.runsLocally") }}</span>
             <span class="separator">•</span>
             <span class="muted">Ask and Simple build only</span>
           </template>
@@ -33,7 +33,7 @@
       <div class="connection-actions">
         <button v-if="localError" type="button" class="btn btn-secondary" @click="loadLocalModel">
           <i class="fa-solid fa-rotate-right"></i>
-          <span>Retry</span>
+          <span>{{ t("runDetail.retry") }}</span>
         </button>
         <template v-else-if="status?.available">
           <!-- Nothing installed yet → one-click setup of the recommended model. -->
@@ -55,7 +55,7 @@
             @click="handleLocalStart"
           >
             <i class="fa-solid fa-play"></i>
-            <span>Start</span>
+            <span>{{ t("semantic.start") }}</span>
           </button>
           <button
             v-else
@@ -65,7 +65,7 @@
             @click="handleLocalStop"
           >
             <i class="fa-solid fa-stop"></i>
-            <span>Stop</span>
+            <span>{{ t("designerHeader.stop") }}</span>
           </button>
           <button
             type="button"
@@ -128,7 +128,7 @@
       </section>
 
       <!-- The catalog: install another size, switch the active one (Use), or delete. -->
-      <h4 class="local-section__title">Models</h4>
+      <h4 class="local-section__title">{{ t("catalogTree.models") }}</h4>
       <div class="connections-list">
         <div
           v-for="m in status.models"
@@ -141,7 +141,9 @@
               <i class="fa-solid fa-microchip"></i>
               <span>{{ m.name }}</span>
               <span class="badge" :class="modelBadgeClass(m)">{{ modelBadgeLabel(m) }}</span>
-              <span v-if="m.legacy" class="badge badge--unconfigured">older model</span>
+              <span v-if="m.legacy" class="badge badge--unconfigured">{{
+                t("onDevice.olderModel")
+              }}</span>
             </div>
             <div class="connection-details">
               <span>{{ m.description }}</span>
@@ -160,7 +162,7 @@
               @click="handleLocalInstall(m.id)"
             >
               <i class="fa-solid fa-download"></i>
-              <span>Install</span>
+              <span>{{ t("kernelSidebar.install") }}</span>
             </button>
             <button
               v-if="m.installed && m.id !== status.selectedModelId"
@@ -170,7 +172,7 @@
               @click="handleLocalSelect(m.id)"
             >
               <i class="fa-solid fa-circle-check"></i>
-              <span>Use</span>
+              <span>{{ t("onDevice.use") }}</span>
             </button>
             <button
               v-if="m.installed"
@@ -180,7 +182,7 @@
               @click="handleLocalDelete(m.id)"
             >
               <i class="fa-solid fa-trash-alt"></i>
-              <span>Delete</span>
+              <span>{{ t("canvasMenu.delete") }}</span>
             </button>
           </div>
         </div>
@@ -189,7 +191,7 @@
       <!-- Context window: tokens the model can hold. Bigger = more flow
            context fits, but more RAM. Applies on the next model start. -->
       <div v-if="status.anyModelInstalled" class="local-ctx">
-        <label class="local-ctx__label" for="local-ctx-size">Context window (tokens)</label>
+        <label class="local-ctx__label" for="local-ctx-size">{{ t("onDevice.ctxLabel") }}</label>
         <div class="local-ctx__row">
           <input
             id="local-ctx-size"
@@ -208,13 +210,13 @@
             :disabled="localBusy || ctxSizeInput === status.ctxSize"
             @click="handleSetCtxSize"
           >
-            Apply
+            {{ t("common.apply") }}
           </button>
         </div>
         <p class="hint-text">
           {{ status.ctxSizeMin }}–{{ status.ctxSizeMax }} for {{ status.modelName }}. Larger: more
           context, more RAM.
-          <template v-if="status.running"> Applying restarts the local server.</template>
+          <template v-if="status.running"> {{ t("onDevice.ctxRestart") }}</template>
         </p>
       </div>
     </div>

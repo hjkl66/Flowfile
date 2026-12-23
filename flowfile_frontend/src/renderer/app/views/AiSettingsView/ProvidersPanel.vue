@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="mb-3">
-      <h2 class="page-title">Providers</h2>
+      <h2 class="page-title">{{ t("aiSettings.providersLink") }}</h2>
       <p class="page-description">
         Your keys for the model providers, stored encrypted. Ollama needs no key.
       </p>
@@ -17,12 +17,12 @@
       <div class="card-content">
         <div v-if="isLoading" class="loading-state">
           <div class="loading-spinner"></div>
-          <p>Loading providers...</p>
+          <p>{{ t("aiProviders.loading") }}</p>
         </div>
 
         <div v-else-if="providers.length === 0" class="empty-state">
           <i class="fa-solid fa-wand-magic-sparkles"></i>
-          <p>No providers available</p>
+          <p>{{ t("aiProviders.empty") }}</p>
           <p class="hint-text">
             Check that <code>flowfile_core</code> is reachable and that the AI subsystem is mounted.
           </p>
@@ -66,9 +66,13 @@
                 <span v-if="provider.credential?.apiBase" class="separator">•</span>
                 <span v-if="provider.credential?.apiBase">{{ provider.credential.apiBase }}</span>
                 <span v-if="provider.supportsTools" class="separator">•</span>
-                <span v-if="provider.supportsTools" class="muted">tools</span>
+                <span v-if="provider.supportsTools" class="muted">{{
+                  t("aiProviders.tools")
+                }}</span>
                 <span v-if="provider.supportsStreaming" class="separator">•</span>
-                <span v-if="provider.supportsStreaming" class="muted">streaming</span>
+                <span v-if="provider.supportsStreaming" class="muted">{{
+                  t("aiProviders.streaming")
+                }}</span>
               </div>
             </div>
             <div class="connection-actions">
@@ -89,7 +93,7 @@
                 @click="handleTest(provider)"
               >
                 <i class="fa-solid fa-bolt"></i>
-                <span>Test</span>
+                <span>{{ t("kafka.test") }}</span>
               </button>
               <button
                 v-if="provider.credential"
@@ -99,7 +103,7 @@
                 @click="showDeleteModal(provider)"
               >
                 <i class="fa-solid fa-trash-alt"></i>
-                <span>Delete</span>
+                <span>{{ t("canvasMenu.delete") }}</span>
               </button>
             </div>
           </div>
@@ -115,7 +119,7 @@
     >
       <div v-if="editingProvider" class="form">
         <div class="form-field">
-          <label class="form-label" for="api-key">API key</label>
+          <label class="form-label" for="api-key">{{ t("restApi.apiKey") }}</label>
           <div class="password-field">
             <input
               id="api-key"
@@ -132,7 +136,7 @@
             <button
               type="button"
               class="toggle-visibility"
-              aria-label="Toggle API key visibility"
+              :aria-label="t('aiProviders.toggleVisibility')"
               @click="showApiKey = !showApiKey"
             >
               <i :class="showApiKey ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
@@ -150,12 +154,14 @@
         <div v-if="editingProvider.credential?.hasKey" class="form-field">
           <label class="checkbox-label">
             <input v-model="formClearApiKey" type="checkbox" />
-            <span>Remove the stored key (fall back to env var if set)</span>
+            <span>{{ t("aiProviders.removeKey") }}</span>
           </label>
         </div>
 
         <div class="form-field">
-          <label class="form-label" for="default-model">Default model (optional)</label>
+          <label class="form-label" for="default-model">{{
+            t("aiProviders.defaultModelLabel")
+          }}</label>
           <input
             id="default-model"
             v-model="formDefaultModel"
@@ -167,7 +173,7 @@
         </div>
 
         <div class="form-field">
-          <label class="form-label">Available models (optional)</label>
+          <label class="form-label">{{ t("aiProviders.availableModels") }}</label>
           <div class="chip-input">
             <el-tag
               v-for="(model, index) in formModels"
@@ -192,7 +198,7 @@
         </div>
 
         <div class="form-field">
-          <label class="form-label" for="api-base">API base URL (optional)</label>
+          <label class="form-label" for="api-base">{{ t("aiProviders.apiBase") }}</label>
           <input
             id="api-base"
             v-model="formApiBase"
@@ -220,15 +226,19 @@
 
       <template #footer>
         <div class="dialog-footer">
-          <el-button :disabled="isSubmitting" @click="dialogVisible = false">Cancel</el-button>
-          <el-button type="primary" :loading="isSubmitting" @click="handleSubmit"> Save </el-button>
+          <el-button :disabled="isSubmitting" @click="dialogVisible = false">{{
+            t("dashboardToasts.cancel")
+          }}</el-button>
+          <el-button type="primary" :loading="isSubmitting" @click="handleSubmit">
+            {{ t("common.save") }}
+          </el-button>
         </div>
       </template>
     </el-dialog>
 
     <el-dialog
       v-model="deleteDialogVisible"
-      title="Delete provider credential"
+      :title="t('aiProviders.deleteTitle')"
       width="400px"
       :before-close="handleCloseDeleteDialog"
     >
@@ -242,8 +252,12 @@
       </p>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="deleteDialogVisible = false">Cancel</el-button>
-          <el-button type="danger" :loading="isDeleting" @click="handleDelete">Delete</el-button>
+          <el-button @click="deleteDialogVisible = false">{{
+            t("dashboardToasts.cancel")
+          }}</el-button>
+          <el-button type="danger" :loading="isDeleting" @click="handleDelete">{{
+            t("canvasMenu.delete")
+          }}</el-button>
         </div>
       </template>
     </el-dialog>

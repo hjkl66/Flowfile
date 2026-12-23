@@ -117,7 +117,7 @@
             </el-select>
           </label>
           <label class="field grow2">
-            <span class="label">Group by</span>
+            <span class="label">{{ t("nodeIntro.group_by") }}</span>
             <el-select
               v-model="dimensions"
               multiple
@@ -132,7 +132,7 @@
           </label>
           <label v-if="metric?.time_column" class="field">
             <span class="label">Time grain</span>
-            <el-select v-model="grain" clearable placeholder="None">
+            <el-select v-model="grain" clearable :placeholder="t('templates.none')">
               <el-option v-for="g in GRAINS" :key="g" :label="g" :value="g" />
             </el-select>
           </label>
@@ -144,9 +144,9 @@
         </p>
 
         <div class="filters">
-          <span class="label">Filters</span>
+          <span class="label">{{ t("gaReader.filters") }}</span>
           <div v-for="(f, i) in filters" :key="i" class="line filter-row">
-            <el-select v-model="f.field" filterable class="f-field" placeholder="Field">
+            <el-select v-model="f.field" filterable class="f-field" :placeholder="t('pivot.field')">
               <el-option v-for="d in dimensionOptions" :key="d" :label="d" :value="d" />
             </el-select>
             <el-select v-model="f.op" class="f-op">
@@ -155,14 +155,14 @@
             <template v-if="needsValue(f.op)">
               <el-input v-model="f.value" class="f-value" :placeholder="valueHint(f.op)" />
               <template v-if="f.op === 'between'">
-                <span class="and">and</span>
+                <span class="and">{{ t("evaluateModel.outputBannerAnd") }}</span>
                 <el-input v-model="f.value2" class="f-value" />
               </template>
             </template>
             <button
               type="button"
               class="icon-btn icon-btn-danger"
-              title="Remove"
+              :title="t('catalogMessages.removeBtn')"
               @click="filters.splice(i, 1)"
             >
               <i class="fa-solid fa-xmark"></i>
@@ -173,7 +173,7 @@
             class="btn btn-secondary btn-sm"
             @click="filters.push({ ...EMPTY_FILTER })"
           >
-            <i class="fa-solid fa-plus"></i> Add filter
+            <i class="fa-solid fa-plus"></i> {{ t("dashFilter.addFilter") }}
           </button>
         </div>
 
@@ -184,7 +184,8 @@
             data-testid="ask-run"
             @click="runManual"
           >
-            <i :class="running ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-play'"></i> Run
+            <i :class="running ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-play'"></i>
+            {{ t("aiPalette.run") }}
           </button>
         </div>
       </section>
@@ -255,10 +256,11 @@
 
         <div class="line sql-block">
           <button type="button" class="sql-toggle" @click="showSql = !showSql">
-            <i :class="showSql ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-right'"></i> SQL
+            <i :class="showSql ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-right'"></i>
+            {{ t("menu.catalogSql") }}
           </button>
           <button v-if="showSql" type="button" class="btn btn-secondary btn-sm" @click="copySql">
-            <i class="fa-regular fa-copy"></i> Copy
+            <i class="fa-regular fa-copy"></i> {{ t("canvasMenu.copy") }}
           </button>
           <pre v-if="showSql" class="code sql">{{ result.sql }}</pre>
         </div>
@@ -287,7 +289,9 @@
             >
               {{ saving ? "Saving…" : "Save" }}
             </button>
-            <button class="btn btn-secondary btn-sm" @click="keeping = false">Cancel</button>
+            <button class="btn btn-secondary btn-sm" @click="keeping = false">
+              {{ t("dashboardToasts.cancel") }}
+            </button>
           </template>
           <p v-if="savedFlowId !== null" class="saved">
             <i class="fa-solid fa-circle-check"></i> Saved as flow {{ savedFlowId }}.

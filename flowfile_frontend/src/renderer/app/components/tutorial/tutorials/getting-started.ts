@@ -1,6 +1,7 @@
 // Getting Started Tutorial - guides users through creating their first flow.
 // Every instructed action advances on the real app event; reading steps block
 // stray clicks; steps auto-skip when their outcome already exists.
+import i18n from "../../../i18n";
 import {
   firstNodeOfItem,
   hasEdgeBetweenItems,
@@ -64,7 +65,7 @@ const settingsOpenFor = (ctx: TutorialContext, item: string) =>
 
 const wrongNodeHint = (wanted: string) => (ev: { type: string; nodeItem?: string }) =>
   ev.type === "node-added" && ev.nodeItem !== wanted
-    ? `That's a different node — you can keep it or select it and press Delete. This step needs ${wanted === "output" ? "Write data" : wanted === "group_by" ? "Group By" : "Manual Input"}.`
+    ? `That's a different node — you can keep it or select it and press Delete. This step needs ${wanted === "output" ? "Write data" : wanted === "group_by" ? i18n.global.t("nodeMeta.group_by.title") : i18n.global.t("nodeMeta.manual_input.title")}.`
     : null;
 
 const wrongEdgeHint = (description: string) => (ev: { type: string }) =>
@@ -77,12 +78,12 @@ const wrongSettingsHint = (wanted: string) => (ev: { type: string }) =>
 
 export const gettingStartedTutorial: Tutorial = {
   id: "getting-started",
-  name: "Getting Started with Flowfile",
-  description: "Learn how to create your first data flow - from input to output",
+  name: i18n.global.t("tutorial.gettingStarted.name"),
+  description: i18n.global.t("tutorial.gettingStarted.description"),
   steps: [
     {
       id: "welcome",
-      title: "Welcome to Flowfile!",
+      title: i18n.global.t("tutorial.gettingStarted.welcome.title"),
       content: `
         <p>In this tutorial, you'll build your first data flow.</p>
         <p>We'll cover:</p>
@@ -102,7 +103,7 @@ export const gettingStartedTutorial: Tutorial = {
 
     {
       id: "create-flow",
-      title: "Create a New Flow",
+      title: i18n.global.t("tutorial.gettingStarted.create-flow.title"),
       content: `
         <p>Click <strong>New flow</strong> — it instantly makes a new flow you can start editing.</p>
         <p style="font-size: 12px; color: var(--color-text-secondary);">Later, the <strong>+</strong> after the flow tabs does the same, and can open a flow or create one at a specific location.</p>
@@ -119,7 +120,7 @@ export const gettingStartedTutorial: Tutorial = {
 
     {
       id: "orientation",
-      title: "Your Workspace",
+      title: i18n.global.t("tutorial.gettingStarted.orientation.title"),
       content: `
         <p>The big area is your <strong>flow canvas</strong>. You build pipelines by dragging nodes onto it and connecting them.</p>
         <p>On the left is the <strong>node palette</strong> — every building block, grouped by what it does:</p>
@@ -138,7 +139,7 @@ export const gettingStartedTutorial: Tutorial = {
 
     {
       id: "add-manual-input",
-      title: "Add Your Data",
+      title: i18n.global.t("tutorial.gettingStarted.add-manual-input.title"),
       content: `
         <p>Find <strong>Manual Input</strong> under Input Sources and <strong>drag it onto the canvas</strong>.</p>
         <p>It lets you type sample data straight into the flow — ideal for testing.</p>
@@ -150,13 +151,13 @@ export const gettingStartedTutorial: Tutorial = {
       advanceWhen: { event: "node-added", nodeItem: "manual_input" },
       isSatisfied: (ctx) => hasNodeOfItem(ctx, "manual_input"),
       wrongActionHint: wrongNodeHint("manual_input"),
-      hint: "Drag Manual Input onto the canvas",
+      hint: i18n.global.t("tutorial.gettingStarted.add-manual-input.hint"),
       highlightPadding: 4,
     },
 
     {
       id: "open-input-settings",
-      title: "Open the Node Settings",
+      title: i18n.global.t("tutorial.gettingStarted.open-input-settings.title"),
       content: `
         <p><strong>Click the Manual Input node</strong> you just added.</p>
         <p>Its settings panel opens on the right, where you can define columns and rows.</p>
@@ -168,13 +169,13 @@ export const gettingStartedTutorial: Tutorial = {
       advanceWhen: { event: "node-settings-opened", nodeOfItem: "manual_input" },
       isSatisfied: (ctx) => settingsOpenFor(ctx, "manual_input"),
       wrongActionHint: wrongSettingsHint("Manual Input"),
-      hint: "Click the highlighted node",
+      hint: i18n.global.t("tutorial.gettingStarted.open-write-settings.hint"),
       onEnter: fitCanvas,
     },
 
     {
       id: "enter-sample-data",
-      title: "Add Sample Data",
+      title: i18n.global.t("tutorial.gettingStarted.enter-sample-data.title"),
       content: `
         <p><strong>Copy</strong> the sample data below, click <strong>Edit JSON</strong>, paste it, then click <strong>Apply JSON to Table</strong>:</p>
         <div style="background: var(--color-background-muted); padding: 8px; border-radius: 4px; margin: 8px 0 4px; font-family: monospace; font-size: 11px; max-height: 120px; overflow: auto;">${SAMPLE_JSON_HTML}</div>
@@ -187,14 +188,14 @@ export const gettingStartedTutorial: Tutorial = {
       position: "left",
       interaction: "free",
       requires: ["flow", "manual_input"],
-      nextLabel: "Done",
+      nextLabel: i18n.global.t("onDevice.phaseDone"),
       highlightPadding: 4,
       onExit: closeSettingsDrawer,
     },
 
     {
       id: "add-group-by",
-      title: "Add a Group By Node",
+      title: i18n.global.t("tutorial.gettingStarted.add-group-by.title"),
       content: `
         <p><strong>Grouping</strong> summarizes data by categories — like "total revenue per country".</p>
         <p>Drag the <strong>Group By</strong> node from Aggregations onto the canvas.</p>
@@ -206,13 +207,13 @@ export const gettingStartedTutorial: Tutorial = {
       advanceWhen: { event: "node-added", nodeItem: "group_by" },
       isSatisfied: (ctx) => hasNodeOfItem(ctx, "group_by"),
       wrongActionHint: wrongNodeHint("group_by"),
-      hint: "Drag Group By onto the canvas",
+      hint: i18n.global.t("tutorial.gettingStarted.add-group-by.hint"),
       highlightPadding: 4,
     },
 
     {
       id: "connect-input-to-groupby",
-      title: "Connect Your Nodes",
+      title: i18n.global.t("tutorial.gettingStarted.connect-input-to-groupby.title"),
       content: `
         <p>Data flows between nodes through <strong>connections</strong>. Both nodes are highlighted on the canvas.</p>
         <p>Drag from the small circle on Manual Input's <strong>right side</strong> to the circle on Group By's <strong>left side</strong>.</p>
@@ -229,13 +230,13 @@ export const gettingStartedTutorial: Tutorial = {
       wrongActionHint: wrongEdgeHint(
         "Drag from Manual Input's right handle to Group By's left handle.",
       ),
-      hint: "Connect Manual Input to Group By",
+      hint: i18n.global.t("tutorial.gettingStarted.connect-input-to-groupby.hint"),
       onEnter: fitCanvas,
     },
 
     {
       id: "open-groupby-settings",
-      title: "Open Group By",
+      title: i18n.global.t("tutorial.gettingStarted.open-groupby-settings.title"),
       content: `<p><strong>Click the Group By node</strong> to configure the aggregation.</p>`,
       target: nodeTarget("group_by"),
       position: "left",
@@ -244,13 +245,13 @@ export const gettingStartedTutorial: Tutorial = {
       advanceWhen: { event: "node-settings-opened", nodeOfItem: "group_by" },
       isSatisfied: (ctx) => settingsOpenFor(ctx, "group_by"),
       wrongActionHint: wrongSettingsHint("Group By"),
-      hint: "Click the highlighted node",
+      hint: i18n.global.t("tutorial.gettingStarted.open-write-settings.hint"),
       onEnter: fitCanvas,
     },
 
     {
       id: "configure-groupby",
-      title: "Configure the Aggregation",
+      title: i18n.global.t("tutorial.gettingStarted.configure-groupby.title"),
       content: `
         <p>In the column list, <strong>right-click country</strong> and choose <strong>Group by</strong>. Then <strong>right-click revenue</strong> and choose <strong>Sum</strong>.</p>
         <p style="font-size: 12px; color: var(--color-text-secondary);">You can also drag a column into the Settings table and pick its action there. Result: total revenue per country.</p>
@@ -259,14 +260,14 @@ export const gettingStartedTutorial: Tutorial = {
       position: "left",
       interaction: "free",
       requires: ["flow", "group_by"],
-      nextLabel: "Done",
+      nextLabel: i18n.global.t("onDevice.phaseDone"),
       highlightPadding: 4,
       onExit: closeSettingsDrawer,
     },
 
     {
       id: "add-write-data",
-      title: "Add a Write Data Node",
+      title: i18n.global.t("tutorial.gettingStarted.add-write-data.title"),
       content: `
         <p>Time to save your results somewhere.</p>
         <p>Drag the <strong>Write data</strong> node from Output Operations onto the canvas.</p>
@@ -278,13 +279,13 @@ export const gettingStartedTutorial: Tutorial = {
       advanceWhen: { event: "node-added", nodeItem: "output" },
       isSatisfied: (ctx) => hasNodeOfItem(ctx, "output"),
       wrongActionHint: wrongNodeHint("output"),
-      hint: "Drag Write data onto the canvas",
+      hint: i18n.global.t("tutorial.gettingStarted.add-write-data.hint"),
       highlightPadding: 4,
     },
 
     {
       id: "connect-groupby-to-write",
-      title: "Connect the Output",
+      title: i18n.global.t("tutorial.gettingStarted.connect-groupby-to-write.title"),
       content: `
         <p>Connect <strong>Group By → Write data</strong> (both highlighted): drag from Group By's right handle to Write data's left handle.</p>
       `,
@@ -299,13 +300,13 @@ export const gettingStartedTutorial: Tutorial = {
       wrongActionHint: wrongEdgeHint(
         "Drag from Group By's right handle to Write data's left handle.",
       ),
-      hint: "Connect Group By to Write data",
+      hint: i18n.global.t("tutorial.gettingStarted.connect-groupby-to-write.hint"),
       onEnter: fitCanvas,
     },
 
     {
       id: "open-write-settings",
-      title: "Open Write Data",
+      title: i18n.global.t("tutorial.gettingStarted.open-write-settings.title"),
       content: `<p><strong>Click the Write data node</strong> to choose where results go.</p>`,
       target: nodeTarget("output"),
       position: "left",
@@ -314,13 +315,13 @@ export const gettingStartedTutorial: Tutorial = {
       advanceWhen: { event: "node-settings-opened", nodeOfItem: "output" },
       isSatisfied: (ctx) => settingsOpenFor(ctx, "output"),
       wrongActionHint: wrongSettingsHint("Write data"),
-      hint: "Click the highlighted node",
+      hint: i18n.global.t("tutorial.gettingStarted.open-write-settings.hint"),
       onEnter: fitCanvas,
     },
 
     {
       id: "configure-write-data",
-      title: "Set the Output File",
+      title: i18n.global.t("tutorial.gettingStarted.configure-write-data.title"),
       content: `
         <p>Pick a <strong>file name and location</strong> for your CSV — for example <code>revenue_per_country.csv</code>.</p>
       `,
@@ -328,14 +329,14 @@ export const gettingStartedTutorial: Tutorial = {
       position: "left",
       interaction: "free",
       requires: ["flow", "output"],
-      nextLabel: "Done",
+      nextLabel: i18n.global.t("onDevice.phaseDone"),
       highlightPadding: 4,
       onExit: closeSettingsDrawer,
     },
 
     {
       id: "open-flow-settings",
-      title: "Check the Flow Settings",
+      title: i18n.global.t("tutorial.gettingStarted.open-flow-settings.title"),
       content: `
         <p>Before running, click the <strong>gear icon</strong> to open the Flow Settings.</p>
       `,
@@ -345,14 +346,14 @@ export const gettingStartedTutorial: Tutorial = {
       requires: ["flow"],
       advanceWhen: { event: "flow-settings-opened" },
       isSatisfied: (ctx) => ctx.flowSettingsOpened,
-      hint: "Click the gear icon",
+      hint: i18n.global.t("tutorial.gettingStarted.open-flow-settings.hint"),
       showNextButton: false,
       highlightPadding: 4,
     },
 
     {
       id: "execution-settings",
-      title: "Execution Settings",
+      title: i18n.global.t("tutorial.gettingStarted.execution-settings.title"),
       content: `
         <p>Set <strong>Execution Mode</strong> to <strong>Development</strong> for this tutorial — it runs every node and keeps its result so you can inspect each step. <strong>Performance</strong> computes only what the outputs need: faster, but no previews.</p>
         <p style="font-size: 12px; color: var(--color-text-secondary);"><strong>Execution location</strong> picks the worker the flow runs on (<strong>Auto</strong> is the default worker); <strong>Parallel workers</strong> caps how many independent nodes run at once. More in the
@@ -364,12 +365,12 @@ export const gettingStartedTutorial: Tutorial = {
       interaction: "free",
       veil: false,
       requires: ["flow"],
-      nextLabel: "Done",
+      nextLabel: i18n.global.t("onDevice.phaseDone"),
     },
 
     {
       id: "run-flow",
-      title: "Run Your Flow",
+      title: i18n.global.t("tutorial.gettingStarted.run-flow.title"),
       content: `
         <p>Click <strong>Run</strong> to execute the flow.</p>
         <p style="font-size: 12px; color: var(--color-text-secondary);">In Development mode every node's result is cached, so you can preview each step afterwards.</p>
@@ -380,14 +381,14 @@ export const gettingStartedTutorial: Tutorial = {
       requires: ["flow"],
       advanceWhen: { event: "flow-run-started" },
       isSatisfied: (ctx) => ctx.runStarted,
-      hint: "Click the Run button",
+      hint: i18n.global.t("tutorial.gettingStarted.run-flow.hint"),
       showNextButton: false,
       highlightPadding: 4,
     },
 
     {
       id: "watch-run",
-      title: "Watch It Execute",
+      title: i18n.global.t("tutorial.gettingStarted.watch-run.title"),
       content: `
         <p>Flowfile processes your data node by node:</p>
         <ul style="margin: 12px 0; padding-left: 20px;">
@@ -401,12 +402,12 @@ export const gettingStartedTutorial: Tutorial = {
       interaction: "free",
       advanceWhen: { event: "flow-run-completed" },
       isSatisfied: (ctx) => ctx.runCompleted,
-      hint: "Waiting for the run to finish…",
+      hint: i18n.global.t("tutorial.gettingStarted.watch-run.hint"),
     },
 
     {
       id: "view-results",
-      title: "Explore Your Results",
+      title: i18n.global.t("tutorial.gettingStarted.view-results.title"),
       content: `
         <p><strong>Click a node</strong> to see its data in the panel at the bottom. Closed the panel? Double-click a node to open it again.</p>
         <p>Compare Manual Input (raw rows) with Group By (one row per country).</p>
@@ -418,7 +419,7 @@ export const gettingStartedTutorial: Tutorial = {
 
     {
       id: "layout-controls",
-      title: "Tidy Up with Layout Controls",
+      title: i18n.global.t("tutorial.gettingStarted.layout-controls.title"),
       content: `
         <p>Panels piling up? <strong>Click the highlighted button</strong> to open the <strong>Layout Controls</strong> and try them:</p>
         <ul style="margin: 12px 0; padding-left: 20px;">
@@ -440,7 +441,7 @@ export const gettingStartedTutorial: Tutorial = {
 
     {
       id: "save-flow",
-      title: "Save Your Flow",
+      title: i18n.global.t("tutorial.gettingStarted.save-flow.title"),
       content: `
         <p>Click the <strong>▼</strong> next to Save and choose <strong>Save As…</strong> to pick a name and folder yourself. (Plain <strong>Save</strong> stores it in Flowfile's default location.)</p>
         <p>Flows are saved as <strong>YAML</strong> — human-readable, Git-friendly, and runnable from the command line.</p>
@@ -451,14 +452,14 @@ export const gettingStartedTutorial: Tutorial = {
       requires: ["flow"],
       advanceWhen: [{ event: "save-dialog-opened" }, { event: "flow-saved" }],
       isSatisfied: (ctx) => ctx.flowSaved || ctx.saveDialogOpen,
-      hint: "Save your flow",
+      hint: i18n.global.t("tutorial.gettingStarted.save-flow.hint"),
       showNextButton: false,
       highlightPadding: 4,
     },
 
     {
       id: "save-location",
-      title: "Pick a Location",
+      title: i18n.global.t("tutorial.gettingStarted.save-location.title"),
       content: `
         <p>Choose a folder and file name, then click <strong>Create New File Here</strong>.</p>
         <p style="font-size: 12px; color: var(--color-text-secondary);">The <strong>Catalog</strong> tab registers the flow in the Data Catalog instead — handy for tracking and managing flows from one central place. For now, just save it on your local machine. Closed the dialog? Use ▼ → Save As… again, or plain Save for the default location.</p>
@@ -470,13 +471,13 @@ export const gettingStartedTutorial: Tutorial = {
       requires: ["flow"],
       advanceWhen: { event: "flow-saved" },
       isSatisfied: (ctx) => ctx.flowSaved,
-      hint: "Choose where to save, then create the file",
+      hint: i18n.global.t("tutorial.gettingStarted.save-location.hint"),
       showNextButton: false,
     },
 
     {
       id: "generate-code",
-      title: "Generate Python Code",
+      title: i18n.global.t("tutorial.gettingStarted.generate-code.title"),
       content: `
         <p>Click <strong>Code</strong> to see your flow as Python/Polars code — great for Python projects, learning Polars, or production pipelines.</p>
       `,
@@ -485,14 +486,14 @@ export const gettingStartedTutorial: Tutorial = {
       interaction: "spotlight",
       advanceWhen: { event: "code-generator-opened" },
       isSatisfied: (ctx) => ctx.codeGeneratorOpened,
-      hint: "Click the Code button",
+      hint: i18n.global.t("tutorial.gettingStarted.generate-code.hint"),
       showNextButton: false,
       highlightPadding: 4,
     },
 
     {
       id: "code-preview",
-      title: "Your Python Code",
+      title: i18n.global.t("tutorial.gettingStarted.code-preview.title"),
       content: `
         <p>This is your flow as Python code, in a pane beside the canvas (drag its left edge to resize it). <strong>FlowFrame</strong> is Flowfile's Python API; <strong>Polars</strong> is pure Polars code with no Flowfile dependency; <strong>Project</strong> exports a runnable project; <strong>Notebook</strong> lets you edit the flow as Python cells.</p>
         <p><strong>Export Code</strong> saves the FlowFrame or Polars code as a .py file; the pane remembers the mode you pick for next time.</p>
@@ -504,7 +505,7 @@ export const gettingStartedTutorial: Tutorial = {
 
     {
       id: "completion",
-      title: "Congratulations!",
+      title: i18n.global.t("tutorial.gettingStarted.completion.title"),
       content: `
         <p>You've built, run, saved, and exported your first flow.</p>
         <p>Handy shortcuts for next time:</p>

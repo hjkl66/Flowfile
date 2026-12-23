@@ -3,12 +3,12 @@
     <div class="panel-top">
       <div class="panel-header">
         <h2>
-          Custom Nodes
+          {{ t("menu.catalogCustomNodes") }}
           <span v-if="countLabel" class="panel-count">{{ countLabel }}</span>
         </h2>
         <div class="header-actions">
           <el-button size="small" type="primary" data-testid="custom-nodes-new" @click="newNode">
-            <i class="fa-solid fa-plus" /> New node
+            <i class="fa-solid fa-plus" /> {{ t("customNodes.newNode") }}
           </el-button>
           <el-button
             v-if="!aiSettings.aiDisabled"
@@ -19,10 +19,10 @@
             <i class="fa-solid fa-wand-magic-sparkles" /> Build with AI
           </el-button>
           <el-button size="small" @click="openManageFolders">
-            <i class="fa-solid fa-folder-tree" /> Manage folders
+            <i class="fa-solid fa-folder-tree" /> {{ t("customNodes.manageFolders") }}
           </el-button>
           <el-button size="small" :loading="rescanning" @click="rescan">
-            <i class="fa-solid fa-arrows-rotate" /> Rescan
+            <i class="fa-solid fa-arrows-rotate" /> {{ t("customNodes.rescan") }}
           </el-button>
         </div>
       </div>
@@ -34,7 +34,7 @@
       <el-input
         v-if="nodes.length"
         v-model="search"
-        placeholder="Search nodes"
+        :placeholder="t('community.searchPlaceholder')"
         clearable
         size="small"
         class="node-search"
@@ -47,15 +47,15 @@
     <EmptyState
       v-if="!loading && nodes.length === 0"
       icon="fa-solid fa-cube"
-      title="No custom nodes yet"
+      :title="t('customNodes.emptyTitle')"
       description="Build one in the Node Designer, or mount a folder that already contains custom-node .py files."
     >
       <template #actions>
         <el-button size="small" type="primary" @click="newNode">
-          <i class="fa-solid fa-plus" /> Open Node Designer
+          <i class="fa-solid fa-plus" /> {{ t("customNodes.openDesigner") }}
         </el-button>
         <el-button size="small" @click="openManageFolders">
-          <i class="fa-solid fa-folder-plus" /> Mount a folder
+          <i class="fa-solid fa-folder-plus" /> {{ t("customNodes.mountFolder") }}
         </el-button>
       </template>
     </EmptyState>
@@ -63,11 +63,11 @@
     <EmptyState
       v-else-if="!loading && visibleNodes.length === 0"
       icon="fa-solid fa-magnifying-glass"
-      title="No nodes match your search"
+      :title="t('nodeBrowser.noMatch')"
       :description="`Nothing found for “${search.trim()}”.`"
     >
       <template #actions>
-        <el-button size="small" @click="search = ''">Clear search</el-button>
+        <el-button size="small" @click="search = ''">{{ t("common.clearSearch") }}</el-button>
       </template>
     </EmptyState>
 
@@ -89,7 +89,12 @@
     </div>
 
     <!-- Manage folders dialog -->
-    <el-dialog v-model="foldersOpen" title="Custom-node folders" width="620px" align-center>
+    <el-dialog
+      v-model="foldersOpen"
+      :title="t('customNodes.foldersTitle')"
+      width="620px"
+      align-center
+    >
       <p class="dialog-hint">
         Mounted folders are scanned alongside the default directory. Unmounting never deletes files.
       </p>
@@ -104,17 +109,22 @@
         @close="mountError = null"
       />
 
-      <el-table :data="mounts" size="small" empty-text="No mounted folders" class="mounts-table">
-        <el-table-column label="Path" min-width="260">
+      <el-table
+        :data="mounts"
+        size="small"
+        empty-:text="t('customNodes.noMounts')"
+        class="mounts-table"
+      >
+        <el-table-column :label="t('flowDetail.path')" min-width="260">
           <template #default="{ row }">
             <code class="mount-path">{{ row.path }}</code>
-            <span v-if="!row.exists" class="chip chip-missing">missing</span>
+            <span v-if="!row.exists" class="chip chip-missing">{{ t("customNodes.missing") }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="Nodes" width="80" align="center">
+        <el-table-column :label="t('customNodes.colNodes')" width="80" align="center">
           <template #default="{ row }">{{ row.node_count }}</template>
         </el-table-column>
-        <el-table-column label="Errors" width="80" align="center">
+        <el-table-column :label="t('customNodes.colErrors')" width="80" align="center">
           <template #default="{ row }">
             <span :class="{ 'error-count': row.error_count > 0 }">{{ row.error_count }}</span>
           </template>
@@ -128,7 +138,7 @@
               :loading="removingPath === row.path"
               @click="removeMount(row.path)"
             >
-              Unmount
+              {{ t("customNodes.unmount") }}
             </el-button>
           </template>
         </el-table-column>
@@ -137,32 +147,32 @@
       <div class="add-mount-row">
         <el-input
           v-model="newMountPath"
-          placeholder="Absolute path to a folder of custom-node .py files"
+          :placeholder="t('customNodes.mountPlaceholder')"
           size="small"
           clearable
           @keyup.enter="addMount"
         />
         <el-button size="small" @click="browseOpen = true">
-          <i class="fa-solid fa-folder-open" /> Browse…
+          <i class="fa-solid fa-folder-open" /> {{ t("common.browse") }}
         </el-button>
         <el-button size="small" type="primary" :loading="adding" @click="addMount">
-          <i class="fa-solid fa-plus" /> Mount
+          <i class="fa-solid fa-plus" /> {{ t("customNodes.mount") }}
         </el-button>
       </div>
       <p class="dialog-note">
-        Pick a folder with <strong>Browse…</strong>, or paste an absolute path to a folder of
-        custom-node <code>.py</code> files.
+        Pick a folder with <strong>{{ t("common.browse") }}</strong
+        >, or paste an absolute path to a folder of custom-node <code>.py</code> files.
       </p>
 
       <template #footer>
-        <el-button @click="foldersOpen = false">Close</el-button>
+        <el-button @click="foldersOpen = false">{{ t("flowTab.close") }}</el-button>
       </template>
     </el-dialog>
 
     <!-- Directory picker (browses the machine running core; works in web and desktop) -->
     <el-dialog
       v-model="browseOpen"
-      title="Select a custom-node folder"
+      :title="t('customNodes.selectFolderTitle')"
       width="70%"
       :close-on-click-modal="false"
       append-to-body

@@ -1,7 +1,7 @@
 <template>
   <div class="flow-detail">
     <button class="back-btn" @click="$emit('close')">
-      <i class="fa-solid fa-arrow-left"></i> Back
+      <i class="fa-solid fa-arrow-left"></i> {{ t("common.back") }}
     </button>
     <!-- Header -->
     <div class="detail-header">
@@ -19,7 +19,7 @@
           </template>
           <template v-else>
             <h2>{{ flow.name }}</h2>
-            <button class="btn-icon-inline" title="Rename" @click="startRename">
+            <button class="btn-icon-inline" :title="t('flowDetail.rename')" @click="startRename">
               <i class="fa-solid fa-pen"></i>
             </button>
             <SharedBadge :access="flow.access" />
@@ -34,7 +34,7 @@
           @click="$emit('runFlow', flow.id)"
         >
           <i class="fa-solid fa-play"></i>
-          Run Flow
+          {{ t("flowDetail.runFlow") }}
         </button>
         <button
           v-else-if="isFlowRunning"
@@ -42,7 +42,7 @@
           @click="$emit('cancelFlowRun', flow.id)"
         >
           <i class="fa-solid fa-stop"></i>
-          Cancel Run
+          {{ t("flowDetail.cancelRun") }}
         </button>
         <button
           v-if="hasFile"
@@ -70,7 +70,7 @@
             title="Copy the flow as text"
           >
             <i :class="copying ? 'fa-solid fa-spinner fa-spin' : 'fa-regular fa-copy'"></i>
-            Copy
+            {{ t("canvasMenu.copy") }}
             <i class="fa-solid fa-angle-down copy-caret"></i>
           </button>
           <template #dropdown>
@@ -101,7 +101,7 @@
           @click="showShareDialog = true"
         >
           <i class="fa-solid fa-share-nodes"></i>
-          Share
+          {{ t("flowDetail.share") }}
         </button>
         <button
           v-if="canManage(flow)"
@@ -110,7 +110,7 @@
           @click="$emit('deleteFlow', flow.id)"
         >
           <i class="fa-solid fa-trash"></i>
-          Delete
+          {{ t("canvasMenu.delete") }}
         </button>
       </div>
     </div>
@@ -148,25 +148,25 @@
 
     <div class="meta-grid">
       <div class="meta-card">
-        <span class="meta-label">Total Runs</span>
+        <span class="meta-label">{{ t("catalogOverview.totalRuns") }}</span>
         <span class="meta-value">{{ flow.run_count }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">Last Run</span>
+        <span class="meta-label">{{ t("flowDetail.lastRun") }}</span>
         <span class="meta-value">{{
           flow.last_run_at ? formatDate(flow.last_run_at) : t("scheduleDetail.never")
         }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">Artifacts</span>
+        <span class="meta-label">{{ t("dataDock.tabArtifacts") }}</span>
         <span class="meta-value">{{ flow.artifact_count ?? 0 }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">Status</span>
+        <span class="meta-label">{{ t("runDetail.status") }}</span>
         <span class="meta-value" :class="statusClass">{{ statusText }}</span>
       </div>
       <div v-if="movable" class="meta-card meta-card--wide" data-testid="flow-schema">
-        <span class="meta-label">Schema</span>
+        <span class="meta-label">{{ t("nodeSettings.tabs.schema") }}</span>
         <el-select
           :model-value="flow.namespace_id"
           size="small"
@@ -185,14 +185,17 @@
         </el-select>
       </div>
       <div class="meta-card meta-card--wide">
-        <span class="meta-label">Path</span>
+        <span class="meta-label">{{ t("flowDetail.path") }}</span>
         <span class="meta-value mono">{{ flow.flow_path }}</span>
       </div>
     </div>
 
     <!-- Run History -->
     <div ref="runHistorySection" class="section">
-      <h3><i class="fa-solid fa-clock-rotate-left section-icon"></i> Run History</h3>
+      <h3>
+        <i class="fa-solid fa-clock-rotate-left section-icon"></i>
+        {{ t("catalogOverview.runHistory") }}
+      </h3>
       <RunHistoryTable
         :registration-id="flow.id"
         collapsible
@@ -205,14 +208,14 @@
 
     <!-- Schedules Section -->
     <CollapsibleSection
-      title="Schedules"
+      :title="t('catalog.schedules')"
       icon="fa-solid fa-calendar-days"
       persist-key="flow.schedules"
       :count="schedulesPending ? undefined : catalogStore.flowSchedules.length"
     >
       <template v-if="runnable" #actions>
         <el-button size="small" type="primary" @click="$emit('addSchedule', flow.id)">
-          <i class="fa-solid fa-plus" /> Add
+          <i class="fa-solid fa-plus" /> {{ t("nodeUi.window.add") }}
         </el-button>
       </template>
 
@@ -225,7 +228,7 @@
               <span v-if="schedulesPending" class="skeleton-value"></span>
               <template v-else>{{ catalogStore.flowSchedules.length }}</template>
             </span>
-            <span class="summary-label">Total</span>
+            <span class="summary-label">{{ t("runHistory.total") }}</span>
           </div>
         </div>
         <div class="summary-card">
@@ -235,7 +238,7 @@
               <span v-if="schedulesPending" class="skeleton-value"></span>
               <template v-else>{{ scheduleEnabledCount }}</template>
             </span>
-            <span class="summary-label">Enabled</span>
+            <span class="summary-label">{{ t("scheduleTable.enabled") }}</span>
           </div>
         </div>
         <div class="summary-card">
@@ -245,7 +248,7 @@
               <span v-if="schedulesPending" class="skeleton-value"></span>
               <template v-else>{{ scheduleRunningCount }}</template>
             </span>
-            <span class="summary-label">Running</span>
+            <span class="summary-label">{{ t("results.running") }}</span>
           </div>
         </div>
       </div>
@@ -287,7 +290,7 @@
         (flow.tables_produced && flow.tables_produced.length > 0) ||
         (flow.tables_read && flow.tables_read.length > 0)
       "
-      title="Data Lineage"
+      :title="t('flowDetail.dataLineage')"
       icon="fa-solid fa-diagram-project"
       persist-key="flow.lineage"
       :default-open="false"
@@ -298,7 +301,7 @@
         <div v-if="flow.tables_read && flow.tables_read.length > 0" class="lineage-group">
           <div class="lineage-group-header">
             <span class="lineage-label read-label">
-              <i class="fa-solid fa-arrow-right-to-bracket"></i> Reads
+              <i class="fa-solid fa-arrow-right-to-bracket"></i> {{ t("flowDetail.reads") }}
             </span>
             <span class="lineage-count">{{ flow.tables_read.length }}</span>
           </div>
@@ -319,7 +322,7 @@
         <div v-if="flow.tables_produced && flow.tables_produced.length > 0" class="lineage-group">
           <div class="lineage-group-header">
             <span class="lineage-label produced-label">
-              <i class="fa-solid fa-arrow-right-from-bracket"></i> Produces
+              <i class="fa-solid fa-arrow-right-from-bracket"></i> {{ t("flowDetail.produces") }}
             </span>
             <span class="lineage-count">{{ flow.tables_produced.length }}</span>
           </div>
@@ -341,7 +344,7 @@
 
     <!-- Artifacts Section -->
     <CollapsibleSection
-      title="Global Artifacts"
+      :title="t('flowDetail.globalArtifacts')"
       icon="fa-solid fa-cube"
       persist-key="flow.artifacts"
       :default-open="false"
@@ -362,11 +365,11 @@
       <table v-else class="styled-table artifacts-table">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Version</th>
-            <th>Type</th>
-            <th>Size</th>
-            <th>Created</th>
+            <th>{{ t("groups.name") }}</th>
+            <th>{{ t("artifactDetail.version") }}</th>
+            <th>{{ t("dataDock.colType") }}</th>
+            <th>{{ t("flowDetail.size") }}</th>
+            <th>{{ t("scheduleDetail.created") }}</th>
           </tr>
         </thead>
         <tbody>

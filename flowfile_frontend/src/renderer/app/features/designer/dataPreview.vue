@@ -38,14 +38,14 @@
           :class="{ active: activeTab === 'data' }"
           @click="activeTab = 'data'"
         >
-          Data
+          {{ t("dataDock.tabData") }}
         </button>
         <button
           class="preview-tab"
           :class="{ active: activeTab === 'artifacts' }"
           @click="activeTab = 'artifacts'"
         >
-          Artifacts
+          {{ t("dataDock.tabArtifacts") }}
           <span class="dp-tab-badge">{{
             nodeArtifacts.published_count +
             nodeArtifacts.consumed_count +
@@ -62,7 +62,7 @@
       >
         <!-- Output selector for multi-output nodes -->
         <div v-if="hasMultipleOutputs" class="output-selector">
-          <span class="output-selector__label">Output:</span>
+          <span class="output-selector__label">{{ t("dataDock.output") }}</span>
           <button
             v-for="output in nodeOutputs"
             :key="output.id"

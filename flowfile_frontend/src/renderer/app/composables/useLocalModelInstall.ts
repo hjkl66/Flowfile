@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { computed, onBeforeUnmount, ref } from "vue";
 import { useAiSettingsStore } from "../stores/ai-settings-store";
 import {
@@ -53,13 +54,15 @@ export function useLocalModelInstall(onInstalled: () => void, options: InstallOp
   const phaseLabel = computed(() => {
     const size = formatDownloadMb(installingModel.value?.approxDownloadMb);
     const labels: Record<string, string> = {
-      downloading_binary: "Downloading runtime…",
-      extracting: "Extracting…",
-      downloading_model: size ? `Downloading model (~${size})…` : "Downloading model…",
-      verifying: "Verifying…",
-      done: "Done",
+      downloading_binary: i18n.global.t("onDevice.phaseRuntime"),
+      extracting: i18n.global.t("onDevice.phaseExtracting"),
+      downloading_model: size
+        ? `Downloading model (~${size})…`
+        : i18n.global.t("onDevice.phaseModel"),
+      verifying: i18n.global.t("onDevice.phaseVerifying"),
+      done: i18n.global.t("onDevice.phaseDone"),
     };
-    return labels[installPhase.value] ?? "Installing…";
+    return labels[installPhase.value] ?? i18n.global.t("kernelSidebar.installing");
   });
 
   const finish = (error: string | null): void => {

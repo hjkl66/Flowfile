@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="mb-3">
-      <h2 class="page-title">Assistant</h2>
+      <h2 class="page-title">{{ t("help.aiSettings.assistant") }}</h2>
       <p class="page-description">Models for every AI feature, and how the agent changes flows.</p>
     </div>
 
@@ -19,21 +19,23 @@
           class="fa-solid card-toggle__caret"
           :class="isOpen('card-models') ? 'fa-chevron-down' : 'fa-chevron-right'"
         ></i>
-        <h3 class="card-title">Models</h3>
+        <h3 class="card-title">{{ t("catalogTree.models") }}</h3>
       </button>
       <div v-show="isOpen('card-models')" class="card-content">
         <div v-if="!aiSettings.hasConfiguredProvider" class="info-box">
           <i class="fa-solid fa-circle-info"></i>
           <div class="info-body">
-            <p><strong>No provider configured yet</strong></p>
+            <p>
+              <strong>{{ t("aiSettings.noProvider") }}</strong>
+            </p>
             <p>
               Add a key under
               <button type="button" class="inline-link" @click="emit('navigate', 'providers')">
-                Providers
+                {{ t("aiSettings.providersLink") }}
               </button>
               or set up
               <button type="button" class="inline-link" @click="emit('navigate', 'providers')">
-                On-device AI</button
+                {{ t("aiPanel.localHeading") }}</button
               >, then pick the model here.
             </p>
           </div>
@@ -47,7 +49,9 @@
 
           <div class="model-row">
             <div class="model-field">
-              <label class="model-field__label" for="ai-main-provider"> Provider </label>
+              <label class="model-field__label" for="ai-main-provider">
+                {{ t("aiPanel.provider") }}
+              </label>
               <el-select
                 id="ai-main-provider"
                 size="default"
@@ -80,7 +84,7 @@
               </p>
             </div>
             <div class="model-field">
-              <label class="model-field__label" for="ai-main-model">Model</label>
+              <label class="model-field__label" for="ai-main-model">{{ t("aiPanel.model") }}</label>
               <!-- Local runs a single loaded model — show it read-only and point
                    to the On-device tab rather than offer a duplicate picker. -->
               <div v-if="isLocalComplex" id="ai-main-model" class="model-static">
@@ -95,7 +99,7 @@
                 :model-value="aiSettings.selectedModel ?? ''"
                 @change="onMainModelChange"
               >
-                <el-option value="" label="Provider default" />
+                <el-option value="" :label="t('aiSettings.providerDefault')" />
                 <el-option v-for="m in mainModels" :key="m" :value="m" :label="m" />
               </el-select>
             </div>
@@ -106,8 +110,8 @@
           <div class="task-table" role="table" aria-label="Models per task">
             <div class="task-row task-row--head" role="row">
               <span role="columnheader">Task</span>
-              <span role="columnheader">Provider</span>
-              <span role="columnheader">Model</span>
+              <span role="columnheader">{{ t("aiPanel.provider") }}</span>
+              <span role="columnheader">{{ t("aiPanel.model") }}</span>
             </div>
             <template v-for="group in TASK_GROUPS" :key="group.key">
               <div class="task-group" role="row">
@@ -173,13 +177,13 @@
                     v-if="ownPick(task.surface)"
                     :id="`ai-task-model-${task.surface}`"
                     size="default"
-                    placeholder="Provider default"
+                    :placeholder="t('aiSettings.providerDefault')"
                     popper-class="model-select-dropdown"
                     :aria-label="`${group.name}, ${task.label}: model`"
                     :model-value="ownPick(task.surface)?.model ?? ''"
                     @change="(value: string) => setTaskModel(task.surface, value)"
                   >
-                    <el-option value="" label="Provider default" />
+                    <el-option value="" :label="t('aiSettings.providerDefault')" />
                     <el-option
                       v-for="m in taskModels(task.surface)"
                       :key="m"
@@ -296,7 +300,7 @@
               @change="aiSettings.simpleBuildPreferred = true"
             />
             <span class="option__body">
-              <span class="option__name">Simple build</span>
+              <span class="option__name">{{ t("aiSettings.simpleBuildLabel") }}</span>
               <span class="option__desc"
                 >Generate a whole flow in one reply and choose whether to add it to the
                 canvas.</span
@@ -325,7 +329,9 @@
           </label>
         </div>
 
-        <span class="option-group__label option-group__label--spaced">Verification</span>
+        <span class="option-group__label option-group__label--spaced">{{
+          t("aiSettings.verification")
+        }}</span>
         <div class="option-list">
           <label class="option" :class="{ 'option--disabled': isLocalComplex }">
             <input
@@ -336,7 +342,7 @@
               @change="onVerifyChange"
             />
             <span class="option__body">
-              <span class="option__name">Verify plan completion</span>
+              <span class="option__name">{{ t("aiSettings.verifyName") }}</span>
               <span class="option__desc">
                 Checks that every plan step was applied: one more model call per run. Helps when
                 plans stop after step 1.
@@ -350,6 +356,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed } from "vue";
 import { ElOption, ElSelect } from "element-plus";
 import { useAiSettingsStore } from "../../stores/ai-settings-store";
@@ -360,6 +367,8 @@ import type {
 import { useSectionToggle } from "../../components/common/CollapsibleSection/useSectionToggle";
 import { useTaskModels, withSelected } from "../../composables/useTaskModels";
 import { LOCAL_PROVIDER_ID } from "./localModelApi";
+
+const { t } = useI18n();
 
 const emit = defineEmits<{
   (e: "navigate", tab: string): void;
@@ -459,7 +468,11 @@ const TASK_GROUPS: ReadonlyArray<TaskGroup> = [
     key: "assistant",
     name: "Assistant",
     tasks: [
-      { surface: "chat", label: "Chat", hint: "Answers questions about the open flow." },
+      {
+        surface: "chat",
+        label: t("aiPanel.modeChat"),
+        hint: "Answers questions about the open flow.",
+      },
       {
         surface: "intent_classifier",
         label: "Auto: chat or agent",
@@ -472,12 +485,12 @@ const TASK_GROUPS: ReadonlyArray<TaskGroup> = [
       },
       {
         surface: "agent",
-        label: "Agent",
+        label: t("aiSettings.agentLabel"),
         hint: "Changes the flow step by step, staged for review.",
       },
       {
         surface: "simple_build",
-        label: "Simple build",
+        label: t("aiSettings.simpleBuildLabel"),
         hint: "Writes a whole flow from one request.",
       },
       {
@@ -498,16 +511,24 @@ const TASK_GROUPS: ReadonlyArray<TaskGroup> = [
     tasks: [
       {
         surface: "settings_autocomplete",
-        label: "Node settings",
+        label: t("aiSettings.nodeJsonName"),
         hint: "Suggestions in a node's settings.",
       },
-      { surface: "cron", label: "Schedules", hint: "Turns a schedule in words into cron." },
+      {
+        surface: "cron",
+        label: t("catalog.schedules"),
+        hint: "Turns a schedule in words into cron.",
+      },
       {
         surface: "explain",
         label: "Node actions",
         hint: "Explains a node, rewrites its code or writes its description.",
       },
-      { surface: "docgen", label: "Documentation", hint: "Writes a flow's documentation." },
+      {
+        surface: "docgen",
+        label: t("sidebar.documentation"),
+        hint: "Writes a flow's documentation.",
+      },
       { surface: "lineage", label: "Lineage", hint: "Answers questions about a flow's runs." },
       { surface: "ghost_node", label: "Next node", hint: "Suggests the next node." },
       {
@@ -542,7 +563,11 @@ const TASK_GROUPS: ReadonlyArray<TaskGroup> = [
     key: "dashboards",
     name: "Dashboards",
     tasks: [
-      { surface: "chart", label: "Charts", hint: "Builds a chart from a description." },
+      {
+        surface: "chart",
+        label: t("vizLibrary.tabCharts"),
+        hint: "Builds a chart from a description.",
+      },
       {
         surface: "dashboard",
         label: "Dashboard pages",

@@ -32,9 +32,13 @@
         show-icon
       >
         <template #title>
-          <span>You have unsaved changes from a previous session.</span>
-          <button class="btn btn-sm btn-primary" @click="store.restore()">Restore</button>
-          <button class="btn btn-sm btn-secondary" @click="store.discardDraft()">Discard</button>
+          <span>{{ t("nodeDesigner.restoreBanner") }}</span>
+          <button class="btn btn-sm btn-primary" @click="store.restore()">
+            {{ t("backupsCard.restore") }}
+          </button>
+          <button class="btn btn-sm btn-secondary" @click="store.discardDraft()">
+            {{ t("nodeDesigner.discard") }}
+          </button>
         </template>
       </el-alert>
 

@@ -3,10 +3,10 @@
     <div v-if="isKernelEnv" class="kernel-picker">
       <template v-if="kernelsAvailable && kernels.length">
         <div class="kernel-select-row">
-          <label class="kernel-label">Kernel</label>
+          <label class="kernel-label">{{ t("community.kernelBadge") }}</label>
           <el-select
             v-model="selectedKernelId"
-            placeholder="Select a kernel…"
+            :placeholder="t('customNodeView.selectKernel')"
             class="kernel-select-el"
           >
             <el-option v-for="k in sortedKernels" :key="k.id" :value="k.id" :label="k.name">
@@ -27,14 +27,14 @@
           <button
             class="btn btn-sm btn-icon btn-secondary"
             type="button"
-            title="Refresh kernels"
+            :title="t('testPanel.refreshKernels')"
             @click="refreshKernels"
           >
             <i class="fa-solid fa-rotate" :class="{ 'fa-spin': kernelsLoading }"></i>
           </button>
         </div>
         <div v-if="matchUnavailable && hasDeps" class="kernel-match-hint kernel-match-hint--muted">
-          Package matching unavailable — showing all kernels.
+          {{ t("customNodeView.matchUnavailable") }}
         </div>
         <template v-else-if="hasDeps && !matchLoading">
           <div
@@ -54,9 +54,9 @@
             </button>
           </div>
           <div v-else-if="!hasFullMatch" class="kernel-match-hint">
-            <span>No kernel has all required packages.</span>
+            <span>{{ t("customNodeView.noFullMatch") }}</span>
             <button class="kernel-action-btn" type="button" @click="createDialogOpen = true">
-              Create kernel for this node
+              {{ t("customNodeView.createKernelForNode") }}
             </button>
           </div>
         </template>
@@ -64,17 +64,17 @@
       <span v-else class="kernel-empty">
         <i class="fa-solid fa-triangle-exclamation"></i>
         <span>
-          This node runs in an isolated kernel, but none are available —
-          <router-link :to="{ name: 'compute', query: { tab: 'kernels' } }"
-            >Open Python Kernels</router-link
-          >
+          {{ t("testPanel.noKernels") }}
+          <router-link :to="{ name: 'compute', query: { tab: 'kernels' } }">{{
+            t("customNodeView.openKernels")
+          }}</router-link>
         </span>
         <button
           class="kernel-action-btn kernel-action-btn--primary"
           type="button"
           @click="createDialogOpen = true"
         >
-          Create kernel for this node
+          {{ t("customNodeView.createKernelForNode") }}
         </button>
       </span>
     </div>
@@ -87,13 +87,13 @@
       <EmptyState
         v-else-if="!store.dryRun.result && !store.dryRun.running"
         icon="fa-solid fa-flask"
-        title="No results yet"
+        :title="t('testPanel.noResults')"
         description="Run the test to send your sample data through the node."
       />
       <EmptyState
         v-else-if="store.dryRun.running"
         icon="fa-solid fa-spinner fa-spin"
-        title="Running…"
+        :title="t('testPanel.running')"
       />
       <DryRunResults v-else-if="store.dryRun.result" :result="store.dryRun.result" />
     </div>
@@ -107,6 +107,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useNodeDesignerStore } from "@/stores/node-designer-store";
@@ -117,6 +118,8 @@ import { describeMatch, fallbackSuggestion } from "@/components/kernel/kernelMat
 import DryRunResults from "./DryRunResults.vue";
 import EmptyState from "../../../../components/common/EmptyState/EmptyState.vue";
 import { useDryRunTest } from "../../composables/useDryRunTest";
+
+const { t } = useI18n();
 
 const store = useNodeDesignerStore();
 

@@ -13,6 +13,7 @@
 // when the backend reports `error: "diff_drift"` the diff stays
 // staged and the user sees which node ids vanished.
 
+import { useI18n } from "vue-i18n";
 import { computed, onMounted, ref } from "vue";
 
 import { fetchNodeTemplates } from "../../composables/useNodes";
@@ -33,6 +34,8 @@ import AiDiffColumns from "./AiDiffColumns.vue";
 import AiDiffStepIcon from "./AiDiffStepIcon.vue";
 import StagedCodeBlock from "./StagedCodeBlock.vue";
 import { codeChangeOf, codeOfNode } from "./stagedCode";
+
+const { t } = useI18n();
 
 const context = assistantHost().context;
 
@@ -382,7 +385,7 @@ const confirmReject = (): void => {
           v-if="error.kind === 'drift' && error.missingNodeIds.length > 0"
           class="ai-diff-preview__error-hint"
         >
-          Missing node ids:
+          {{ t("aiDiff.missingNodeIds") }}
           <code v-for="id in error.missingNodeIds" :key="id" class="ai-diff-preview__node-id">
             #{{ id }}
           </code>
@@ -391,7 +394,7 @@ const confirmReject = (): void => {
           v-else-if="error.kind === 'inconsistent' && error.missingEndpoints.length > 0"
           class="ai-diff-preview__error-hint"
         >
-          Missing endpoint id(s):
+          {{ t("aiDiff.missingEndpoints") }}
           <code
             v-for="ep in error.missingEndpoints"
             :key="`${ep.nodeId}-${ep.role}`"
@@ -442,7 +445,7 @@ const confirmReject = (): void => {
               :after="add.predicted_output_schema"
             />
             <div v-if="additionCodes[idx]" class="ai-diff-preview__code">
-              <span class="ai-diff-preview__mod-label">Code</span>
+              <span class="ai-diff-preview__mod-label">{{ t("workspaceTabs.code") }}</span>
               <StagedCodeBlock :code="additionCodes[idx]!" />
             </div>
             <button
@@ -527,13 +530,13 @@ const confirmReject = (): void => {
             </button>
             <div v-if="expandedModifications.has(idx)" class="ai-diff-preview__mod-diff">
               <div class="ai-diff-preview__mod-side">
-                <span class="ai-diff-preview__mod-label">Before</span>
+                <span class="ai-diff-preview__mod-label">{{ t("aiDiff.before") }}</span>
                 <pre class="ai-diff-preview__settings ai-diff-preview__settings--old">{{
                   formatSettings(mod.old_settings)
                 }}</pre>
               </div>
               <div class="ai-diff-preview__mod-side">
-                <span class="ai-diff-preview__mod-label">After</span>
+                <span class="ai-diff-preview__mod-label">{{ t("aiDiff.after") }}</span>
                 <pre class="ai-diff-preview__settings ai-diff-preview__settings--new">{{
                   formatSettings(mod.new_settings)
                 }}</pre>
@@ -553,7 +556,7 @@ const confirmReject = (): void => {
             <span class="ai-diff-preview__step-text">
               <span class="ai-diff-preview__connection-line">{{ renderConnection(c) }}</span>
             </span>
-            <span class="ai-diff-preview__badge">Connected</span>
+            <span class="ai-diff-preview__badge">{{ t("ga.connected") }}</span>
           </div>
         </article>
 
@@ -597,7 +600,9 @@ const confirmReject = (): void => {
             <span class="ai-diff-preview__step-text">
               <span class="ai-diff-preview__connection-line">{{ renderConnection(c) }}</span>
             </span>
-            <span class="ai-diff-preview__badge ai-diff-preview__badge--remove">Disconnected</span>
+            <span class="ai-diff-preview__badge ai-diff-preview__badge--remove">{{
+              t("dataDock.logDisconnected")
+            }}</span>
           </div>
         </article>
       </div>
@@ -611,7 +616,7 @@ const confirmReject = (): void => {
           :disabled="disabled"
           @click="handleReject"
         >
-          Reject
+          {{ t("aiDiff.reject") }}
         </button>
         <button
           type="button"
@@ -619,7 +624,7 @@ const confirmReject = (): void => {
           :disabled="disabled"
           @click="handleAccept"
         >
-          Accept
+          {{ t("aiDiff.accept") }}
         </button>
       </template>
       <div v-else class="ai-diff-preview__reject-confirm">
@@ -631,7 +636,7 @@ const confirmReject = (): void => {
           v-model="rejectionNote"
           class="ai-diff-preview__reject-input"
           rows="2"
-          placeholder="Optional"
+          :placeholder="t('common.optional')"
         ></textarea>
         <div class="ai-diff-preview__reject-actions">
           <button
@@ -639,7 +644,7 @@ const confirmReject = (): void => {
             class="ai-diff-preview__btn ai-diff-preview__btn--secondary"
             @click="cancelReject"
           >
-            Cancel
+            {{ t("dashboardToasts.cancel") }}
           </button>
           <button
             type="button"
@@ -647,7 +652,7 @@ const confirmReject = (): void => {
             :disabled="disabled"
             @click="confirmReject"
           >
-            Confirm reject
+            {{ t("aiDiff.confirmReject") }}
           </button>
         </div>
       </div>

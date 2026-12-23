@@ -2,6 +2,7 @@
 // against the DesignerState wire contracts. The frontend never generates Python:
 // save posts {mode:"designer", designer_state} (or {mode:"code", code}); load
 // consumes get-custom-node parse_result -> visual editing or code-only mode.
+import i18n from "../../i18n";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useNodeDesignerStore } from "@/stores/node-designer-store";
 import {
@@ -181,7 +182,7 @@ async function handleNameTaken(err: NodeNameTakenError): Promise<boolean> {
     const answer = await ElMessageBox.prompt(err.message, "Choose another name", {
       inputValue: `${current.trim()} 2`,
       confirmButtonText: "Save with this name",
-      cancelButtonText: "Cancel",
+      cancelButtonText: i18n.global.t("dashboardToasts.cancel"),
       inputValidator: (value: string) => {
         const trimmed = (value ?? "").trim();
         if (!trimmed) return "Give the node a name.";
@@ -202,12 +203,12 @@ async function handleConflict(body: SaveCustomNodeBody): Promise<boolean> {
   try {
     await ElMessageBox.confirm(
       "This node file changed on disk (another window or a manual edit). Reload the file and lose your changes, or overwrite it?",
-      "File changed on disk",
+      i18n.global.t("nodeDesigner.conflictTitle"),
       {
-        confirmButtonText: "Overwrite",
-        cancelButtonText: "Reload file",
+        confirmButtonText: i18n.global.t("nodeDesigner.overwrite"),
+        cancelButtonText: i18n.global.t("nodeDesigner.reloadFile"),
         type: "warning",
-        // Closing the dialog (its x, Esc, a click outside) keeps the draft; only "Reload file" reloads.
+        // Closing the dialog (its x, Esc, a click outside) keeps the draft; only i18n.global.t('nodeDesigner.reloadFile') reloads.
         distinguishCancelAndClose: true,
       },
     );
