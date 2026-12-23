@@ -300,6 +300,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, ref } from "vue";
 import { ElMessage } from "element-plus";
 import AiNotSetUp from "../../../features/ai/frame/AiNotSetUp.vue";
@@ -324,6 +325,8 @@ import { formatCellValue } from "../../../utils/cellFormat";
 import { copyTextEverywhere } from "../../../utils/clipboardUtils";
 import { reachableTables, tableColumns } from "./metricReach";
 import { shortName, tableOutsideSchema } from "./semanticFormat";
+
+const { t } = useI18n();
 
 const props = defineProps<{ model: SemanticModel }>();
 const emit = defineEmits<{ "open-tab": [tab: string] }>();
@@ -482,7 +485,7 @@ async function run(query = buildQuery()) {
   try {
     showResult(query, await SemanticModelApi.queryMetric(id, query));
   } catch (e) {
-    failure.value = errorText(e, "Could not run the query");
+    failure.value = errorText(e, t("semanticAsk.runFailed"));
   } finally {
     running.value = false;
   }
@@ -510,7 +513,7 @@ async function submitQuestion() {
     }
   } catch (e) {
     if (isAiNotSetUp(e)) notSetUp.value = true;
-    else ElMessage.error(errorText(e, "Could not answer the question"));
+    else ElMessage.error(errorText(e, t("semanticAsk.answerFailed")));
   } finally {
     asking.value = false;
   }

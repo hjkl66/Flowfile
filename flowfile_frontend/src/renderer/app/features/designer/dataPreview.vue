@@ -191,6 +191,7 @@
 // TODO(refactor): large component. Plan to extract:
 //   - DataTabs.vue, OutputSelector.vue
 //   - useTableData composable: AG Grid setup + refresh
+import { useI18n } from "vue-i18n";
 import { ref, onMounted, onUnmounted, computed, watch } from "vue";
 import ArtifactsPanel from "./ArtifactsPanel.vue";
 import FailureCard from "./editor/FailureCard.vue";
@@ -228,6 +229,8 @@ import { DEFAULT_OUTPUT_HANDLE } from "../../utils/outputHandle";
 import type { NodeHandle } from "../../types/flow.types";
 import "@ag-grid-community/styles/ag-grid.css";
 import "@ag-grid-community/styles/ag-theme-balham.css";
+
+const { t } = useI18n();
 
 ModuleRegistry.registerModules([ClientSideRowModelModule]);
 
@@ -428,7 +431,7 @@ async function fetchExport(format: "csv" | "tsv", limit: number): Promise<Blob |
       limit,
     });
   } catch (error) {
-    ElMessage.error((await blobErrorDetail(error)) ?? "Could not export the data.");
+    ElMessage.error((await blobErrorDetail(error)) ?? t("dataDock.exportFailed"));
     return null;
   } finally {
     exportBusy.value = false;

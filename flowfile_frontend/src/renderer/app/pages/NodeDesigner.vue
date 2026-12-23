@@ -75,6 +75,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
@@ -91,6 +92,8 @@ import { usePolarsAutocompletion } from "./nodeDesigner/composables";
 import { useNodeBrowser } from "./nodeDesigner/composables/useNodeBrowser";
 import { duplicateNode, loadNodeForEdit, previewCode, saveNode } from "./nodeDesigner/loadSave";
 import { deleteCustomNode } from "../api/nodeDesigner";
+
+const { t } = useI18n();
 
 const store = useNodeDesignerStore();
 const browser = useNodeBrowser();
@@ -237,7 +240,7 @@ async function handleSave(): Promise<boolean> {
 // must be flushed first; abort if the save fails or is conflicted.
 async function handlePublish() {
   if (!store.sourceFile && !store.designerState.node_name.trim()) {
-    ElMessage.warning("Name the node and save it first, then publish.");
+    ElMessage.warning(t("nodeDesigner.saveFirst"));
     return;
   }
   if (!store.sourceFile || store.isDirty) {
@@ -264,7 +267,7 @@ async function handleDuplicate(fileName: string) {
   try {
     await duplicateNode(fileName);
     browser.closeNodeBrowser();
-    ElMessage.info("Loaded a copy — give it a new name and save.");
+    ElMessage.info(t("nodeDesigner.duplicated"));
   } catch (e: unknown) {
     const err = e as { message?: string };
     ElMessage.error(`Failed to duplicate node: ${err.message || "error"}`);
@@ -276,7 +279,7 @@ async function handleDelete(fileName: string) {
     await deleteCustomNode(fileName);
     if (store.sourceFile === fileName) store.newNode();
     await browser.fetchCustomNodes();
-    ElMessage.success("Node deleted.");
+    ElMessage.success(t("nodeDesigner.deleted"));
   } catch (e: unknown) {
     const err = e as { response?: { data?: { detail?: string } }; message?: string };
     ElMessage.error(`Failed to delete: ${err.response?.data?.detail || err.message || "error"}`);

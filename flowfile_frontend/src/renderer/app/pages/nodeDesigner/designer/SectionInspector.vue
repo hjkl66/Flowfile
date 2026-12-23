@@ -104,7 +104,7 @@
                   v-if="!toggleOptions.includes(section.visible_when.field)"
                   :value="section.visible_when.field"
                 >
-                  {{ section.visible_when.field || "— select a toggle —" }}
+                  {{ section.visible_when.field || t("sectionInspector.selectToggle") }}
                 </option>
                 <option v-for="opt in toggleOptions" :key="opt" :value="opt">{{ opt }}</option>
               </select>
@@ -146,10 +146,13 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, ref } from "vue";
 import { useNodeDesignerStore } from "@/stores/node-designer-store";
 import type { SectionLayout, SectionState } from "../designerState";
 import EmptyState from "../../../components/common/EmptyState/EmptyState.vue";
+
+const { t } = useI18n();
 
 const store = useNodeDesignerStore();
 

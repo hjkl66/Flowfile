@@ -251,6 +251,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, ref } from "vue";
 import { ElButton, ElDialog, ElMessage, ElTag } from "element-plus";
 import { useAiSettingsStore } from "../../stores/ai-settings-store";
@@ -260,6 +261,8 @@ import { AiDisabledError, deleteAiProvider, testAiProvider, upsertAiProvider } f
 import { answering } from "./aiProviderTypes";
 import type { AiProvider, AiProviderCredentialInput, AiProviderStatus } from "./aiProviderTypes";
 import { LOCAL_PROVIDER_ID } from "./localModelApi";
+
+const { t } = useI18n();
 
 // The store's provider list is the single fetch for every AI tab; this
 // panel only hides the synthetic on-device entry (it has no credential).
@@ -304,13 +307,13 @@ const reload = () => aiSettings.loadProviders();
 const statusLabel = (status: AiProviderStatus): string => {
   switch (status) {
     case "configured":
-      return "configured";
+      return t("aiProviders.statusConfigured");
     case "server":
       return "provided by this server";
     case "env_fallback":
       return "key from the environment";
     case "unconfigured":
-      return "unconfigured";
+      return t("aiProviders.statusUnconfigured");
   }
 };
 
@@ -364,7 +367,7 @@ const showDeleteModal = (provider: AiProvider) => {
 const handleSubmit = async () => {
   if (!editingProvider.value) return;
   if (formApiKey.value && formClearApiKey.value) {
-    ElMessage.error("Choose either a new key or clear — not both.");
+    ElMessage.error(t("aiToasts.keyOrClear"));
     return;
   }
   // Auto-commit a pending typed-but-unconfirmed model so we don't silently
@@ -431,7 +434,7 @@ const handleDelete = async () => {
       deleteDialogVisible.value = false;
       await reload();
     } else {
-      ElMessage.error("Failed to delete provider");
+      ElMessage.error(t("aiToasts.deleteProviderFailed"));
     }
   } finally {
     isDeleting.value = false;

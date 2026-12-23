@@ -55,7 +55,6 @@ export const CONFIDENTIALITY_OPTIONS: Option[] = [
   { value: "restricted", labelKey: "semanticPrivacy.restricted", hintKey: "semanticPrivacy.kept" },
 ];
 
-
 export const CONFIDENTIALITY_HELP =
   "Confidential and restricted columns are kept from AI: only their name and type are sent, " +
   "from the moment the level is proposed. People who can open this schema still see everything.";

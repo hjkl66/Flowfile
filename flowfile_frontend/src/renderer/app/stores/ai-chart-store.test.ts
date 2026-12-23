@@ -99,7 +99,10 @@ describe("generate", () => {
 
     expect(store.target).toEqual({ provider: "groq", model: "llama" });
     await store.generate({ tableId: 1, prompt: "x" });
-    expect(mocks.generateChart.mock.calls[0][0]).toMatchObject({ provider: "groq", model: "llama" });
+    expect(mocks.generateChart.mock.calls[0][0]).toMatchObject({
+      provider: "groq",
+      model: "llama",
+    });
   });
 
   it("is busy while the request is out", async () => {

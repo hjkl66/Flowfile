@@ -115,6 +115,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { ref, watch, computed } from "vue";
 import { ElMessage } from "element-plus";
 import FileBrowser from "../../../components/common/FileBrowser/fileBrowser.vue";
@@ -135,6 +136,8 @@ import {
 import { useMultiUser } from "../../../composables/useMultiUser";
 import { useProjectStore } from "../../../stores/project-store";
 import { rememberSchema } from "../savePlaces";
+
+const { t } = useI18n();
 
 const { isMultiUser } = useMultiUser();
 const projectStore = useProjectStore();
@@ -220,14 +223,14 @@ const isValidSaveExtension = (filePath: string): boolean => {
 const handleCreateAtPath = async (flowPath: string) => {
   if (flowPath.toLowerCase().endsWith(".flowfile")) {
     ElMessage.error({
-      message: "The .flowfile format is deprecated. Please use .yaml or .yml instead.",
+      message: t("designerToasts.flowfileDeprecated"),
       duration: 5000,
     });
     return;
   }
   if (!isValidSaveExtension(flowPath)) {
     ElMessage.error({
-      message: "Invalid file extension. Please use .yaml or .yml",
+      message: t("designerToasts.invalidExtension"),
       duration: 5000,
     });
     return;
@@ -274,7 +277,7 @@ const handleCreateInCatalog = async () => {
   try {
     const newFlowId = await createFlow(catalogFilePath.value, null, selectedNamespaceId.value);
     rememberSchema(selectedNamespaceId.value);
-    ElMessage.success("Flow created and registered in catalog");
+    ElMessage.success(t("designerToasts.flowCreatedRegistered"));
     isVisible.value = false;
     const catalogRef = catalogRefFor(basenameNoExt(catalogFlowName.value.trim()));
     // Reset catalog name so the next invocation starts clean

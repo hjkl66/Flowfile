@@ -74,7 +74,7 @@
             @click="expanded = !expanded"
           >
             <i :class="expanded ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'"></i>
-            <span>{{ expanded ? "Hide" : "Manage" }}</span>
+            <span>{{ expanded ? t("onDevice.hide") : t("onDevice.manage") }}</span>
           </button>
         </template>
       </div>
@@ -225,6 +225,7 @@
 // The on-device model as one row in the Providers list. It sits beside the
 // cloud providers because it *is* a provider (the same "On-device AI" the
 // model pickers offer); Manage expands the catalog and context settings.
+import { useI18n } from "vue-i18n";
 import { computed, onMounted, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { useLocalModelInstall } from "../../composables/useLocalModelInstall";
@@ -240,6 +241,8 @@ import {
   stopLocalModel,
 } from "./localModelApi";
 import type { LocalModelEntry } from "./localModelApi";
+
+const { t } = useI18n();
 
 // Single source of truth: the ai-store owns local status (so the Assistant
 // tab's pickers and this row never disagree). This is a read-only mirror;
@@ -259,11 +262,11 @@ const isRunning = computed(() => status.value?.running === true);
 
 const badgeLabel = computed((): string => {
   const st = status.value;
-  if (localLoading.value) return "checking";
-  if (localError.value) return "unavailable";
-  if (!st || !st.available) return "not available";
-  if (!st.anyModelInstalled) return "not installed";
-  return st.running ? "running" : "ready";
+  if (localLoading.value) return t("onDevice.badgeChecking");
+  if (localError.value) return t("onDevice.badgeUnavailable");
+  if (!st || !st.available) return t("onDevice.badgeNotAvailable");
+  if (!st.anyModelInstalled) return t("onDevice.badgeNotInstalled");
+  return st.running ? t("onDevice.badgeRunning") : t("onDevice.badgeReady");
 });
 
 const badgeClass = computed((): string => {
@@ -285,7 +288,7 @@ const {
 } = useLocalModelInstall(() => undefined, {
   onFinished: (error) => {
     if (error) ElMessage.error(`Install failed: ${error}`);
-    else ElMessage.success("Model installed");
+    else ElMessage.success(t("aiToasts.modelInstalled"));
   },
   refresh: () => loadLocalModel(),
 });
@@ -299,10 +302,10 @@ const recommendedDownloadLabel = computed(() => downloadLabel.value || "small do
 const modelBadgeLabel = (m: LocalModelEntry): string => {
   const st = status.value;
   if (!st) return "";
-  if (m.id === st.selectedModelId && st.running) return "running";
-  if (m.id === st.selectedModelId && m.installed) return "active";
-  if (m.installed) return "installed";
-  return "not installed";
+  if (m.id === st.selectedModelId && st.running) return t("onDevice.badgeRunning");
+  if (m.id === st.selectedModelId && m.installed) return t("onDevice.badgeActive");
+  if (m.installed) return t("onDevice.badgeInstalled");
+  return t("onDevice.badgeNotInstalled");
 };
 
 const modelBadgeClass = (m: LocalModelEntry): string => {
@@ -330,9 +333,9 @@ const handleSetCtxSize = async () => {
   opBusy.value = true;
   try {
     aiSettings.applyLocalModelStatus(await setLocalCtxSize(want));
-    ElMessage.success("Context window updated");
+    ElMessage.success(t("aiToasts.contextUpdated"));
   } catch (error) {
-    ElMessage.error((error as Error).message || "Failed to update context window");
+    ElMessage.error((error as Error).message || t("onDevice.ctxUpdateFailed"));
   } finally {
     opBusy.value = false;
   }
@@ -371,7 +374,7 @@ const handleLocalSelect = async (modelId: string) => {
   opBusy.value = true;
   try {
     aiSettings.applyLocalModelStatus(await selectLocalModel(modelId));
-    ElMessage.success("Model selected");
+    ElMessage.success(t("aiToasts.modelSelected"));
   } catch (error) {
     ElMessage.error((error as Error).message || "Failed to select model");
   } finally {
@@ -383,7 +386,7 @@ const handleLocalStart = async () => {
   opBusy.value = true;
   try {
     aiSettings.applyLocalModelStatus(await startLocalModel());
-    ElMessage.success("On-device AI started");
+    ElMessage.success(t("aiToasts.onDeviceStarted"));
   } catch (error) {
     ElMessage.error((error as Error).message || "Failed to start on-device AI");
   } finally {
@@ -395,9 +398,9 @@ const handleLocalStop = async () => {
   opBusy.value = true;
   try {
     aiSettings.applyLocalModelStatus(await stopLocalModel());
-    ElMessage.success("On-device AI stopped");
+    ElMessage.success(t("aiToasts.onDeviceStopped"));
   } catch {
-    ElMessage.error("Failed to stop on-device AI");
+    ElMessage.error(t("aiToasts.stopFailed"));
   } finally {
     opBusy.value = false;
   }
@@ -407,9 +410,9 @@ const handleLocalDelete = async (modelId: string) => {
   opBusy.value = true;
   try {
     aiSettings.applyLocalModelStatus(await deleteLocalModel(modelId));
-    ElMessage.success("Model removed");
+    ElMessage.success(t("aiToasts.modelRemoved"));
   } catch {
-    ElMessage.error("Failed to remove model");
+    ElMessage.error(t("aiToasts.removeModelFailed"));
   } finally {
     opBusy.value = false;
   }

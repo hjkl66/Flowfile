@@ -183,6 +183,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
@@ -210,6 +211,8 @@ import FileBrowser from "../../components/common/FileBrowser/fileBrowser.vue";
 import CustomNodeRow from "./CustomNodeRow.vue";
 import { startNewNode } from "../../pages/nodeDesigner/startNode";
 import { useAiSettingsStore } from "../../stores/ai-settings-store";
+
+const { t } = useI18n();
 
 const router = useRouter();
 const aiSettings = useAiSettingsStore();
@@ -267,7 +270,7 @@ async function loadNodes() {
     );
     void fetchReadiness();
   } catch {
-    ElMessage.error("Failed to load custom nodes");
+    ElMessage.error(t("customNodes.loadFailed"));
   } finally {
     loading.value = false;
   }
@@ -300,7 +303,7 @@ async function rescan() {
       ElMessage.success(`Rescanned: ${result.loaded} custom node(s)`);
     }
   } catch {
-    ElMessage.error("Rescan failed");
+    ElMessage.error(t("customNodes.rescanFailed"));
   } finally {
     rescanning.value = false;
   }
@@ -329,7 +332,7 @@ async function loadMounts() {
   try {
     mounts.value = await listCustomNodeMounts();
   } catch {
-    mountError.value = "Failed to load mounted folders";
+    mountError.value = t("customNodes.loadMountsFailed");
   }
 }
 
@@ -343,9 +346,9 @@ async function addMount() {
     mounts.value = result.mounts;
     newMountPath.value = "";
     await loadNodes();
-    ElMessage.success("Folder mounted");
+    ElMessage.success(t("customNodes.folderMounted"));
   } catch (e: unknown) {
-    mountError.value = extractDetail(e) ?? "Failed to mount folder";
+    mountError.value = extractDetail(e) ?? t("customNodes.mountFailed");
   } finally {
     adding.value = false;
   }
@@ -366,9 +369,9 @@ async function removeMount(path: string) {
     const result = await removeCustomNodeMount(path);
     mounts.value = result.mounts;
     await loadNodes();
-    ElMessage.success("Folder unmounted");
+    ElMessage.success(t("customNodes.folderUnmounted"));
   } catch (e: unknown) {
-    mountError.value = extractDetail(e) ?? "Failed to unmount folder";
+    mountError.value = extractDetail(e) ?? t("customNodes.unmountFailed");
   } finally {
     removingPath.value = null;
   }

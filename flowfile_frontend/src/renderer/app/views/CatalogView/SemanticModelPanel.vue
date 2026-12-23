@@ -179,6 +179,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, onMounted, onUnmounted, ref, watch, type Component } from "vue";
 import { ElMessage } from "element-plus";
 import AiNotSetUp from "../../features/ai/frame/AiNotSetUp.vue";
@@ -206,6 +207,8 @@ import SemanticMetricsTab from "./semantic/SemanticMetricsTab.vue";
 import SemanticReviewTab from "./semantic/SemanticReviewTab.vue";
 import SemanticSuggestBox from "./semantic/SemanticSuggestBox.vue";
 import SemanticTablesTab from "./semantic/SemanticTablesTab.vue";
+
+const { t } = useI18n();
 
 const props = defineProps<{ namespaceId: number }>();
 const emit = defineEmits<{ close: [] }>();
@@ -300,8 +303,8 @@ const percentAccepted = computed(
 
 const modeHint = computed(() =>
   model.value?.review_mode === "team"
-    ? "Changes wait for a reviewer before they count."
-    : "You are the only person here, so your changes count right away.",
+    ? t("semanticModel.modeHintTeam")
+    : t("semanticModel.modeHintSolo"),
 );
 
 function summarize(out: SuggestOut): string {

@@ -118,13 +118,14 @@
         @click="emit('save')"
       >
         <i class="fa-solid fa-floppy-disk" />
-        {{ saving ? "Saving…" : "Save" }}
+        {{ saving ? t("nodeDesigner.saving") : t("common.save") }}
       </button>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed } from "vue";
 import NodeIcon from "./NodeIcon.vue";
 import { useNodeDesignerStore } from "@/stores/node-designer-store";
@@ -134,6 +135,8 @@ import { useAiStore } from "@/stores/ai-store";
 import { useEditorStore } from "@/stores/editor-store";
 import HelpButton from "./HelpButton.vue";
 import { useDryRunTest } from "../composables/useDryRunTest";
+
+const { t } = useI18n();
 
 defineProps<{ isDirty: boolean; saving: boolean; settingsActive?: boolean }>();
 const store = useNodeDesignerStore();

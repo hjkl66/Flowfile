@@ -92,7 +92,7 @@
           @click="$emit('toggleFavorite', flow.id)"
         >
           <i :class="flow.is_favorite ? 'fa-solid fa-star' : 'fa-regular fa-star'"></i>
-          {{ flow.is_favorite ? "Favorited" : "Favorite" }}
+          {{ flow.is_favorite ? t("flowDetail.favorited") : t("catalogTree.favorite") }}
         </button>
         <button
           v-if="canShare(flow)"
@@ -154,7 +154,7 @@
       <div class="meta-card">
         <span class="meta-label">Last Run</span>
         <span class="meta-value">{{
-          flow.last_run_at ? formatDate(flow.last_run_at) : "Never"
+          flow.last_run_at ? formatDate(flow.last_run_at) : t("scheduleDetail.never")
         }}</span>
       </div>
       <div class="meta-card">
@@ -397,6 +397,7 @@
 // TODO(refactor): now ~750 LOC after ScheduleTable extraction. Remaining target:
 //   - DataLineageSection.vue: lineage block (~lines 281+)
 //   - ArtifactsSection.vue: artifacts table (~lines 336+)
+import { useI18n } from "vue-i18n";
 import { computed, nextTick, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useCatalogStore } from "../../stores/catalog-store";
@@ -418,6 +419,8 @@ import { findNamespacePath } from "../../types";
 import { isHubRow } from "./hubRows";
 import { byNamespace, type PlaceMap } from "../../features/designer/savePlaces";
 import { outsideTableTarget } from "./externalCatalog";
+
+const { t } = useI18n();
 
 const catalogStore = useCatalogStore();
 const showShareDialog = ref(false);
@@ -479,7 +482,7 @@ async function copyAs(format: FlowCodeFormat) {
   try {
     const result = await CatalogApi.getFlowCode(props.flow.id, format);
     if (!result.file_exists) {
-      ElMessage.warning("The flow file is missing.");
+      ElMessage.warning(t("flowDetail.flowFileMissing"));
     } else if (result.content == null) {
       ElMessage.error(`This flow cannot be copied as that: ${result.error ?? "unknown error"}`);
     } else if (await copyTextEverywhere(result.content)) {
@@ -488,7 +491,7 @@ async function copyAs(format: FlowCodeFormat) {
       ElMessage.error("Couldn't copy to the clipboard.");
     }
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail ?? e?.message ?? "Failed to fetch the flow");
+    ElMessage.error(e?.response?.data?.detail ?? e?.message ?? t("flowDetail.fetchFailed"));
   } finally {
     copying.value = false;
   }
@@ -633,7 +636,7 @@ async function handleRunNow(scheduleId: number) {
     await CatalogApi.triggerScheduleNow(scheduleId);
     await Promise.all([catalogStore.loadActiveRuns(), catalogStore.refreshRuns()]);
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail ?? "Failed to trigger run");
+    ElMessage.error(e?.response?.data?.detail ?? t("flowDetail.triggerRunFailed"));
   }
 }
 
@@ -642,18 +645,18 @@ async function handleToggleSchedule(id: number, enabled: boolean) {
     await CatalogApi.updateSchedule(id, { enabled });
     await catalogStore.loadFlowSchedules(props.flow.id);
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail ?? "Failed to update schedule");
+    ElMessage.error(e?.response?.data?.detail ?? t("scheduleDetail.updateFailed"));
   }
 }
 
 async function handleDeleteSchedule(id: number) {
   try {
     await ElMessageBox.confirm(
-      "Are you sure you want to delete this schedule?",
-      "Delete Schedule",
+      t("flowDetail.deleteScheduleConfirm"),
+      t("flowDetail.deleteScheduleTitle"),
       {
-        confirmButtonText: "Delete",
-        cancelButtonText: "Cancel",
+        confirmButtonText: t("common.delete"),
+        cancelButtonText: t("common.cancel"),
         type: "warning",
       },
     );
@@ -664,7 +667,7 @@ async function handleDeleteSchedule(id: number) {
     await CatalogApi.deleteSchedule(id);
     await catalogStore.loadFlowSchedules(props.flow.id);
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail ?? "Failed to delete schedule");
+    ElMessage.error(e?.response?.data?.detail ?? t("flowDetail.deleteScheduleFailed"));
   }
 }
 </script>

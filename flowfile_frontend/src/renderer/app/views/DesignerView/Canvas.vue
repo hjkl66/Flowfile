@@ -4,6 +4,7 @@
 //   - context menu handling → useContextMenu composable
 // (clipboard/copy-paste now lives in composables/useFlowClipboard, keyboard
 //  shortcuts in composables/useFlowHotkeys.)
+import { useI18n } from "vue-i18n";
 import {
   ref,
   computed,
@@ -120,6 +121,8 @@ import type { Connection } from "@vue-flow/core";
 import { applyStandardLayout } from "./editorLayoutInterface";
 import { ElMessage, ElMessageBox } from "element-plus";
 import axios from "axios";
+
+const { t } = useI18n();
 
 /** Typed subset of VueFlow node data used for edge label computation. */
 interface FlowNodeData {
@@ -1125,16 +1128,16 @@ const handleContextMenuAction = async (actionData: ContextMenuAction) => {
     if (flowStore.flowId <= 0) return;
     const allNodes = instance.getNodes.value;
     if (allNodes.length === 0) {
-      ElMessage.info("No nodes on the canvas.");
+      ElMessage.info(t("toasts.noNodesOnCanvas"));
       return;
     }
     try {
       await ElMessageBox.confirm(
         `Generate AI descriptions for all ${allNodes.length} node${allNodes.length === 1 ? "" : "s"}? Existing descriptions will be replaced.`,
-        "Add description to all nodes",
+        t("canvas.bulkDescriptionsTitle"),
         {
-          confirmButtonText: "Generate",
-          cancelButtonText: "Cancel",
+          confirmButtonText: t("canvas.generate"),
+          cancelButtonText: t("common.cancel"),
           type: "warning",
         },
       );
@@ -1149,7 +1152,7 @@ const handleContextMenuAction = async (actionData: ContextMenuAction) => {
   } else if (actionId === "ask-lineage") {
     // — whole-flow lineage Q&A.
     if (flowStore.flowId <= 0) return;
-    const question = await promptLineageQuestion("this flow");
+    const question = await promptLineageQuestion(t("canvas.thisFlow"));
     if (!question) return;
     await deliverToAssistant({
       kind: "lineageQuestion",
@@ -1293,7 +1296,7 @@ const openTargetFlow = async (nodeId: number) => {
       }
     }
     if (!flowPath) {
-      ElMessage.warning("No target flow is selected for this node.");
+      ElMessage.warning(t("toasts.noTargetFlow"));
       return;
     }
     editorStore.requestOpenFlow(flowPath, name);
@@ -1460,7 +1463,7 @@ onMounted(() => {
             sessionStorage.removeItem(FLOW_ID_STORAGE_KEY);
             flowStore.flowId = -1;
           }
-          ElMessage.error("Failed to load flow");
+          ElMessage.error(t("toasts.loadFlowFailed"));
         }
       } else {
         // No active flow — visually clear the canvas (previously handled by

@@ -175,7 +175,7 @@
               <div class="topbar-menu-divider" aria-hidden="true"></div>
               <button class="topbar-menu-item" @click="toggleTheme">
                 <i :class="isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon'"></i>
-                <span>{{ isDark ? "Light mode" : "Dark mode" }}</span>
+                <span>{{ isDark ? t("topbar.lightMode") : t("topbar.darkMode") }}</span>
               </button>
               <button v-if="showLogout" class="topbar-menu-item is-danger" @click="handleLogout">
                 <i class="fa-solid fa-right-from-bracket"></i>
@@ -199,6 +199,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import Logo from "../Logo/Logo.vue";
@@ -234,6 +235,8 @@ import { computeHelp } from "../../../views/ComputeView/computeHelp";
 import { dashboardHelp } from "../../../views/DashboardsView/dashboardHelp";
 import { projectHelp } from "../../../views/ProjectView/projectHelp";
 
+const { t } = useI18n();
+
 const router = useRouter();
 const route = useRoute();
 const authStore = useAuthStore();
@@ -244,8 +247,8 @@ const assistantEntry = useAssistantEntry("Assistant");
 const { isDark, toggleTheme } = useTheme();
 
 const foldLabel = computed(() => {
-  if (railPhone.value) return "Menu";
-  return folded.value ? "Expand the menu" : "Collapse the menu";
+  if (railPhone.value) return t("topbar.menu");
+  return folded.value ? t("topbar.expandMenu") : t("topbar.collapseMenu");
 });
 
 // On a phone the button opens the menu over the page; elsewhere it folds the menu to icons.

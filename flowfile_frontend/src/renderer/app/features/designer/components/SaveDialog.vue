@@ -188,6 +188,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { ref, watch, computed } from "vue";
 import { ElMessage } from "element-plus";
 import FileBrowser from "../../../components/common/FileBrowser/fileBrowser.vue";
@@ -222,6 +223,8 @@ import { writableBy } from "../../../composables/useWritableNamespaces";
 import { useProjectStore } from "../../../stores/project-store";
 import { refusalOf, rememberSchema, type PlaceMap } from "../savePlaces";
 import type { NamespaceTree } from "../../../types";
+
+const { t } = useI18n();
 
 const { isMultiUser } = useMultiUser();
 const { canManage } = useResourceSharing();
@@ -522,14 +525,14 @@ const isValidSaveExtension = (filePath: string): boolean => {
 const handleSaveFlow = async (flowPath: string) => {
   if (flowPath.toLowerCase().endsWith(".flowfile")) {
     ElMessage.error({
-      message: "The .flowfile format is deprecated. Please use .yaml or .yml instead.",
+      message: t("saveDialog.deprecatedFormat"),
       duration: 5000,
     });
     return;
   }
   if (!isValidSaveExtension(flowPath)) {
     ElMessage.error({
-      message: "Invalid file extension. Please use .yaml or .yml",
+      message: t("saveDialog.invalidExtension"),
       duration: 5000,
     });
     return;
@@ -550,7 +553,7 @@ const handleSaveFlow = async (flowPath: string) => {
   } catch (error: any) {
     console.error("Error saving flow:", error);
     ElMessage.error({
-      message: catalogSaveErrorMessage(error, "Failed to save flow"),
+      message: catalogSaveErrorMessage(error, t("saveDialog.saveFailed")),
       duration: 5000,
     });
   }
@@ -642,9 +645,9 @@ const catalogPrimaryLabel = computed(() => {
     return `Overwrite "${overwriteTargetHint.value}"`;
   }
   if (selectedRegistrationId.value !== null) {
-    return "Overwrite flow";
+    return t("saveDialog.overwriteFlow");
   }
-  return "Save to Catalog";
+  return t("saveDialog.saveToCatalog");
 });
 
 const handleOverwriteTargetSelected = (payload: {
@@ -744,14 +747,14 @@ const handleCatalogSave = async () => {
     let newFlowId: number;
     if (selectedRegistrationId.value !== null) {
       newFlowId = await overwriteFlowInCatalog(props.flowId, selectedRegistrationId.value);
-      ElMessage.success("Existing catalog flow overwritten");
+      ElMessage.success(t("designerToasts.catalogOverwritten"));
     } else {
       newFlowId = await saveFlowToCatalog(
         props.flowId,
         catalogFlowName.value.trim(),
         selectedNamespaceId.value as number,
       );
-      ElMessage.success("Flow saved and registered in catalog");
+      ElMessage.success(t("designerToasts.flowSavedRegistered"));
     }
     rememberSchema(selectedNamespaceId.value);
     isVisible.value = false;
@@ -759,7 +762,7 @@ const handleCatalogSave = async () => {
   } catch (error: any) {
     console.error("Error saving flow to catalog:", error);
     ElMessage.error({
-      message: catalogSaveErrorMessage(error, "Failed to save flow"),
+      message: catalogSaveErrorMessage(error, t("saveDialog.saveFailed")),
       duration: 5000,
     });
   }

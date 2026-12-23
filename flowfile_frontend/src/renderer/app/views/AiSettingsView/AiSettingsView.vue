@@ -91,6 +91,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElButton, ElMessage } from "element-plus";
@@ -105,6 +106,8 @@ import { AI_DISABLED_DETAIL, deleteAiProvider, setAiFeatureFlag } from "./api";
 import { LOCAL_PROVIDER_ID } from "./localModelApi";
 import { AI_SETTINGS_TAB_ALIASES, AI_SETTINGS_TAB_KEYS, aiSettingsTabs } from "./aiSettingsTabs";
 import type { AiSettingsTabKey } from "./aiSettingsTabs";
+
+const { t } = useI18n();
 
 const route = useRoute();
 const router = useRouter();
@@ -189,10 +192,10 @@ const handleEnableFlag = async () => {
   try {
     const state = await setAiFeatureFlag(true);
     if (state.enabled) {
-      ElMessage.success("AI features enabled for this process");
+      ElMessage.success(t("aiToasts.enabled"));
       await aiSettings.loadProviders();
     } else {
-      ElMessage.error("Failed to enable AI features");
+      ElMessage.error(t("aiToasts.enableFailed"));
     }
   } catch (error) {
     ElMessage.error((error as Error).message || "Failed to enable AI features");
