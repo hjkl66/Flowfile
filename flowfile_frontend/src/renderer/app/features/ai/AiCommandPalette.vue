@@ -1,5 +1,4 @@
 <script setup lang="ts">
-const { t } = useI18n();
 // Cmd+K command palette overlay.
 //
 // A fixed-position single-line input centered above the canvas. Esc
@@ -15,44 +14,45 @@ const { t } = useI18n();
 // stays test-light and re-render-cheap.
 
 import { computed, nextTick, onMounted, ref, watch } from "vue";
-import { useI18n } from "vue-i18n";
 import { useAiCommandPaletteStore } from "../../stores/ai-command-palette-store";
-import { useAiStore } from "../../stores/ai-store";
+import { useAiSettingsStore } from "../../stores/ai-settings-store";
 import { useFlowStore } from "../../stores/flow-store";
+import { readCanvasSelection } from "../assistant/canvasSelection";
+import { AI_OFF_TEXT } from "./frame/aiError";
 
 const palette = useAiCommandPaletteStore();
-const aiStore = useAiStore();
+const aiSettings = useAiSettingsStore();
 const flowStore = useFlowStore();
 
 const inputEl = ref<HTMLInputElement | null>(null);
 
 const placeholder = computed(() => {
-  if (_disabled.value) return "AI features are disabled.";
-  if (!aiStore.hasConfiguredProvider) return "Configure a provider in Settings → AI.";
-  return "Type an action — e.g. 'filter to last 30 days'";
+  if (_disabled.value) return AI_OFF_TEXT;
+  if (!aiSettings.hasConfiguredProvider) return "Configure a provider in Settings → AI.";
+  return "Type an action";
 });
 
 const canSubmit = computed(
   () =>
     !palette.loading &&
-    aiStore.hasConfiguredProvider &&
-    aiStore.selectedProvider !== null &&
+    aiSettings.hasConfiguredProvider &&
+    aiSettings.resolveSurface("cmd_k").provider !== null &&
     palette.prompt.trim().length > 0,
 );
 
 // Model picker. Same list the Settings → AI page and the chat drawer offer
-// (``aiStore.modelsForProvider``); only rendered when there is a real choice.
-// It writes the same device-wide ``aiStore.selectedModel`` the palette
+// (``aiSettings.modelsForProvider``); only rendered when there is a real choice.
+// It writes the same device-wide ``aiSettings.selectedModel`` the palette
 // forwards on each request, so a pick here applies everywhere.
 const availableModels = computed<string[]>(() =>
-  aiStore.modelsForProvider(aiStore.selectedProvider),
+  aiSettings.modelsForProvider(aiSettings.selectedProvider),
 );
 
 const showModelPicker = computed(() => availableModels.value.length > 1);
 
 const handleModelChange = (event: Event): void => {
   const target = event.target as HTMLSelectElement;
-  aiStore.setSelectedModel(target.value || null);
+  aiSettings.setSelectedModel(target.value || null);
 };
 
 const focusInput = (): void => {
@@ -72,9 +72,9 @@ onMounted(async () => {
   // Pre-load the provider list once so the first cmd+k press
   // doesn't race the BYOK fetch. The chat drawer already does this
   // on its own mount, but the palette may be the first AI surface
-  // a user opens. A 503 lands in ``aiStore.aiDisabled``.
-  if (aiStore.providers.length === 0) {
-    await aiStore.loadProviders();
+  // a user opens. A 503 lands in ``aiSettings.aiDisabled``.
+  if (aiSettings.providers.length === 0) {
+    await aiSettings.loadProviders();
   }
 });
 
@@ -92,30 +92,18 @@ const handleKeyDown = (event: KeyboardEvent): void => {
 
 const doSubmit = async (): Promise<void> => {
   if (!canSubmit.value) return;
-  if (!aiStore.selectedProvider) return;
-  // Pull selection from the live VueFlow instance the same way the
-  // chat drawer does (palette mounted from Canvas.vue).
-  const instance = flowStore.vueFlowInstance;
-  let selectedNodeIds: number[] | undefined;
-  let upstreamNodeIds: number[] = [];
-  if (instance) {
-    const selectedRefs = instance.getSelectedNodes?.value ?? [];
-    type SelNode = { id: string; data?: { id?: number | string } };
-    const ids = (selectedRefs as SelNode[])
-      .map((n) => Number(n.data?.id ?? n.id))
-      .filter((id) => Number.isFinite(id));
-    if (ids.length > 0) {
-      selectedNodeIds = ids;
-      // Selection becomes the insertion-context upstream so the LLM
-      // chains new ops after the selected node(s).
-      upstreamNodeIds = ids;
-    }
-  }
+  const pick = aiSettings.requestFor("cmd_k");
+  if (!pick.provider) return;
+  const ids = readCanvasSelection(flowStore.vueFlowInstance).map((node) => node.id);
+  // Selection becomes the insertion-context upstream so the LLM chains new ops after it.
+  const selectedNodeIds = ids.length > 0 ? ids : undefined;
+  const upstreamNodeIds = ids;
   await palette.submit({
     flowId: flowStore.flowId,
     prompt: palette.prompt,
-    provider: aiStore.selectedProvider,
-    model: aiStore.selectedModel,
+    provider: pick.provider,
+    model: pick.model,
+    sendValues: pick.send_values,
     selectedNodeIds,
     insertionContext: upstreamNodeIds.length > 0 ? { upstreamNodeIds, posX: 0.0, posY: 0.0 } : null,
   });
@@ -130,7 +118,7 @@ const handleClose = (): void => {
   if (!palette.loading) palette.close();
 };
 
-const _disabled = computed(() => palette.aiDisabled || aiStore.aiDisabled);
+const _disabled = computed(() => aiSettings.aiDisabled);
 </script>
 
 <template>
@@ -140,20 +128,18 @@ const _disabled = computed(() => palette.aiDisabled || aiStore.aiDisabled);
       class="ai-cmdk__backdrop"
       role="dialog"
       aria-modal="true"
-      :aria-label="t('aiPalette.paletteAria')"
+      aria-label="Cmd+K command palette"
     >
       <div class="ai-cmdk__panel" @click.stop>
         <div class="ai-cmdk__header">
           <template v-if="showModelPicker && !_disabled">
-            <label class="ai-cmdk__model-label" for="ai-cmdk-model">{{
-              t("aiPalette.model")
-            }}</label>
+            <label class="ai-cmdk__model-label" for="ai-cmdk-model">Model</label>
             <select
               id="ai-cmdk-model"
               class="ai-cmdk__model-select"
-              :value="aiStore.selectedModel ?? ''"
+              :value="aiSettings.selectedModel ?? ''"
               :disabled="palette.loading"
-              :title="aiStore.selectedModel ?? 'Pick a model'"
+              :title="aiSettings.selectedModel ?? 'Pick a model'"
               @change="handleModelChange"
             >
               <option v-for="model in availableModels" :key="model" :value="model">
@@ -165,7 +151,7 @@ const _disabled = computed(() => palette.aiDisabled || aiStore.aiDisabled);
           <button
             type="button"
             class="ai-cmdk__close"
-            :aria-label="t('common.close')"
+            aria-label="Close"
             :disabled="palette.loading"
             :title="palette.loading ? 'Cancel the in-flight request first' : 'Close (Esc)'"
             @click="handleClose"
@@ -190,10 +176,10 @@ const _disabled = computed(() => palette.aiDisabled || aiStore.aiDisabled);
             v-if="palette.loading"
             type="button"
             class="ai-cmdk__cancel"
-            :aria-label="t('common.cancel')"
+            aria-label="Cancel"
             @click="palette.cancel"
           >
-            {{ t("common.cancel") }}
+            Cancel
           </button>
           <button
             v-else
@@ -202,22 +188,21 @@ const _disabled = computed(() => palette.aiDisabled || aiStore.aiDisabled);
             :disabled="!canSubmit"
             @click="doSubmit"
           >
-            {{ t("aiPalette.run") }}
+            Run
           </button>
         </div>
-        <div v-if="palette.loading" class="ai-cmdk__hint">{{ t("aiPalette.working") }}</div>
+        <div v-if="palette.loading" class="ai-cmdk__hint">Working…</div>
         <div v-else-if="palette.error" class="ai-cmdk__error">
           {{ palette.error }}
         </div>
-        <div v-else-if="!aiStore.hasConfiguredProvider && !_disabled" class="ai-cmdk__hint">
-          {{ t("aiPalette.noProvider") }}
+        <div v-else-if="!aiSettings.hasConfiguredProvider && !_disabled" class="ai-cmdk__hint">
+          No AI provider. Add a key in Settings → AI.
         </div>
         <div v-else class="ai-cmdk__hint">
-          {{ t("aiPalette.press") }} <kbd>Enter</kbd> {{ t("aiPalette.toRun") }} <kbd>Esc</kbd>
-          {{ t("aiPalette.toClose") }}
+          Press <kbd>Enter</kbd> to run · <kbd>Esc</kbd> to close
         </div>
         <div v-if="palette.refused.length > 0" class="ai-cmdk__refused">
-          <div class="ai-cmdk__refused-title">{{ t("aiPalette.refused") }}</div>
+          <div class="ai-cmdk__refused-title">Some proposals were refused:</div>
           <ul>
             <li v-for="(refusal, idx) in palette.refused" :key="idx">
               <code>{{ refusal.toolName }}</code>

@@ -15,11 +15,13 @@
 // executor / diff path, not this surface.
 
 import { computed } from "vue";
-import { useI18n } from "vue-i18n";
 
-import { useAiStore } from "../../stores/ai-store";
+import { useAiSettingsStore } from "../../stores/ai-settings-store";
 import { useFlowStore } from "../../stores/flow-store";
 import type { InlineActionType } from "../../api/ai.api";
+import { useAssistantBusy } from "../assistant/assistantBusy";
+import { deliverToAssistant } from "../assistant/assistantDelivery";
+import AiNotSetUp from "./frame/AiNotSetUp.vue";
 
 const props = defineProps<{
   flowId: number;
@@ -33,14 +35,13 @@ const emit = defineEmits<{
   (e: "picked"): void;
 }>();
 
-const aiStore = useAiStore();
+const aiSettings = useAiSettingsStore();
 const flowStore = useFlowStore();
-const { t } = useI18n();
 
 interface ActionItem {
   action: InlineActionType;
-  labelKey: string;
-  descriptionKey: string;
+  label: string;
+  description: string;
   // When set, the item is hidden unless the resolved node_type is in this set.
   requiresNodeType?: ReadonlySet<string>;
 }
@@ -57,18 +58,18 @@ const CODE_BEARING_NODE_TYPES: ReadonlySet<string> = new Set([
 const ACTIONS: readonly ActionItem[] = [
   {
     action: "explain",
-    labelKey: "aiInlineActions.explain.label",
-    descriptionKey: "aiInlineActions.explain.description",
+    label: "Explain",
+    description: "What this node does, in plain words.",
   },
   {
     action: "add_description",
-    labelKey: "aiInlineActions.addDescription.label",
-    descriptionKey: "aiInlineActions.addDescription.description",
+    label: "Add description",
+    description: "Write the node's description.",
   },
   {
     action: "regenerate_code",
-    labelKey: "aiInlineActions.regenerateCode.label",
-    descriptionKey: "aiInlineActions.regenerateCode.description",
+    label: "Regenerate code",
+    description: "Rewrite the code, keeping the schema.",
     requiresNodeType: CODE_BEARING_NODE_TYPES,
   },
 ];
@@ -98,19 +99,23 @@ const visibleActions = computed<ActionItem[]>(() =>
   }),
 );
 
-const isBusy = computed(() => aiStore.isStreaming);
-const hasProvider = computed(() => aiStore.hasConfiguredProvider);
+const isBusy = useAssistantBusy();
+const usable = computed(() => aiSettings.aiUsable);
 
-const disabledReason = computed<string | null>(() => {
-  if (!hasProvider.value) return t("aiInlineActions.noProvider");
-  if (isBusy.value) return t("aiInlineActions.busy");
-  return null;
-});
+const disabledReason = computed<string | null>(() =>
+  isBusy.value ? "Another AI request is running. Wait or cancel it." : null,
+);
 
 const handlePick = async (action: InlineActionType): Promise<void> => {
-  if (disabledReason.value !== null) return;
+  if (!usable.value || disabledReason.value !== null) return;
   emit("picked");
-  await aiStore.runInlineAction(props.flowId, props.nodeId, action, props.nodeName);
+  await deliverToAssistant({
+    kind: "inlineAction",
+    flowId: props.flowId,
+    nodeId: props.nodeId,
+    action,
+    nodeName: props.nodeName ?? null,
+  });
 };
 </script>
 
@@ -120,10 +125,13 @@ const handlePick = async (action: InlineActionType): Promise<void> => {
       <span class="material-icons ai-inline-actions__header-icon" aria-hidden="true">
         auto_awesome
       </span>
-      <span class="ai-inline-actions__header-label">{{ t("aiInlineActions.header") }}</span>
+      <span class="ai-inline-actions__header-label">AI actions</span>
     </div>
 
-    <div v-if="disabledReason" class="ai-inline-actions__notice" role="status">
+    <div v-if="!usable" class="ai-inline-actions__notice">
+      <AiNotSetUp compact />
+    </div>
+    <div v-else-if="disabledReason" class="ai-inline-actions__notice" role="status">
       {{ disabledReason }}
     </div>
 
@@ -133,12 +141,12 @@ const handlePick = async (action: InlineActionType): Promise<void> => {
           type="button"
           role="menuitem"
           class="ai-inline-actions__button"
-          :disabled="disabledReason !== null"
-          :title="t(item.descriptionKey)"
+          :disabled="!usable || disabledReason !== null"
+          :title="item.description"
           @click="handlePick(item.action)"
         >
-          <span class="ai-inline-actions__label">{{ t(item.labelKey) }}</span>
-          <span class="ai-inline-actions__description">{{ t(item.descriptionKey) }}</span>
+          <span class="ai-inline-actions__label">{{ item.label }}</span>
+          <span class="ai-inline-actions__description">{{ item.description }}</span>
         </button>
       </li>
     </ul>

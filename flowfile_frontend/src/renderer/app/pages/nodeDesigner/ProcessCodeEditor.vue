@@ -1,20 +1,20 @@
 <template>
-  <div class="code-editor-section">
-    <div class="code-editor-header">
-      <h4>{{ title ?? t("nodeDesigner.processMethod") }}</h4>
+  <div class="code-editor-section" :class="{ bare }">
+    <div v-if="!bare" class="code-editor-header">
+      <h4>{{ title ?? "Process Method" }}</h4>
       <button
         v-if="!hideHelp"
         class="btn btn-sm btn-secondary"
-        :title="t('nodeDesigner.showHelp')"
+        title="Show help"
         @click="showHelp = true"
       >
         <i class="fa-solid fa-circle-question"></i>
-        <span>{{ t("nodeDesigner.help") }}</span>
+        <span>Help</span>
       </button>
     </div>
     <p v-if="hint" class="code-hint">{{ hint }}</p>
     <p v-else class="code-hint">
-      {{ t("nodeDesigner.processMethodHint", { accessor: "" }) }}
+      Write your data transformation logic. Access settings via
       <code>self.settings_schema.section_name.component_name.value</code>
     </p>
     <div v-if="multiOutputKeys" class="multi-output-hint">
@@ -55,13 +55,10 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useI18n } from "vue-i18n";
 import { Codemirror } from "vue-codemirror";
 import type { Extension } from "@codemirror/state";
 import { lineNumbers } from "@codemirror/view";
 import ProcessCodeHelpModal from "./ProcessCodeHelpModal.vue";
-
-const { t } = useI18n();
 
 const props = defineProps<{
   modelValue: string;
@@ -72,6 +69,8 @@ const props = defineProps<{
   title?: string;
   hint?: string;
   hideHelp?: boolean;
+  /** No card and no heading: the host pane supplies both. */
+  bare?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -125,6 +124,18 @@ const editorExtensions = computed<Extension[]>(() => {
   border-radius: var(--border-radius-lg);
 }
 
+.code-editor-section.bare {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+}
+
+.code-editor-section.bare .code-hint {
+  margin-bottom: var(--spacing-2);
+}
+
 .code-editor-section:has(.fill-height) {
   display: flex;
   flex-direction: column;
@@ -150,7 +161,7 @@ const editorExtensions = computed<Extension[]>(() => {
   flex-shrink: 0;
   /* Faint accent wash + the left rail below mark this as the block-opening
      header of the function; the indented editor beneath reads as its body. */
-  background: var(--color-focus-ring-accent, rgba(64, 158, 255, 0.06));
+  background: var(--color-focus-ring-accent, rgba(8, 145, 178, 0.06));
   border-bottom: 1px solid var(--color-border-light, #e5e7eb);
 }
 

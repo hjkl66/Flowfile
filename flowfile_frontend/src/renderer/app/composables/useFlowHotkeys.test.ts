@@ -20,7 +20,6 @@ const makeActions = (
     toggleCodeGenerator: vi.fn(),
     openFlowSettings: vi.fn(),
     openFile: vi.fn(),
-    toggleAiDrawer: vi.fn(),
   };
   return { actions: { flowId: () => flowId, ...spies }, spies };
 };
@@ -127,7 +126,6 @@ describe("createFlowHotkeysHandler guard policy", () => {
   it.each([
     ["a", "selectAll"],
     ["o", "openFile"],
-    ["k", "toggleAiDrawer"],
   ] as const)("canvas-scoped Cmd+%s is suppressed while typing", (key, spy) => {
     const els = editableTargets();
     const { actions, spies } = makeActions();
@@ -146,7 +144,6 @@ describe("createFlowHotkeysHandler guard policy", () => {
   it.each([
     ["a", "selectAll"],
     ["o", "openFile"],
-    ["k", "toggleAiDrawer"],
   ] as const)("canvas-scoped Cmd+%s stays out of the code dock", (key, spy) => {
     document.body.innerHTML = `<aside class="code-dock"><button id="dock-btn"></button></aside>`;
     const { actions, spies } = makeActions();
@@ -169,7 +166,6 @@ describe("createFlowHotkeysHandler guard policy", () => {
     ["e", "run"],
     ["g", "toggleCodeGenerator"],
     [",", "openFlowSettings"],
-    ["k", "toggleAiDrawer"],
   ] as const)("Cmd+%s requires an open flow", (key, spy) => {
     const { actions, spies } = makeActions(-1);
     const handler = createFlowHotkeysHandler(actions);

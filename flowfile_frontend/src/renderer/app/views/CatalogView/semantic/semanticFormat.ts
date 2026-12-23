@@ -6,11 +6,26 @@ import type {
   SemanticSourceKind,
 } from "../../../types/semantic.types";
 import { describeRules } from "./dataRules";
+import { notesText } from "./semanticFacts";
+
+const t = (key: string): string => i18n.global.t(key);
 
 /** The catalog page of a table (the same location CatalogView pushes when a table is selected). */
 export const tablePageLocation = (tableId: number) => ({
   name: "catalog",
   query: { tab: "catalog", tableId: String(tableId) },
+});
+
+/** The catalog page of a registered flow (the location CatalogView.selectFlow pushes). */
+export const flowPageLocation = (registrationId: number) => ({
+  name: "catalog",
+  query: { tab: "catalog", flowId: String(registrationId) },
+});
+
+/** A schema's semantic model (the location CatalogView.selectSemanticModel pushes). */
+export const semanticModelLocation = (namespaceId: number) => ({
+  name: "catalog",
+  query: { tab: "catalog", semanticNamespaceId: String(namespaceId) },
 });
 
 /** What a column can be set to: `value` is what the ledger stores, `hint` what it means. */
@@ -21,8 +36,6 @@ interface Option {
 }
 
 /** Labels live in the catalogues, so they follow the UI language. */
-const t = (key: string): string => i18n.global.t(key);
-
 export const ROLE_OPTIONS: Option[] = [
   { value: "key", labelKey: "semanticRole.key", hintKey: "semanticRole.keyHint" },
   { value: "time", labelKey: "semanticRole.time", hintKey: "semanticRole.timeHint" },
@@ -42,22 +55,35 @@ export const CONFIDENTIALITY_OPTIONS: Option[] = [
   { value: "restricted", labelKey: "semanticPrivacy.restricted", hintKey: "semanticPrivacy.kept" },
 ];
 
-export const CONFIDENTIALITY_HELP_KEY = "semanticPrivacy.help";
-export const ROLE_HELP_KEY = "semanticRole.help";
 
-const ATTRIBUTE_LABEL_KEYS: Record<string, string> = {
-  role: "semanticFacts.usedAs",
-  checks: "semanticFacts.dataRules",
+export const CONFIDENTIALITY_HELP =
+  "Confidential and restricted columns are kept from AI: only their name and type are sent, " +
+  "from the moment the level is proposed. People who can open this schema still see everything.";
+
+export const ROLE_HELP =
+  "How this column is used when you ask for a number: an identifier is counted, " +
+  "an amount is added up, a date gives a trend, and a group-by column splits the result.";
+
+const ATTRIBUTE_LABELS: Record<string, string> = {
+  role: "used as",
+  checks: "data rules",
+  ai_instructions: "note for the AI",
+  notes: "facts",
 };
 
-export const attributeLabel = (attribute: string): string => {
-  const key = ATTRIBUTE_LABEL_KEYS[attribute];
-  return key ? t(key) : attribute;
-};
+/** An attribute in the panel's words; a model's own `ai_instructions` are its instructions for the AI. */
+export const attributeLabel = (attribute: string, subjectKind?: string): string =>
+  attribute === "ai_instructions" && subjectKind === "model"
+    ? "instructions for the AI"
+    : (ATTRIBUTE_LABELS[attribute] ?? attribute);
 
-/** A fact's value as a person reads it: a role by its label, data rules as words, anything else as text. */
+/**
+ * A fact's value as a person reads it: a role by its label, data rules as words, facts as their count and newest
+ * text, anything else as text.
+ */
 export const displayValue = (attribute: string, value: unknown): string => {
   if (attribute === "checks") return describeRules(value);
+  if (attribute === "notes") return notesText(value);
   if (attribute === "role") {
     const option = ROLE_OPTIONS.find((o) => o.value === value);
     if (option) return t(option.labelKey);
@@ -76,6 +102,19 @@ export const chipState = (status: SemanticFactStatus): "accepted" | "pending" | 
 /** Whether a fact, join or metric still needs a person: proposed or stale. */
 export const needsReview = (of: { status: SemanticFactStatus } | undefined): boolean =>
   !!of && ["pending", "stale"].includes(chipState(of.status) ?? "");
+
+export const SOURCES: Record<SemanticSourceKind, { label: string; icon: string }> = {
+  human: { label: "Person", icon: "fa-solid fa-user" },
+  ai: { label: "AI", icon: "fa-solid fa-wand-magic-sparkles" },
+  inferred: { label: "Rules", icon: "fa-solid fa-gears" },
+  catalog: { label: "Catalog", icon: "fa-solid fa-database" },
+  import: { label: "Import", icon: "fa-solid fa-file-import" },
+  system: { label: "System", icon: "fa-solid fa-microchip" },
+  other: { label: "Other", icon: "fa-solid fa-circle-question" },
+};
+
+export const CONFIDENTIALITY_HELP_KEY = "semanticPrivacy.help";
+export const ROLE_HELP_KEY = "semanticRole.help";
 
 const SOURCE_META: Record<SemanticSourceKind, { labelKey: string; icon: string }> = {
   human: { labelKey: "semanticSource.human", icon: "fa-solid fa-user" },
@@ -104,13 +143,8 @@ export const factText = (fact: SemanticFact | undefined): string => valueText(fa
 
 /** One sentence on who stated a fact that is waiting for review, for a tooltip. */
 export const sourceHint = (fact: SemanticFact): string => {
-  const parts = [
-    t("semanticFacts.proposedBySource").replace("{source}", sourceLabel(fact.source_kind)),
-  ];
-  if (fact.confidence !== null)
-    parts.push(
-      t("semanticFacts.confident").replace("{percent}", String(Math.round(fact.confidence * 100))),
-    );
+  const parts = [`Proposed by ${SOURCES[fact.source_kind].label.toLowerCase()}`];
+  if (fact.confidence !== null) parts.push(`${Math.round(fact.confidence * 100)}% confident`);
   if (fact.rationale) parts.push(fact.rationale);
   return parts.join(" · ");
 };
@@ -141,7 +175,8 @@ export function noteUncheckedRules(facts: SemanticFact[]) {
   const unchecked = facts.some(
     (f) => f.attribute === "checks" && f.rationale?.startsWith("Not checked"),
   );
-  if (unchecked) ElMessage.warning(i18n.global.t("semantic.savedUnchecked"));
+  if (unchecked)
+    ElMessage.warning("Saved, but the rule could not be checked now. It is judged when it runs.");
   return unchecked;
 }
 

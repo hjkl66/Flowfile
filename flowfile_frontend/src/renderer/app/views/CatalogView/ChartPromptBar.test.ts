@@ -23,13 +23,26 @@ const mocks = vi.hoisted(() => ({
   ai: { aiDisabled: false, hasConfiguredProvider: true, sendsData: true },
 }));
 
+// AiNotSetUp opens settings through the assistant host.
+vi.mock("../../features/assistant/host", async () => {
+  const { fakeAssistantHost } = await import("../../__fixtures__/assistantHost");
+  const { host } = fakeAssistantHost();
+  return { assistantHost: () => host };
+});
+vi.mock("../AiSettingsView/localModelApi", () => ({
+  LOCAL_PROVIDER_ID: "local",
+  LOCAL_PROVIDER_LABEL: "On-device AI",
+}));
 vi.mock("../../api/ai.api", () => ({
   AiDisabledError: class AiDisabledError extends Error {},
   generateChart: mocks.generateChart,
 }));
 
-vi.mock("../../stores/ai-store", () => ({
-  useAiStore: () => ({
+vi.mock("../../stores/ai-settings-store", () => ({
+  useAiSettingsStore: () => ({
+    get aiUsable() {
+      return !mocks.ai.aiDisabled && mocks.ai.hasConfiguredProvider;
+    },
     get aiDisabled() {
       return mocks.ai.aiDisabled;
     },

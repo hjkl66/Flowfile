@@ -3,27 +3,38 @@
     <div class="panel-top">
       <div class="panel-header">
         <h2>
-          {{ t("customNodes.title") }}
+          Custom Nodes
           <span v-if="countLabel" class="panel-count">{{ countLabel }}</span>
         </h2>
         <div class="header-actions">
-          <el-button size="small" type="primary" @click="openDesigner()">
-            <i class="fa-solid fa-plus" /> {{ t("customNodes.newNode") }}
+          <el-button size="small" type="primary" data-testid="custom-nodes-new" @click="newNode">
+            <i class="fa-solid fa-plus" /> New node
+          </el-button>
+          <el-button
+            v-if="!aiSettings.aiDisabled"
+            size="small"
+            data-testid="custom-nodes-build-ai"
+            @click="buildWithAi"
+          >
+            <i class="fa-solid fa-wand-magic-sparkles" /> Build with AI
           </el-button>
           <el-button size="small" @click="openManageFolders">
-            <i class="fa-solid fa-folder-tree" /> {{ t("customNodes.manageFolders") }}
+            <i class="fa-solid fa-folder-tree" /> Manage folders
           </el-button>
           <el-button size="small" :loading="rescanning" @click="rescan">
-            <i class="fa-solid fa-arrows-rotate" /> {{ t("customNodes.rescan") }}
+            <i class="fa-solid fa-arrows-rotate" /> Rescan
           </el-button>
         </div>
       </div>
-      <p class="panel-hint">{{ t("customNodes.hint") }}</p>
+      <p class="panel-hint">
+        Custom nodes discovered in the default directory and any mounted folders. Broken files stay
+        listed with their error so nothing silently disappears.
+      </p>
 
       <el-input
         v-if="nodes.length"
         v-model="search"
-        :placeholder="t('customNodes.searchPlaceholder')"
+        placeholder="Search nodes"
         clearable
         size="small"
         class="node-search"
@@ -36,15 +47,15 @@
     <EmptyState
       v-if="!loading && nodes.length === 0"
       icon="fa-solid fa-cube"
-      :title="t('customNodes.emptyTitle')"
-      :description="t('customNodes.emptyBody')"
+      title="No custom nodes yet"
+      description="Build one in the Node Designer, or mount a folder that already contains custom-node .py files."
     >
       <template #actions>
-        <el-button size="small" type="primary" @click="openDesigner()">
-          <i class="fa-solid fa-plus" /> {{ t("customNodes.openDesigner") }}
+        <el-button size="small" type="primary" @click="newNode">
+          <i class="fa-solid fa-plus" /> Open Node Designer
         </el-button>
         <el-button size="small" @click="openManageFolders">
-          <i class="fa-solid fa-folder-plus" /> {{ t("customNodes.mountFolder") }}
+          <i class="fa-solid fa-folder-plus" /> Mount a folder
         </el-button>
       </template>
     </EmptyState>
@@ -52,11 +63,11 @@
     <EmptyState
       v-else-if="!loading && visibleNodes.length === 0"
       icon="fa-solid fa-magnifying-glass"
-      :title="t('customNodes.noMatchTitle')"
-      :description="t('customNodes.noMatchBody', { term: search.trim() })"
+      title="No nodes match your search"
+      :description="`Nothing found for “${search.trim()}”.`"
     >
       <template #actions>
-        <el-button size="small" @click="search = ''">{{ t("common.clearSearch") }}</el-button>
+        <el-button size="small" @click="search = ''">Clear search</el-button>
       </template>
     </EmptyState>
 
@@ -72,19 +83,16 @@
           :node="node"
           :community="communityByFile[node.file_name] ?? null"
           :readiness="readinessFor(node)"
-          @open="openDesigner(node.file_name)"
+          @open="node.source === 'default' && openDesigner(node.file_name)"
         />
       </section>
     </div>
 
     <!-- Manage folders dialog -->
-    <el-dialog
-      v-model="foldersOpen"
-      :title="t('customNodes.foldersTitle')"
-      width="620px"
-      align-center
-    >
-      <p class="dialog-hint">{{ t("customNodes.foldersHint") }}</p>
+    <el-dialog v-model="foldersOpen" title="Custom-node folders" width="620px" align-center>
+      <p class="dialog-hint">
+        Mounted folders are scanned alongside the default directory. Unmounting never deletes files.
+      </p>
 
       <el-alert
         v-if="mountError"
@@ -96,22 +104,17 @@
         @close="mountError = null"
       />
 
-      <el-table
-        :data="mounts"
-        size="small"
-        :empty-text="t('customNodes.noMounts')"
-        class="mounts-table"
-      >
-        <el-table-column :label="t('customNodes.colPath')" min-width="260">
+      <el-table :data="mounts" size="small" empty-text="No mounted folders" class="mounts-table">
+        <el-table-column label="Path" min-width="260">
           <template #default="{ row }">
             <code class="mount-path">{{ row.path }}</code>
-            <span v-if="!row.exists" class="chip chip-missing">{{ t("customNodes.missing") }}</span>
+            <span v-if="!row.exists" class="chip chip-missing">missing</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('customNodes.colNodes')" width="80" align="center">
+        <el-table-column label="Nodes" width="80" align="center">
           <template #default="{ row }">{{ row.node_count }}</template>
         </el-table-column>
-        <el-table-column :label="t('customNodes.colErrors')" width="80" align="center">
+        <el-table-column label="Errors" width="80" align="center">
           <template #default="{ row }">
             <span :class="{ 'error-count': row.error_count > 0 }">{{ row.error_count }}</span>
           </template>
@@ -125,7 +128,7 @@
               :loading="removingPath === row.path"
               @click="removeMount(row.path)"
             >
-              {{ t("customNodes.unmount") }}
+              Unmount
             </el-button>
           </template>
         </el-table-column>
@@ -134,34 +137,39 @@
       <div class="add-mount-row">
         <el-input
           v-model="newMountPath"
-          :placeholder="t('customNodes.mountPlaceholder')"
+          placeholder="Absolute path to a folder of custom-node .py files"
           size="small"
           clearable
           @keyup.enter="addMount"
         />
         <el-button size="small" @click="browseOpen = true">
-          <i class="fa-solid fa-folder-open" /> {{ t("common.browse") }}
+          <i class="fa-solid fa-folder-open" /> Browse…
         </el-button>
         <el-button size="small" type="primary" :loading="adding" @click="addMount">
-          <i class="fa-solid fa-plus" /> {{ t("customNodes.mount") }}
+          <i class="fa-solid fa-plus" /> Mount
         </el-button>
       </div>
-      <p class="dialog-note" v-html="t('customNodes.mountNote')"></p>
+      <p class="dialog-note">
+        Pick a folder with <strong>Browse…</strong>, or paste an absolute path to a folder of
+        custom-node <code>.py</code> files.
+      </p>
 
       <template #footer>
-        <el-button @click="foldersOpen = false">{{ t("common.close") }}</el-button>
+        <el-button @click="foldersOpen = false">Close</el-button>
       </template>
     </el-dialog>
 
     <!-- Directory picker (browses the machine running core; works in web and desktop) -->
     <el-dialog
       v-model="browseOpen"
-      :title="t('customNodes.selectFolderTitle')"
+      title="Select a custom-node folder"
       width="70%"
       :close-on-click-modal="false"
       append-to-body
     >
-      <p class="dialog-hint" v-html="t('customNodes.selectFolderHint')"></p>
+      <p class="dialog-hint">
+        Open the folder you want scanned, then choose <strong>Select This Directory</strong>.
+      </p>
       <FileBrowser
         v-if="browseOpen"
         mode="open"
@@ -176,7 +184,6 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import {
@@ -201,9 +208,11 @@ import type { KernelMatchBatchSummary } from "../../types";
 import { EmptyState } from "../../components/common";
 import FileBrowser from "../../components/common/FileBrowser/fileBrowser.vue";
 import CustomNodeRow from "./CustomNodeRow.vue";
+import { startNewNode } from "../../pages/nodeDesigner/startNode";
+import { useAiSettingsStore } from "../../stores/ai-settings-store";
 
-const { t } = useI18n();
 const router = useRouter();
+const aiSettings = useAiSettingsStore();
 
 const nodes = ref<CatalogCustomNode[]>([]);
 const loading = ref(false);
@@ -224,7 +233,7 @@ const countLabel = computed(() => {
   const total = nodes.value.length;
   if (!total) return "";
   const shown = visibleNodes.value.length;
-  return shown === total ? `${total}` : t("customNodes.showingOf", { shown, total });
+  return shown === total ? `${total}` : `${shown} of ${total}`;
 });
 
 const foldersOpen = ref(false);
@@ -258,7 +267,7 @@ async function loadNodes() {
     );
     void fetchReadiness();
   } catch {
-    ElMessage.error(t("customNodes.loadFailed"));
+    ElMessage.error("Failed to load custom nodes");
   } finally {
     loading.value = false;
   }
@@ -286,25 +295,28 @@ async function rescan() {
     const result = await rescanCustomNodes();
     await loadNodes();
     if (result.broken.length > 0) {
-      ElMessage.warning(
-        t("customNodes.rescanWarn", { loaded: result.loaded, broken: result.broken.length }),
-      );
+      ElMessage.warning(`Rescanned: ${result.loaded} loaded, ${result.broken.length} with errors`);
     } else {
-      ElMessage.success(t("customNodes.rescanOk", { loaded: result.loaded }));
+      ElMessage.success(`Rescanned: ${result.loaded} custom node(s)`);
     }
   } catch {
-    ElMessage.error(t("customNodes.rescanFailed"));
+    ElMessage.error("Rescan failed");
   } finally {
     rescanning.value = false;
   }
 }
 
-function openDesigner(fileName?: string) {
+function openDesigner(fileName: string) {
   // NodeDesigner.vue reads `openFile` and loads that node for editing.
-  router.push({
-    name: "nodeDesigner",
-    query: fileName ? { openFile: fileName } : {},
-  });
+  router.push({ name: "nodeDesigner", query: { openFile: fileName } });
+}
+
+function newNode() {
+  void startNewNode(false);
+}
+
+function buildWithAi() {
+  void startNewNode(true);
 }
 
 async function openManageFolders() {
@@ -317,7 +329,7 @@ async function loadMounts() {
   try {
     mounts.value = await listCustomNodeMounts();
   } catch {
-    mountError.value = t("customNodes.loadMountsFailed");
+    mountError.value = "Failed to load mounted folders";
   }
 }
 
@@ -331,9 +343,9 @@ async function addMount() {
     mounts.value = result.mounts;
     newMountPath.value = "";
     await loadNodes();
-    ElMessage.success(t("customNodes.folderMounted"));
+    ElMessage.success("Folder mounted");
   } catch (e: unknown) {
-    mountError.value = extractDetail(e) ?? t("customNodes.mountFailed");
+    mountError.value = extractDetail(e) ?? "Failed to mount folder";
   } finally {
     adding.value = false;
   }
@@ -354,9 +366,9 @@ async function removeMount(path: string) {
     const result = await removeCustomNodeMount(path);
     mounts.value = result.mounts;
     await loadNodes();
-    ElMessage.success(t("customNodes.folderUnmounted"));
+    ElMessage.success("Folder unmounted");
   } catch (e: unknown) {
-    mountError.value = extractDetail(e) ?? t("customNodes.unmountFailed");
+    mountError.value = extractDetail(e) ?? "Failed to unmount folder";
   } finally {
     removingPath.value = null;
   }

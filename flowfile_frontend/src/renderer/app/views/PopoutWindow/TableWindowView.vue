@@ -14,6 +14,7 @@
         :flow-id="flowId"
         :node-id="outputs === null ? null : nodeId"
         :refresh-token="refreshToken"
+        :requested-handle="shown.handle"
         :active="true"
         :outputs="outputs ?? []"
       />
@@ -80,6 +81,7 @@ usePopoutChannel({
   kind: "table",
   flowId,
   onMessage: (message) => {
+    if (message.type !== "selection") return;
     const { preview, refetch } = applySelection(shown.value, message);
     shown.value = preview;
     if (refetch) refreshToken.value += 1;

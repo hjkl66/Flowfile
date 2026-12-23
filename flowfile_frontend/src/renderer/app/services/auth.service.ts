@@ -1,6 +1,6 @@
 // src/app/services/auth.service.ts
 import axios from "axios";
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import { scopedKey } from "../../config/basePath";
 import { isDesktop } from "../../lib/desktop";
 import { leaveForSignIn, takeSessionEnded } from "./sessionEnded";
@@ -130,6 +130,13 @@ class AuthService {
 
   isInDesktopMode(): boolean {
     return this.isDesktopMode.value;
+  }
+
+  /** The signed-in user's name where this server signs people in; null on the desktop, before the
+   * server said which it is, and while no one is signed in. */
+  signedInUsername(): string | null {
+    if (this.isDesktopMode.value || !this.modeInitialized) return null;
+    return this.currentUsername.value;
   }
 
   private clearStoredTokens(): void {
@@ -517,6 +524,17 @@ class AuthService {
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
+  }
+
+  /** Runs before the page leaves for sign-in once this session is gone; never on desktop. */
+  onSignedOut(handler: () => void): () => void {
+    return watch(
+      this.token,
+      (token, previous) => {
+        if (token === null && previous !== null && !this.isDesktopMode.value) handler();
+      },
+      { flush: "sync" },
+    );
   }
 
   /** Whether this tab was sent to the sign-in page because its session ended; answered once. */

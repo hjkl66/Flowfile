@@ -43,6 +43,12 @@ describe("applySelection", () => {
     previewToken,
   });
 
+  it("keeps the exact upstream output sent by Results", () => {
+    expect(
+      applySelection({ nodeId: 2, token: 1 }, { ...selection(2, 2), previewHandle: "output-1" }),
+    ).toEqual({ preview: { nodeId: 2, token: 2, handle: "output-1" }, refetch: true });
+  });
+
   it("follows a previewed node and keeps the current one on a deselect", () => {
     expect(applySelection({ nodeId: null, token: null }, selection(3))).toEqual({
       preview: { nodeId: 3, token: 1 },

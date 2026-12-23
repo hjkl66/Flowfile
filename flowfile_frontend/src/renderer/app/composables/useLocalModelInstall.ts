@@ -1,6 +1,5 @@
 import { computed, onBeforeUnmount, ref } from "vue";
-import i18n from "../i18n";
-import { useAiStore } from "../stores/ai-store";
+import { useAiSettingsStore } from "../stores/ai-settings-store";
 import {
   fetchLocalModelStatus,
   streamLocalModelInstall,
@@ -28,8 +27,8 @@ interface InstallOptions {
 
 /** Install, progress and re-attach logic for the on-device model, writing through the AI store. */
 export function useLocalModelInstall(onInstalled: () => void, options: InstallOptions = {}) {
-  const aiStore = useAiStore();
-  const status = computed(() => aiStore.localModelStatus);
+  const aiSettings = useAiSettingsStore();
+  const status = computed(() => aiSettings.localModelStatus);
   const loading = ref(false);
   const installing = ref(false);
   const installPhase = ref("");
@@ -54,15 +53,13 @@ export function useLocalModelInstall(onInstalled: () => void, options: InstallOp
   const phaseLabel = computed(() => {
     const size = formatDownloadMb(installingModel.value?.approxDownloadMb);
     const labels: Record<string, string> = {
-      downloading_binary: i18n.global.t("onDevice.phaseRuntime"),
-      extracting: i18n.global.t("onDevice.phaseExtracting"),
-      downloading_model: size
-        ? i18n.global.t("onDevice.phaseModelSize", { size })
-        : i18n.global.t("onDevice.phaseModel"),
-      verifying: i18n.global.t("onDevice.phaseVerifying"),
-      done: i18n.global.t("onDevice.phaseDone"),
+      downloading_binary: "Downloading runtime…",
+      extracting: "Extracting…",
+      downloading_model: size ? `Downloading model (~${size})…` : "Downloading model…",
+      verifying: "Verifying…",
+      done: "Done",
     };
-    return labels[installPhase.value] ?? i18n.global.t("onDevice.phaseInstalling");
+    return labels[installPhase.value] ?? "Installing…";
   });
 
   const finish = (error: string | null): void => {
@@ -95,7 +92,7 @@ export function useLocalModelInstall(onInstalled: () => void, options: InstallOp
         pollTimer = setTimeout(poll, INSTALL_POLL_MS);
         return;
       }
-      aiStore.applyLocalModelStatus(latest);
+      aiSettings.applyLocalModelStatus(latest);
       if (latest.install?.active) {
         applyProgress(latest);
         pollTimer = setTimeout(poll, INSTALL_POLL_MS);
@@ -111,10 +108,10 @@ export function useLocalModelInstall(onInstalled: () => void, options: InstallOp
     loading.value = true;
     try {
       const st = await fetchLocalModelStatus();
-      aiStore.applyLocalModelStatus(st);
+      aiSettings.applyLocalModelStatus(st);
       attach(st);
     } catch {
-      aiStore.applyLocalModelStatus(null);
+      aiSettings.applyLocalModelStatus(null);
     } finally {
       loading.value = false;
     }
@@ -149,11 +146,11 @@ export function useLocalModelInstall(onInstalled: () => void, options: InstallOp
         id,
       );
     } catch (error) {
-      failed = (error as Error).message || i18n.global.t("onDevice.installFailed");
+      failed = (error as Error).message || "Install failed";
     }
     try {
       if (options.refresh) await options.refresh();
-      else aiStore.applyLocalModelStatus(await fetchLocalModelStatus());
+      else aiSettings.applyLocalModelStatus(await fetchLocalModelStatus());
     } catch {
       /* the stream result below still decides success */
     }

@@ -7,33 +7,33 @@
       <div class="connection-info">
         <div class="connection-name">
           <i class="fa-solid fa-microchip"></i>
-          <span>{{ t("aiSettings.localProviderLabel") }}</span>
+          <span>{{ LOCAL_PROVIDER_LABEL }}</span>
           <span class="badge" :class="badgeClass">{{ badgeLabel }}</span>
         </div>
         <div class="connection-details">
-          <template v-if="localLoading">{{ t("onDevice.checking") }}</template>
+          <template v-if="localLoading">Checking this machine…</template>
           <template v-else-if="localError">{{ localError }}</template>
           <template v-else-if="status && !status.available">
-            {{ t("onDevice.noRuntime") }}
+            No prebuilt runtime for this OS and architecture.
           </template>
           <template v-else-if="status && !status.anyModelInstalled">
-            <span>{{ t("onDevice.smallModel") }}</span>
+            <span>A small model on this computer: offline, no key, no account.</span>
             <span class="separator">•</span>
-            <span class="muted">{{ t("onDevice.chatOnly") }}</span>
+            <span class="muted">Ask and Simple build only</span>
           </template>
           <template v-else-if="status">
             <span>{{ status.modelName }}</span>
             <span class="separator">•</span>
-            <span>{{ t("onDevice.runsLocally") }}</span>
+            <span>runs on this machine, offline, no key</span>
             <span class="separator">•</span>
-            <span class="muted">{{ t("onDevice.chatOnly") }}</span>
+            <span class="muted">Ask and Simple build only</span>
           </template>
         </div>
       </div>
       <div class="connection-actions">
         <button v-if="localError" type="button" class="btn btn-secondary" @click="loadLocalModel">
           <i class="fa-solid fa-rotate-right"></i>
-          <span>{{ t("common.retry") }}</span>
+          <span>Retry</span>
         </button>
         <template v-else-if="status?.available">
           <!-- Nothing installed yet → one-click setup of the recommended model. -->
@@ -45,7 +45,7 @@
             @click="handleLocalSetup"
           >
             <i class="fa-solid fa-download"></i>
-            <span>{{ t("onDevice.setUp", { size: recommendedDownloadLabel }) }}</span>
+            <span>Set up (~{{ recommendedDownloadLabel }})</span>
           </button>
           <button
             v-else-if="!status.running"
@@ -55,7 +55,7 @@
             @click="handleLocalStart"
           >
             <i class="fa-solid fa-play"></i>
-            <span>{{ t("kernelCard.start") }}</span>
+            <span>Start</span>
           </button>
           <button
             v-else
@@ -65,7 +65,7 @@
             @click="handleLocalStop"
           >
             <i class="fa-solid fa-stop"></i>
-            <span>{{ t("kernelCard.stop") }}</span>
+            <span>Stop</span>
           </button>
           <button
             type="button"
@@ -74,7 +74,7 @@
             @click="expanded = !expanded"
           >
             <i :class="expanded ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'"></i>
-            <span>{{ expanded ? t("onDevice.hide") : t("onDevice.manage") }}</span>
+            <span>{{ expanded ? "Hide" : "Manage" }}</span>
           </button>
         </template>
       </div>
@@ -101,25 +101,34 @@
       <!-- Plain-language expectations. A model this size is genuinely useful
            for some things and genuinely not for others; say so up front. -->
       <section class="local-expect">
-        <h4 class="local-expect__title">{{ t("onDevice.expectTitle") }}</h4>
+        <h4 class="local-expect__title">What to expect</h4>
         <ul class="local-expect__list">
           <li class="local-expect__item local-expect__item--yes">
             <i class="fa-solid fa-check"></i>
-            <span v-html="t('onDevice.goodAt')"></span>
+            <span>
+              <strong>Good at:</strong> chat, explaining nodes, descriptions and simple builds.
+            </span>
           </li>
           <li class="local-expect__item local-expect__item--no">
             <i class="fa-solid fa-xmark"></i>
-            <span v-html="t('onDevice.cantDo')"></span>
+            <span>
+              <strong>Can't do:</strong> the Agent (no tool calls), so the chat offers only Chat and
+              Simple build.
+            </span>
           </li>
           <li class="local-expect__item local-expect__item--meh">
             <i class="fa-solid fa-minus"></i>
-            <span v-html="t('onDevice.rougher')"></span>
+            <span>
+              <strong>Rougher edges:</strong> simpler answers, some wrong column names, slower on
+              CPU. It sees at most 12 columns per node, and next-node suggestions miss more often.
+              For bigger flows, use a cloud provider or Ollama.
+            </span>
           </li>
         </ul>
       </section>
 
       <!-- The catalog: install another size, switch the active one (Use), or delete. -->
-      <h4 class="local-section__title">{{ t("aiSettings.models") }}</h4>
+      <h4 class="local-section__title">Models</h4>
       <div class="connections-list">
         <div
           v-for="m in status.models"
@@ -132,18 +141,14 @@
               <i class="fa-solid fa-microchip"></i>
               <span>{{ m.name }}</span>
               <span class="badge" :class="modelBadgeClass(m)">{{ modelBadgeLabel(m) }}</span>
-              <span v-if="m.legacy" class="badge badge--unconfigured">{{
-                t("onDevice.olderModel")
-              }}</span>
+              <span v-if="m.legacy" class="badge badge--unconfigured">older model</span>
             </div>
             <div class="connection-details">
               <span>{{ m.description }}</span>
               <span class="separator">•</span>
-              <span class="muted">{{ t("onDevice.downloadMb", { n: m.approxDownloadMb }) }}</span>
+              <span class="muted">~{{ m.approxDownloadMb }} MB download</span>
               <span class="separator">•</span>
-              <span class="muted">{{
-                t("onDevice.contextTokens", { n: m.maxCtx.toLocaleString() })
-              }}</span>
+              <span class="muted">up to {{ m.maxCtx.toLocaleString() }} tokens of context</span>
             </div>
           </div>
           <div class="connection-actions">
@@ -155,7 +160,7 @@
               @click="handleLocalInstall(m.id)"
             >
               <i class="fa-solid fa-download"></i>
-              <span>{{ t("community.install") }}</span>
+              <span>Install</span>
             </button>
             <button
               v-if="m.installed && m.id !== status.selectedModelId"
@@ -165,7 +170,7 @@
               @click="handleLocalSelect(m.id)"
             >
               <i class="fa-solid fa-circle-check"></i>
-              <span>{{ t("onDevice.use") }}</span>
+              <span>Use</span>
             </button>
             <button
               v-if="m.installed"
@@ -175,7 +180,7 @@
               @click="handleLocalDelete(m.id)"
             >
               <i class="fa-solid fa-trash-alt"></i>
-              <span>{{ t("common.delete") }}</span>
+              <span>Delete</span>
             </button>
           </div>
         </div>
@@ -184,7 +189,7 @@
       <!-- Context window: tokens the model can hold. Bigger = more flow
            context fits, but more RAM. Applies on the next model start. -->
       <div v-if="status.anyModelInstalled" class="local-ctx">
-        <label class="local-ctx__label" for="local-ctx-size">{{ t("onDevice.ctxLabel") }}</label>
+        <label class="local-ctx__label" for="local-ctx-size">Context window (tokens)</label>
         <div class="local-ctx__row">
           <input
             id="local-ctx-size"
@@ -203,18 +208,13 @@
             :disabled="localBusy || ctxSizeInput === status.ctxSize"
             @click="handleSetCtxSize"
           >
-            {{ t("common.apply") }}
+            Apply
           </button>
         </div>
         <p class="hint-text">
-          {{
-            t("onDevice.ctxHint", {
-              min: status.ctxSizeMin,
-              max: status.ctxSizeMax,
-              model: status.modelName,
-            })
-          }}
-          <template v-if="status.running"> {{ t("onDevice.ctxRestart") }}</template>
+          {{ status.ctxSizeMin }}–{{ status.ctxSizeMax }} for {{ status.modelName }}. Larger: more
+          context, more RAM.
+          <template v-if="status.running"> Applying restarts the local server.</template>
         </p>
       </div>
     </div>
@@ -228,7 +228,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { useLocalModelInstall } from "../../composables/useLocalModelInstall";
-import { useAiStore } from "../../stores/ai-store";
+import { useAiSettingsStore } from "../../stores/ai-settings-store";
 import { AiDisabledError } from "./api";
 import {
   LOCAL_PROVIDER_LABEL,
@@ -239,17 +239,14 @@ import {
   startLocalModel,
   stopLocalModel,
 } from "./localModelApi";
-import type { LocalModelEntry, LocalModelStatus } from "./localModelApi";
-import { useI18n } from "vue-i18n";
-
-const { t } = useI18n();
+import type { LocalModelEntry } from "./localModelApi";
 
 // Single source of truth: the ai-store owns local status (so the Assistant
 // tab's pickers and this row never disagree). This is a read-only mirror;
 // every mutation below routes its fresh status back through
 // ``applyLocalModelStatus``.
-const aiStore = useAiStore();
-const status = computed(() => aiStore.localModelStatus);
+const aiSettings = useAiSettingsStore();
+const status = computed(() => aiSettings.localModelStatus);
 const localLoading = ref(true);
 const opBusy = ref(false);
 const localError = ref<string | null>(null);
@@ -262,11 +259,11 @@ const isRunning = computed(() => status.value?.running === true);
 
 const badgeLabel = computed((): string => {
   const st = status.value;
-  if (localLoading.value) return t("onDevice.badgeChecking");
-  if (localError.value) return t("onDevice.badgeUnavailable");
-  if (!st || !st.available) return t("onDevice.badgeNotAvailable");
-  if (!st.anyModelInstalled) return t("onDevice.badgeNotInstalled");
-  return st.running ? t("onDevice.badgeRunning") : t("onDevice.badgeReady");
+  if (localLoading.value) return "checking";
+  if (localError.value) return "unavailable";
+  if (!st || !st.available) return "not available";
+  if (!st.anyModelInstalled) return "not installed";
+  return st.running ? "running" : "ready";
 });
 
 const badgeClass = computed((): string => {
@@ -287,8 +284,8 @@ const {
   attach: attachToRunningInstall,
 } = useLocalModelInstall(() => undefined, {
   onFinished: (error) => {
-    if (error) ElMessage.error(`${t("onDevice.installFailed")}: ${error}`);
-    else ElMessage.success(t("aiToasts.modelInstalled"));
+    if (error) ElMessage.error(`Install failed: ${error}`);
+    else ElMessage.success("Model installed");
   },
   refresh: () => loadLocalModel(),
 });
@@ -302,10 +299,10 @@ const recommendedDownloadLabel = computed(() => downloadLabel.value || "small do
 const modelBadgeLabel = (m: LocalModelEntry): string => {
   const st = status.value;
   if (!st) return "";
-  if (m.id === st.selectedModelId && st.running) return t("onDevice.badgeRunning");
-  if (m.id === st.selectedModelId && m.installed) return t("onDevice.badgeActive");
-  if (m.installed) return t("onDevice.badgeInstalled");
-  return t("onDevice.badgeNotInstalled");
+  if (m.id === st.selectedModelId && st.running) return "running";
+  if (m.id === st.selectedModelId && m.installed) return "active";
+  if (m.installed) return "installed";
+  return "not installed";
 };
 
 const modelBadgeClass = (m: LocalModelEntry): string => {
@@ -332,10 +329,10 @@ const handleSetCtxSize = async () => {
   if (!Number.isFinite(want) || want === st.ctxSize) return;
   opBusy.value = true;
   try {
-    aiStore.applyLocalModelStatus(await setLocalCtxSize(want));
-    ElMessage.success(t("aiToasts.contextUpdated"));
+    aiSettings.applyLocalModelStatus(await setLocalCtxSize(want));
+    ElMessage.success("Context window updated");
   } catch (error) {
-    ElMessage.error((error as Error).message || t("onDevice.ctxUpdateFailed"));
+    ElMessage.error((error as Error).message || "Failed to update context window");
   } finally {
     opBusy.value = false;
   }
@@ -346,20 +343,20 @@ const loadLocalModel = async () => {
   localError.value = null;
   try {
     const st = await fetchLocalModelStatus();
-    aiStore.applyLocalModelStatus(st);
+    aiSettings.applyLocalModelStatus(st);
     attachToRunningInstall(st);
   } catch (error) {
     if (error instanceof AiDisabledError) {
-      await aiStore.loadProviders();
+      await aiSettings.loadProviders();
     } else {
       // Most commonly: the running backend predates the local-model routes
       // (needs a restart) or is unreachable. Surface it with a Retry rather
       // than rendering an empty row.
-      aiStore.applyLocalModelStatus(null);
+      aiSettings.applyLocalModelStatus(null);
       localError.value =
         (error as { response?: { status?: number } })?.response?.status === 404
-          ? t("aiSettings.localEndpointsMissing")
-          : (error as Error)?.message || t("aiSettings.localServiceUnreachable");
+          ? "On-device AI endpoints not found. Restart flowfile_core, then Retry."
+          : (error as Error)?.message || "Couldn't reach the on-device AI service.";
     }
   } finally {
     localLoading.value = false;
@@ -373,8 +370,8 @@ const handleLocalInstall = (modelId: string) => installModel(modelId);
 const handleLocalSelect = async (modelId: string) => {
   opBusy.value = true;
   try {
-    aiStore.applyLocalModelStatus(await selectLocalModel(modelId));
-    ElMessage.success(t("aiToasts.modelSelected"));
+    aiSettings.applyLocalModelStatus(await selectLocalModel(modelId));
+    ElMessage.success("Model selected");
   } catch (error) {
     ElMessage.error((error as Error).message || "Failed to select model");
   } finally {
@@ -385,8 +382,8 @@ const handleLocalSelect = async (modelId: string) => {
 const handleLocalStart = async () => {
   opBusy.value = true;
   try {
-    aiStore.applyLocalModelStatus(await startLocalModel());
-    ElMessage.success(t("aiToasts.onDeviceStarted"));
+    aiSettings.applyLocalModelStatus(await startLocalModel());
+    ElMessage.success("On-device AI started");
   } catch (error) {
     ElMessage.error((error as Error).message || "Failed to start on-device AI");
   } finally {
@@ -397,10 +394,10 @@ const handleLocalStart = async () => {
 const handleLocalStop = async () => {
   opBusy.value = true;
   try {
-    aiStore.applyLocalModelStatus(await stopLocalModel());
-    ElMessage.success(t("aiToasts.onDeviceStopped"));
+    aiSettings.applyLocalModelStatus(await stopLocalModel());
+    ElMessage.success("On-device AI stopped");
   } catch {
-    ElMessage.error(t("aiToasts.stopFailed"));
+    ElMessage.error("Failed to stop on-device AI");
   } finally {
     opBusy.value = false;
   }
@@ -409,10 +406,10 @@ const handleLocalStop = async () => {
 const handleLocalDelete = async (modelId: string) => {
   opBusy.value = true;
   try {
-    aiStore.applyLocalModelStatus(await deleteLocalModel(modelId));
-    ElMessage.success(t("aiToasts.modelRemoved"));
+    aiSettings.applyLocalModelStatus(await deleteLocalModel(modelId));
+    ElMessage.success("Model removed");
   } catch {
-    ElMessage.error(t("aiToasts.removeModelFailed"));
+    ElMessage.error("Failed to remove model");
   } finally {
     opBusy.value = false;
   }

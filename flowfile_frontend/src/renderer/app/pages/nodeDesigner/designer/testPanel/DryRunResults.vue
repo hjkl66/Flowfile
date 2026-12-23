@@ -17,7 +17,7 @@
         <span class="status-badge status-badge--success">Success</span>
         <span class="status-badge status-badge--info">{{ executedInLabel }}</span>
         <span class="run-duration"
-          ><i class="fa-solid fa-clock"></i> {{ result.duration_ms }} ms</span
+          ><i class="fa-solid fa-clock"></i> {{ Math.round(result.duration_ms) }} ms</span
         >
       </div>
 
@@ -213,6 +213,13 @@ function formatCell(value: unknown): string {
   border-radius: 4px;
   max-height: 240px;
   overflow-y: auto;
+}
+
+/* Beside the test data the card scrolls, so the table shows whole. */
+@container nd-dock (min-width: 700px) {
+  .result-scroll {
+    max-height: none;
+  }
 }
 
 .result-table {

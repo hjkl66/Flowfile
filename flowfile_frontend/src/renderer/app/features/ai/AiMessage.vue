@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Single message renderer for the chat surface.
 //
-// Assistant messages render as sanitised markdown (marked + DOMPurify) so
+// Assistant messages render through the restricted markdown renderer so
 // headings, lists, code blocks, and tables format correctly during streaming.
 // User messages stay as plain text — markdown chars the user typed (e.g. a
 // literal `*` in their question) shouldn't be silently transformed into
@@ -11,15 +11,66 @@
 
 import { computed } from "vue";
 
-import type { ChatMessage } from "../../stores/ai-store";
+import { useAiNodeDesignerStore } from "../../stores/ai-node-designer-store";
+import { useAiSettingsStore } from "../../stores/ai-settings-store";
+import { useAiStore, type ChatMessage } from "../../stores/ai-store";
+import { ASK_MAX_SOURCES, useAssistantAskStore } from "../../stores/assistant-ask-store";
+import type { AiVerdict } from "../../api/ai.api";
+import { MAX_AI_SOURCES } from "../../views/DashboardsView/aiSourceScope";
+import AnswerCardHost from "../assistant/AnswerCardHost.vue";
+import { assistantHost } from "../assistant/host";
 import AiAvatar from "./AiAvatar.vue";
 import AiThinkingDots from "./AiThinkingDots.vue";
-import { sanitiseMarkdown } from "./markdown";
+import NodeDesignHost from "./nodeDesigner/NodeDesignHost.vue";
+import {
+  catalogFlows,
+  catalogTables,
+  dashboardPrompt,
+  dashboardTables,
+  offersNewFlow,
+  type CatalogFlowRow,
+  type CatalogTableRow,
+} from "./catalogTables";
+import AiResultFrame from "./frame/AiResultFrame.vue";
+import type { Sent } from "./frame/sentLine";
+import { renderSafeMarkdown } from "../../lib/markdown";
 
-const props = defineProps<{ message: ChatMessage }>();
-const emit = defineEmits<{ (e: "add-build", messageId: number): void }>();
+const props = defineProps<{
+  message: ChatMessage;
+  // The trail's last message, and whether anything in the chat is being answered.
+  last?: boolean;
+  answering?: boolean;
+}>();
+const emit = defineEmits<{
+  (e: "add-build", messageId: number): void;
+  (e: "hand-to-agent", messageId: number): void;
+  (e: "hand-to-new-flow", messageId: number): void;
+}>();
+
+const aiStore = useAiStore();
+const askStore = useAssistantAskStore();
+const aiSettings = useAiSettingsStore();
+const host = assistantHost();
+const nodeDesign = useAiNodeDesignerStore();
 
 const isAssistant = computed(() => props.message.role === "assistant");
+
+// A data answer's card, by task id; it goes along when its flow opens.
+const isAsk = computed(() => props.message.askTaskId !== undefined);
+const askLine = computed(() => (isAsk.value ? aiStore.askLineFor(props.message) : ""));
+const askTask = computed(() => {
+  const id = props.message.askTaskId;
+  return id && !askLine.value ? (askStore.tasks[id] ?? null) : null;
+});
+const askState = computed(() => {
+  if (props.message.error) return "error";
+  return props.message.pending && !askLine.value ? "waiting" : "done";
+});
+
+// A node-building reply whose card is still in memory; without one it reads as a plain reply.
+const nodeCard = computed(() =>
+  props.message.nodeDesign ? (nodeDesign.cards[props.message.id] ?? null) : null,
+);
 
 // Simple-build result: show an inline "Add to canvas" button while the diff is
 // pending; flip to a confirmation once applied.
@@ -37,6 +88,101 @@ const codeLines = computed<string[]>(() =>
 );
 const flaggedLine = computed<number | null>(() => props.message.buildCodeLine ?? null);
 const isUser = computed(() => props.message.role === "user");
+// A reply written from the catalog: its tables were on the menu the chat was given.
+const fromCatalog = computed(() => !!props.message.sent?.sources.some((s) => s.offered));
+// "Do this in the flow": under the last reply the chat wrote for a typed message, while nothing runs.
+const canHand = computed(
+  () =>
+    isAssistant.value &&
+    props.message.typedReply === true &&
+    !isAsk.value &&
+    !hasBuild.value &&
+    !fromCatalog.value &&
+    !!props.last &&
+    !props.answering &&
+    !props.message.pending &&
+    !props.message.error &&
+    props.message.agentRunAt === undefined &&
+    !!props.message.content.trim() &&
+    aiStore.matchesReply(props.message) &&
+    aiStore.handsToAgent,
+);
+
+const settled = computed(() => isAssistant.value && !props.message.pending && !props.message.error);
+
+// "Build in a new flow": under the last reply, when it offered to build a new flow with no flow open,
+// while nothing runs.
+const canBuildNewFlow = computed(
+  () =>
+    settled.value &&
+    !!props.last &&
+    props.message.typedReply === true &&
+    !isAsk.value &&
+    !hasBuild.value &&
+    !canHand.value &&
+    !props.answering &&
+    props.message.agentRunAt === undefined &&
+    aiStore.matchesReply(props.message) &&
+    aiStore.handsToNewFlow &&
+    offersNewFlow(props.message.content),
+);
+
+// The tables a catalog reply named, each with Open and, where tables can be added, Add to next question.
+const catalogRows = computed<CatalogTableRow[]>(() => {
+  if (!settled.value) return [];
+  const row = aiStore.chatSources;
+  const full = row.files.length + row.table_ids.length >= ASK_MAX_SOURCES;
+  return catalogTables(props.message.sent, row.table_ids, full);
+});
+const addTable = (table: CatalogTableRow): void => {
+  if (table.state !== "add") return;
+  askStore.addTable({ key: `picked:table:${table.id}`, id: table.id, label: table.name });
+};
+const openTable = (table: CatalogTableRow): void => {
+  void host.run({ type: "openCatalogTable", tableId: table.id });
+};
+// The registered flows a catalog reply named, each with Open.
+const flowRows = computed<CatalogFlowRow[]>(() =>
+  settled.value ? catalogFlows(props.message.sent) : [],
+);
+const openCatalogFlow = (flow: CatalogFlowRow): void => {
+  void host.run({ type: "openCatalogFlow", registrationId: flow.id });
+};
+
+// Under a reply to a message that asked for a dashboard, where the AI dashboard builder is offered.
+const canBuildDashboard = computed(
+  () => settled.value && props.message.dashboardReply === true && aiSettings.aiUsable,
+);
+// The builder opens on the row's tables, the reply's and the conversation's; the prompt goes in
+// memory (the drafted prompt from the reply when present, else the person's message).
+const buildDashboard = (): void => {
+  const prompt = dashboardPrompt(props.message.content, aiStore.questionOf(props.message.id));
+  const tableIds = dashboardTables(
+    props.message.sent,
+    aiStore.chatSources.table_ids,
+    MAX_AI_SOURCES,
+    aiStore.tablesOf(props.message.id),
+  );
+  void host.run({ type: "buildDashboard", question: prompt, tableIds });
+};
+// The app's question whether to build a custom node, until it is answered.
+const canAnswerOffer = computed(
+  () =>
+    settled.value &&
+    props.message.nodeOffer !== undefined &&
+    !props.message.nodeOfferDone &&
+    !props.answering,
+);
+const canBuildNode = canAnswerOffer;
+// The written answer follows the trail's end, so it is offered only while the question ends it.
+const canAnswerInChat = computed(() => canAnswerOffer.value && props.last === true);
+const buildNode = (): void => {
+  void aiStore.buildNodeFromOffer(props.message.id);
+};
+const answerInChat = (): void => {
+  void aiStore.answerNodeOfferInChat(props.message.id);
+};
+
 // Streaming caret only renders once content has started arriving; the
 // pre-content "thinking" state shows the dots animation instead.
 const showCaret = computed(
@@ -49,11 +195,23 @@ const showEmptyHint = computed(
   () => isAssistant.value && !props.message.content && !props.message.pending,
 );
 
+const frameState = computed(() => {
+  if (props.message.pending) return "waiting";
+  return props.message.error ? "error" : "done";
+});
+
+// What core's record says the reply was given; nothing is shown without one.
+const sent = computed<Sent | null>(() => props.message.sent ?? null);
+
+const judged = (verdict: AiVerdict | null, note: string | null): void => {
+  aiStore.keepVerdict(props.message.id, verdict, note);
+};
+
 // Assistant content rendered as sanitised HTML via the shared helper —
-// see `./markdown.ts` for the marked + DOMPurify pipeline.
+// see `lib/markdown.ts`: no images, no raw HTML, links as text.
 const renderedHtml = computed<string>(() => {
   if (!isAssistant.value || !props.message.content) return "";
-  return sanitiseMarkdown(props.message.content);
+  return renderSafeMarkdown(props.message.content);
 });
 
 // Compact HH:MM time label, locale-aware via Intl.DateTimeFormat.
@@ -86,7 +244,11 @@ const timeTooltip = computed<string>(() => {
 </script>
 
 <template>
-  <div class="ai-message" :class="{ 'is-user': isUser, 'is-assistant': isAssistant }">
+  <div
+    class="ai-message"
+    :class="{ 'is-user': isUser, 'is-assistant': isAssistant, 'is-answer': isAsk || !!nodeCard }"
+    :data-testid="isAsk ? 'chat-answer' : undefined"
+  >
     <!-- Assistant header: gradient avatar + sentence-case "AI" label + timestamp.
          Hidden for user messages — right-alignment + soft purple already signals identity. -->
     <div v-if="isAssistant" class="ai-message__header">
@@ -97,8 +259,54 @@ const timeTooltip = computed<string>(() => {
         {{ timeLabel }}
       </span>
     </div>
-    <div class="ai-message__body">
-      <!-- Assistant: rendered markdown, sanitised via DOMPurify before v-html. -->
+    <template v-if="isAsk">
+      <AnswerCardHost
+        v-if="askTask"
+        :task="askTask"
+        :hide-question="!message.askShowsQuestion"
+        :last="last"
+        :answering="answering"
+        @changed="askStore.putTask"
+        @forgot="aiStore.forgetAsk"
+        @ask="(body, done) => aiStore.askFromCard(body).then((sent) => done?.(sent))"
+      />
+      <AiResultFrame
+        v-else
+        :state="askState"
+        :error="message.error ?? null"
+        :waiting-text="message.askTaskId ? 'Waiting to start…' : 'Sending…'"
+        testid="chat"
+      >
+        <p v-if="askLine" class="ai-message__hint" data-testid="chat-answer-line">
+          {{ askLine }}
+        </p>
+      </AiResultFrame>
+    </template>
+    <NodeDesignHost v-else-if="nodeCard" :entry="nodeCard" />
+    <component
+      :is="isAssistant ? AiResultFrame : 'div'"
+      v-else
+      class="ai-message__body"
+      v-bind="
+        isAssistant
+          ? {
+              state: frameState,
+              compact: true,
+              error: message.error ?? null,
+              model: message.answeredBy ?? null,
+              sent,
+              recordId: message.recordId ?? null,
+              verdict: message.verdict ?? null,
+              note: message.verdictNote ?? null,
+              change: message.buildAdded ? 'accepted' : null,
+              testid: 'chat',
+              waitingText: '',
+              onJudged: judged,
+            }
+          : {}
+      "
+    >
+      <!-- Assistant: rendered by renderSafeMarkdown before v-html. -->
       <!-- eslint-disable-next-line vue/no-v-html -->
       <div
         v-if="isAssistant && message.content"
@@ -110,7 +318,7 @@ const timeTooltip = computed<string>(() => {
       <AiThinkingDots v-if="showThinking" label="Thinking" />
       <span v-if="showEmptyHint" class="ai-message__hint">[no response]</span>
       <span v-if="showCaret" class="ai-message__caret" aria-hidden="true">▍</span>
-      <div v-if="message.error" class="ai-message__error">{{ message.error }}</div>
+      <div v-if="message.error && !isAssistant" class="ai-message__error">{{ message.error }}</div>
       <!-- Simple-build (code mode): the script the nodes came from, or the one
            that failed with its line flagged. A plain <pre>, not an editor:
            it is read-only and the bubble must stay light. -->
@@ -143,7 +351,113 @@ const timeTooltip = computed<string>(() => {
           Added to canvas
         </span>
       </div>
-    </div>
+      <div v-if="canHand" class="ai-message__hand">
+        <button
+          type="button"
+          class="ai-message__hand-btn"
+          title="The agent adds the steps to this flow for you to review; nothing changes until you accept."
+          data-testid="chat-hand-to-agent"
+          @click="emit('hand-to-agent', message.id)"
+        >
+          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+          <span>Do this in the flow</span>
+        </button>
+      </div>
+      <div v-if="canBuildNewFlow" class="ai-message__hand">
+        <button
+          type="button"
+          class="ai-message__hand-btn"
+          title="Opens a new draft flow in the Designer and stages these steps for you to review."
+          data-testid="chat-build-new-flow"
+          @click="emit('hand-to-new-flow', message.id)"
+        >
+          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+          <span>Build in a new flow</span>
+        </button>
+      </div>
+      <div v-if="canBuildDashboard" class="ai-message__hand">
+        <button
+          type="button"
+          class="ai-message__hand-btn"
+          title="Opens a new dashboard with the AI builder, your question filled in"
+          data-testid="chat-build-dashboard"
+          @click="buildDashboard"
+        >
+          <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
+          <span>Build a dashboard with AI</span>
+        </button>
+      </div>
+      <div v-if="canBuildNode || canAnswerInChat" class="ai-message__hand ai-message__hand--row">
+        <button
+          v-if="canBuildNode"
+          type="button"
+          class="ai-message__hand-btn"
+          title="Opens the Node Designer on a new node and builds it from your request"
+          data-testid="chat-build-node"
+          @click="buildNode"
+        >
+          <i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i>
+          <span>Build this node</span>
+        </button>
+        <button
+          v-if="canAnswerInChat"
+          type="button"
+          class="ai-message__hand-btn"
+          data-testid="chat-node-answer"
+          @click="answerInChat"
+        >
+          <span>Answer in chat instead</span>
+        </button>
+      </div>
+      <template v-if="catalogRows.length > 0 || flowRows.length > 0" #after>
+        <ul v-if="flowRows.length > 0" class="ai-message__tables" data-testid="chat-catalog-flows">
+          <li v-for="flow in flowRows" :key="flow.id" class="ai-message__table">
+            <i class="fa-solid fa-diagram-project ai-message__table-icon" aria-hidden="true"></i>
+            <span class="ai-message__table-name" :title="flow.name">{{ flow.name }}</span>
+            <button
+              type="button"
+              class="ai-message__table-btn"
+              data-testid="chat-catalog-flow-open"
+              @click="openCatalogFlow(flow)"
+            >
+              Open
+            </button>
+          </li>
+        </ul>
+        <ul
+          v-if="catalogRows.length > 0"
+          class="ai-message__tables"
+          data-testid="chat-catalog-tables"
+        >
+          <li v-for="table in catalogRows" :key="table.id" class="ai-message__table">
+            <i class="fa-solid fa-table ai-message__table-icon" aria-hidden="true"></i>
+            <span
+              class="ai-message__table-name"
+              :title="table.virtual ? `${table.name} (a virtual table)` : table.name"
+              >{{ table.label }}{{ table.virtual ? " (virtual)" : "" }}</span
+            >
+            <button
+              type="button"
+              class="ai-message__table-btn"
+              :disabled="table.state !== 'add'"
+              :title="table.state === 'full' ? 'The sources row holds six already' : undefined"
+              data-testid="chat-catalog-add"
+              @click="addTable(table)"
+            >
+              {{ table.state === "added" ? "Added" : "Add to next question" }}
+            </button>
+            <button
+              type="button"
+              class="ai-message__table-btn"
+              data-testid="chat-catalog-open"
+              @click="openTable(table)"
+            >
+              Open
+            </button>
+          </li>
+        </ul>
+      </template>
+    </component>
     <!-- User footer: tiny inline timestamp, right-aligned inside the bubble. -->
     <div v-if="isUser && timeLabel" class="ai-message__user-time" :title="timeTooltip">
       {{ timeLabel }}
@@ -182,6 +496,14 @@ const timeTooltip = computed<string>(() => {
   background-color: var(--color-background-primary, #ffffff);
   border: 1px solid var(--color-border-primary, #e1e4e8);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+/* An answer card brings its own frame. */
+.ai-message.is-answer {
+  padding: 0;
+  border: none;
+  background-color: transparent;
+  box-shadow: none;
 }
 
 .ai-message__header {
@@ -309,6 +631,101 @@ const timeTooltip = computed<string>(() => {
 
 .ai-message__build-btn:hover {
   filter: brightness(1.05);
+}
+
+.ai-message__hand {
+  margin-top: 8px;
+}
+
+.ai-message__hand--row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ai-message__hand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-accent, #6b4eff);
+  border-radius: 6px;
+  background-color: transparent;
+  color: var(--color-accent, #6b4eff);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ai-message__hand-btn:hover {
+  background-color: var(--color-focus-ring-purple-light, #ece7ff);
+}
+
+.ai-message__tables {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: normal;
+}
+
+.ai-message__table {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+@container (max-width: 330px) {
+  .ai-message__table {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .ai-message__table .ai-message__table-name {
+    grid-column: 2 / -1;
+    max-width: 100%;
+  }
+
+  .ai-message__table-btn:first-of-type {
+    grid-column: 2;
+  }
+}
+
+.ai-message__table-icon {
+  color: var(--color-text-tertiary, #a0aec0);
+}
+
+.ai-message__table-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.ai-message__table-btn {
+  padding: 2px 8px;
+  border: 1px solid var(--color-border-primary, #e1e4e8);
+  border-radius: 6px;
+  background-color: transparent;
+  color: var(--color-accent, #6b4eff);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ai-message__table-btn:hover:enabled {
+  background-color: var(--color-focus-ring-purple-light, #ece7ff);
+}
+
+.ai-message__table-btn:disabled {
+  color: var(--color-text-tertiary, #a0aec0);
+  cursor: default;
 }
 
 .ai-message__build-done {

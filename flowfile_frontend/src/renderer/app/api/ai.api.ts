@@ -4,6 +4,9 @@ import axios from "../services/axios.config";
 import { fetchAiProviders } from "../views/AiSettingsView/api";
 import { AiDisabledError, AI_DISABLED_DETAIL } from "../views/AiSettingsView/api";
 import type { ChartRequest } from "../views/CatalogView/chartRequest";
+import type { DesignerState } from "../pages/nodeDesigner/designerState";
+import { isSent, type Sent } from "../features/ai/frame/sentLine";
+import { isAiOff } from "../features/ai/frame/aiError";
 import {
   routeMessage,
   streamChat,
@@ -50,7 +53,22 @@ export interface JoinKeyPair {
   rationale: string | null;
 }
 
-export interface JoinKeySuggestionsResponse {
+/** An answer's AI record and what it says was sent, when core keeps them; null from an older core. */
+export interface AnswerRecord {
+  recordId: string | null;
+  sent: Sent | null;
+}
+
+/** Read `record_id` and `sent` off a JSON answer. */
+export const recordOf = (data: unknown): AnswerRecord => {
+  const raw = (data ?? {}) as { record_id?: unknown; sent?: unknown };
+  return {
+    recordId: typeof raw.record_id === "string" ? raw.record_id : null,
+    sent: isSent(raw.sent) ? raw.sent : null,
+  };
+};
+
+export interface JoinKeySuggestionsResponse extends Partial<AnswerRecord> {
   keyPairs: JoinKeyPair[];
   degraded: boolean;
   reason: string | null;
@@ -65,6 +83,8 @@ export interface JoinKeyAutocompleteRequest {
   model?: string | null;
   maxPairs?: number;
   timeout?: number;
+  /** The person's data switch. */
+  sendValues?: boolean;
 }
 
 interface PyJoinKeyPair {
@@ -87,14 +107,107 @@ const fromPyJoinKeyPair = (raw: PyJoinKeyPair): JoinKeyPair => ({
   rationale: raw.rationale,
 });
 
-// 503 with the disabled-detail marker becomes AiDisabledError so
-// callers can render a dedicated empty-state without sniffing axios
-// error shapes.
-const isAiDisabledError = (error: unknown): boolean => {
-  const detail = (error as { response?: { data?: { detail?: unknown }; status?: number } })
-    ?.response?.data?.detail;
-  const status = (error as { response?: { status?: number } })?.response?.status;
-  return status === 503 && typeof detail === "string" && detail === AI_DISABLED_DETAIL;
+// 503 with the disabled-detail marker becomes AiDisabledError, so callers need no axios shapes.
+export const isAiDisabledError = isAiOff;
+
+export type AiVerdict = "right" | "not_right";
+
+/**
+ * Keep Right or Not right, and why, on one AI record of the caller's, or take the verdict back with
+ * `null`: `POST /ai/records/{id}/verdict`.
+ */
+export const judgeRecord = async (
+  recordId: string,
+  verdict: AiVerdict | null,
+  note: string | null,
+): Promise<void> => {
+  try {
+    const body: { verdict: AiVerdict | null; note?: string } = { verdict };
+    if (verdict && note) body.note = note;
+    await axios.post(`/ai/records/${encodeURIComponent(recordId)}/verdict`, body);
+  } catch (error) {
+    if (isAiDisabledError(error)) throw new AiDisabledError();
+    throw error;
+  }
+};
+
+/** Delete one AI record of the caller's, with what it kept: `DELETE /ai/records/{id}`. */
+export const forgetRecord = async (recordId: string): Promise<void> => {
+  try {
+    await axios.delete(`/ai/records/${encodeURIComponent(recordId)}`);
+  } catch (error) {
+    if (isAiDisabledError(error)) throw new AiDisabledError();
+    throw error;
+  }
+};
+
+/** The steps a flow change added, by their node type's name, and how many it changed and removed. */
+export interface RecordSteps {
+  added: string[];
+  changed: number;
+  removed: number;
+}
+
+/** One of the caller's records as History lists it (core's `GET /ai/records`). */
+export interface RecordLine {
+  id: string;
+  kind: string;
+  status: "queued" | "running" | "done" | "failed";
+  outcome: string | null;
+  /** The person's own words. */
+  question: string | null;
+  /** An answer's sentence, or why it gave none; null for other kinds. */
+  sentence: string | null;
+  message: string | null;
+  flow_id: number | null;
+  flow_name: string | null;
+  /** How many operations a flow change staged; null where it does not apply. */
+  op_count: number | null;
+  steps: RecordSteps | null;
+  change: { action: "accepted" | "rejected"; at: string } | null;
+  verdict: { verdict: AiVerdict; note: string | null; at: string } | null;
+  provider: string | null;
+  model: string | null;
+  created_at: string | null;
+}
+
+/** One record as its owner reads it (core's `GET /ai/records/{id}`). */
+export interface RecordDetail extends RecordLine {
+  sent: Sent | null;
+  usage: Record<string, number> | null;
+  diff_id: string | null;
+  error_code: string | null;
+  error_message: string | null;
+  finished_at: string | null;
+}
+
+/** The caller's records newest first, older than `before` when given, and whether older ones exist. */
+export const listRecords = async (
+  opts: { limit?: number; before?: string | null } = {},
+): Promise<{ records: RecordLine[]; more: boolean }> => {
+  const params: Record<string, string | number> = {};
+  if (opts.limit !== undefined) params.limit = opts.limit;
+  if (opts.before) params.before = opts.before;
+  try {
+    const { data } = await axios.get<{ records?: RecordLine[]; more?: boolean }>("/ai/records", {
+      params,
+    });
+    return { records: Array.isArray(data?.records) ? data.records : [], more: data?.more === true };
+  } catch (error) {
+    if (isAiDisabledError(error)) throw new AiDisabledError();
+    throw error;
+  }
+};
+
+/** One record of the caller's; 404 for a missing one or another person's. */
+export const readRecord = async (recordId: string): Promise<RecordDetail> => {
+  try {
+    const { data } = await axios.get<RecordDetail>(`/ai/records/${encodeURIComponent(recordId)}`);
+    return { ...data, sent: isSent(data.sent) ? data.sent : null };
+  } catch (error) {
+    if (isAiDisabledError(error)) throw new AiDisabledError();
+    throw error;
+  }
 };
 
 export const fetchJoinKeySuggestions = async (
@@ -111,6 +224,7 @@ export const fetchJoinKeySuggestions = async (
   if (body.model !== undefined && body.model !== null) payload.model = body.model;
   if (body.maxPairs !== undefined) payload.max_pairs = body.maxPairs;
   if (body.timeout !== undefined) payload.timeout = body.timeout;
+  if (body.sendValues !== undefined) payload.send_values = body.sendValues;
 
   try {
     const response = await axios.post<PyJoinKeySuggestionsResponse>(
@@ -122,6 +236,7 @@ export const fetchJoinKeySuggestions = async (
       keyPairs: response.data.key_pairs.map(fromPyJoinKeyPair),
       degraded: response.data.degraded,
       reason: response.data.reason,
+      ...recordOf(response.data),
     };
   } catch (error) {
     if (isAiDisabledError(error)) throw new AiDisabledError();
@@ -136,9 +251,10 @@ export interface GenerateCronRequest {
   provider?: string;
   model?: string | null;
   timeout?: number;
+  sendValues?: boolean;
 }
 
-export interface CronGenerationResponse {
+export interface CronGenerationResponse extends Partial<AnswerRecord> {
   cronExpression: string | null;
   explanation: string | null;
   degraded: boolean;
@@ -162,6 +278,7 @@ export const generateCronExpression = async (
   if (body.provider !== undefined) payload.provider = body.provider;
   if (body.model !== undefined && body.model !== null) payload.model = body.model;
   if (body.timeout !== undefined) payload.timeout = body.timeout;
+  if (body.sendValues !== undefined) payload.send_values = body.sendValues;
 
   try {
     const response = await axios.post<PyCronGenerationResponse>("/ai/generate_cron", payload, {
@@ -172,6 +289,7 @@ export const generateCronExpression = async (
       explanation: response.data.explanation,
       degraded: response.data.degraded,
       reason: response.data.reason,
+      ...recordOf(response.data),
     };
   } catch (error) {
     if (isAiDisabledError(error)) throw new AiDisabledError();
@@ -190,9 +308,10 @@ export interface GenerateNodeCodeRequest {
   provider?: string;
   model?: string | null;
   timeout?: number;
+  sendValues?: boolean;
 }
 
-export interface NodeCodeGenerationResponse {
+export interface NodeCodeGenerationResponse extends Partial<AnswerRecord> {
   code: string | null;
   explanation: string | null;
   degraded: boolean;
@@ -218,6 +337,7 @@ export const generateNodeCode = async (
   if (body.provider !== undefined) payload.provider = body.provider;
   if (body.model !== undefined && body.model !== null) payload.model = body.model;
   if (body.timeout !== undefined) payload.timeout = body.timeout;
+  if (body.sendValues !== undefined) payload.send_values = body.sendValues;
 
   try {
     const response = await axios.post<PyNodeCodeGenerationResponse>(
@@ -230,6 +350,7 @@ export const generateNodeCode = async (
       explanation: response.data.explanation,
       degraded: response.data.degraded,
       reason: response.data.reason,
+      ...recordOf(response.data),
     };
   } catch (error) {
     if (isAiDisabledError(error)) throw new AiDisabledError();
@@ -243,6 +364,7 @@ export const generateNodeCode = async (
 const answeredBy = (data: { provider?: string | null; model?: string | null }) => ({
   ...(typeof data.provider === "string" ? { provider: data.provider } : {}),
   ...(typeof data.model === "string" ? { model: data.model } : {}),
+  ...recordOf(data),
 });
 
 /** Every `reason` a degraded chart answer can carry (core's `chart_request.REASONS`). */
@@ -283,6 +405,9 @@ export interface ChartGenerationResponse {
   /** The provider and model that answered; absent from an older core. */
   provider?: string | null;
   model?: string | null;
+  /** The answer's AI record and what was sent; null from an older core. */
+  recordId?: string | null;
+  sent?: Sent | null;
 }
 
 /**
@@ -394,6 +519,9 @@ export interface DashboardPlanResponse {
   /** The provider and model that answered; absent from an older core. */
   provider?: string | null;
   model?: string | null;
+  /** The answer's AI record and what was sent; null from an older core. */
+  recordId?: string | null;
+  sent?: Sent | null;
 }
 
 export interface PlanDashboardRequest {
@@ -466,6 +594,9 @@ export interface DashboardStoryResponse {
   /** The provider and model that answered; absent from an older core. */
   provider?: string | null;
   model?: string | null;
+  /** The answer's AI record and what was sent; null from an older core. */
+  recordId?: string | null;
+  sent?: Sent | null;
 }
 
 export interface DashboardStoryRequest {
@@ -577,7 +708,7 @@ export interface NextNodeSuggestion {
   rationale: string | null;
 }
 
-export interface NextNodeSuggestionsResponse {
+export interface NextNodeSuggestionsResponse extends Partial<AnswerRecord> {
   suggestions: NextNodeSuggestion[];
   degraded: boolean;
   reason: string | null;
@@ -591,6 +722,7 @@ export interface SuggestNextNodeRequest {
   intent?: string | null;
   maxSuggestions?: number;
   timeout?: number;
+  sendValues?: boolean;
 }
 
 interface PySchemaColumn {
@@ -644,6 +776,7 @@ export const fetchNextNodeSuggestions = async (
   if (body.intent !== undefined && body.intent !== null) payload.intent = body.intent;
   if (body.maxSuggestions !== undefined) payload.max_suggestions = body.maxSuggestions;
   if (body.timeout !== undefined) payload.timeout = body.timeout;
+  if (body.sendValues !== undefined) payload.send_values = body.sendValues;
 
   try {
     const response = await axios.post<PyNextNodeSuggestionsResponse>(
@@ -655,6 +788,7 @@ export const fetchNextNodeSuggestions = async (
       suggestions: response.data.suggestions.map(fromPyNextNodeSuggestion),
       degraded: response.data.degraded,
       reason: response.data.reason,
+      ...recordOf(response.data),
     };
   } catch (error) {
     if (isAiDisabledError(error)) throw new AiDisabledError();
@@ -686,6 +820,7 @@ export interface CommandPaletteRequest {
   maxTokens?: number;
   sessionId?: string;
   timeout?: number;
+  sendValues?: boolean;
 }
 
 export interface CommandPaletteRefusal {
@@ -758,6 +893,7 @@ export const submitCommandPalette = async (
   if (body.maxTokens !== undefined) payload.max_tokens = body.maxTokens;
   if (body.sessionId !== undefined) payload.session_id = body.sessionId;
   if (body.timeout !== undefined) payload.timeout = body.timeout;
+  if (body.sendValues !== undefined) payload.send_values = body.sendValues;
 
   try {
     const response = await axios.post<PyCommandPaletteResponse>("/ai/command_palette", payload, {
@@ -961,6 +1097,143 @@ export const discardAgentSession = async (
       status: response.data.status,
       sessionId: response.data.session_id,
     };
+  } catch (error) {
+    if (isAiDisabledError(error)) throw new AiDisabledError();
+    throw error;
+  }
+};
+
+// Build with AI in the Node Designer: POST /ai/node_designer/turn, one checked turn on the open draft.
+
+export interface NodeDesignQuestionOption {
+  id: string;
+  label: string;
+  default: boolean;
+}
+
+export interface NodeDesignQuestion {
+  id: string;
+  text: string;
+  type: "single" | "multi";
+  options: NodeDesignQuestionOption[];
+  free_text: {
+    label: string;
+    when_option: string | null;
+    default: string | null;
+    placeholder: string | null;
+  } | null;
+  destructive: boolean;
+}
+
+export interface NodeDesignMatch {
+  id: string;
+  kind: "custom" | "builtin";
+  name: string;
+  intro: string;
+  inputs: number;
+  outputs: number;
+  file_name: string | null;
+  read_only: boolean;
+  community: boolean;
+  place: string | null;
+  reason: string;
+}
+
+export interface NodeDesignFormChange {
+  kind: "added" | "removed" | "changed";
+  target: "node" | "ports" | "section" | "control" | "imports";
+  section: string | null;
+  control: string | null;
+  label: string;
+  details: string[];
+}
+
+export interface NodeDesignCodeLine {
+  kind: "@" | " " | "+" | "-";
+  text: string;
+}
+
+export interface NodeDesignProposal {
+  candidate: DesignerState;
+  summary: string;
+  warnings: string[];
+  capabilities: { capability: string; message: string; line: number }[];
+  review: {
+    form: NodeDesignFormChange[];
+    code: NodeDesignCodeLine[];
+    process_lines: number[];
+    controls: { section: string; control: string }[];
+  };
+  operations: number;
+}
+
+export type NodeDesignKind =
+  | "question"
+  | "match"
+  | "proposal"
+  | "answer"
+  | "new_node"
+  | "stale"
+  | "error";
+
+export interface NodeDesignTurnBody {
+  request_id: string;
+  draft_id: string;
+  revision: number;
+  design: DesignerState;
+  file_name: string | null;
+  unsaved: boolean;
+  prompt: string;
+  answers: { question: string; choices: string[]; text: string | null }[];
+  decisions: string[];
+  selection: { section: string | null; control: string | null } | null;
+  turns: { role: "user" | "assistant"; content: string }[];
+  pending: { candidate: DesignerState; base_fingerprint: string; summary: string } | null;
+  /** The first node turn for the draft on screen: only then may core offer nodes that exist. */
+  offer_matches: boolean;
+  /** Draft fields (`intro`) and controls (`section.control`) the person changed by hand since the last proposal. */
+  hand_edits: string[];
+  /** Asked again on the latest draft: core keeps the node fields named in `hand_edits`. */
+  rework: boolean;
+  /** The person chose to change the open node into what they ask rather than start a new one. */
+  change_this?: boolean;
+  /** The 0-based inputs whose Test table is the starter grid, empty, or the AI's own untouched sample,
+   * which a proposal may fill with sample data. */
+  replaceable_test_inputs: number[];
+  /** The controls (`section.control`) whose test value is still the default or the AI's own untouched one,
+   * which a proposal may set with `set_test_settings`; every other control keeps the person's value. */
+  replaceable_test_settings: string[];
+  provider: string | null;
+  model: string | null;
+  send_values: boolean;
+}
+
+export interface NodeDesignTurnResponse {
+  request_id: string;
+  draft_id: string;
+  revision: number;
+  kind: NodeDesignKind;
+  message: string;
+  questions: NodeDesignQuestion[];
+  matches: NodeDesignMatch[];
+  proposal: NodeDesignProposal | null;
+  base_fingerprint: string;
+  reason: string | null;
+  record_id: string | null;
+  provider: string | null;
+  model: string | null;
+  sent: Sent | null;
+}
+
+export const nodeDesignTurn = async (
+  body: NodeDesignTurnBody,
+  signal?: AbortSignal,
+): Promise<NodeDesignTurnResponse> => {
+  try {
+    const response = await axios.post<NodeDesignTurnResponse>("/ai/node_designer/turn", body, {
+      signal,
+    });
+    return response.data;
   } catch (error) {
     if (isAiDisabledError(error)) throw new AiDisabledError();
     throw error;

@@ -5,11 +5,25 @@
     </div>
 
     <button
-      :class="['node-button', { selected: isSelected, 'cached-node': showCachedIndicator }]"
+      :class="[
+        'node-button',
+        {
+          selected: isSelected,
+          'cached-node': showCachedIndicator,
+          'failed-node': nodeResult?.statusIndicator === 'failure',
+        },
+      ]"
       :aria-describedby="showCachedIndicator ? `node-tooltip-${props.nodeId}` : undefined"
       @click="onClick"
     >
       <img :src="iconUrl" :alt="props.title" width="40" />
+      <span
+        v-if="locating"
+        :key="locating"
+        class="locate-ring"
+        aria-hidden="true"
+        @animationend="locating = 0"
+      ></span>
     </button>
     <span
       v-if="showCachedIndicator"
@@ -36,6 +50,7 @@ import { computed, onMounted, ref, nextTick, watch } from "vue";
 import type { Component } from "vue"; // <-- Import as a TYPE, not a value
 import { useNodeIconUrl } from "../../../composables/useCustomNodeIcon";
 import { useNodeStore } from "../../../stores/column-store";
+import { useEditorStore } from "../../../stores/editor-store";
 import { useFlowStore } from "../../../stores/flow-store";
 import { useResultsStore } from "../../../stores/results-store";
 import { nodePlacementNote } from "../../../utils/placement";
@@ -61,6 +76,16 @@ const iconUrl = useNodeIconUrl(() => props.imageSrc);
 const isSelected = computed(() => {
   return nodeStore.node_id == props.nodeId;
 });
+
+// Each "show on canvas" request pulses the node, also when it is already selected or open.
+const editorStore = useEditorStore();
+const locating = ref(0);
+watch(
+  () => editorStore.locateRequest.token,
+  (token) => {
+    locating.value = editorStore.locateRequest.nodeId === props.nodeId ? token : 0;
+  },
+);
 
 const nodeResult = computed<NodeStatusOutput | undefined>(() =>
   deriveNodeStatus(
@@ -125,7 +150,7 @@ onMounted(() => {
 .cache-indicator {
   position: absolute;
   right: -4px;
-  bottom: -4px;
+  top: -4px;
   width: 16px;
   height: 16px;
   display: grid;
@@ -139,25 +164,10 @@ onMounted(() => {
 }
 
 .status-indicator {
-  position: absolute;
-  top: -4px;
-  left: -4px;
-  z-index: 2;
+  position: relative;
   display: flex;
   align-items: center;
-}
-
-/* Left-aligned to the dot, so a long status reads over the card. */
-.status-indicator .tooltip-text {
-  left: 0;
-  transform: none;
-}
-
-/* No result yet: no dot at all (there is no status to explain either). */
-.status-indicator:not(.success):not(.failure):not(.warning):not(.unknown):not(.skipped):not(
-    .running
-  ) {
-  display: none;
+  margin-right: 8px;
 }
 
 .status-indicator::before {
@@ -166,7 +176,6 @@ onMounted(() => {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--color-background-primary);
 }
 
 .status-indicator.success::before {
@@ -250,10 +259,8 @@ onMounted(() => {
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 .component-wrapper {
-  position: relative; /* anchors the status dot, cache and placement badges */
-  flex: 0 0 auto;
-  width: 38px;
-  height: 38px;
+  position: relative; /* This makes the absolute positioning of the child relative to this container */
+  max-width: 60px;
   overflow: visible; /* Allows children to visually overflow */
 }
 
@@ -279,8 +286,8 @@ onMounted(() => {
 
 .placement-badge {
   position: absolute;
-  bottom: -16px;
-  left: -12px;
+  bottom: -14px;
+  right: -18px;
   z-index: 2;
   padding: 0 5px;
   border-radius: 8px;
@@ -307,28 +314,58 @@ onMounted(() => {
   opacity: 1;
 }
 
-/* The icon tile: the node's own grey square, tinted with its group accent. */
 .node-button {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border: 0;
+  position: relative;
+  background-color: #dedede;
   border-radius: 10px;
-  background-color: var(--node-accent-soft, var(--color-background-tertiary));
-  transition:
-    background-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.node-button img {
-  width: 26px;
-  height: 26px;
+  border-width: 0px;
 }
 
 .node-button:hover {
-  filter: brightness(0.96);
+  background-color: var(--color-background-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.node-button.failed-node,
+.node-button.failed-node:hover {
+  box-shadow: 0 0 0 2px var(--color-danger);
+}
+
+.locate-ring {
+  position: absolute;
+  inset: -5px;
+  border: 3px solid var(--color-accent);
+  border-radius: 14px;
+  pointer-events: none;
+  animation: locate-pulse 0.6s ease-out 3 both;
+}
+
+@keyframes locate-pulse {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .locate-ring {
+    animation: locate-hold 1.8s linear both;
+  }
+}
+
+@keyframes locate-hold {
+  from,
+  90% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 .overlay-content {
@@ -357,6 +394,7 @@ onMounted(() => {
   color: var(--color-text-primary);
 }
 
-/* `.selected` marks the node whose settings are open (also read by tests); the
-   card in NodeWrapper.vue draws that highlight, so the tile itself stays plain. */
+.selected {
+  border: 2px solid var(--color-accent);
+}
 </style>

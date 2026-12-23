@@ -18,23 +18,27 @@
 import { scopedKey } from "../../config/basePath";
 import type { AgentDriftDetail } from "../api/ai.api";
 import type { AgentCompleteResult } from "../services/aiStreamClient";
-import type { AgentEvent, AgentStoreStatus } from "./ai-agent-store";
+import { isAssistantParked } from "../features/assistant/assistantParking";
+import type { AgentEvent, AgentOpKind, AgentStage, AgentStoreStatus } from "./ai-agent-store";
+import {
+  DEFAULT_CONVERSATION_ID,
+  type StateParseOptions,
+  type StateVariant,
+  type StorageOwner,
+} from "./ai-store-persistence";
+import { isPlainObject, isPositiveInteger } from "./stateGuards";
 
-/** Bare prefix — kept for legacy migration / clearing. Pre-flow-scoping
- *  the agent store wrote to this single key regardless of which flow
- *  was open, which leaked events across flows. The current scheme
- *  keys per-flow via :func:`agentPersistenceKey`. Existing entries
- *  at the bare key are ignored on load (drop-on-upgrade is
- *  acceptable since the data was already cross-leaking). */
-export const AGENT_PERSISTENCE_KEY = scopedKey("flowfile.ai.agent.v1");
+/** Versioned prefix for the conversation's agent events in sessionStorage. */
+export const AGENT_PERSISTENCE_KEY = scopedKey("flowfile.ai.agent.v2");
 
-/** Flow-scoped storage key for the AI agent store. Mirrors
- *  ``chatPersistenceKey`` in ``ai-store-persistence.ts`` so the
- *  agent's chat trail / events / status are isolated per flow the
- *  same way the chat store is. ``null`` flow_id (no flow loaded)
- *  maps to the ``"unscoped"`` bucket. */
-export const agentPersistenceKey = (flowId: number | null): string =>
-  `${AGENT_PERSISTENCE_KEY}.${flowId === null ? "unscoped" : flowId}`;
+/** Conversation-scoped storage key for the AI agent store, mirroring `chatPersistenceKey`. */
+export const agentPersistenceKey = (
+  conversationId: string = DEFAULT_CONVERSATION_ID,
+  owner?: string,
+): string =>
+  owner === undefined
+    ? `${AGENT_PERSISTENCE_KEY}.${conversationId}`
+    : `${AGENT_PERSISTENCE_KEY}.user.${encodeURIComponent(owner)}.${conversationId}`;
 
 export const MAX_PERSISTED_AGENT_EVENTS = 200;
 
@@ -45,6 +49,8 @@ export interface PersistedAgentState {
   driftDetail: AgentDriftDetail | null;
   lastResult: AgentCompleteResult | null;
   error: string | null;
+  /** The flow the current / most recent agent run worked on. */
+  runFlowId?: number | null;
 }
 
 const EMPTY_STATE: PersistedAgentState = {
@@ -54,6 +60,7 @@ const EMPTY_STATE: PersistedAgentState = {
   driftDetail: null,
   lastResult: null,
   error: null,
+  runFlowId: null,
 };
 
 interface StorageLike {
@@ -77,12 +84,14 @@ const VALID_STATUSES: ReadonlySet<AgentStoreStatus> = new Set([
   "running",
   "paused_drift",
   "paused_user_action",
+  "awaiting_user_input",
   "completed",
   "aborted",
   "failed",
 ]);
 
 const VALID_EVENT_KINDS: ReadonlySet<AgentEvent["kind"]> = new Set([
+  "started",
   "thinking",
   "tool_call_proposed",
   "tool_call_staged",
@@ -168,14 +177,139 @@ const normaliseStatus = (raw: unknown): AgentStoreStatus => {
   return raw as AgentStoreStatus;
 };
 
+/** Kept only by a running session: the staged state machine, follow-up surface, layout prompt. */
+export interface AgentLiveState {
+  stage: AgentStage;
+  pickedOpKind: AgentOpKind | null;
+  pickedNodeType: string | null;
+  currentSurface: "agent" | "agent_complex" | "agent_staged" | "agent_live" | null;
+  liveAppliedCount: number;
+  liveLayoutPromptVisible: boolean;
+}
+
+/** The agent as `serializeAgentState` writes it: its storage format, plus the live state in `live`. */
+export type AgentState = PersistedAgentState & Partial<AgentLiveState>;
+
+const STAGES: ReadonlySet<unknown> = new Set<AgentStage>([
+  "classify",
+  "pick_type",
+  "pick_upstream",
+  "fill_settings",
+  "single_stage_op",
+]);
+const OP_KINDS: ReadonlySet<unknown> = new Set<AgentOpKind>([
+  "add",
+  "modify",
+  "delete",
+  "connect",
+  "disconnect",
+  "other",
+]);
+const SURFACES: ReadonlySet<unknown> = new Set([
+  "agent",
+  "agent_complex",
+  "agent_staged",
+  "agent_live",
+]);
+
+/** The live state of an agent payload, or null when any part of it is malformed. */
+const readAgentLive = (raw: Record<string, unknown>): AgentLiveState | null => {
+  const { stage, pickedOpKind, pickedNodeType, currentSurface, liveAppliedCount } = raw;
+  if (!STAGES.has(stage)) return null;
+  if (pickedOpKind !== null && !OP_KINDS.has(pickedOpKind)) return null;
+  if (pickedNodeType !== null && typeof pickedNodeType !== "string") return null;
+  if (currentSurface !== null && !SURFACES.has(currentSurface)) return null;
+  if (typeof liveAppliedCount !== "number" || !Number.isInteger(liveAppliedCount)) return null;
+  if (typeof raw.liveLayoutPromptVisible !== "boolean") return null;
+  return {
+    stage: stage as AgentStage,
+    pickedOpKind: pickedOpKind as AgentOpKind | null,
+    pickedNodeType,
+    currentSurface: currentSurface as AgentLiveState["currentSurface"],
+    liveAppliedCount,
+    liveLayoutPromptVisible: raw.liveLayoutPromptVisible,
+  };
+};
+
+/** Agent state for sessionStorage (`stored`) or another window (`live`, adds `AgentLiveState`). */
+export const serializeAgentState = (
+  state: AgentState,
+  variant: StateVariant = "stored",
+): AgentState => {
+  const stored: PersistedAgentState = {
+    events: state.events.slice(-MAX_PERSISTED_AGENT_EVENTS),
+    currentSessionId: state.currentSessionId,
+    status: state.status,
+    driftDetail: state.driftDetail,
+    lastResult: state.lastResult,
+    error: state.error,
+    runFlowId: state.runFlowId ?? null,
+  };
+  if (variant === "stored") return stored;
+  return {
+    ...stored,
+    stage: state.stage ?? "classify",
+    pickedOpKind: state.pickedOpKind ?? null,
+    pickedNodeType: state.pickedNodeType ?? null,
+    currentSurface: state.currentSurface ?? null,
+    liveAppliedCount: state.liveAppliedCount ?? 0,
+    liveLayoutPromptVisible: state.liveLayoutPromptVisible ?? false,
+  };
+};
+
+/** Reads `serializeAgentState` output of the same `variant`: lenient drops bad parts, `strict`
+ * refuses all (null). A `running` status comes back `idle`, since its stream does not travel. */
+export const parseAgentState = (
+  raw: unknown,
+  { variant = "stored", strict = false }: StateParseOptions = {},
+): AgentState | null => {
+  if (!isPlainObject(raw)) return strict ? null : { ...EMPTY_STATE, events: [] };
+  const rawEvents = Array.isArray(raw.events) ? raw.events : [];
+  const events = rawEvents.map(sanitizeEvent).filter((e): e is AgentEvent => e !== null);
+  const state: PersistedAgentState = {
+    events,
+    currentSessionId: typeof raw.currentSessionId === "string" ? raw.currentSessionId : null,
+    status: normaliseStatus(raw.status),
+    driftDetail: sanitizeDriftDetail(raw.driftDetail),
+    lastResult: sanitizeLastResult(raw.lastResult),
+    error: typeof raw.error === "string" ? raw.error : null,
+    runFlowId: isPositiveInteger(raw.runFlowId) ? raw.runFlowId : null,
+  };
+  if (strict) {
+    const nullOr = (value: unknown, ok: boolean): boolean => value === null || ok;
+    const valid =
+      Array.isArray(raw.events) &&
+      events.length === rawEvents.length &&
+      VALID_STATUSES.has(raw.status as AgentStoreStatus) &&
+      nullOr(raw.currentSessionId, typeof raw.currentSessionId === "string") &&
+      nullOr(raw.driftDetail, isPlainObject(raw.driftDetail)) &&
+      nullOr(raw.lastResult, state.lastResult !== null) &&
+      nullOr(raw.error, typeof raw.error === "string") &&
+      (raw.runFlowId === undefined || nullOr(raw.runFlowId, state.runFlowId !== null));
+    if (!valid) return null;
+  }
+  if (variant === "stored") return state;
+  const extras = readAgentLive(raw);
+  if (extras === null) return strict ? null : state;
+  return { ...state, ...extras };
+};
+
 export const loadPersistedAgentState = (
   storage?: StorageLike | null,
-  flowId: number | null = null,
+  conversationId: string = DEFAULT_CONVERSATION_ID,
+  owner?: StorageOwner,
 ): PersistedAgentState => {
   const store = resolveStorage(storage);
-  if (!store) return { ...EMPTY_STATE, events: [] };
+  if (!store || owner === null) return { ...EMPTY_STATE, events: [] };
+  if (owner !== undefined) {
+    try {
+      store.removeItem(agentPersistenceKey(conversationId));
+    } catch {
+      // best effort
+    }
+  }
 
-  const key = agentPersistenceKey(flowId);
+  const key = agentPersistenceKey(conversationId, owner);
   let raw: string | null;
   try {
     raw = store.getItem(key);
@@ -196,51 +330,27 @@ export const loadPersistedAgentState = (
     return { ...EMPTY_STATE, events: [] };
   }
 
-  if (typeof parsed !== "object" || parsed === null) {
-    return { ...EMPTY_STATE, events: [] };
-  }
-  const payload = parsed as Record<string, unknown>;
-
-  const rawEvents = Array.isArray(payload.events) ? payload.events : [];
-  const events = rawEvents.map(sanitizeEvent).filter((e): e is AgentEvent => e !== null);
-
-  return {
-    events,
-    currentSessionId:
-      typeof payload.currentSessionId === "string" ? payload.currentSessionId : null,
-    status: normaliseStatus(payload.status),
-    driftDetail: sanitizeDriftDetail(payload.driftDetail),
-    lastResult: sanitizeLastResult(payload.lastResult),
-    error: typeof payload.error === "string" ? payload.error : null,
-  };
+  return parseAgentState(parsed) as PersistedAgentState;
 };
 
 export const persistAgentState = (
   state: PersistedAgentState,
   storage?: StorageLike | null,
-  flowId: number | null = null,
+  conversationId: string = DEFAULT_CONVERSATION_ID,
+  owner?: StorageOwner,
 ): void => {
   const store = resolveStorage(storage);
-  if (!store) return;
-
-  const trimmed: PersistedAgentState = {
-    events: state.events.slice(-MAX_PERSISTED_AGENT_EVENTS),
-    currentSessionId: state.currentSessionId,
-    status: state.status,
-    driftDetail: state.driftDetail,
-    lastResult: state.lastResult,
-    error: state.error,
-  };
+  if (!store || owner === null || isAssistantParked()) return;
 
   let payload: string;
   try {
-    payload = JSON.stringify(trimmed);
+    payload = JSON.stringify(serializeAgentState(state));
   } catch {
     return;
   }
 
   try {
-    store.setItem(agentPersistenceKey(flowId), payload);
+    store.setItem(agentPersistenceKey(conversationId, owner), payload);
   } catch {
     // QuotaExceededError or storage disabled — fail silent.
   }
@@ -248,12 +358,13 @@ export const persistAgentState = (
 
 export const clearPersistedAgentState = (
   storage?: StorageLike | null,
-  flowId: number | null = null,
+  conversationId: string = DEFAULT_CONVERSATION_ID,
+  owner?: StorageOwner,
 ): void => {
   const store = resolveStorage(storage);
-  if (!store) return;
+  if (!store || owner === null || isAssistantParked()) return;
   try {
-    store.removeItem(agentPersistenceKey(flowId));
+    store.removeItem(agentPersistenceKey(conversationId, owner));
   } catch {
     // ignore
   }

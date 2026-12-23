@@ -1,6 +1,6 @@
 ---
 name: flowfile-frontend-conventions
-description: Vue 3 renderer + Tauri 2 shell conventions for flowfile_frontend and flowfile_wasm — path aliases, Pinia store map, the axios trailing-slash 307 trap, the node-settings-by-glob-convention resolution system, VueFlow canvas wiring, desktop.ts as the sole Tauri boundary, the sidecar boot/readiness/shutdown ladder, the 19-file god-component TODO(refactor) policy, and WASM's explicit-run-only rule. Use when adding or editing a Vue component/view/store/route in flowfile_frontend, building a new node's settings UI, touching axios API wrappers or seeing unexplained 307s, changing anything under src-tauri/ (sidecar, lifecycle, capabilities), calling a Tauri/native API from renderer code, working in flowfile_wasm, or wiring the ShareDialog sharing UI onto a new connection view.
+description: Vue 3 renderer + Tauri 2 shell conventions for flowfile_frontend and flowfile_wasm — path aliases, Pinia store map, the axios trailing-slash 307 trap, the node-settings-by-glob-convention resolution system, VueFlow canvas wiring, desktop.ts as the sole Tauri boundary, the sidecar boot/readiness/shutdown ladder, the god-component TODO(refactor) policy, and WASM's explicit-run-only rule. Use when adding or editing a Vue component/view/store/route in flowfile_frontend, building a new node's settings UI, touching axios API wrappers or seeing unexplained 307s, changing anything under src-tauri/ (sidecar, lifecycle, capabilities), calling a Tauri/native API from renderer code, working in flowfile_wasm, or wiring the ShareDialog sharing UI onto a new connection view.
 ---
 
 # Flowfile frontend conventions
@@ -250,8 +250,8 @@ split-output mode).
   `FlowApi.applyOperations` when it changes several things) and change the
   canvas only after core accepts it. Drags and arrow-key nudges send the
   whole moved selection; a failed mutation reloads instead of patching back.
-- The right-hand drawer (Settings/Results tabs) is a **declarative
-  registry**, `views/DesignerView/drawerRegistry.ts` — its own comment
+- The right-hand drawer (Settings) and the bottom dock (Results, Data,
+  Logs) come from one **declarative registry**, `views/DesignerView/drawerRegistry.ts` — its own comment
   calls it "single source of truth... adding/moving a view is a one-entry
   edit here." Add new tabs there, not by hand-wiring a drawer component.
   A tab that hosts CodeMirror must defer it until visible (gate it on an

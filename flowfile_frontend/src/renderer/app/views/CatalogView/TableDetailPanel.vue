@@ -1582,7 +1582,13 @@ function formatCell(value: any): string {
 
 .version-table th:first-child,
 .version-table td:first-child {
-  width: 15%;
+  width: auto;
+  white-space: nowrap;
+}
+
+.version-table th,
+.version-table .version-operation {
+  white-space: nowrap;
 }
 
 .version-table th:nth-child(2),

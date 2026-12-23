@@ -6,7 +6,7 @@
           <el-input
             v-model="question"
             class="grow"
-            :placeholder="t('semanticAsk.questionPlaceholder')"
+            placeholder="Ask a question about your data"
             :disabled="asking"
             data-testid="ask-question-input"
             @keydown.meta.enter.prevent="submitQuestion"
@@ -21,7 +21,7 @@
             <i
               :class="asking ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-wand-magic-sparkles'"
             ></i>
-            {{ t("semanticAsk.ask") }}
+            Ask
           </button>
         </form>
         <TaskModelPicker :surface="SEMANTIC_ASK_SURFACE" label="questions" />
@@ -44,16 +44,16 @@
           Try:
           <a v-for="ex in examples" :key="ex" href="#" @click.prevent="useExample(ex)">{{ ex }}</a>
         </p>
-        <p v-if="asking" class="note" role="status">{{ t("semanticAsk.reading") }}</p>
+        <p v-if="asking" class="note" role="status">Reading your approved metrics…</p>
         <template v-else-if="answer">
           <p v-if="answer.no_metric_fits" class="note" data-testid="ask-no-metric">
-            {{ t("semanticAsk.noMetricFits") }}
-            <a href="#" @click.prevent="emit('open-tab', 'metrics')">{{
-              t("semanticAsk.proposeOne")
-            }}</a>
+            No approved metric answers this.
+            <a href="#" @click.prevent="emit('open-tab', 'metrics')"
+              >Propose one in the Metrics tab.</a
+            >
           </p>
           <p v-else-if="answer.degraded" class="note warn" data-testid="ask-degraded">
-            {{ degradedText(answer.reason) }} {{ t("semanticAsk.controlsStillWork") }}
+            {{ degradedText(answer.reason) }} The controls below still work.
           </p>
           <ul
             v-if="otherNotes.length"
@@ -63,25 +63,25 @@
           >
             <li v-for="n in otherNotes" :key="n">{{ n }}</li>
           </ul>
-          <p v-if="answer.query" class="note">
-            {{ t("semanticAsk.answeredBy", { model: answerModel }) }}
-          </p>
+          <AiResultFrame
+            v-if="answer.query"
+            state="done"
+            :record-id="askAnswer?.recordId ?? null"
+            :model="askAnswer?.model ?? null"
+            :sent="askAnswer?.sent ?? null"
+            testid="ask"
+          />
         </template>
       </template>
       <template v-else>
-        <LocalModelSetupCard
-          v-if="canOfferLocal || notSetUp"
-          :title="t('semanticAsk.localTitle')"
-          @installed="notSetUp = false"
-          @open-settings="router.push({ name: 'ai' })"
-        />
-        <p class="note">{{ t("semanticAsk.needsAi") }}</p>
+        <AiNotSetUp v-if="canOfferLocal || notSetUp" @installed="notSetUp = false" />
+        <p class="note">Questions need AI. The controls below work without it.</p>
       </template>
     </section>
 
     <p v-if="metrics.length === 0" class="hint" data-testid="ask-empty">
-      {{ t("semanticAsk.metricRequired") }}
-      <a href="#" @click.prevent="emit('open-tab', 'metrics')">{{ t("semanticAsk.addOne") }}</a>
+      Asking for a number needs a metric.
+      <a href="#" @click.prevent="emit('open-tab', 'metrics')">Add one in the Metrics tab.</a>
     </p>
 
     <template v-else>
@@ -92,11 +92,11 @@
       >
         <div class="row">
           <label class="field grow">
-            <span class="label">{{ t("semanticAsk.metric") }}</span>
+            <span class="label">Metric</span>
             <el-select
               v-model="metricName"
               filterable
-              :placeholder="t('semanticAsk.pickMetric')"
+              placeholder="Pick a metric"
               @change="onMetric"
             >
               <el-option
@@ -117,22 +117,22 @@
             </el-select>
           </label>
           <label class="field grow2">
-            <span class="label">{{ t("semanticAsk.groupBy") }}</span>
+            <span class="label">Group by</span>
             <el-select
               v-model="dimensions"
               multiple
               filterable
               collapse-tags
               collapse-tags-tooltip
-              :placeholder="t('semanticAsk.noGrouping')"
+              placeholder="No grouping"
               :disabled="!metric"
             >
               <el-option v-for="d in dimensionOptions" :key="d" :label="d" :value="d" />
             </el-select>
           </label>
           <label v-if="metric?.time_column" class="field">
-            <span class="label">{{ t("semanticAsk.timeGrain") }}</span>
-            <el-select v-model="grain" clearable :placeholder="t('semanticAsk.none')">
+            <span class="label">Time grain</span>
+            <el-select v-model="grain" clearable placeholder="None">
               <el-option v-for="g in GRAINS" :key="g" :label="g" :value="g" />
             </el-select>
           </label>
@@ -144,14 +144,9 @@
         </p>
 
         <div class="filters">
-          <span class="label">{{ t("semanticAsk.filters") }}</span>
+          <span class="label">Filters</span>
           <div v-for="(f, i) in filters" :key="i" class="line filter-row">
-            <el-select
-              v-model="f.field"
-              filterable
-              class="f-field"
-              :placeholder="t('semanticAsk.field')"
-            >
+            <el-select v-model="f.field" filterable class="f-field" placeholder="Field">
               <el-option v-for="d in dimensionOptions" :key="d" :label="d" :value="d" />
             </el-select>
             <el-select v-model="f.op" class="f-op">
@@ -160,14 +155,14 @@
             <template v-if="needsValue(f.op)">
               <el-input v-model="f.value" class="f-value" :placeholder="valueHint(f.op)" />
               <template v-if="f.op === 'between'">
-                <span class="and">{{ t("semanticAsk.and") }}</span>
+                <span class="and">and</span>
                 <el-input v-model="f.value2" class="f-value" />
               </template>
             </template>
             <button
               type="button"
               class="icon-btn icon-btn-danger"
-              :title="t('semanticAsk.remove')"
+              title="Remove"
               @click="filters.splice(i, 1)"
             >
               <i class="fa-solid fa-xmark"></i>
@@ -200,25 +195,22 @@
 
       <section v-if="result" class="result" data-testid="ask-result">
         <p v-if="answer?.partial" class="note warn" data-testid="ask-partial">
-          <i class="fa-solid fa-triangle-exclamation"></i> {{ t("semanticAsk.partialNote") }}
-          <template v-if="otherNotes.length > 0">{{ t("semanticAsk.seeLeftOut") }}</template>
+          <i class="fa-solid fa-triangle-exclamation"></i> This answers only part of the question.
+          <template v-if="otherNotes.length > 0">See what was left out below.</template>
         </p>
         <div class="line provenance" :class="{ warn: resultPending }" data-testid="ask-provenance">
           <i
             :class="resultPending ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-circle-check'"
           ></i>
           <span v-if="resultPending">
-            {{ t("semanticAsk.previewWith") }} <strong>{{ result.metric.name }}</strong> ·
-            {{ t("semanticAsk.notApprovedYet") }}
+            Preview with <strong>{{ result.metric.name }}</strong> · not approved yet
           </span>
           <span v-else>
-            {{ t("semanticAsk.answeredWith") }} <strong>{{ result.metric.name }}</strong>
+            Answered with <strong>{{ result.metric.name }}</strong>
             <template v-if="result.metric.approved_by">
               · approved by {{ result.metric.approved_by }}</template
             >
-            <template v-if="result.metric.version">
-              · {{ t("semanticAsk.version", { version: result.metric.version }) }}</template
-            >
+            <template v-if="result.metric.version"> · version {{ result.metric.version }}</template>
           </span>
         </div>
 
@@ -250,18 +242,14 @@
                   </td>
                 </tr>
                 <tr v-if="result.rows.length === 0">
-                  <td :colspan="result.columns.length || 1" class="none">
-                    {{ t("semanticAsk.noRows") }}
-                  </td>
+                  <td :colspan="result.columns.length || 1" class="none">No rows.</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p class="note count">
-            {{ t("semanticAsk.rowCount", { n: result.total_rows.toLocaleString() }) }}
-            <span v-if="result.truncated"
-              >({{ t("semanticAsk.showing", { count: result.rows.length }) }})</span
-            >
+            {{ result.total_rows.toLocaleString() }} rows
+            <span v-if="result.truncated">(showing {{ result.rows.length.toLocaleString() }})</span>
           </p>
         </template>
 
@@ -291,11 +279,7 @@
             </el-tooltip>
           </template>
           <template v-else>
-            <el-input
-              v-model="flowName"
-              class="flow-name"
-              :placeholder="t('semanticAsk.flowName')"
-            />
+            <el-input v-model="flowName" class="flow-name" placeholder="Flow name" />
             <button
               class="btn btn-primary btn-sm"
               :disabled="!flowName.trim() || saving"
@@ -303,9 +287,7 @@
             >
               {{ saving ? "Saving…" : "Save" }}
             </button>
-            <button class="btn btn-secondary btn-sm" @click="keeping = false">
-              {{ t("semanticAsk.cancel") }}
-            </button>
+            <button class="btn btn-secondary btn-sm" @click="keeping = false">Cancel</button>
           </template>
           <p v-if="savedFlowId !== null" class="saved">
             <i class="fa-solid fa-circle-check"></i> Saved as flow {{ savedFlowId }}.
@@ -318,13 +300,12 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "vue-i18n";
 import { computed, ref } from "vue";
-import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
-import LocalModelSetupCard from "../../../components/ai/LocalModelSetupCard.vue";
+import AiNotSetUp from "../../../features/ai/frame/AiNotSetUp.vue";
+import AiResultFrame from "../../../features/ai/frame/AiResultFrame.vue";
 import TaskModelPicker from "../../../components/ai/TaskModelPicker.vue";
-import { useSemanticAi } from "../../../composables/useSemanticAi";
+import { answerOf, useSemanticAi } from "../../../composables/useSemanticAi";
 import { SEMANTIC_ASK_SURFACE } from "../../../composables/useTaskModels";
 import { SemanticModelApi } from "../../../api/semanticModel.api";
 import { useSemanticModelStore } from "../../../stores/semantic-model-store";
@@ -345,7 +326,6 @@ import { reachableTables, tableColumns } from "./metricReach";
 import { shortName, tableOutsideSchema } from "./semanticFormat";
 
 const props = defineProps<{ model: SemanticModel }>();
-const { t } = useI18n();
 const emit = defineEmits<{ "open-tab": [tab: string] }>();
 
 const GRAINS: MetricGrain[] = ["day", "week", "month", "quarter", "year"];
@@ -365,18 +345,13 @@ const OPS: { op: MetricFilterOp; label: string }[] = [
 
 const EMPTY_FILTER = { field: "", op: "=" as MetricFilterOp, value: "", value2: "" };
 
-const router = useRouter();
 const { usable, canOfferLocal, pick } = useSemanticAi();
 const question = ref("");
 const asking = ref(false);
 const answer = ref<SemanticAskOut | null>(null);
 const notSetUp = ref(false);
 const aiReady = computed(() => usable.value && !notSetUp.value);
-const answerModel = computed(() => {
-  const a = answer.value;
-  if (!a) return "";
-  return a.model ? `${a.model} (${a.provider})` : a.provider;
-});
+const askAnswer = computed(() => (answer.value ? answerOf(answer.value) : null));
 
 const readAs = computed(() => answer.value?.notes.find((n) => n.startsWith("Read as:")) ?? "");
 const otherNotes = computed(() => (answer.value?.notes ?? []).filter((n) => n !== readAs.value));
@@ -507,7 +482,7 @@ async function run(query = buildQuery()) {
   try {
     showResult(query, await SemanticModelApi.queryMetric(id, query));
   } catch (e) {
-    failure.value = errorText(e, t("semanticAsk.runFailed"));
+    failure.value = errorText(e, "Could not run the query");
   } finally {
     running.value = false;
   }
@@ -535,7 +510,7 @@ async function submitQuestion() {
     }
   } catch (e) {
     if (isAiNotSetUp(e)) notSetUp.value = true;
-    else ElMessage.error(errorText(e, t("semanticAsk.answerFailed")));
+    else ElMessage.error(errorText(e, "Could not answer the question"));
   } finally {
     asking.value = false;
   }
@@ -591,9 +566,8 @@ function cellText(cell: unknown, column: string): string {
 }
 
 async function copySql() {
-  if (await copyTextEverywhere(result.value?.sql ?? ""))
-    ElMessage.success(t("semanticAsk.sqlCopied"));
-  else ElMessage.error(t("semantic.copyFailed"));
+  if (await copyTextEverywhere(result.value?.sql ?? "")) ElMessage.success("SQL copied");
+  else ElMessage.error("Could not copy");
 }
 
 async function keepAsFlow() {

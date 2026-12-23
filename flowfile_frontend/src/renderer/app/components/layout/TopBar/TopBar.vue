@@ -15,45 +15,61 @@
       <router-link
         :to="{ name: 'home' }"
         class="app-topbar__brand"
-        :title="t('topbar.home')"
-        :aria-label="t('topbar.home')"
+        title="Home"
+        aria-label="Home"
         data-testid="topbar-logo"
       >
-        <Logo class="app-topbar__logo" width="24px" :alt-text="t('app.brand')" />
-        <span class="app-topbar__brand-name" aria-hidden="true">{{ t("app.brand") }}</span>
+        <Logo class="app-topbar__logo" width="24px" alt-text="Flowfile" />
+        <span class="app-topbar__brand-name" aria-hidden="true">Flowfile</span>
       </router-link>
     </div>
-    <button
-      type="button"
-      class="app-topbar__search"
-      :aria-label="t('topbar.search')"
-      data-testid="topbar-search"
-      @click="globalSearch.open()"
-    >
-      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-      <span class="app-topbar__search-label">{{ t("topbar.search") }}</span>
-      <kbd class="app-topbar__search-keys">{{ searchShortcut }}</kbd>
-    </button>
+    <div class="app-topbar__center">
+      <button
+        type="button"
+        class="app-topbar__search"
+        aria-label="Search"
+        data-testid="topbar-search"
+        @click="globalSearch.open()"
+      >
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <span class="app-topbar__search-label">Search</span>
+        <kbd class="app-topbar__search-keys">{{ searchShortcut }}</kbd>
+      </button>
+      <el-tooltip :content="assistantEntry.tooltip.value" placement="bottom">
+        <button
+          type="button"
+          class="app-topbar__button app-topbar__assistant"
+          :class="{ 'is-on': assistantEntry.isOn.value }"
+          :aria-label="assistantEntry.poppedOut.value ? 'Focus AI Assistant' : 'Assistant'"
+          :aria-pressed="assistantEntry.isOn.value"
+          data-testid="topbar-assistant"
+          @click="assistantEntry.activate()"
+        >
+          <span class="material-icons app-topbar__assistant-icon" aria-hidden="true"
+            >auto_awesome</span
+          >
+          <span
+            v-if="assistantEntry.poppedOut.value"
+            class="app-topbar__assistant-dot"
+            data-testid="topbar-assistant-out"
+            aria-hidden="true"
+          ></span>
+        </button>
+      </el-tooltip>
+    </div>
     <div class="app-topbar__right">
-      <el-tooltip v-if="currentPageHelp" :content="t('topbar.pageInfo')" placement="bottom">
+      <el-tooltip v-if="currentPageHelp" content="Page info" placement="bottom">
         <button
           type="button"
           class="app-topbar__button"
-          :aria-label="t('topbar.pageInfo')"
+          aria-label="Page info"
           data-testid="topbar-page-info"
           @click="showHelp = true"
         >
           <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
         </button>
       </el-tooltip>
-      <!-- The feedback-and-community menu is hidden on purpose: this deployment
-           keeps its bug reports in-house. Flip the flag to bring it back. -->
-      <el-tooltip
-        v-if="SHOW_FEEDBACK_MENU"
-        :content="t('topbar.feedback')"
-        placement="bottom"
-        :disabled="feedbackOpen"
-      >
+      <el-tooltip content="Feedback &amp; community" placement="bottom" :disabled="feedbackOpen">
         <span class="app-topbar__button-wrap">
           <el-popover
             ref="feedbackPopover"
@@ -69,39 +85,45 @@
               <button
                 type="button"
                 class="app-topbar__button"
-                :aria-label="t('topbar.feedback')"
+                aria-label="Feedback and community"
                 data-testid="topbar-feedback"
               >
                 <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>
               </button>
             </template>
             <div class="topbar-menu">
-              <p class="topbar-menu-heading">{{ t("topbar.feedback") }}</p>
+              <p class="topbar-menu-heading">Feedback &amp; community</p>
               <button
                 class="topbar-menu-item"
                 data-testid="topbar-report-issue"
                 @click="handleReportIssue"
               >
                 <i class="fa-solid fa-bug"></i>
-                <span>{{ t("topbar.reportIssue") }}</span>
+                <span>Report an issue</span>
               </button>
               <button class="topbar-menu-item" @click="handleRequestNode">
                 <i class="fa-solid fa-lightbulb"></i>
-                <span>{{ t("topbar.requestNode") }}</span>
+                <span>Request a node</span>
               </button>
               <button class="topbar-menu-item" @click="openLink(DISCUSSIONS_URL)">
                 <i class="fa-solid fa-comments"></i>
-                <span>{{ t("topbar.askQuestion") }}</span>
+                <span>Ask a question</span>
               </button>
               <button class="topbar-menu-item" @click="openLink(ISSUES_URL)">
                 <i class="fa-solid fa-list-check"></i>
-                <span>{{ t("topbar.browseIssues") }}</span>
+                <span>Browse open issues</span>
               </button>
+              <div class="topbar-menu-divider" aria-hidden="true"></div>
+              <button class="topbar-menu-item" @click="openLink(REPO_URL)">
+                <i class="fa-brands fa-github"></i>
+                <span>Flowfile on GitHub</span>
+              </button>
+              <p class="topbar-menu-status">Opens GitHub in your browser.</p>
             </div>
           </el-popover>
         </span>
       </el-tooltip>
-      <el-tooltip :content="t('topbar.help')" placement="bottom" :disabled="moreOpen">
+      <el-tooltip content="Help &amp; more" placement="bottom" :disabled="moreOpen">
         <span class="app-topbar__button-wrap">
           <el-popover
             ref="morePopover"
@@ -117,7 +139,7 @@
               <button
                 type="button"
                 class="app-topbar__button"
-                :aria-label="t('topbar.help')"
+                aria-label="Help and more"
                 data-testid="topbar-help"
               >
                 <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
@@ -126,35 +148,40 @@
             <div class="topbar-menu">
               <button class="topbar-menu-item" @click="handleStartTutorial">
                 <span class="material-icons">school</span>
-                <span>{{ t("topbar.tutorial") }}</span>
+                <span>Interactive tutorial</span>
               </button>
               <button class="topbar-menu-item" @click="handleOpenTemplates">
                 <i class="fa-solid fa-layer-group"></i>
-                <span>{{ t("topbar.templates") }}</span>
+                <span>Templates</span>
               </button>
-              <!-- Documentation is removed for this install: the docs site is public internet. -->
+              <button class="topbar-menu-item" @click="handleOpenDocumentation">
+                <i class="fa-solid fa-book"></i>
+                <span>Documentation</span>
+              </button>
               <button class="topbar-menu-item" @click="handleOpenPrivacy">
                 <i class="fa-solid fa-shield-halved"></i>
-                <span>{{ t("topbar.privacy") }}</span>
+                <span>Privacy &amp; data collection</span>
               </button>
               <div class="topbar-menu-divider" aria-hidden="true"></div>
+              <button class="topbar-menu-item" @click="openReleaseNotes">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                <span>Release notes</span>
+              </button>
               <button class="topbar-menu-item" :disabled="checking" @click="handleCheckForUpdates">
                 <i class="fa-solid fa-rotate"></i>
-                <span>{{ t("topbar.checkUpdates") }}</span>
+                <span>Check for updates</span>
               </button>
               <p v-if="updateStatus" class="topbar-menu-status">{{ updateStatus }}</p>
               <div class="topbar-menu-divider" aria-hidden="true"></div>
               <button class="topbar-menu-item" @click="toggleTheme">
                 <i :class="isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon'"></i>
-                <span>{{ isDark ? t("topbar.lightMode") : t("topbar.darkMode") }}</span>
+                <span>{{ isDark ? "Light mode" : "Dark mode" }}</span>
               </button>
               <button v-if="showLogout" class="topbar-menu-item is-danger" @click="handleLogout">
                 <i class="fa-solid fa-right-from-bracket"></i>
-                <span>{{ t("topbar.signOut") }}</span>
+                <span>Sign out</span>
               </button>
-              <p v-if="version" class="topbar-menu-version">
-                {{ t("topbar.version", { version }) }}
-              </p>
+              <p v-if="version" class="topbar-menu-version">Flowfile v{{ version }}</p>
             </div>
           </el-popover>
         </span>
@@ -174,7 +201,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { useI18n } from "vue-i18n";
 import Logo from "../Logo/Logo.vue";
 import HubIdentity from "../Header/HubIdentity.vue";
 import {
@@ -188,9 +214,10 @@ import { NodeRequestDialog, PageHelpModal } from "../../common";
 import type { PageHelpContent } from "../../common/PageHelpModal/types";
 import authService from "../../../services/auth.service";
 import { desktop } from "../../../../lib/desktop";
-import { DISCUSSIONS_URL, ISSUES_URL } from "../../../lib/docsLinks";
+import { DISCUSSIONS_URL, DOCS_BASE_URL, ISSUES_URL, REPO_URL } from "../../../lib/docsLinks";
 import { openBugReport } from "../../../composables/useBugReport";
 import { useAuthStore } from "../../../stores/auth-store";
+import { useAssistantEntry } from "../../../composables/useAssistantEntry";
 import { useTheme } from "../../../composables/useTheme";
 import { useAppUpdate } from "../../../composables/useAppUpdate";
 import { useTutorialStore } from "../../../stores/tutorial-store";
@@ -209,16 +236,16 @@ import { projectHelp } from "../../../views/ProjectView/projectHelp";
 
 const router = useRouter();
 const route = useRoute();
-const { t } = useI18n();
 const authStore = useAuthStore();
 const tutorialStore = useTutorialStore();
 const globalSearch = useGlobalSearchStore();
 const searchShortcut = globalSearchShortcutLabel(IS_MAC);
+const assistantEntry = useAssistantEntry("Assistant");
 const { isDark, toggleTheme } = useTheme();
 
 const foldLabel = computed(() => {
-  if (railPhone.value) return t("topbar.menu");
-  return folded.value ? t("topbar.expandMenu") : t("topbar.collapseMenu");
+  if (railPhone.value) return "Menu";
+  return folded.value ? "Expand the menu" : "Collapse the menu";
 });
 
 // On a phone the button opens the menu over the page; elsewhere it folds the menu to icons.
@@ -256,7 +283,6 @@ watch(
   },
 );
 
-const SHOW_FEEDBACK_MENU = false;
 const feedbackOpen = ref(false);
 const moreOpen = ref(false);
 
@@ -277,9 +303,19 @@ const handleOpenPrivacy = () => {
   router.push({ name: "compute", query: { tab: "privacy" } });
 };
 
+const handleOpenDocumentation = () => {
+  void desktop.openExternal(DOCS_BASE_URL);
+};
+
 const morePopover = ref<{ hide: () => void } | null>(null);
 
-const { version, checking, statusText: updateStatus, checkForUpdates } = useAppUpdate();
+const {
+  version,
+  checking,
+  statusText: updateStatus,
+  checkForUpdates,
+  openReleaseNotes,
+} = useAppUpdate();
 
 async function handleCheckForUpdates() {
   // An offered release opens the prompt modal in AppLayout; get out of its way.
@@ -355,15 +391,21 @@ const handleLogout = async () => {
   text-decoration: none;
 }
 
-/* The brand mark is hidden on purpose — this deployment shows the wordmark only. */
 .app-topbar__logo {
-  display: none;
+  flex-shrink: 0;
 }
 
 .app-topbar__brand-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.app-topbar__center {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  min-width: 0;
 }
 
 .app-topbar__search {
@@ -440,6 +482,31 @@ const handleLogout = async () => {
   border-color: var(--color-accent);
   color: var(--color-text-primary);
   outline: none;
+}
+
+.app-topbar__button.is-on,
+.app-topbar__button.is-on:hover {
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-dark);
+}
+
+.app-topbar__assistant-icon {
+  font-size: 16px;
+}
+
+.app-topbar__assistant {
+  position: relative;
+}
+
+/* The assistant has its own window: the button focuses it. */
+.app-topbar__assistant-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
 }
 
 @media (max-width: 640px) {

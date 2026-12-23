@@ -235,6 +235,7 @@ import AlteryxImportDialog from "../../../features/designer/components/AlteryxIm
 import HubPublishDialog from "../../../features/designer/components/HubPublishDialog.vue";
 import type { HubPublishResult } from "../../../api/hubFlows.api";
 import { useNodeStore } from "../../../stores/column-store";
+import { rekeyAssistantFlow } from "../../../features/assistant/assistantDelivery";
 import { useFlowStore } from "../../../stores/flow-store";
 import { useEditorStore } from "../../../stores/editor-store";
 import { useTutorialStore } from "../../../stores/tutorial-store";
@@ -287,8 +288,10 @@ const handleHubMerged = async () => {
 };
 
 const handleHubPublished = async (result: HubPublishResult) => {
-  if (result.flow_id && result.flow_id !== nodeStore.flow_id) {
+  const previousFlowId = nodeStore.flow_id;
+  if (result.flow_id && result.flow_id !== previousFlowId) {
     const previousPath = flowSettings.value?.path ?? null;
+    if (previousFlowId > 0) rekeyAssistantFlow(previousFlowId, result.flow_id);
     nodeStore.setFlowId(result.flow_id);
     emit("refreshFlow");
     projectStore.onSourceChanged();
@@ -429,8 +432,13 @@ const loadFlowSettings = async (): Promise<void> => {
       if (!button.checkStatusPolling()) {
         void getRunStatus(flowId)
           .then((response) => {
-            if (nodeStore.flow_id === flowId && response.status === 200)
-              nodeStore.insertRunResult(response.data);
+            if (
+              nodeStore.flow_id === flowId &&
+              !editorStore.isRunning &&
+              flowStore.pendingRunStateCounter === refreshCounter &&
+              response.status === 200
+            )
+              nodeStore.insertRunResult({ ...response.data, flow_id: flowId });
           })
           .catch(() => {
             /* An idle flow may have been evicted; leave its results unchanged. */
@@ -478,8 +486,10 @@ const openDialogRef = ref<{
 const handleSaveDialogComplete = async (flowId: number) => {
   modalVisibleForSave.value = false;
   const previousPath = flowSettings.value?.path ?? null;
-  if (flowId && flowId !== nodeStore.flow_id) {
-    // "Save As" produced a new flow identity — switch to it
+  const previousFlowId = nodeStore.flow_id;
+  if (flowId && flowId !== previousFlowId) {
+    // "Save As" produced a new flow identity — rekey AI references and switch to it
+    if (previousFlowId > 0) rekeyAssistantFlow(previousFlowId, flowId);
     nodeStore.setFlowId(flowId);
     emit("refreshFlow");
   } else {
@@ -516,7 +526,6 @@ function handleOpenFromDialog(payload: {
   catalogRef?: string;
 }) {
   emit("openFlow", payload);
-  nodeStore.resetRunResults();
   modalVisibleForOpen.value = false;
 }
 

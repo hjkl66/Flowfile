@@ -26,7 +26,6 @@ import {
   ConnectionMode,
 } from "@vue-flow/core";
 import type { EdgeChange, GraphNode, NodeChange } from "@vue-flow/core";
-import { Background } from "@vue-flow/background";
 import { MiniMap } from "@vue-flow/minimap";
 
 import CustomNode from "../../components/nodes/NodeWrapper.vue";
@@ -57,10 +56,11 @@ import { connectionPortError } from "../../utils/connectionPorts";
 import { useStaleModifierGuard } from "../../composables/useStaleModifierGuard";
 import { isMultiSelectClick } from "./multiSelect";
 import { viewportStorageKey } from "./flowSessionState";
+import { bottomDockOpen, readBottomDockState } from "./bottomDockState";
+import { useRevealNode } from "./useRevealNode";
+import { useRunInspection } from "../../features/designer/editor/useRunInspection";
 import NodeList from "./NodeList.vue";
-import PaletteManager from "./PaletteManager.vue";
-import { loadTeamPaletteLayout } from "./usePaletteLayout";
-import { useAiStore } from "../../stores/ai-store";
+import { deliverToAssistant } from "../../features/assistant/assistantDelivery";
 import { useNodeStore } from "../../stores/column-store";
 import { useEditorStore } from "../../stores/editor-store";
 import { useFlowStore, FLOW_ID_STORAGE_KEY } from "../../stores/flow-store";
@@ -97,11 +97,11 @@ import { useFlowHotkeys } from "../../composables/useFlowHotkeys";
 import { broadcastSelection, usePopout } from "../../composables/usePopout";
 import { desktop, isDesktop } from "../../../lib/desktop";
 import DraggableItem from "../../components/common/DraggableItem/DraggableItem.vue";
+import { computeLayout } from "../../components/common/DraggableItem/layoutGeometry";
 import layoutControls from "../../components/common/DraggableItem/layoutControls.vue";
 import { useItemStore } from "../../components/common/DraggableItem/stateStore";
 import TabbedDrawer from "./TabbedDrawer.vue";
 import { drawers } from "./drawerRegistry";
-import { useI18n } from "vue-i18n";
 import type { DrawerDef } from "../../types/drawer.types";
 import ContextMenu from "./ContextMenu.vue";
 import FileDropOverlay from "./FileDropOverlay.vue";
@@ -135,11 +135,8 @@ const itemStore = useItemStore();
 const availableHeight = computed(() => itemStore.containerBounds.height || window.innerHeight - 50);
 const nodeStore = useNodeStore();
 const editorStore = useEditorStore();
-const showPaletteManager = ref(false);
 const flowStore = useFlowStore();
 const drawerStore = useDrawerStore();
-const aiStore = useAiStore();
-const { t } = useI18n();
 const rawCustomNode = markRaw(CustomNode);
 const rawGroupNode = markRaw(GroupNode);
 const rawCommentNode = markRaw(CommentNode);
@@ -331,6 +328,7 @@ const nodes = ref<Node[]>([]);
 const edges = ref([]);
 const instance = useVueFlow();
 const mainContainerRef = ref<HTMLElement | null>(null);
+const revealNode = useRevealNode(mainContainerRef, instance, () => flowStore.flowId);
 const {
   onDrop,
   onDragOver,
@@ -348,6 +346,35 @@ const {
 const fileDrop = useFileDropImport();
 const { groupSelectedNodes, removeSelectedFromGroup, layoutForMovedNodes } = useNodeGroups();
 const { addCommentAt } = useCanvasComments();
+const dockState = computed(() =>
+  readBottomDockState({
+    drawer: drawerStore,
+    editor: editorStore,
+    node: nodeStore,
+    flow: flowStore,
+  }),
+);
+
+// The dock's rect from its own intent, so the layout button and Settings leave it room.
+const dockRect = computed(() => {
+  const intent = itemStore.items.bottomDock;
+  const config = itemStore.panelConfigs.bottomDock;
+  if (
+    !bottomDockOpen(dockState.value) ||
+    !intent ||
+    !config ||
+    intent.fullScreen ||
+    intent.dock !== "bottom"
+  )
+    return null;
+  return computeLayout(intent, config, itemStore.containerBounds, false);
+});
+const inspection = useRunInspection();
+// A failed node of the current flow report: clicking it must never hide its error.
+const isCurrentFailure = (nodeId: number) =>
+  inspection.current.value &&
+  inspection.groups.value.some((g) => g.some((r) => r.node_id === nodeId));
+
 // Default drawer sizing. The bottom dock takes ~25% of the canvas height; the
 // right-side drawers span from the canvas top down to the dock, so the two
 // tile the right column without overlap. These are reactive DEFAULTS — they
@@ -355,7 +382,8 @@ const { addCommentAt } = useCanvasComments();
 const tablePreviewHeight = computed(() => Math.max(120, Math.floor(availableHeight.value * 0.25)));
 const drawerHeightOverride = (d: DrawerDef): number | undefined => {
   if (d.id === "bottomDock") return tablePreviewHeight.value;
-  if (d.side === "right") return Math.max(200, availableHeight.value - tablePreviewHeight.value);
+  if (d.side === "right")
+    return Math.max(200, dockRect.value?.top ?? availableHeight.value - tablePreviewHeight.value);
   return undefined;
 };
 const DATA_ACTIONS_WIDTH = 230;
@@ -422,7 +450,6 @@ useFlowHotkeys({
   toggleCodeGenerator: () => nodeStore.toggleCodeGenerator(),
   openFlowSettings: () => emit("openSettings"),
   openFile: () => emit("open"),
-  toggleAiDrawer: () => editorStore.toggleAiDrawer(),
 });
 
 // Closing runs the drawer's close save, which persists nothing for a node that is gone.
@@ -441,9 +468,8 @@ const handleCanvasClick = async () => {
   ghostNode.onViewportClick();
   window.getSelection()?.removeAllRanges();
   if (!(await releaseOpenSettings())) return;
-  drawerStore.clearPreview();
   dismissSettingsDrawer();
-  nodeStore.hideLogViewer();
+  if (!editorStore.showFlowResult && !editorStore.isShowingLogViewer) drawerStore.clearPreview();
 };
 
 // VueFlow only emits @pane-click — there's no @pane-dblclick. We listen for
@@ -489,21 +515,26 @@ function onEdgeUpdate({ edge, connection }: { edge: any; connection: any }) {
 let loadedFlowId: number | null = null;
 
 /**
- * A window's Return asked for the dock on a tab. Only the loaded flow's request applies: a flow
+ * A window's Return, or a toast clicked on another page, asked for the dock on a tab. Only the loaded flow's request applies: a flow
  * switch hides every panel before loadFlow, which calls this at its end.
  */
 const applyDockRequest = () => {
   const request = drawerStore.dockRequest;
   if (!request || request.flowId !== loadedFlowId) return;
   drawerStore.consumeDockRequest();
+  if (request.tab === "results") {
+    if (request.nodeId === undefined) drawerStore.showResults();
+    else drawerStore.showFailure(request.nodeId);
+    return;
+  }
   if (request.tab === "data") {
     // Nothing to show without a node: the dock stays as it is.
     if (request.nodeId === undefined) return;
-    drawerStore.setPreviewNode(request.nodeId);
+    drawerStore.setPreviewNode(request.nodeId, request.handle);
   } else {
-    editorStore.showLogViewer();
+    drawerStore.showLogs();
   }
-  drawerStore.setActiveTab("bottomDock", request.tab);
+  if (request.tab === "data") drawerStore.setActiveTab("bottomDock", "data");
   nextTick().then(() => itemStore.bringToFront("bottomDock"));
 };
 
@@ -562,6 +593,12 @@ const loadFlow = async () => {
     // Fire-and-forget; fetchArtifacts re-checks flowId before writing.
     flowStore.fetchArtifacts(flowIdAtStart);
     flowStore.fetchSettingsValidation(flowIdAtStart);
+    // A toast's request for a flow the user has since left is stale.
+    if (
+      drawerStore.dockRequest?.tab === "results" &&
+      drawerStore.dockRequest.flowId !== loadedFlowId
+    )
+      drawerStore.consumeDockRequest();
     applyDockRequest();
   } finally {
     // Only clear if we're still the most recent run — otherwise the newer
@@ -761,6 +798,7 @@ const switchNodeSettings = async (nodeId: number): Promise<boolean> => {
     itemStore.bringToFront("rightDrawer");
     drawerStore.setActiveTab("rightDrawer", "settings");
     useTutorialStore().notify({ type: "node-settings-opened", nodeId });
+    revealNode(nodeId);
     return true;
   }
   if (!(await editorStore.saveDrawerBeforeLeave())) return false;
@@ -776,50 +814,93 @@ const switchNodeSettings = async (nodeId: number): Promise<boolean> => {
   itemStore.bringToFront("rightDrawer");
   drawerStore.setActiveTab("rightDrawer", "settings");
   useTutorialStore().notify({ type: "node-settings-opened", nodeId });
+  revealNode(nodeId);
   return true;
 };
 
 // Open + front the bottom Data preview for a node. The dock's Data tab reacts to
 // drawerStore.previewNodeId; re-selecting the same node bumps a refresh token.
-const openNodeData = (nodeId: number) => {
+const openNodeData = (nodeId: number, handle?: string, fromFailure?: number) => {
   if (isGroupNodeId(String(nodeId))) return;
-  drawerStore.setPreviewNode(nodeId);
+  // A wide Results tab shows the data beside it, so the run stays in view.
+  if (
+    !editorStore.isPoppedOut("table", flowStore.flowId) &&
+    drawerStore.showDataBeside(nodeId, handle)
+  ) {
+    revealNode(nodeId);
+    return;
+  }
+  drawerStore.setPreviewNode(nodeId, handle, fromFailure);
   // The flow's Data window hosts the preview: the node went there, so show that window.
   if (editorStore.isPoppedOut("table", flowStore.flowId)) {
     void usePopout("table").focus(flowStore.flowId);
     return;
   }
   drawerStore.setActiveTab("bottomDock", "data");
-  nextTick().then(() => itemStore.bringToFront("bottomDock"));
+  nextTick().then(() => drawerStore.frontDock());
+  revealNode(nodeId);
 };
 
 /**
- * Single click opens Settings; if the dock is already open (data or logs), show this node's Data.
- * With the flow's Data in its own window the node goes there instead, and the dock is left alone.
+ * A single click feeds an open dock. Only a double-click opens a closed Data dock. A failed node
+ * of the current run shows its failure in Results, opening the dock if needed; any other node
+ * shows its Data, beside a wide Results tab whose side pane is on, else on the Data tab.
+ * With the flow's Data in its own window the node goes there instead.
  * An Alt (or Cmd/Ctrl) click only toggles the node in the selection, which VueFlow already did.
  */
 const nodeClick = async (mouseEvent: any) => {
   const rawId = String(mouseEvent.node.id);
   if (isCommentNodeId(rawId)) return; // comments have no settings or data
   if (isMultiSelectClick(mouseEvent.event)) return;
-  if (!(await openNodeSettings(parseInt(rawId)))) return;
-  const tableOut = editorStore.isPoppedOut("table", flowStore.flowId);
-  const dockOpen = drawerStore.previewNodeId !== null || editorStore.isShowingLogViewer;
-  if (!isGroupNodeId(rawId) && (dockOpen || tableOut)) {
-    drawerStore.setPreviewNode(parseInt(rawId));
-    if (!tableOut) drawerStore.setActiveTab("bottomDock", "data");
+  if (isGroupNodeId(rawId)) return;
+  const id = Number(rawId);
+  const dock = dockState.value;
+  if (!(await openNodeSettings(id))) return;
+  const open = bottomDockOpen(dock);
+  if (isCurrentFailure(id)) {
+    inspection.selectFailure(id);
+    if (open) drawerStore.setActiveTab("bottomDock", "results");
+    else drawerStore.showResults();
+    return;
+  }
+  if (open && !dock.tableOut && drawerStore.logsBeside && drawerStore.showDataBeside(id)) return;
+  if (dock.tableOut || open) {
+    drawerStore.setPreviewNode(id);
+    if (!dock.tableOut) drawerStore.setActiveTab("bottomDock", "data");
   }
 };
+
+// Select in place. Reveal only if the target is obscured or outside the viewport.
+watch(
+  () => editorStore.locateRequest.token,
+  () => {
+    const { nodeId } = editorStore.locateRequest;
+    const node = instance.findNode(String(nodeId));
+    if (!node) return;
+    if (itemStore.items.bottomDock?.fullScreen) itemStore.setFullScreen("bottomDock", false);
+    addSelectedNodes([node]);
+    revealNode(nodeId);
+  },
+);
 
 // The per-node right-click menu (NodeWrapper) can't reach Canvas-local refs, so
 // it asks via these editor-store counters. Watch the token, dispatch by node id.
 watch(
   () => editorStore.nodeSettingsOpenRequest.token,
-  () => openNodeSettings(editorStore.nodeSettingsOpenRequest.nodeId),
+  () => {
+    // A full-screen dock would cover the settings it asked for.
+    if (itemStore.items.bottomDock?.fullScreen) itemStore.setFullScreen("bottomDock", false);
+    void openNodeSettings(editorStore.nodeSettingsOpenRequest.nodeId);
+  },
 );
 watch(
   () => editorStore.nodeDataOpenRequest.token,
-  () => openNodeData(editorStore.nodeDataOpenRequest.nodeId),
+  () =>
+    openNodeData(
+      editorStore.nodeDataOpenRequest.nodeId,
+      editorStore.nodeDataOpenRequest.handle,
+      editorStore.nodeDataOpenRequest.fromFailure,
+    ),
 );
 
 const flushRemovals = async (removal: RemovalTick) => {
@@ -1030,7 +1111,11 @@ const handleContextMenuAction = async (actionData: ContextMenuAction) => {
     if (flowStore.flowId <= 0) return;
     const settings = await FlowApi.getFlowSettings(flowStore.flowId);
     const name = settings?.display_name?.trim() || settings?.name?.trim() || undefined;
-    await aiStore.generateDocumentation(flowStore.flowId, name);
+    await deliverToAssistant({
+      kind: "generateDocumentation",
+      flowId: flowStore.flowId,
+      flowName: name ?? null,
+    });
   } else if (actionId === "add-descriptions-all") {
     // Bulk variant of the per-node ✨ "Add description" action. Confirms
     // first since each node is a separate LLM call (cost + time scale
@@ -1040,16 +1125,16 @@ const handleContextMenuAction = async (actionData: ContextMenuAction) => {
     if (flowStore.flowId <= 0) return;
     const allNodes = instance.getNodes.value;
     if (allNodes.length === 0) {
-      ElMessage.info(t("toasts.noNodesOnCanvas"));
+      ElMessage.info("No nodes on the canvas.");
       return;
     }
     try {
       await ElMessageBox.confirm(
-        t("canvas.bulkDescriptionsBody", { n: allNodes.length }),
-        t("canvas.bulkDescriptionsTitle"),
+        `Generate AI descriptions for all ${allNodes.length} node${allNodes.length === 1 ? "" : "s"}? Existing descriptions will be replaced.`,
+        "Add description to all nodes",
         {
-          confirmButtonText: t("canvas.generate"),
-          cancelButtonText: t("common.cancel"),
+          confirmButtonText: "Generate",
+          cancelButtonText: "Cancel",
           type: "warning",
         },
       );
@@ -1057,24 +1142,21 @@ const handleContextMenuAction = async (actionData: ContextMenuAction) => {
       return;
     }
     const nodeIds = allNodes.map((n) => Number(n.id)).filter((id) => Number.isFinite(id));
-    ElMessage.info(t("canvas.generatingDescriptions", { n: nodeIds.length }));
-    const { succeeded, failed, aborted } = await aiStore.runBulkAddDescriptions(
-      flowStore.flowId,
-      nodeIds,
+    ElMessage.info(
+      `Generating descriptions for ${nodeIds.length} node${nodeIds.length === 1 ? "" : "s"}…`,
     );
-    if (aborted) {
-      ElMessage.warning(t("canvas.bulkAborted", { ok: succeeded, total: nodeIds.length }));
-    } else if (failed === 0) {
-      ElMessage.success(t("canvas.bulkUpdated", { ok: succeeded }));
-    } else {
-      ElMessage.warning(t("canvas.bulkPartial", { ok: succeeded, total: nodeIds.length, failed }));
-    }
+    await deliverToAssistant({ kind: "bulkDescriptions", flowId: flowStore.flowId, nodeIds });
   } else if (actionId === "ask-lineage") {
     // — whole-flow lineage Q&A.
     if (flowStore.flowId <= 0) return;
-    const question = await promptLineageQuestion(t("canvas.thisFlow"));
+    const question = await promptLineageQuestion("this flow");
     if (!question) return;
-    await aiStore.askLineageQuestion(flowStore.flowId, question);
+    await deliverToAssistant({
+      kind: "lineageQuestion",
+      flowId: flowStore.flowId,
+      question,
+      focusNodeId: null,
+    });
   } else if (actionId === "ask-lineage-node") {
     // — focused lineage Q&A on a single node id.
     if (flowStore.flowId <= 0) return;
@@ -1082,7 +1164,12 @@ const handleContextMenuAction = async (actionData: ContextMenuAction) => {
     if (!Number.isFinite(focusNodeId)) return;
     const question = await promptLineageQuestion(`node ${focusNodeId}`);
     if (!question) return;
-    await aiStore.askLineageQuestion(flowStore.flowId, question, focusNodeId);
+    await deliverToAssistant({
+      kind: "lineageQuestion",
+      flowId: flowStore.flowId,
+      question,
+      focusNodeId,
+    });
   } else if (actionId === "group-selection") {
     await groupSelectedNodes();
   } else if (actionId === "add-comment") {
@@ -1114,10 +1201,21 @@ const handleContextMenuAction = async (actionData: ContextMenuAction) => {
 
 // ---- node-target context-menu actions (the per-node menu lives here now) ----
 
+// Running one node shows its data: Results never headlines a one-node run.
 const runNodeFromMenu = async (nodeId: number) => {
   if (!Number.isFinite(nodeId) || isPollingActive(`node_${nodeId}`)) return;
+  const { flowId } = flowStore;
+  openNodeData(nodeId);
   try {
-    await triggerNodeFetch(nodeId);
+    await triggerNodeFetch(nodeId, {
+      focusResultPanels: false,
+      onComplete: () => {
+        if (flowStore.flowId !== flowId) return;
+        const shown =
+          drawerStore.previewNodeId === nodeId || editorStore.isPoppedOut("table", flowId);
+        if (shown) drawerStore.setPreviewNode(nodeId);
+      },
+    });
   } catch (error) {
     console.error("Error running node:", error);
   }
@@ -1141,7 +1239,7 @@ const toggleNodeCache = async (nodeId: number) => {
     if (contextMenuTarget.value.id === String(nodeId)) {
       targetCacheResults.value = !next;
     }
-    ElMessage.error(t("toasts.cacheToggleFailed"));
+    ElMessage.error("Could not update the node's cache setting.");
   }
 };
 
@@ -1195,7 +1293,7 @@ const openTargetFlow = async (nodeId: number) => {
       }
     }
     if (!flowPath) {
-      ElMessage.warning(t("toasts.noTargetFlow"));
+      ElMessage.warning("No target flow is selected for this node.");
       return;
     }
     editorStore.requestOpenFlow(flowPath, name);
@@ -1321,9 +1419,6 @@ let viewZoom: Promise<() => void> | null = null;
 let unregisterNudges: (() => void) | null = null;
 
 onMounted(() => {
-  // The shared arrangement, before anyone opens the palette manager: it is the
-  // default the palette falls back to when this browser has none of its own.
-  void loadTeamPaletteLayout();
   unregisterNudges = registerPendingEdit(flushNudges);
   if (mainContainerRef.value) {
     // Single shared container measurement for every overlay panel (and the
@@ -1345,6 +1440,11 @@ onMounted(() => {
       // Switching flows: clear selection + overlays so a drawer/preview from the
       // previous flow can't leak (node ids collide across flows).
       editorStore.hideAllPanels({ keepCodePane: !!id && id > 0 });
+      editorStore.statusUnavailable = false;
+      editorStore.hideLogViewerForThisRun = false;
+      drawerStore.clearPreview();
+      drawerStore.logTarget = null;
+      drawerStore.setActiveTab("bottomDock", "results");
       nodeStore.nodeId = -1;
       nodeStore.nodeData = null;
       nodeStore.nodeDataFlowId = -1;
@@ -1360,7 +1460,7 @@ onMounted(() => {
             sessionStorage.removeItem(FLOW_ID_STORAGE_KEY);
             flowStore.flowId = -1;
           }
-          ElMessage.error(t("toasts.loadFlowFailed"));
+          ElMessage.error("Failed to load flow");
         }
       } else {
         // No active flow — visually clear the canvas (previously handled by
@@ -1527,9 +1627,6 @@ defineExpose({
         @selection-end="handleSelectionEnd"
         @move-end="handleMoveEnd"
       >
-        <!-- antv X6 'doubleMesh': a fine cell grid under a coarser one. -->
-        <Background id="grid-fine" variant="lines" :gap="10" :line-width="1" />
-        <Background id="grid-coarse" variant="lines" :gap="50" :line-width="1" />
         <MiniMap />
       </VueFlow>
       <AiGhostNode :composable="ghostNode" @accepted="reloadCurrentFlow" />
@@ -1558,24 +1655,11 @@ defineExpose({
         :initial-width="DATA_ACTIONS_WIDTH"
         initial-position="left"
         height-behaviour="scale"
-        :title="t('designer.panelTitle')"
+        title="Data actions"
         :allow-free-move="true"
       >
-        <template #header-actions>
-          <button
-            type="button"
-            class="palette-manage-btn"
-            :title="t('paletteManager.open')"
-            :aria-label="t('paletteManager.open')"
-            data-testid="palette-manage"
-            @click="showPaletteManager = true"
-          >
-            <span class="material-icons">tune</span>
-          </button>
-        </template>
         <NodeList @dragstart="onDragStart" />
       </draggable-item>
-      <PaletteManager v-if="flowStore.flowId > 0" v-model="showPaletteManager" />
       <TabbedDrawer
         v-for="d in drawers"
         :key="d.id"
@@ -1584,7 +1668,11 @@ defineExpose({
         :left-override="drawerLeftOverride(d)"
       />
       <AiCommandPalette />
-      <layoutControls v-if="flowStore.flowId > 0" @reset-layout-graph="handleResetLayoutGraph" />
+      <layoutControls
+        v-if="flowStore.flowId > 0"
+        :dock-rect="dockRect"
+        @reset-layout-graph="handleResetLayoutGraph"
+      />
     </main>
   </div>
 </template>
@@ -1612,18 +1700,6 @@ body,
 .vue-flow__minimap {
   transform: scale(75%);
   transform-origin: bottom right;
-}
-
-/* Canvas grid, antv X6 'doubleMesh' style: a fine 10px cell grid under a
-   coarser 50px one. The pattern sets its colour as an SVG presentation
-   attribute, which cannot resolve var(), so the theme tokens are applied here
-   and follow the light/dark switch automatically. */
-.custom-node-flow .vue-flow__background pattern[id$="-grid-fine"] path {
-  stroke: var(--color-border-primary);
-}
-
-.custom-node-flow .vue-flow__background pattern[id$="-grid-coarse"] path {
-  stroke: var(--color-border-secondary);
 }
 
 [data-theme="dark"] .vue-flow__minimap {
@@ -1702,7 +1778,7 @@ body,
 }
 
 /* Selected nodes (Alt/Cmd/Ctrl+click, Shift+drag); the node whose settings are open keeps its own border. */
-.custom-node-flow .vue-flow__node.selected .custom-node:not(.custom-node--open) {
+.custom-node-flow .vue-flow__node.selected .node-button:not(.selected) {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
@@ -1774,38 +1850,5 @@ main {
   flex-grow: 1;
   position: relative;
   overflow: hidden;
-}
-/* The palette manager's one icon: as small as the header's other buttons, and
-   pushed to the far right of the title bar. */
-#dataActions .dragitem-actions {
-  margin-left: auto;
-  padding-right: 4px;
-}
-
-#dataActions .palette-manage-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  background: none;
-  border-radius: 4px;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  line-height: 1;
-  transition:
-    color var(--transition-fast),
-    background-color var(--transition-fast);
-}
-
-#dataActions .palette-manage-btn:hover {
-  color: var(--color-primary);
-  background: var(--color-background-hover);
-}
-
-#dataActions .palette-manage-btn .material-icons {
-  font-size: 16px;
 }
 </style>

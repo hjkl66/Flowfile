@@ -1,24 +1,31 @@
 <template>
   <div>
     <div class="mb-3">
-      <h2 class="page-title">{{ t("aiProviders.title") }}</h2>
-      <p class="page-description">{{ t("aiProviders.description") }}</p>
+      <h2 class="page-title">Providers</h2>
+      <p class="page-description">
+        Your keys for the model providers, stored encrypted. Ollama needs no key.
+      </p>
+      <p v-if="onServer && !ownKeys" class="hint-text" data-testid="ai-personal-keys-off">
+        This server uses the providers its administrator set up; a key of your own is not used here.
+      </p>
     </div>
 
     <div class="card mb-3">
       <div class="card-header">
-        <h3 class="card-title">{{ t("aiProviders.count", { n: providers.length + 1 }) }}</h3>
+        <h3 class="card-title">Providers ({{ providers.length + 1 }})</h3>
       </div>
       <div class="card-content">
         <div v-if="isLoading" class="loading-state">
           <div class="loading-spinner"></div>
-          <p>{{ t("aiProviders.loading") }}</p>
+          <p>Loading providers...</p>
         </div>
 
         <div v-else-if="providers.length === 0" class="empty-state">
           <i class="fa-solid fa-wand-magic-sparkles"></i>
-          <p>{{ t("aiProviders.empty") }}</p>
-          <p class="hint-text" v-html="t('aiProviders.emptyHint')"></p>
+          <p>No providers available</p>
+          <p class="hint-text">
+            Check that <code>flowfile_core</code> is reachable and that the AI subsystem is mounted.
+          </p>
         </div>
 
         <div v-else class="connections-list">
@@ -31,46 +38,49 @@
               <div class="connection-name">
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
                 <span>{{ provider.provider }}</span>
-                <span class="badge" :class="`badge--${provider.status}`">
+                <span
+                  class="badge"
+                  :class="`badge--${provider.status === 'server' ? 'configured' : provider.status}`"
+                  :data-testid="`ai-provider-status-${provider.provider}`"
+                >
                   {{ statusLabel(provider.status) }}
+                </span>
+                <span v-if="provider.credential?.forEveryone" class="badge badge--test">
+                  for everyone
+                </span>
+                <span v-if="provider.allowed === false" class="badge badge--unconfigured">
+                  not allowed on this server
                 </span>
                 <span
                   v-if="provider.credential?.lastTestStatus"
                   class="badge badge--test"
                   :class="`badge--${provider.credential.lastTestStatus}`"
                 >
-                  {{ t("aiProviders.testResult", { status: provider.credential.lastTestStatus }) }}
+                  test: {{ provider.credential.lastTestStatus }}
                 </span>
               </div>
               <div class="connection-details">
-                <span>{{
-                  t("aiProviders.defaultModel", {
-                    model: provider.credential?.defaultModel || provider.defaultModel,
-                  })
-                }}</span>
+                <span
+                  >Default: {{ answering(provider).defaultModel || provider.defaultModel }}</span
+                >
                 <span v-if="provider.credential?.apiBase" class="separator">•</span>
                 <span v-if="provider.credential?.apiBase">{{ provider.credential.apiBase }}</span>
                 <span v-if="provider.supportsTools" class="separator">•</span>
-                <span v-if="provider.supportsTools" class="muted">{{
-                  t("aiProviders.tools")
-                }}</span>
+                <span v-if="provider.supportsTools" class="muted">tools</span>
                 <span v-if="provider.supportsStreaming" class="separator">•</span>
-                <span v-if="provider.supportsStreaming" class="muted">{{
-                  t("aiProviders.streaming")
-                }}</span>
+                <span v-if="provider.supportsStreaming" class="muted">streaming</span>
               </div>
             </div>
             <div class="connection-actions">
               <button
                 type="button"
                 class="btn btn-secondary"
-                :disabled="busyProvider === provider.provider"
+                :disabled="busyProvider === provider.provider || !ownKeys"
+                :title="ownKeys ? undefined : 'This server uses its administrator\'s providers'"
                 @click="showEditModal(provider)"
               >
                 <i class="fa-solid fa-edit"></i>
-                <span>{{
-                  provider.credential ? t("aiProviders.modify") : t("aiProviders.configure")
-                }}</span>
+                <span>{{ provider.credential ? "Modify" : "Configure" }}</span>
               </button>
               <button
                 type="button"
@@ -79,7 +89,7 @@
                 @click="handleTest(provider)"
               >
                 <i class="fa-solid fa-bolt"></i>
-                <span>{{ t("common.test") }}</span>
+                <span>Test</span>
               </button>
               <button
                 v-if="provider.credential"
@@ -89,7 +99,7 @@
                 @click="showDeleteModal(provider)"
               >
                 <i class="fa-solid fa-trash-alt"></i>
-                <span>{{ t("common.delete") }}</span>
+                <span>Delete</span>
               </button>
             </div>
           </div>
@@ -99,13 +109,13 @@
 
     <el-dialog
       v-model="dialogVisible"
-      :title="t('aiProviders.configureTitle', { name: editingProvider?.provider ?? '' })"
+      :title="`Configure ${editingProvider?.provider ?? ''}`"
       width="500px"
       :before-close="handleCloseDialog"
     >
       <div v-if="editingProvider" class="form">
         <div class="form-field">
-          <label class="form-label" for="api-key">{{ t("aiProviders.apiKey") }}</label>
+          <label class="form-label" for="api-key">API key</label>
           <div class="password-field">
             <input
               id="api-key"
@@ -113,7 +123,7 @@
               :type="showApiKey ? 'text' : 'password'"
               class="form-input"
               :placeholder="
-                editingProvider.credential?.hasKey ? t('aiProviders.keepKeyPlaceholder') : 'sk-...'
+                editingProvider.credential?.hasKey ? 'Leave blank to keep existing key' : 'sk-...'
               "
               :disabled="formClearApiKey"
               autocomplete="off"
@@ -122,7 +132,7 @@
             <button
               type="button"
               class="toggle-visibility"
-              :aria-label="t('aiProviders.toggleVisibility')"
+              aria-label="Toggle API key visibility"
               @click="showApiKey = !showApiKey"
             >
               <i :class="showApiKey ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
@@ -131,8 +141,8 @@
           <p class="hint-text">
             {{
               editingProvider.provider === "ollama"
-                ? t("aiProviders.ollamaHint")
-                : t("aiProviders.encryptedHint")
+                ? "Ollama needs no key."
+                : "Stored encrypted, like your other secrets."
             }}
           </p>
         </div>
@@ -140,14 +150,12 @@
         <div v-if="editingProvider.credential?.hasKey" class="form-field">
           <label class="checkbox-label">
             <input v-model="formClearApiKey" type="checkbox" />
-            <span>{{ t("aiProviders.removeKey") }}</span>
+            <span>Remove the stored key (fall back to env var if set)</span>
           </label>
         </div>
 
         <div class="form-field">
-          <label class="form-label" for="default-model">{{
-            t("aiProviders.defaultModelLabel")
-          }}</label>
+          <label class="form-label" for="default-model">Default model (optional)</label>
           <input
             id="default-model"
             v-model="formDefaultModel"
@@ -155,11 +163,11 @@
             class="form-input"
             :placeholder="editingProvider.defaultModel"
           />
-          <p class="hint-text">{{ t("aiProviders.defaultModelHint") }}</p>
+          <p class="hint-text">Replaces the provider's default when a task names no model.</p>
         </div>
 
         <div class="form-field">
-          <label class="form-label">{{ t("aiProviders.availableModels") }}</label>
+          <label class="form-label">Available models (optional)</label>
           <div class="chip-input">
             <el-tag
               v-for="(model, index) in formModels"
@@ -175,16 +183,16 @@
               v-model="formNewModel"
               type="text"
               class="chip-input__input"
-              :placeholder="modelsPlaceholder"
+              :placeholder="formModels.length === 0 ? 'Model name, Enter to add' : 'Add another…'"
               @keydown.enter.prevent="handleAddModel"
               @keydown.delete="handleBackspaceTrim"
             />
           </div>
-          <p class="hint-text">{{ t("aiProviders.availableModelsHint") }}</p>
+          <p class="hint-text">Offered in the model pickers. Empty: only the default model.</p>
         </div>
 
         <div class="form-field">
-          <label class="form-label" for="api-base">{{ t("aiProviders.apiBase") }}</label>
+          <label class="form-label" for="api-base">API base URL (optional)</label>
           <input
             id="api-base"
             v-model="formApiBase"
@@ -192,40 +200,50 @@
             class="form-input"
             placeholder="https://..."
           />
-          <p class="hint-text">{{ t("aiProviders.apiBaseHint") }}</p>
+          <p class="hint-text">For self-hosted gateways or proxies.</p>
+        </div>
+
+        <div v-if="onServer && isAdmin" class="form-field">
+          <label class="checkbox-label">
+            <input
+              v-model="formForEveryone"
+              type="checkbox"
+              data-testid="ai-provider-for-everyone"
+            />
+            <span>Use for everyone on this server</span>
+          </label>
+          <p class="hint-text">
+            People without a key of their own are answered through this one. They never see the key.
+          </p>
         </div>
       </div>
 
       <template #footer>
         <div class="dialog-footer">
-          <el-button :disabled="isSubmitting" @click="dialogVisible = false">{{
-            t("common.cancel")
-          }}</el-button>
-          <el-button type="primary" :loading="isSubmitting" @click="handleSubmit">
-            {{ t("common.save") }}
-          </el-button>
+          <el-button :disabled="isSubmitting" @click="dialogVisible = false">Cancel</el-button>
+          <el-button type="primary" :loading="isSubmitting" @click="handleSubmit"> Save </el-button>
         </div>
       </template>
     </el-dialog>
 
     <el-dialog
       v-model="deleteDialogVisible"
-      :title="t('aiProviders.deleteTitle')"
+      title="Delete provider credential"
       width="400px"
       :before-close="handleCloseDeleteDialog"
     >
       <p>
-        <span
-          v-html="t('aiProviders.deleteBody', { name: providerToDelete?.provider ?? '' })"
-        ></span>
+        Remove the credential for <strong>{{ providerToDelete?.provider }}</strong
+        >?
       </p>
-      <p class="warning-text">{{ t("aiProviders.deleteWarning") }}</p>
+      <p class="warning-text">
+        The stored key, if any, is deleted. Running flows carry on; new AI requests use the env var
+        or fail.
+      </p>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="deleteDialogVisible = false">{{ t("common.cancel") }}</el-button>
-          <el-button type="danger" :loading="isDeleting" @click="handleDelete">{{
-            t("common.delete")
-          }}</el-button>
+          <el-button @click="deleteDialogVisible = false">Cancel</el-button>
+          <el-button type="danger" :loading="isDeleting" @click="handleDelete">Delete</el-button>
         </div>
       </template>
     </el-dialog>
@@ -235,21 +253,29 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { ElButton, ElDialog, ElMessage, ElTag } from "element-plus";
-import { useAiStore } from "../../stores/ai-store";
+import { useAiSettingsStore } from "../../stores/ai-settings-store";
+import { useAuthStore } from "../../stores/auth-store";
 import OnDeviceProviderRow from "./OnDeviceProviderRow.vue";
 import { AiDisabledError, deleteAiProvider, testAiProvider, upsertAiProvider } from "./api";
+import { answering } from "./aiProviderTypes";
 import type { AiProvider, AiProviderCredentialInput, AiProviderStatus } from "./aiProviderTypes";
 import { LOCAL_PROVIDER_ID } from "./localModelApi";
-import { useI18n } from "vue-i18n";
-
-const { t } = useI18n();
 
 // The store's provider list is the single fetch for every AI tab; this
 // panel only hides the synthetic on-device entry (it has no credential).
-const aiStore = useAiStore();
-const providers = computed(() => aiStore.providers.filter((p) => p.provider !== LOCAL_PROVIDER_ID));
-const isLoading = computed(() => aiStore.providersLoading);
+const aiSettings = useAiSettingsStore();
+const providers = computed(() =>
+  aiSettings.providers.filter((p) => p.provider !== LOCAL_PROVIDER_ID),
+);
+const isLoading = computed(() => aiSettings.providersLoading);
 const busyProvider = ref<string | null>(null);
+
+// A server with several users: an administrator may offer a provider to everyone, and its policy says whether a
+// person's own key is used.
+const isAdmin = computed(() => useAuthStore().isAdmin);
+const onServer = computed(() => aiSettings.policy?.applies === true);
+const ownKeys = computed(() => aiSettings.policy?.personalKeys !== false);
+const formForEveryone = ref(false);
 
 // Edit dialog
 const dialogVisible = ref(false);
@@ -272,23 +298,19 @@ const deleteDialogVisible = ref(false);
 const providerToDelete = ref<AiProvider | null>(null);
 const isDeleting = ref(false);
 
-// Every mutation re-pulls through the store so the Assistant tab's pickers
-// and the chat drawer see the change; a 503 mid-session flips the view's
-// disabled card through the same path.
-const reload = () => aiStore.loadProviders();
-
-const modelsPlaceholder = computed(() =>
-  formModels.value.length === 0 ? t("aiProviders.modelsPlaceholder") : t("kernelCreate.addAnother"),
-);
+// Every change reloads the store, so every picker sees it and a 503 shows the disabled card.
+const reload = () => aiSettings.loadProviders();
 
 const statusLabel = (status: AiProviderStatus): string => {
   switch (status) {
     case "configured":
-      return t("aiProviders.statusConfigured");
+      return "configured";
+    case "server":
+      return "provided by this server";
     case "env_fallback":
-      return t("aiProviders.statusEnvFallback");
+      return "key from the environment";
     case "unconfigured":
-      return t("aiProviders.statusUnconfigured");
+      return "unconfigured";
   }
 };
 
@@ -304,6 +326,7 @@ const showEditModal = (provider: AiProvider) => {
   formDefaultModel.value = provider.credential?.defaultModel ?? "";
   formApiBase.value = provider.credential?.apiBase ?? "";
   formModels.value = provider.credential?.models ? [...provider.credential.models] : [];
+  formForEveryone.value = provider.credential?.forEveryone === true;
   formNewModel.value = "";
   showApiKey.value = false;
   dialogVisible.value = true;
@@ -341,7 +364,7 @@ const showDeleteModal = (provider: AiProvider) => {
 const handleSubmit = async () => {
   if (!editingProvider.value) return;
   if (formApiKey.value && formClearApiKey.value) {
-    ElMessage.error(t("aiToasts.keyOrClear"));
+    ElMessage.error("Choose either a new key or clear — not both.");
     return;
   }
   // Auto-commit a pending typed-but-unconfirmed model so we don't silently
@@ -371,6 +394,7 @@ const handleSubmit = async () => {
     defaultModel: formDefaultModel.value ? formDefaultModel.value : null,
     models: modelsField,
     clearModels,
+    ...(onServer.value && isAdmin.value ? { forEveryone: formForEveryone.value } : {}),
   };
 
   isSubmitting.value = true;
@@ -407,7 +431,7 @@ const handleDelete = async () => {
       deleteDialogVisible.value = false;
       await reload();
     } else {
-      ElMessage.error(t("aiToasts.deleteProviderFailed"));
+      ElMessage.error("Failed to delete provider");
     }
   } finally {
     isDeleting.value = false;
@@ -421,7 +445,7 @@ const handleTest = async (provider: AiProvider) => {
   try {
     const result = await testAiProvider(provider.provider);
     if (result.ok) {
-      ElMessage.success(t("aiToasts.providerOk", { name: provider.provider }));
+      ElMessage.success(`${provider.provider}: connection ok`);
     } else {
       ElMessage.error(`${provider.provider}: ${result.error ?? "test failed"}`);
     }
@@ -430,7 +454,7 @@ const handleTest = async (provider: AiProvider) => {
     if (error instanceof AiDisabledError) {
       await reload();
     } else {
-      ElMessage.error(t("aiToasts.providerTestFailed", { name: provider.provider }));
+      ElMessage.error(`Failed to test ${provider.provider}`);
     }
   } finally {
     busyProvider.value = null;

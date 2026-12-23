@@ -3,10 +3,9 @@
        sidebar tab buttons. Same applies to SaveDialog/OpenDialog. -->
   <el-dialog
     v-model="isVisible"
-    :title="t('createDialog.title')"
+    title="Create Flow"
     width="70%"
     :close-on-click-modal="false"
-    append-to-body
     custom-class="high-z-index-dialog"
   >
     <div class="create-dialog-body">
@@ -17,7 +16,7 @@
           @click="createMode = 'file'"
         >
           <i class="fa-solid fa-folder"></i>
-          <span>{{ isMultiUser ? t("saveDialog.workspace") : t("saveDialog.fileSystem") }}</span>
+          <span>{{ fileTabLabel(isMultiUser) }}</span>
         </button>
         <button
           v-if="ownCatalogOffered"
@@ -26,7 +25,7 @@
           @click="createMode = 'catalog'"
         >
           <i class="fa-solid fa-book"></i>
-          <span>{{ t("saveDialog.catalog") }}</span>
+          <span>Catalog</span>
         </button>
       </aside>
 
@@ -47,12 +46,13 @@
             ref="filePicker"
             v-model="registerInCatalog"
             v-model:namespace-id="selectedNamespaceId"
+            @picked="catalogPicker?.keepSelection()"
           />
           <span v-else-if="!ownCatalogOffered" class="form-hint" data-testid="own-catalog-note">
             {{ OWN_CATALOG_NOT_OFFERED }}
           </span>
           <span v-else class="form-hint" data-testid="workspace-file-note">
-            {{ WORKSPACE_FILE_NOTE }}
+            {{ projectName ? projectFileNote(projectName) : WORKSPACE_FILE_NOTE }}
           </span>
         </div>
 
@@ -60,25 +60,39 @@
         <div v-show="createMode === 'catalog'" class="create-panel">
           <div class="catalog-create-form">
             <div class="form-group">
-              <label>{{ t("saveDialog.flowName") }}</label>
+              <label>Flow name</label>
               <el-input
                 v-model="catalogFlowName"
                 placeholder="my_flow"
                 data-tutorial="create-catalog-name"
               />
-              <span class="form-hint">
-                {{ t("createDialog.fileWillBeCreated") }}
-                <code>{{ catalogFilePath }}</code>
-              </span>
+              <span class="form-hint"
+                >File will be created as <code>{{ catalogFilePath }}</code></span
+              >
             </div>
             <div class="form-group">
-              <label>{{ t("openDialog.namespace") }}</label>
+              <label>Namespace</label>
               <catalog-namespace-picker
                 ref="catalogPicker"
                 v-model="selectedNamespaceId"
                 :hide-system-namespaces="true"
                 :writable-only="true"
+                :save-places="true"
               />
+              <span
+                v-if="selectedRefusal"
+                class="form-hint place-refusal"
+                data-testid="create-dialog-place-refusal"
+              >
+                {{ selectedRefusal }}
+              </span>
+              <span
+                v-else-if="selectedPlace?.note"
+                class="form-hint"
+                data-testid="create-dialog-place-note"
+              >
+                {{ selectedPlace.note }}
+              </span>
             </div>
           </div>
         </div>
@@ -86,14 +100,14 @@
     </div>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="isVisible = false">{{ t("common.cancel") }}</el-button>
+        <el-button @click="isVisible = false">Cancel</el-button>
         <el-button
           v-if="createMode === 'catalog'"
           type="primary"
           :disabled="!canCreateInCatalog"
           @click="handleCreateInCatalog"
         >
-          {{ t("createDialog.createInCatalog") }}
+          Create in Catalog
         </el-button>
       </div>
     </template>
@@ -102,7 +116,6 @@
 
 <script setup lang="ts">
 import { ref, watch, computed } from "vue";
-import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import FileBrowser from "../../../components/common/FileBrowser/fileBrowser.vue";
 import { createFlow } from "../../../components/nodes/nodeLogic";
@@ -114,12 +127,17 @@ import CatalogRegisterRow from "./CatalogRegisterRow.vue";
 import { useOwnCatalog } from "../../../composables/useOwnCatalog";
 import { OWN_CATALOG_NOT_OFFERED } from "../../../views/CatalogView/hubRows";
 import {
+  fileTabLabel,
   fileTabRegisters,
+  projectFileNote,
   WORKSPACE_FILE_NOTE,
 } from "../../../components/common/FileBrowser/workspaceRoots";
 import { useMultiUser } from "../../../composables/useMultiUser";
+import { useProjectStore } from "../../../stores/project-store";
+import { rememberSchema } from "../savePlaces";
 
 const { isMultiUser } = useMultiUser();
+const projectStore = useProjectStore();
 
 const props = defineProps({
   visible: {
@@ -130,7 +148,6 @@ const props = defineProps({
 
 const emit = defineEmits(["create-complete", "create-cancelled", "update:visible"]);
 
-const { t } = useI18n();
 const isVisible = ref(props.visible);
 
 const createMode = ref<"file" | "catalog">("file");
@@ -138,6 +155,12 @@ const createMode = ref<"file" | "catalog">("file");
 const { ownCatalogOffered, refreshOwnCatalog } = useOwnCatalog();
 const registersFromFileTab = computed(() =>
   fileTabRegisters(isMultiUser.value, ownCatalogOffered.value),
+);
+// With a project open, a flow the file tab makes is in none of its versions, so the dialog opens on the Catalog tab.
+const projectName = computed(() =>
+  ownCatalogOffered.value && !registersFromFileTab.value
+    ? (projectStore.activeProject?.name ?? null)
+    : null,
 );
 
 // Catalog options
@@ -147,6 +170,13 @@ const catalogFlowName = ref("");
 const catalogFlowsDir = ref("");
 const filePicker = ref<InstanceType<typeof CatalogRegisterRow> | null>(null);
 const catalogPicker = ref<InstanceType<typeof CatalogNamespacePicker> | null>(null);
+const selectedPlace = computed(
+  () => catalogPicker.value?.placeOf(selectedNamespaceId.value) ?? null,
+);
+// Why a new flow cannot be made in the picked schema: its place's refusal, else that the person may not write it.
+const selectedRefusal = computed(
+  () => catalogPicker.value?.refusalOf(selectedNamespaceId.value) ?? null,
+);
 
 // Dotted catalog reference ("General.default.my_flow") for the recents list;
 // undefined when the namespace path can't be resolved.
@@ -172,6 +202,9 @@ watch(isVisible, async (newValue) => {
     return;
   }
   if (!(await refreshOwnCatalog())) createMode.value = "file";
+  else if (projectName.value) createMode.value = "catalog";
+  // The picker keeps its tree between opens; read it again so a new flow starts where it should.
+  void catalogPicker.value?.reload();
   try {
     catalogFlowsDir.value = await getCatalogFlowsDirectory();
   } catch (error) {
@@ -187,14 +220,14 @@ const isValidSaveExtension = (filePath: string): boolean => {
 const handleCreateAtPath = async (flowPath: string) => {
   if (flowPath.toLowerCase().endsWith(".flowfile")) {
     ElMessage.error({
-      message: t("designerToasts.flowfileDeprecated"),
+      message: "The .flowfile format is deprecated. Please use .yaml or .yml instead.",
       duration: 5000,
     });
     return;
   }
   if (!isValidSaveExtension(flowPath)) {
     ElMessage.error({
-      message: t("designerToasts.invalidExtension"),
+      message: "Invalid file extension. Please use .yaml or .yml",
       duration: 5000,
     });
     return;
@@ -206,8 +239,8 @@ const handleCreateAtPath = async (flowPath: string) => {
     const registers = registerInCatalog.value && registersFromFileTab.value;
     const namespaceId = registers ? selectedNamespaceId.value : null;
     const newFlowId = await createFlow(flowPath, null, namespaceId, registers);
-    ElMessage.success(t("headerMessages.flowCreated"));
-
+    if (registers && namespaceId !== null) rememberSchema(namespaceId);
+    ElMessage.success("Flow created");
     isVisible.value = false;
     const catalogRef =
       registers && selectedNamespaceId.value !== null
@@ -232,6 +265,7 @@ const catalogFilePath = computed(() => {
 });
 
 const canCreateInCatalog = computed(() => {
+  if (selectedRefusal.value) return false;
   return catalogFlowName.value.trim().length > 0 && selectedNamespaceId.value !== null;
 });
 
@@ -239,7 +273,8 @@ const handleCreateInCatalog = async () => {
   if (!canCreateInCatalog.value) return;
   try {
     const newFlowId = await createFlow(catalogFilePath.value, null, selectedNamespaceId.value);
-    ElMessage.success(t("designerToasts.flowCreatedRegistered"));
+    rememberSchema(selectedNamespaceId.value);
+    ElMessage.success("Flow created and registered in catalog");
     isVisible.value = false;
     const catalogRef = catalogRefFor(basenameNoExt(catalogFlowName.value.trim()));
     // Reset catalog name so the next invocation starts clean
@@ -359,6 +394,10 @@ defineExpose({
 .form-hint {
   font-size: var(--font-size-xs, 11px);
   color: var(--color-text-muted, #999);
+}
+
+.place-refusal {
+  color: var(--color-warning, #c77700);
 }
 
 .form-hint code {

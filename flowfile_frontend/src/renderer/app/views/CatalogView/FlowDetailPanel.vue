@@ -1,7 +1,7 @@
 <template>
   <div class="flow-detail">
     <button class="back-btn" @click="$emit('close')">
-      <i class="fa-solid fa-arrow-left"></i> {{ t("common.back") }}
+      <i class="fa-solid fa-arrow-left"></i> Back
     </button>
     <!-- Header -->
     <div class="detail-header">
@@ -19,7 +19,7 @@
           </template>
           <template v-else>
             <h2>{{ flow.name }}</h2>
-            <button class="btn-icon-inline" :title="t('flowDetail.rename')" @click="startRename">
+            <button class="btn-icon-inline" title="Rename" @click="startRename">
               <i class="fa-solid fa-pen"></i>
             </button>
             <SharedBadge :access="flow.access" />
@@ -34,7 +34,7 @@
           @click="$emit('runFlow', flow.id)"
         >
           <i class="fa-solid fa-play"></i>
-          {{ t("flowDetail.runFlow") }}
+          Run Flow
         </button>
         <button
           v-else-if="isFlowRunning"
@@ -42,7 +42,7 @@
           @click="$emit('cancelFlowRun', flow.id)"
         >
           <i class="fa-solid fa-stop"></i>
-          {{ t("flowDetail.cancelRun") }}
+          Cancel Run
         </button>
         <button
           v-if="hasFile"
@@ -50,27 +50,27 @@
           @click="$emit('openFlow', flow.flow_path)"
         >
           <i class="fa-solid fa-up-right-from-square"></i>
-          {{ t("flowDetail.openInDesigner") }}
+          Open in Designer
         </button>
         <button
           v-if="hasFile"
           class="btn btn-secondary btn-sm"
-          :title="t('flowDetail.modifyInNotebookHint')"
+          title="Open in the designer with the notebook, where edits sync back to the canvas"
           data-testid="flow-modify-in-notebook"
           @click="$emit('modifyInNotebook')"
         >
           <i class="fa-solid fa-book"></i>
-          {{ t("flowDetail.modifyInNotebook") }}
+          Modify in notebook
         </button>
         <el-dropdown v-if="hasFile" trigger="click" placement="bottom-start" @command="copyAs">
           <button
             class="btn btn-secondary btn-sm"
             :disabled="copying"
             data-testid="flow-copy"
-            :title="t('flowDetail.copyFlowHint')"
+            title="Copy the flow as text"
           >
             <i :class="copying ? 'fa-solid fa-spinner fa-spin' : 'fa-regular fa-copy'"></i>
-            {{ t("flowDetail.copy") }}
+            Copy
             <i class="fa-solid fa-angle-down copy-caret"></i>
           </button>
           <template #dropdown>
@@ -81,7 +81,7 @@
                 :command="option.format"
                 :data-testid="`flow-copy-${option.format}`"
               >
-                {{ t(option.label) }}
+                {{ option.label }}
               </el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -92,25 +92,25 @@
           @click="$emit('toggleFavorite', flow.id)"
         >
           <i :class="flow.is_favorite ? 'fa-solid fa-star' : 'fa-regular fa-star'"></i>
-          {{ flow.is_favorite ? t("flowDetail.favorited") : t("catalogTree.favorite") }}
+          {{ flow.is_favorite ? "Favorited" : "Favorite" }}
         </button>
         <button
           v-if="canShare(flow)"
           class="action-btn-lg"
-          :title="t('flowDetail.shareFlow')"
+          title="Share flow"
           @click="showShareDialog = true"
         >
           <i class="fa-solid fa-share-nodes"></i>
-          {{ t("flowDetail.share") }}
+          Share
         </button>
         <button
           v-if="canManage(flow)"
           class="btn btn-danger btn-sm"
-          :title="t('catalogTree.deleteFlow')"
+          title="Delete flow"
           @click="$emit('deleteFlow', flow.id)"
         >
           <i class="fa-solid fa-trash"></i>
-          {{ t("common.delete") }}
+          Delete
         </button>
       </div>
     </div>
@@ -127,11 +127,10 @@
     <div v-if="!remote && !flow.file_exists" class="missing-banner">
       <i class="fa-solid fa-triangle-exclamation"></i>
       <div>
-        <strong>{{ t("flowDetail.flowFileNotFound") }}</strong>
+        <strong>Flow file not found</strong>
         <p>
-          {{ t("flowDetail.flowFileNotFoundBodyPrefix") }}
-          <code>{{ flow.flow_path }}</code>
-          {{ t("flowDetail.flowFileNotFoundBodySuffix") }}
+          The file <code>{{ flow.flow_path }}</code> no longer exists on disk. The flow cannot be
+          opened or executed, but its run history is still available below.
         </p>
         <button
           v-if="latestSnapshotRunId !== null"
@@ -139,7 +138,7 @@
           @click="emit('recoverFromSnapshot', latestSnapshotRunId!)"
         >
           <i class="fa-solid fa-arrow-rotate-left"></i>
-          {{ t("flowDetail.recoverFromLatestSnapshot") }}
+          Recover from latest snapshot
         </button>
       </div>
     </div>
@@ -149,36 +148,51 @@
 
     <div class="meta-grid">
       <div class="meta-card">
-        <span class="meta-label">{{ t("catalogOverview.totalRuns") }}</span>
+        <span class="meta-label">Total Runs</span>
         <span class="meta-value">{{ flow.run_count }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">{{ t("flowDetail.lastRun") }}</span>
+        <span class="meta-label">Last Run</span>
         <span class="meta-value">{{
-          flow.last_run_at ? formatDate(flow.last_run_at) : t("scheduleDetail.never")
+          flow.last_run_at ? formatDate(flow.last_run_at) : "Never"
         }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">{{ t("flowDetail.artifacts") }}</span>
+        <span class="meta-label">Artifacts</span>
         <span class="meta-value">{{ flow.artifact_count ?? 0 }}</span>
       </div>
       <div class="meta-card">
-        <span class="meta-label">{{ t("runDetail.status") }}</span>
+        <span class="meta-label">Status</span>
         <span class="meta-value" :class="statusClass">{{ statusText }}</span>
       </div>
-      <div class="meta-card">
-        <span class="meta-label">{{ t("flowDetail.path") }}</span>
-
+      <div v-if="movable" class="meta-card meta-card--wide" data-testid="flow-schema">
+        <span class="meta-label">Schema</span>
+        <el-select
+          :model-value="flow.namespace_id"
+          size="small"
+          class="schema-select"
+          data-testid="flow-schema-select"
+          @change="moveTo"
+        >
+          <el-option
+            v-for="option in schemaOptions"
+            :key="option.id"
+            :label="option.label"
+            :value="option.id"
+            :disabled="option.disabled"
+            :title="option.refusal ?? undefined"
+          />
+        </el-select>
+      </div>
+      <div class="meta-card meta-card--wide">
+        <span class="meta-label">Path</span>
         <span class="meta-value mono">{{ flow.flow_path }}</span>
       </div>
     </div>
 
     <!-- Run History -->
     <div ref="runHistorySection" class="section">
-      <h3>
-        <i class="fa-solid fa-clock-rotate-left section-icon"></i>
-        {{ t("scheduleDetail.runHistory") }}
-      </h3>
+      <h3><i class="fa-solid fa-clock-rotate-left section-icon"></i> Run History</h3>
       <RunHistoryTable
         :registration-id="flow.id"
         collapsible
@@ -191,14 +205,14 @@
 
     <!-- Schedules Section -->
     <CollapsibleSection
-      :title="t('catalogOverview.schedules')"
+      title="Schedules"
       icon="fa-solid fa-calendar-days"
       persist-key="flow.schedules"
       :count="schedulesPending ? undefined : catalogStore.flowSchedules.length"
     >
       <template v-if="runnable" #actions>
         <el-button size="small" type="primary" @click="$emit('addSchedule', flow.id)">
-          <i class="fa-solid fa-plus" /> {{ t("common.add") }}
+          <i class="fa-solid fa-plus" /> Add
         </el-button>
       </template>
 
@@ -211,7 +225,7 @@
               <span v-if="schedulesPending" class="skeleton-value"></span>
               <template v-else>{{ catalogStore.flowSchedules.length }}</template>
             </span>
-            <span class="summary-label">{{ t("runHistory.total") }}</span>
+            <span class="summary-label">Total</span>
           </div>
         </div>
         <div class="summary-card">
@@ -221,7 +235,7 @@
               <span v-if="schedulesPending" class="skeleton-value"></span>
               <template v-else>{{ scheduleEnabledCount }}</template>
             </span>
-            <span class="summary-label">{{ t("scheduleDetail.enabled") }}</span>
+            <span class="summary-label">Enabled</span>
           </div>
         </div>
         <div class="summary-card">
@@ -231,7 +245,7 @@
               <span v-if="schedulesPending" class="skeleton-value"></span>
               <template v-else>{{ scheduleRunningCount }}</template>
             </span>
-            <span class="summary-label">{{ t("runHistory.running") }}</span>
+            <span class="summary-label">Running</span>
           </div>
         </div>
       </div>
@@ -247,7 +261,7 @@
       <EmptyState
         v-else-if="catalogStore.flowSchedules.length === 0"
         icon="fa-solid fa-calendar-xmark"
-        :description="t('flowDetail.noSchedules')"
+        description="No schedules configured"
       />
       <ScheduleTable
         v-else
@@ -273,7 +287,7 @@
         (flow.tables_produced && flow.tables_produced.length > 0) ||
         (flow.tables_read && flow.tables_read.length > 0)
       "
-      :title="t('flowDetail.dataLineage')"
+      title="Data Lineage"
       icon="fa-solid fa-diagram-project"
       persist-key="flow.lineage"
       :default-open="false"
@@ -284,7 +298,7 @@
         <div v-if="flow.tables_read && flow.tables_read.length > 0" class="lineage-group">
           <div class="lineage-group-header">
             <span class="lineage-label read-label">
-              <i class="fa-solid fa-arrow-right-to-bracket"></i> {{ t("flowDetail.reads") }}
+              <i class="fa-solid fa-arrow-right-to-bracket"></i> Reads
             </span>
             <span class="lineage-count">{{ flow.tables_read.length }}</span>
           </div>
@@ -305,7 +319,7 @@
         <div v-if="flow.tables_produced && flow.tables_produced.length > 0" class="lineage-group">
           <div class="lineage-group-header">
             <span class="lineage-label produced-label">
-              <i class="fa-solid fa-arrow-right-from-bracket"></i> {{ t("flowDetail.produces") }}
+              <i class="fa-solid fa-arrow-right-from-bracket"></i> Produces
             </span>
             <span class="lineage-count">{{ flow.tables_produced.length }}</span>
           </div>
@@ -327,7 +341,7 @@
 
     <!-- Artifacts Section -->
     <CollapsibleSection
-      :title="t('flowDetail.globalArtifacts')"
+      title="Global Artifacts"
       icon="fa-solid fa-cube"
       persist-key="flow.artifacts"
       :default-open="false"
@@ -343,16 +357,16 @@
       </div>
       <div v-else-if="artifacts.length === 0" class="empty-state">
         <i class="fa-solid fa-cube empty-state-icon"></i>
-        <span>{{ t("flowDetail.noArtifacts") }}</span>
+        <span>No artifacts published yet</span>
       </div>
       <table v-else class="styled-table artifacts-table">
         <thead>
           <tr>
-            <th>{{ t("common.name") }}</th>
-            <th>{{ t("flowDetail.version") }}</th>
-            <th>{{ t("flowDetail.type") }}</th>
-            <th>{{ t("flowDetail.size") }}</th>
-            <th>{{ t("scheduleDetail.created") }}</th>
+            <th>Name</th>
+            <th>Version</th>
+            <th>Type</th>
+            <th>Size</th>
+            <th>Created</th>
           </tr>
         </thead>
         <tbody>
@@ -384,7 +398,6 @@
 //   - DataLineageSection.vue: lineage block (~lines 281+)
 //   - ArtifactsSection.vue: artifacts table (~lines 336+)
 import { computed, nextTick, ref, watch } from "vue";
-import { useI18n } from "vue-i18n";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useCatalogStore } from "../../stores/catalog-store";
 import { CatalogApi } from "../../api/catalog.api";
@@ -400,11 +413,13 @@ import ApiEndpointPanel from "./ApiEndpointPanel.vue";
 import ShareDialog from "../../components/sharing/ShareDialog.vue";
 import SharedBadge from "../../components/sharing/SharedBadge.vue";
 import { useResourceSharing } from "../../composables/useResourceSharing";
+import { useWritableNamespaces } from "../../composables/useWritableNamespaces";
+import { findNamespacePath } from "../../types";
 import { isHubRow } from "./hubRows";
+import { byNamespace, type PlaceMap } from "../../features/designer/savePlaces";
 import { outsideTableTarget } from "./externalCatalog";
 
 const catalogStore = useCatalogStore();
-const { t } = useI18n();
 const showShareDialog = ref(false);
 const { canShare, canManage, canManageGrants } = useResourceSharing();
 
@@ -426,6 +441,7 @@ const emit = defineEmits([
   "selectExternalTable",
   "deleteFlow",
   "renameFlow",
+  "moveFlow",
   "addSchedule",
   "runFlow",
   "cancelFlowRun",
@@ -450,10 +466,10 @@ const hasFile = computed(() => !remote.value && props.flow.file_exists);
 const runnable = computed(() => remote.value || hasFile.value);
 
 const COPY_OPTIONS: { format: FlowCodeFormat; label: string }[] = [
-  { format: "yaml", label: "flowDetail.copyYaml" },
-  { format: "notebook", label: "flowDetail.copyNotebook" },
-  { format: "flowframe", label: "flowDetail.copyFlowframe" },
-  { format: "polars", label: "flowDetail.copyPolars" },
+  { format: "yaml", label: "Flow file (YAML)" },
+  { format: "notebook", label: "Notebook cells (Python script)" },
+  { format: "flowframe", label: "Python (FlowFrame)" },
+  { format: "polars", label: "Python (Polars)" },
 ];
 const copying = ref(false);
 
@@ -463,20 +479,16 @@ async function copyAs(format: FlowCodeFormat) {
   try {
     const result = await CatalogApi.getFlowCode(props.flow.id, format);
     if (!result.file_exists) {
-      ElMessage.warning(t("flowDetail.flowFileMissing"));
+      ElMessage.warning("The flow file is missing.");
     } else if (result.content == null) {
-      ElMessage.error(t("flowDetail.copyAsFailed", { error: result.error ?? t("common.none") }));
+      ElMessage.error(`This flow cannot be copied as that: ${result.error ?? "unknown error"}`);
     } else if (await copyTextEverywhere(result.content)) {
-      ElMessage.success(
-        t("flowDetail.copiedAs", {
-          label: t(COPY_OPTIONS.find((o) => o.format === format)?.label ?? ""),
-        }),
-      );
+      ElMessage.success(`Copied the ${COPY_OPTIONS.find((o) => o.format === format)?.label}`);
     } else {
-      ElMessage.error(t("flowDetail.clipboardFailed"));
+      ElMessage.error("Couldn't copy to the clipboard.");
     }
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail ?? e?.message ?? t("flowDetail.fetchFailed"));
+    ElMessage.error(e?.response?.data?.detail ?? e?.message ?? "Failed to fetch the flow");
   } finally {
     copying.value = false;
   }
@@ -502,6 +514,43 @@ const artifactsPending = computed(() => catalogStore.flowArtifactsFlowId !== pro
 const latestSnapshotRunId = computed((): number | null =>
   catalogStore.flowRunsPageFor(props.flow.id) ? catalogStore.flowLatestSnapshotRunId : null,
 );
+
+// A flow of this machine moves between the schemas the person may write; it stays the same flow.
+const { writableSchemaNamespaces } = useWritableNamespaces();
+const movable = computed(() => !remote.value && canManage(props.flow));
+// What each schema means for a saved flow: a refused one is offered as no target, its refusal as the option's title.
+const places = ref<PlaceMap>(new Map());
+watch(
+  () => [props.flow.id, movable.value] as const,
+  async ([flowId, canMove]) => {
+    if (!canMove) return;
+    const read = byNamespace(await CatalogApi.getSavePlaces());
+    if (flowId === props.flow.id) places.value = read;
+  },
+  { immediate: true },
+);
+const schemaOptions = computed(() => {
+  const current = props.flow.namespace_id;
+  const options = writableSchemaNamespaces.value.map((o) => {
+    const refusal = places.value.get(o.id)?.refusal ?? null;
+    return { ...o, disabled: Boolean(refusal) && o.id !== current, refusal };
+  });
+  if (current != null && !options.some((o) => o.id === current)) {
+    const path = findNamespacePath(catalogStore.tree, current);
+    options.unshift({
+      id: current,
+      label: path.length ? path.join(" / ") : `Namespace ${current}`,
+      disabled: true,
+      refusal: null,
+    });
+  }
+  return options;
+});
+
+function moveTo(namespaceId: number | null | undefined) {
+  if (namespaceId == null || namespaceId === props.flow.namespace_id) return;
+  emit("moveFlow", props.flow.id, namespaceId);
+}
 
 const isEditing = ref(false);
 const editName = ref("");
@@ -584,7 +633,7 @@ async function handleRunNow(scheduleId: number) {
     await CatalogApi.triggerScheduleNow(scheduleId);
     await Promise.all([catalogStore.loadActiveRuns(), catalogStore.refreshRuns()]);
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail ?? t("flowDetail.triggerRunFailed"));
+    ElMessage.error(e?.response?.data?.detail ?? "Failed to trigger run");
   }
 }
 
@@ -593,18 +642,18 @@ async function handleToggleSchedule(id: number, enabled: boolean) {
     await CatalogApi.updateSchedule(id, { enabled });
     await catalogStore.loadFlowSchedules(props.flow.id);
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail ?? t("scheduleDetail.updateFailed"));
+    ElMessage.error(e?.response?.data?.detail ?? "Failed to update schedule");
   }
 }
 
 async function handleDeleteSchedule(id: number) {
   try {
     await ElMessageBox.confirm(
-      t("flowDetail.deleteScheduleConfirm"),
-      t("flowDetail.deleteScheduleTitle"),
+      "Are you sure you want to delete this schedule?",
+      "Delete Schedule",
       {
-        confirmButtonText: t("common.delete"),
-        cancelButtonText: t("common.cancel"),
+        confirmButtonText: "Delete",
+        cancelButtonText: "Cancel",
         type: "warning",
       },
     );
@@ -615,7 +664,7 @@ async function handleDeleteSchedule(id: number) {
     await CatalogApi.deleteSchedule(id);
     await catalogStore.loadFlowSchedules(props.flow.id);
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail ?? t("flowDetail.deleteScheduleFailed"));
+    ElMessage.error(e?.response?.data?.detail ?? "Failed to delete schedule");
   }
 }
 </script>
@@ -726,6 +775,11 @@ async function handleDeleteSchedule(id: number) {
 
 .meta-card--wide {
   grid-column: span 2;
+}
+
+.schema-select {
+  width: 100%;
+  max-width: 320px;
 }
 
 /* Below two 180px columns a span of 2 would add a column and scroll the page sideways. */

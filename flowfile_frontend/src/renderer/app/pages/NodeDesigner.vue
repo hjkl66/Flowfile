@@ -1,67 +1,76 @@
 <template>
-  <div class="node-designer-container">
-    <DesignerHeader
-      :node-name="store.nodeMetadata.node_name"
-      :is-dirty="store.isDirty"
-      :saving="saving"
-      @browse="openBrowser"
-      @new="handleNew"
-      @view-code="handleViewCode"
-      @publish="handlePublish"
-      @save="handleSave"
-    />
-
-    <el-alert
-      v-if="store.restoreAvailable"
-      type="info"
-      class="restore-banner"
-      :closable="false"
-      show-icon
-    >
-      <template #title>
-        <span>{{ t("nodeDesigner.restoreBanner") }}</span>
-        <button class="btn btn-sm btn-primary" @click="store.restore()">
-          {{ t("nodeDesigner.restore") }}
-        </button>
-        <button class="btn btn-sm btn-secondary" @click="store.discardDraft()">
-          {{ t("nodeDesigner.discard") }}
-        </button>
-      </template>
-    </el-alert>
-
-    <div class="designer-layout">
-      <MetadataPanel />
-      <WorkspaceTabs :extensions="autocompletion.extensions" />
-    </div>
-
-    <CodePreviewModal
-      :show="showPreviewModal"
-      :code="previewedCode"
-      @close="showPreviewModal = false"
-    />
-
-    <NodeBrowserModal
-      :show="browser.showNodeBrowser.value"
+  <div ref="page" class="node-designer-page">
+    <NodeLibrary
       :nodes="browser.customNodes.value"
       :loading="browser.loadingNodes.value"
-      :viewing-node-code="browser.viewingNodeCode.value"
-      :viewing-node-name="browser.viewingNodeName.value"
-      :read-only-extensions="autocompletion.readOnlyExtensions"
       :current-file="store.sourceFile"
-      :community-nodes="browser.communityByFile.value"
-      @close="browser.closeNodeBrowser()"
-      @view-node="browser.viewCustomNode($event)"
-      @back="browser.backToNodeList()"
-      @edit="handleEdit"
-      @duplicate="handleDuplicate"
-      @delete="handleDelete"
+      :docked="libraryDocked"
+      @open="handleEdit"
+      @new="handleNew"
+      @browse="openBrowser"
     />
+    <div class="node-designer-container">
+      <DesignerHeader
+        :is-dirty="store.isDirty"
+        :saving="saving"
+        :settings-active="workspace?.settingsShown ?? false"
+        @settings="workspace?.openSettings()"
+        @toggle-settings="workspace?.toggleSettings()"
+        @ports="workspace?.openSettings('node-inputs')"
+        @browse="openBrowser"
+        @new="handleNew"
+        @view-code="handleViewCode"
+        @publish="handlePublish"
+        @save="handleSave"
+      />
 
-    <PublishBundleModal
-      :show="showPublishModal"
-      :file-name="publishFileName"
-      @close="showPublishModal = false"
-    />
+      <el-alert
+        v-if="store.restoreAvailable"
+        type="info"
+        class="restore-banner"
+        :closable="false"
+        show-icon
+      >
+        <template #title>
+          <span>You have unsaved changes from a previous session.</span>
+          <button class="btn btn-sm btn-primary" @click="store.restore()">Restore</button>
+          <button class="btn btn-sm btn-secondary" @click="store.discardDraft()">Discard</button>
+        </template>
+      </el-alert>
+
+      <div class="designer-layout">
+        <Workbench ref="workspace" :extensions="autocompletion.extensions" />
+      </div>
+
+      <CodePreviewModal
+        :show="showPreviewModal"
+        :code="previewedCode"
+        @close="showPreviewModal = false"
+      />
+
+      <NodeBrowserModal
+        :show="browser.showNodeBrowser.value"
+        :nodes="browser.customNodes.value"
+        :loading="browser.loadingNodes.value"
+        :viewing-node-code="browser.viewingNodeCode.value"
+        :viewing-node-name="browser.viewingNodeName.value"
+        :read-only-extensions="autocompletion.readOnlyExtensions"
+        :current-file="store.sourceFile"
+        :community-nodes="browser.communityByFile.value"
+        @close="browser.closeNodeBrowser()"
+        @view-node="browser.viewCustomNode($event)"
+        @back="browser.backToNodeList()"
+        @edit="handleEdit"
+        @duplicate="handleDuplicate"
+        @delete="handleDelete"
+      />
+
+      <PublishBundleModal
+        :show="showPublishModal"
+        :file-name="publishFileName"
+        @close="showPublishModal = false"
+      />
+    </div>
   </div>
 </template>
 
@@ -69,12 +78,10 @@
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { useI18n } from "vue-i18n";
-import { translateServerMessage } from "../i18n/serverMessages";
 
 import DesignerHeader from "./nodeDesigner/designer/DesignerHeader.vue";
-import MetadataPanel from "./nodeDesigner/designer/MetadataPanel.vue";
-import WorkspaceTabs from "./nodeDesigner/designer/WorkspaceTabs.vue";
+import Workbench from "./nodeDesigner/designer/Workbench.vue";
+import NodeLibrary from "./nodeDesigner/designer/NodeLibrary.vue";
 import CodePreviewModal from "./nodeDesigner/CodePreviewModal.vue";
 import NodeBrowserModal from "./nodeDesigner/NodeBrowserModal.vue";
 import PublishBundleModal from "./nodeDesigner/PublishBundleModal.vue";
@@ -85,7 +92,6 @@ import { useNodeBrowser } from "./nodeDesigner/composables/useNodeBrowser";
 import { duplicateNode, loadNodeForEdit, previewCode, saveNode } from "./nodeDesigner/loadSave";
 import { deleteCustomNode } from "../api/nodeDesigner";
 
-const { t } = useI18n();
 const store = useNodeDesignerStore();
 const browser = useNodeBrowser();
 const autocompletion = usePolarsAutocompletion(
@@ -94,6 +100,12 @@ const autocompletion = usePolarsAutocompletion(
   () => store.environment.kind === "kernel",
 );
 
+const workspace = ref<InstanceType<typeof Workbench>>();
+const page = ref<HTMLElement>();
+// Docked, the list still leaves Form and Code room to sit side by side.
+const LIBRARY_DOCK_MIN_WIDTH = 1280;
+const libraryDocked = ref(true);
+let pageObserver: ResizeObserver | undefined;
 const saving = ref(false);
 const showPreviewModal = ref(false);
 const previewedCode = ref("");
@@ -116,7 +128,12 @@ async function openLinkedFile(openFile: string): Promise<boolean> {
 }
 
 onMounted(() => {
+  pageObserver = new ResizeObserver(([entry]) => {
+    libraryDocked.value = entry.contentRect.width >= LIBRARY_DOCK_MIN_WIDTH;
+  });
+  if (page.value) pageObserver.observe(page.value);
   store.initialize();
+  void browser.fetchCustomNodes();
   window.addEventListener("beforeunload", handleBeforeUnload);
   // Deep link from the catalog's Custom Nodes tab and the global search (?openFile=<file.py>).
   const openFile = route.query.openFile;
@@ -145,8 +162,17 @@ watch(
   },
 );
 
+// A save or a rename on disk changes the node list.
+watch(
+  () => store.fileHash,
+  () => void browser.fetchCustomNodes(),
+);
+
 onBeforeUnmount(() => {
+  pageObserver?.disconnect();
   window.removeEventListener("beforeunload", handleBeforeUnload);
+  // A pending response belongs to this visit, even if the draft stays open in Pinia.
+  if (store.dryRun.running) store.dryRun = { running: false, result: null, error: null };
 });
 
 function handleBeforeUnload(event: BeforeUnloadEvent) {
@@ -159,11 +185,16 @@ function handleBeforeUnload(event: BeforeUnloadEvent) {
 async function confirmDiscardChanges(): Promise<boolean> {
   if (!store.isDirty) return true;
   try {
-    await ElMessageBox.confirm(t("nodeDesigner.unsavedBody"), t("nodeDesigner.unsavedTitle"), {
-      confirmButtonText: t("nodeDesigner.leave"),
-      cancelButtonText: t("nodeDesigner.stay"),
-      type: "warning",
-    });
+    await ElMessageBox.confirm(
+      "You have unsaved changes. Leaving now keeps a local draft you can restore later. Continue?",
+      "Unsaved changes",
+      {
+        confirmButtonText: "Leave",
+        cancelButtonText: "Stay",
+        closeOnHashChange: false,
+        type: "warning",
+      },
+    );
     return true;
   } catch {
     return false;
@@ -188,12 +219,7 @@ async function handleViewCode() {
   } catch (e: unknown) {
     const err = e as { response?: { data?: { detail?: string } }; message?: string };
     ElMessage.error(
-      t("nodeDesigner.renderFailed", {
-        detail:
-          translateServerMessage(err.response?.data?.detail ?? "") ||
-          err.message ||
-          t("common.unknownError"),
-      }),
+      `Failed to render code: ${err.response?.data?.detail || err.message || "error"}`,
     );
   }
 }
@@ -211,7 +237,7 @@ async function handleSave(): Promise<boolean> {
 // must be flushed first; abort if the save fails or is conflicted.
 async function handlePublish() {
   if (!store.sourceFile && !store.designerState.node_name.trim()) {
-    ElMessage.warning(t("nodeDesigner.saveFirst"));
+    ElMessage.warning("Name the node and save it first, then publish.");
     return;
   }
   if (!store.sourceFile || store.isDirty) {
@@ -229,9 +255,7 @@ async function handleEdit(fileName: string) {
     browser.closeNodeBrowser();
   } catch (e: unknown) {
     const err = e as { message?: string };
-    ElMessage.error(
-      t("nodeDesigner.openFailed", { detail: err.message || t("common.unknownError") }),
-    );
+    ElMessage.error(`Failed to open node: ${err.message || "error"}`);
   }
 }
 
@@ -240,14 +264,10 @@ async function handleDuplicate(fileName: string) {
   try {
     await duplicateNode(fileName);
     browser.closeNodeBrowser();
-    ElMessage.info(t("nodeDesigner.duplicated"));
+    ElMessage.info("Loaded a copy — give it a new name and save.");
   } catch (e: unknown) {
     const err = e as { message?: string };
-    ElMessage.error(
-      t("nodeDesigner.duplicateFailed", {
-        detail: err.message || t("common.unknownError"),
-      }),
-    );
+    ElMessage.error(`Failed to duplicate node: ${err.message || "error"}`);
   }
 }
 
@@ -256,17 +276,10 @@ async function handleDelete(fileName: string) {
     await deleteCustomNode(fileName);
     if (store.sourceFile === fileName) store.newNode();
     await browser.fetchCustomNodes();
-    ElMessage.success(t("nodeDesigner.deleted"));
+    ElMessage.success("Node deleted.");
   } catch (e: unknown) {
     const err = e as { response?: { data?: { detail?: string } }; message?: string };
-    ElMessage.error(
-      t("nodeDesigner.deleteFailed", {
-        detail:
-          translateServerMessage(err.response?.data?.detail ?? "") ||
-          err.message ||
-          t("common.unknownError"),
-      }),
-    );
+    ElMessage.error(`Failed to delete: ${err.response?.data?.detail || err.message || "error"}`);
   }
 }
 </script>
@@ -276,8 +289,18 @@ async function handleDelete(fileName: string) {
 </style>
 
 <style scoped>
+.node-designer-page {
+  position: relative;
+  display: flex;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
 .node-designer-container {
-  padding: 1rem;
+  container: node-designer / inline-size;
+  flex: 1;
+  min-width: 0;
+  background: var(--color-background-secondary);
   height: 100%;
   max-height: 100%;
   display: flex;
@@ -287,7 +310,7 @@ async function handleDelete(fileName: string) {
 }
 
 .restore-banner {
-  margin-bottom: 1rem;
+  border-radius: 0;
   flex-shrink: 0;
 }
 
@@ -298,9 +321,7 @@ async function handleDelete(fileName: string) {
 }
 
 .designer-layout {
-  display: grid;
-  grid-template-columns: 280px 1fr;
-  gap: 1rem;
+  display: flex;
   flex: 1;
   min-height: 0;
   height: 0;
