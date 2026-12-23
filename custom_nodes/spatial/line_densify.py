@@ -55,6 +55,7 @@ class LineDensifySettings(nd.NodeSettings):
 class LineDensify(nd.CustomNodeBase):
     node_name: str = "Densify To Points"
     node_category: str = "Spatial"
+    node_icon: str = "line_densify__icon.png"
     title: str = "线加密取点"
     intro: str = (
         "每隔 N 米沿线取一个点，输出每个点一行（带经纬度与 WKT）。"

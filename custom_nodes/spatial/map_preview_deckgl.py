@@ -33,29 +33,19 @@ class MapPreviewDeckGlSettings(nd.NodeSettings):
 
     style: nd.Section = nd.Section(
         title="样式",
-        description="底图由 MapLibre 提供：CARTO 浅灰/深色为矢量底图，需联网；选「无」则只画图形，完全离线。主题只影响页面背景与图例卡片。",
+        description="底图只有浅色和彩色两种，均来自离线底图服务；默认浅色。",
         basemap=nd.SingleSelect(
             label="底图",
             options=[
-                ("carto_light", "CARTO 浅灰街道"),
-                ("carto_dark", "CARTO 深色街道"),
-                ("osm", "OpenStreetMap 栅格"),
-                ("amap", "高德地图（GCJ-02）"),
-                ("none", "无（纯色背景）"),
-            ],
-            default="carto_light",
-        ),
-        theme=nd.SingleSelect(
-            label="主题",
-            options=[
-                ("light", "浅色（白底）"),
-                ("dark", "深色"),
+                ("light", "浅色"),
+                ("color", "彩色"),
             ],
             default="light",
         ),
-        tile_url=nd.TextInput(
-            label="自定义瓦片（内网 / 离线，留空用上面的底图）",
-            default="",
+        offline_map_url=nd.TextInput(
+            label="离线底图服务地址",
+            default="http://127.0.0.1:3033",
+            placeholder="例如 http://127.0.0.1:3033",
         ),
         fill_color=nd.TextInput(
             label="图形颜色",
@@ -139,17 +129,19 @@ class MapPreviewDeckGlSettings(nd.NodeSettings):
     artifact: nd.Section = nd.Section(
         title="保存的地图",
         artifact_name=nd.TextInput(
-            label="名称",
-            default="map_preview_deckgl",
+            label="名称（留空自动按节点区分）",
+            default="",
+            placeholder="留空自动生成，如 map_preview_deckgl_22",
         ),
     )
+
 
 
 class MapPreviewDeckGl(nd.CustomNodeBase):
     node_name: str = "Map Preview DeckGL"
     node_category: str = "Spatial"
-    node_icon: str = "map_preview__icon.png"
-    title: str = "用 deck.gl 渲染形状"
+    node_icon: str = "map_preview_deckgl__icon.png"
+    title: str = "地图预览DeckGL"
     intro: str = "用 WebGL（deck.gl）把图形画成交互地图，可平移、缩放、倾斜。点很密集或需要真实地图手感时用它；需要「前 N 名 / 其余」两档着色时用「标签分档」。"
     author: str = "flowfile-local"
     version: str = "0.7.0"
@@ -217,8 +209,16 @@ class MapPreviewDeckGl(nd.CustomNodeBase):
     def process(self, *inputs: pl.LazyFrame) -> pl.LazyFrame:
         cfg = self.settings_schema.map
         style = self.settings_schema.style
-        colors = self._theme_colors(style.theme.value or "light")
-        artifact_name = (self.settings_schema.artifact.artifact_name.value or "map_preview_deckgl").strip()
+        colors = self._theme_colors("light")
+        configured_name = (self.settings_schema.artifact.artifact_name.value or "").strip()
+        if configured_name in ("", "map_preview_deckgl"):
+            try:
+                node_id = flowfile_ctx._get_context_value("node_id")  # noqa: F821
+            except Exception:
+                node_id = None
+            artifact_name = f"map_preview_deckgl_{node_id}" if node_id is not None else "map_preview_deckgl"
+        else:
+            artifact_name = configured_name
         geometry_column = (cfg.geometry_column.value or "geometry").strip() or "geometry"
         max_features = max(1, int(cfg.max_features.value or 50000))
 
@@ -283,6 +283,41 @@ class MapPreviewDeckGl(nd.CustomNodeBase):
         if rank is None:
             return inputs[0]
         return inputs[0].with_columns(pl.lit(rank["rest"]["label"], dtype=pl.String).alias(rank["name"]))
+
+    @staticmethod
+    def _class_sort_key(value: str):
+        """Order class labels like "10–20" by their lower bound."""
+        head = value.split("–")[0].strip()
+        try:
+            return (0, float(head))
+        except ValueError:
+            return (1, value)
+
+    def _class_column(self, df: pl.DataFrame, column: str) -> str:
+        """Fold a high-cardinality numeric column into at most 6 readable classes."""
+        if column not in df.columns or not df[column].dtype.is_numeric():
+            return column
+        distinct = df[column].n_unique()
+        if distinct <= 6:
+            return column
+        series = df[column].drop_nulls().cast(pl.Float64)
+        if series.len() == 0:
+            return column
+        quantiles = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+        edges = [float(series.quantile(q) or 0.0) for q in quantiles]
+        edges = sorted(set(edges))
+        if len(edges) < 2:
+            return column
+        name = f"{column}_档"
+        expr = pl.lit(f"{edges[-1]:.0f} 以上", dtype=pl.Utf8)
+        for low, high in reversed(list(zip(edges[:-1], edges[1:]))):
+            expr = (
+                pl.when(pl.col(column).cast(pl.Float64, strict=False) < high)
+                .then(pl.lit(f"{low:.0f}–{high:.0f}", dtype=pl.Utf8))
+                .otherwise(expr)
+            )
+        df.insert_column(df.width, expr.alias(name))
+        return name
 
     def _rank_settings(self) -> dict | None:
         """The label bucketing settings, or None when「排名依据」is empty."""
@@ -543,8 +578,12 @@ class MapPreviewDeckGl(nd.CustomNodeBase):
                 colors[tier["label"]] = tier["color"]
             colors.setdefault(rank["rest"]["label"], rank["rest"]["color"])
         elif color_column is not None:
+            # A numeric column (speed, flow, area…) has hundreds of distinct values, so one
+            # colour per value paints a meaningless rainbow. Fold it into a few quantile
+            # classes and colour those instead.
+            color_column = self._class_column(df, color_column)
             values = [str(v) for v in df[color_column].to_list() if v is not None]
-            for value in sorted(set(values)):
+            for value in sorted(set(values), key=self._class_sort_key):
                 colors[value] = palette[len(colors) % len(palette)]
 
         features: list = []
@@ -594,12 +633,20 @@ class MapPreviewDeckGl(nd.CustomNodeBase):
         self._shrink_step = step
 
         bbox = [math.inf, math.inf, -math.inf, -math.inf]
+        sample: list = []
+        seen = 0
 
         def grow(x: float, y: float) -> None:
+            nonlocal seen
             bbox[0] = min(bbox[0], x)
             bbox[1] = min(bbox[1], y)
             bbox[2] = max(bbox[2], x)
             bbox[3] = max(bbox[3], y)
+            # A sampled copy feeds the trimmed view bounds below: one stray GPS fix
+            # must not zoom the whole map out.
+            seen += 1
+            if seen % 29 == 0 and len(sample) < 60000:
+                sample.append((x, y))
 
         for geom, props, emphasized in parsed:
             thin = 1 if emphasized else step
@@ -635,6 +682,7 @@ class MapPreviewDeckGl(nd.CustomNodeBase):
                 features.append({"type": "Feature", "geometry": geometry, "properties": dict(props)})
 
         self._bbox = bbox if features else None
+        self._sample = sample
         self._colors = colors
         self._color_column = color_column
         return features, null_count, unsupported
@@ -722,10 +770,23 @@ class MapPreviewDeckGl(nd.CustomNodeBase):
         return kept
 
     def _bounds(self) -> list:
-        """[[west, south], [east, north]] for deck's own fitBounds."""
+        """[[west, south], [east, north]] for deck's own fitBounds.
+
+        Trimmed to the 0.5–99.5 percentile of a coordinate sample, so a handful of bad
+        fixes cannot push the real data into a corner of an oversized view.
+        """
         bbox = self._bbox
         if bbox is None:
             return [[-1.0, -1.0], [1.0, 1.0]]
+        sample = getattr(self, "_sample", None) or []
+        if len(sample) >= 40:
+            xs = sorted(x for x, _ in sample)
+            ys = sorted(y for _, y in sample)
+            lo = max(0, int(len(xs) * 0.005))
+            hi = min(len(xs) - 1, int(len(xs) * 0.995))
+            trimmed = [xs[lo], ys[lo], xs[hi], ys[hi]]
+            if trimmed[2] > trimmed[0] and trimmed[3] > trimmed[1]:
+                bbox = trimmed
         if bbox[2] - bbox[0] < 1e-6 and bbox[3] - bbox[1] < 1e-6:
             return [[bbox[0] - 0.01, bbox[1] - 0.01], [bbox[2] + 0.01, bbox[3] + 0.01]]
         return [[bbox[0], bbox[1]], [bbox[2], bbox[3]]]
@@ -761,56 +822,16 @@ class MapPreviewDeckGl(nd.CustomNodeBase):
             "err_ink": "#B91C1C",
         }
 
-    def _basemap_max_zoom(self, name):
-        """The deepest zoom the chosen basemap actually has tiles for."""
-        chosen = str(name or "none").lower()
-        if chosen in ("carto_light", "carto_dark"):
-            return 20
-        if chosen == "osm":
-            return 19
-        if chosen == "amap":
-            return 18
+    def _basemap_max_zoom(self, name, style_url=""):
+        """The offline vector basemap supports overzoom to 22."""
         return 22
 
-    def _basemap_style(self, name, tile_url=""):
-        """A MapLibre style object for the chosen basemap; None means no basemap.
-
-        Every entry is an inline raster source rather than a remote style.json: one fewer host
-        that can be blocked, and a style that fails to load leaves MapLibre never ready.
-        """
-        chosen = str(name or "none").lower()
-        own = str(tile_url or "").strip()
-        if own:
-            return self._raster_style([own], 20, "", "own")
-        if chosen == "carto_light":
-            return self._raster_style(
-                [f"https://{sub}.basemaps.cartocdn.com/light_all/{{z}}/{{x}}/{{y}}@2x.png" for sub in ("a", "b", "c", "d")],
-                20,
-                "(c) OpenStreetMap contributors (c) CARTO",
-                "carto",
-            )
-        if chosen == "carto_dark":
-            return self._raster_style(
-                [f"https://{sub}.basemaps.cartocdn.com/dark_all/{{z}}/{{x}}/{{y}}@2x.png" for sub in ("a", "b", "c", "d")],
-                20,
-                "(c) OpenStreetMap contributors (c) CARTO",
-                "carto",
-            )
-        if chosen == "osm":
-            return self._raster_style(
-                ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], 19, "(c) OpenStreetMap contributors", "osm"
-            )
-        if chosen == "amap":
-            return self._raster_style(
-                [
-                    f"https://webrd0{n}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={{x}}&y={{y}}&z={{z}}"
-                    for n in (1, 2, 3, 4)
-                ],
-                18,
-                "(c) 高德地图",
-                "amap",
-            )
-        return None
+    def _basemap_style(self, name, offline_url=""):
+        """A MapLibre style URL for the chosen offline basemap (light or color)."""
+        chosen = str(name or "light").strip().lower()
+        base = str(offline_url or "").strip().rstrip("/") or "http://127.0.0.1:3033"
+        style_name = "suzhou_offline" if chosen in ("color", "彩色") else "suzhou_offline_carto"
+        return f"{base}/style/{style_name}"
 
     def _raster_style(self, tiles, maxzoom, attribution, source_name):
         return {
@@ -841,7 +862,7 @@ class MapPreviewDeckGl(nd.CustomNodeBase):
         ]
         style = self._basemap_style(
             getattr(getattr(cfg, "basemap", None), "value", None),
-            getattr(getattr(cfg, "tile_url", None), "value", None),
+            getattr(getattr(cfg, "offline_map_url", None), "value", None),
         )
         max_zoom = self._basemap_max_zoom(getattr(getattr(cfg, "basemap", None), "value", None))
         template = r"""
@@ -999,10 +1020,38 @@ class MapPreviewDeckGl(nd.CustomNodeBase):
             showLegend();
           }catch(err){ fail('deck.gl 运行出错: '+err.message); }
                 }
-                function initMap(){
+                function loadStyle(style, done){
+          if(!style || typeof style !== 'string'){ done(style||null); return; }
+          fetch(style,{mode:'cors'}).then(function(r){
+            if(!r.ok) throw new Error('HTTP '+r.status);
+            return r.json();
+          }).then(function(obj){
+            // Offline services often bake localhost into the style JSON; rewrite it to the
+            // host the browser actually reached so remote clients load tiles and fonts too.
+            try{
+              var u=new URL(style);
+              if(u.hostname){
+                var text=JSON.stringify(obj).replace(/http:\/\/(localhost|127\.0\.0\.1)(?=:)/g, u.protocol+'//'+u.hostname);
+                obj=JSON.parse(text);
+              }
+              // No icon-image layers means the sprite is never used; dropping it avoids a
+              // cross-origin fetch that older offline nginx setups serve without CORS headers.
+              if(obj && obj.sprite && Array.isArray(obj.layers) && !obj.layers.some(function(l){ return JSON.stringify(l||{}).indexOf('icon-image')>=0; })){
+                delete obj.sprite;
+              }
+            }catch(e){}
+            done(obj);
+          }).catch(function(err){
+            console.warn('底图样式加载失败: '+style+' '+err.message);
+            var b=document.querySelector('.badge');
+            if(b){ b.textContent=b.textContent+' · 底图未加载'; }
+            done(null);
+          });
+                }
+                function initMap(styleObj){
           try{
             var vs=startView();
-            var map=new maplibregl.Map({container:'deck',style:STYLE,center:[vs.longitude,vs.latitude],zoom:vs.zoom,pitch:vs.pitch,bearing:0,maxZoom:__MAXZOOM__,maxPitch:85,attributionControl:{compact:true}});
+            var map=new maplibregl.Map({container:'deck',style:styleObj,center:[vs.longitude,vs.latitude],zoom:vs.zoom,pitch:vs.pitch,bearing:0,maxZoom:__MAXZOOM__,maxPitch:85,attributionControl:{compact:true}});
             var fellBack=false;
             // A blocked vector style (the style.json host is unreachable) would leave a blank page;
             // deck can draw the shapes on its own, so drop the basemap instead of the map.
@@ -1028,10 +1077,13 @@ class MapPreviewDeckGl(nd.CustomNodeBase):
                 loadLib(DECK_SRC,function(){return !!(window.deck&&window.deck.GeoJsonLayer);},function(ok){
           if(!ok||!window.deck){ fail('无法加载 deck.gl：本机 /vendor 与 npm 镜像（unpkg / jsDelivr / jsdmirror）都没取到。断网环境请确认 flowfile_core 的 /vendor 可访问；桌面端受 CSP 限制时请改用地图预览-Python。'); return; }
           if(!STYLE){ initDeck(); return; }
-          addStyles(ML_CSS);
-          loadLib(ML_JS,function(){return !!window.maplibregl;},function(okMap){
-            if(!okMap||!window.maplibregl||!deck.MapboxOverlay){ initDeck(); return; }
-            initMap();
+          loadStyle(STYLE,function(styleObj){
+            if(!styleObj){ initDeck(); return; }
+            addStyles(ML_CSS);
+            loadLib(ML_JS,function(){return !!window.maplibregl;},function(okMap){
+              if(!okMap||!window.maplibregl||!deck.MapboxOverlay){ initDeck(); return; }
+              initMap(styleObj);
+            });
           });
                 });
                 })();</script>

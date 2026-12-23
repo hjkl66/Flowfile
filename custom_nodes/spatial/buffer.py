@@ -28,10 +28,10 @@ def _extension_folder(version: str) -> str:
 
 class BufferSettings(nd.NodeSettings):
     buffer: nd.Section = nd.Section(
-        title="Zone",
-        description="Grows every shape outwards by a real ground distance, so 500 m is 500 m whether the data is at the equator or in Norway. A negative distance shrinks the shape instead. Clear 'New column' to replace the original shape rather than add one.",
+        title="缓冲区",
+        description="按真实地面距离把每个图形向外扩大：500 米就是 500 米，不论数据在赤道还是北极。填负数则向内收缩。清空「新列名」表示直接替换原图形，而不是新增一列。",
         geometry_column=nd.ColumnSelector(
-            label="Shape column",
+            label="几何列",
             required=True,
             data_types=[
                 "Binary",
@@ -39,36 +39,36 @@ class BufferSettings(nd.NodeSettings):
             ],
         ),
         distance=nd.NumericInput(
-            label="Distance",
+            label="距离",
             default=500.0,
         ),
         unit=nd.SingleSelect(
-            label="Unit",
+            label="单位",
             options=[
-                ("meters", "Metres"),
-                ("kilometers", "Kilometres"),
-                ("miles", "Miles"),
+                ("meters", "米"),
+                ("kilometers", "公里"),
+                ("miles", "英里"),
             ],
             default="meters",
         ),
         output_column=nd.TextInput(
-            label="New column",
+            label="新列名",
             default="zone",
         ),
         smoother=nd.ToggleSwitch(
-            label="Adjust smoothness",
-            description="Curves are drawn as straight segments. Turn on to trade speed for roundness.",
+            label="调整圆滑度",
+            description="圆弧目前用直线段拼成。开启后可换取更接近圆的形状，但会变慢。",
         ),
     )
 
     shape: nd.Section = nd.Section(
-        title="Smoothness",
-        description="Segments used per quarter circle. Higher is rounder and slower; 8 is the default.",
+        title="圆滑度",
+        description="每四分之一圆用多少段拟合。越大越圆也越慢，默认 8。",
         visible_when=nd.VisibleWhen(
             field="buffer.smoother",
         ),
         quad_segments=nd.NumericInput(
-            label="Segments",
+            label="段数",
             default=8.0,
             min_value=1.0,
             max_value=64.0,
@@ -80,8 +80,8 @@ class Buffer(nd.CustomNodeBase):
     node_name: str = "Buffer"
     node_category: str = "Spatial"
     node_icon: str = "geo_buffer_geometry.png"
-    title: str = "Draw a zone around each shape"
-    intro: str = "Grows each shape by a set distance, answering questions like 'which homes are within 500 m of a station?'. Measured on the ground, so it holds up far from the equator."
+    title: str = "缓冲区"
+    intro: str = "按指定距离把图形外扩，用来回答「站点 500 米内有哪些小区」这类问题。距离按地面真实长度计算，远离赤道也不会失真。"
     author: str = "edwardvaneechoud"
     version: str = "0.3.0"
     tags: list[str] = [
@@ -123,9 +123,9 @@ class Buffer(nd.CustomNodeBase):
         name, distance, output, segments = self._settings()
         lf = inputs[0]
         schema = dict(lf.collect_schema())
-        self._check_shape_column(schema, name, "Shape column")
+        self._check_shape_column(schema, name, "几何列")
         if output != name and output in schema:
-            raise ValueError(f"The data already has a column named '{output}'. Pick another 'New column'.")
+            raise ValueError(f"数据里已经有 '{output}' 这一列了，请换一个「新列名」。")
         schema[name] = pl.Utf8
         schema[output] = pl.Utf8
 
@@ -143,15 +143,15 @@ class Buffer(nd.CustomNodeBase):
             try:
                 zones = con.execute(sql, [distance, segments]).pl()
             except Exception as exc:
-                raise RuntimeError(f"Could not draw the zone: {exc}") from exc
+                raise RuntimeError(f"生成缓冲区失败：{exc}") from exc
             # A zone reaching across the +/-180 line comes back as one ring wrapped the wrong way
             # round the globe. Representing it properly needs a split shape, so refuse rather than
             # hand downstream nodes a zone that silently spans the planet.
             wrapped = zones.get_column("span") > 180
             if wrapped.any():
                 raise ValueError(
-                    f"{wrapped.sum()} zones reach across the +/-180 line, which this node cannot draw "
-                    "as a single shape. Filter those rows out, or buffer them in a separate flow."
+                    f"有 {wrapped.sum()} 个缓冲区跨过了 ±180 度经线（国际日期变更线），"
+                    "本节点无法把它画成单个图形。请先过滤掉这些行，或单独跑一个流程处理。"
                 )
             return prepared.with_columns(zones.get_column("zone_wkt").alias(output))
 
@@ -175,11 +175,11 @@ class Buffer(nd.CustomNodeBase):
         except Exception as exc:
             con.close()
             raise RuntimeError(
-                "Could not load DuckDB's map extension ('spatial'). DuckDB downloads it on first use, "
-                "which needs internet access. On a machine without it, get 'spatial.duckdb_extension.gz' "
-                f"for DuckDB {duckdb.__version__} / {_duckdb_platform()} elsewhere, unzip it into "
-                f"'{_extension_folder(duckdb.__version__)}', and run the node again. "
-                f"Underlying error: {exc}"
+                "无法加载 DuckDB 的地图扩展（spatial）。DuckDB 首次使用时会自动下载它，这需要联网。"
+                "如果本机不能上网，请先把对应平台的 'spatial.duckdb_extension.gz' 取过来"
+                f"（DuckDB {duckdb.__version__} / {_duckdb_platform()}），解压到 "
+                f"'{_extension_folder(duckdb.__version__)}' 目录，再运行本节点。"
+                f"底层报错：{exc}"
             ) from exc
         return con
 
@@ -203,13 +203,13 @@ class Buffer(nd.CustomNodeBase):
     def _check_shape_column(self, schema: dict, name: str, label: str) -> None:
         """The upfront half of `_geometry`: the column exists and holds text or bytes."""
         if not name:
-            raise ValueError(f"'{label}' is not set. Pick the column holding the shapes.")
+            raise ValueError(f"「{label}」没有选，请先选一个几何列。")
         if name not in schema:
-            raise ValueError(f"'{label}' column '{name}' is not in the data. Columns: {', '.join(schema)}")
+            raise ValueError(f"「{label}」列 '{name}' 不在数据里。现有列：{', '.join(schema)}")
         if schema[name] not in (pl.Utf8, pl.Binary):
             raise ValueError(
-                f"'{label}' column '{name}' holds {schema[name]}, not shapes. Use a column made by "
-                "Create Points or Spatial Read."
+                f"「{label}」列 '{name}' 是 {schema[name]}，不是几何。"
+                "请用「经纬度→点」或「读空间数据」生成的列。"
             )
 
     def _to_wkt(self, df: pl.DataFrame, name: str, con) -> pl.DataFrame:
@@ -218,7 +218,7 @@ class Buffer(nd.CustomNodeBase):
             con.register("_wkb", df.select(pl.col(name).alias("g")).with_row_index("_i"))
             text = con.execute("SELECT ST_AsText(ST_GeomFromWKB(g)) AS w FROM _wkb ORDER BY _i").pl()["w"]
         except Exception as exc:
-            raise RuntimeError(f"Could not read the shapes in '{name}': {exc}") from exc
+            raise RuntimeError(f"读取 '{name}' 里的几何失败：{exc}") from exc
         return df.with_columns(text.alias(name))
 
     def _geometry(self, df: pl.DataFrame, name: str, con) -> pl.DataFrame:
@@ -261,12 +261,12 @@ class Buffer(nd.CustomNodeBase):
         cfg = self.settings_schema.buffer
         name = (cfg.geometry_column.value or "").strip()
         if not name:
-            raise ValueError("'Shape column' is not set. Pick the column holding the shapes.")
+            raise ValueError("「几何列」没有选，请先选一个几何列。")
         if cfg.distance.value is None:
-            raise ValueError("'Distance' is not set. Give the distance to grow each shape by.")
+            raise ValueError("「距离」没有填，请给出外扩的距离。")
         unit = cfg.unit.value or "meters"
         if unit not in METRES_PER_UNIT:
-            raise ValueError(f"'Unit' is '{unit}', which is not one of: metres, kilometres, miles.")
+            raise ValueError(f"「单位」是 '{unit}'，只能是 米 / 公里 / 英里。")
         distance = float(cfg.distance.value) * METRES_PER_UNIT[unit]
         output = (cfg.output_column.value or "").strip() or name
         segments = 8

@@ -8,43 +8,60 @@
 > 改这里的文件**不会生效**，必须按下面「安装到当前 Flowfile」复制过去。
 > 两边目前保持**逐字节一致**，改动后请同步，否则会重新漂移。
 
-## 当前算子（12 个）
+## 当前算子（17 个）
+
+全部 **零数据库依赖**：只吃文件/端口进来的表，只输出表。
 
 | 文件 | 节点名（palette item） | 中文名 | 说明 |
 |---|---|---|---|
 | `snap_to_layer.py` | `snap_to_layer` | 吸附到图层 | **通用**：点 → 参考图层（第二端口）最近要素，输出吸附坐标、地面距离、沿线比例 |
 | `linear_reference.py` | `linear_reference` | 沿线里程 | **通用**：比例 + 段长 + 起点里程 → 里程（纯表计算，不连库） |
+| `track_segments.py` | `track_segments` | 轨迹分段 | **通用**：相邻点连成短线段 + 用时/距离/速度，按速度阈值剔除跳点；路段流量必备（点太稀时只数点位会大面积漏计） |
 | `tracks_to_line.py` | `tracks_to_line` | 轨迹→线 | **通用**：按轨迹 ID 分组、按时间排序，连成 LINESTRING |
 | `line_densify.py` | `densify_to_points` | 线加密取点 | **通用**：每隔 N 米沿线取点，输出每点一行 |
-| `spatial_snap.py` | `spatial_snap` | 数据附着（legacy） | **业务**：经纬度 → 吸附到百米段 + 道路五要素（ddms）；绑 `sz_rm` 库 |
-| `road_forward_geocode.py` | `road_forward_geocode` | 五要素→经纬度 | **业务**：上一条的反向（中位 10.3 m）；绑 `sz_rm` 库 |
-| `map_preview_deckgl.py` | `map_preview_deckgl` | deck.gl 渲染 | **核心**：WebGL 交互地图，支持分档着色、底图、产物发布 |
+| `time_bucket.py` | `time_bucket` | 时间分箱 | **通用**：时间列 → 固定窗口起点（1/5/10/15/30 分、1/3/6/12 时、1 天），5 分钟流量第一步 |
+| `map_preview_deckgl.py` | `map_preview_deckgl` | 地图预览DeckGL | **核心**：WebGL 交互地图，支持分档着色、底图、产物发布 |
 | `map_time_link.py` | `map_time_link` | 时空联动地图 | **演示用**：上半地图 + 下半 24 小时柱状，点柱子切小时、点门架看它的一天 |
 | `coordinate_system_conversion.py` | `coordinate_system_conversion` | 坐标系转换 | WGS84 / GCJ-02 / BD-09 互转 |
-| `create_points.py` | `create_points` | 经纬度→点 | 经纬度列转几何点 |
+| `create_points.py` | `create_points` | 生成点位 | 经纬度列转几何点 |
 | `spatial_join.py` | `spatial_join` | 空间连接 | 点落入哪个面 / 带距离的邻近匹配 |
 | `buffer.py` | `buffer` | 缓冲区 | 按距离向外扩张几何 |
-| `measure.py` | `measure` | 面积/长度 | 真实地面面积与长度 |
-| `distance.py` | `distance` | 距离 | 两点间地面距离 |
+| `measure.py` | `measure` | 空间测量 | 真实地面面积与长度 |
+| `distance.py` | `distance` | 距离计算 | 两点间地面距离 |
 | `map_area.py` | `map_area` | 地图选范围 | 在地图上交互选范围 |
-| `spatial_read.py` | `spatial_read` | 读 shp/geojson | 从文件读取空间数据 |
+| `speed_evolution.py` | `speed_evolution` | 速度演变 | **核心**：上地图下时间柱联动，按速度着色回放路况 |
+| `spatial_read.py` | `spatial_read` | 读取空间数据 | 从文件读取空间数据 |
 
-### 通用算子 vs 业务算子
+### 按几何拆，不按业务拆
 
-前三组是**按几何拆**的通用算子，任何项目都能用：
+每个算子只做一件空间上的事，输入输出都是普通的表：
 
 ```
 读空间数据 ─┐
             ├─► 空间连接（点在面内 / 距离匹配）─► group_by ─► 结果
 坐标→点  ───┘
 
-轨迹点 ─► 轨迹→线 ─► 线加密取点 ─► 吸附到图层 ─► 沿线里程 ─► group_by 段 ─► 流量
+轨迹点 ─► 吸附到图层 ─► 时间分箱 ─► group_by(段 × 窗口) ─► 流量
 ```
 
-`spatial_snap` 与 `road_forward_geocode` 是**业务算子**：它们把 `sz_rm` 库的函数名和
-五要素字段写死在代码里，换个项目就不可用。它们与另外两个合起来才是完整链路：
-`spatial_snap`（经纬度 → 五要素）/ `road_forward_geocode`（五要素 → 经纬度）。
-新流程请优先用上面的通用算子。
+### 已删除：两个连库的业务算子
+
+`spatial_snap`（经纬度→五要素）与 `road_forward_geocode`（五要素→经纬度）已于
+2026-12-13 删除。它们把 `sz_rm` 库的 `fn_snap_points` / `fn_road_forward_geocode`
+函数名、14 个固定输出字段和 ddms 文本语法写死在代码里，换一个库或换一套字段就不能用了。
+
+它们做的事现在由标准算子分开承担：
+
+| 原来的能力 | 现在怎么做 |
+|---|---|
+| 吸附到最近路段 | `吸附到图层`（参考图层走第二端口） |
+| 带回路段属性 | 同一节点的 `carry_columns`（选哪几列） |
+| 沿线里程 | `沿线里程` |
+| 五要素文本 | 图层里本来就有（`dim_100ld_dir.name` = 沈海高速1203公里200米段），`carry_columns` 带上即可 |
+
+> 旧的 3 个流程（`14_事故纠偏`、`15_流量_门架纠偏`、`16_流量数据_空间处理`）仍引用
+> `spatial_snap`，打开时会显示为缺失节点；它们属于 `sz_rm` 业务演示，迁到
+> `吸附到图层` 后即可正常。`22_道路正解析_闭环验证` 引用的 `road_forward_geocode` 同理。
 
 ### 参考图层的字段要求
 
@@ -92,6 +109,37 @@ join 爆炸（327 个点变成 965 段）。用 `objectid`（12,143 行唯一）
 
 表决后 84 段 → 76 段，全部为 `上行`。**不要把这个规则写进算子**，它是数据集相关的
 后处理。
+
+### 新链路：轨迹 → 纠偏/附着 → 5 分钟路段流量
+
+`flowfile_data/workspaces/2/geom/轨迹到5分钟路段流量.yaml`（7 个节点，全通用算子），
+已注册在流程列表里（名字：**轨迹到5分钟路段流量**）：
+
+```
+读 CSV(轨迹事件_示例.csv：事件时间 + 经纬度)
+  ─┬─ 读空间数据(100ld_dir.geojson，参考图层走第二端口)
+   ▼
+吸附到图层(半径 120m，可信 60m，带出 name/cx/len_m/dldm)   ← 纠偏 + 附着一次完成
+  → 过滤(snap_layer_id 非空)
+  → 时间分箱(5 分钟)
+  → group_by(段 × 窗口：count(序号))
+  → 导出 outputs/路网分析/路段流量_5分钟.csv
+```
+
+实测 58 个抓拍点 → **17 行（段 × 5 分钟）**，全部上行：
+
+```
+seg_id  bucket_start         路段名                 方向   len_m  流量_5分钟
+4620    2026-12-13T21:20:00  沈海高速1211公里200米段  上行   117.9  4
+4540    2026-12-13T21:00:00  沈海高速1203公里100米段  上行   118.1  4
+4612    2026-12-13T21:10:00  沈海高速1210公里400米段  上行   117.8  15
+```
+
+「纠偏」和「附着」在这里是**同一次操作**：吸附给出纠正后的坐标与命中的段 ID，
+`carry_columns` 顺手把路段字段挂到每个点上，下游不必再 join。
+
+要按车次去重而不是按抓拍数，把 `group_by` 里 `序号` 的 `count` 换成对车牌列的
+`n_unique` 即可——分组节点自带这个聚合，不需要新算子。
 
 ### 从数据库导出参考图层
 

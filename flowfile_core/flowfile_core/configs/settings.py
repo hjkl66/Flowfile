@@ -57,6 +57,20 @@ FLOWFILE_COMPUTE_PROTOCOL: MutableBool = MutableBool(
     os.environ.get("FLOWFILE_COMPUTE_PROTOCOL", "1").strip().lower() in ("true", "1", "yes", "on")
 )
 
+# Share links open a browser-only (WASM) designer. An install that cannot reach one hides the entry point.
+FLOWFILE_SHARE_LINKS: MutableBool = MutableBool(
+    os.environ.get("FLOWFILE_SHARE_LINKS", "1").strip().lower() in ("true", "1", "yes", "on")
+)
+
+
+def default_email_domain() -> str:
+    """Domain given to an account created without an email.
+
+    Read per call so a deployment can name its own without a rebuild. The address is never
+    used to send anything; it only fills the column.
+    """
+    return (os.environ.get("FLOWFILE_DEFAULT_EMAIL_DOMAIN") or "flowfile.app").strip().lstrip("@") or "flowfile.app"
+
 
 def get_catalog_storage_uri() -> str | None:
     """Object-storage root for catalog table data, e.g. ``s3://bucket/catalog``.

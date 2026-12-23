@@ -28,6 +28,11 @@ services:
       - FLOWFILE_MODE=docker
       - FLOWFILE_ADMIN_USER=${FLOWFILE_ADMIN_USER:-admin}
       - FLOWFILE_ADMIN_PASSWORD=${FLOWFILE_ADMIN_PASSWORD:-changeme}
+      # Password policy: weak by default (any non-empty password); opt into stronger rules. See .env.example.
+      - FLOWFILE_PASSWORD_MIN_LENGTH=${FLOWFILE_PASSWORD_MIN_LENGTH:-}
+      - FLOWFILE_PASSWORD_REQUIRE_NUMBER=${FLOWFILE_PASSWORD_REQUIRE_NUMBER:-}
+      - FLOWFILE_PASSWORD_REQUIRE_SPECIAL=${FLOWFILE_PASSWORD_REQUIRE_SPECIAL:-}
+      - FLOWFILE_PASSWORD_REQUIRE_COMPLEXITY=${FLOWFILE_PASSWORD_REQUIRE_COMPLEXITY:-}
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-flowfile-dev-secret-change-in-production}
       # Internal token for kernel → Core authentication (shared with kernel containers)
       - FLOWFILE_INTERNAL_TOKEN=${FLOWFILE_INTERNAL_TOKEN:-flowfile-dev-internal-token-change-in-production}
@@ -50,6 +55,10 @@ services:
       # 分享链接打开的地址。默认指公网 demo.flowfile.org；留空或设为本机时，
       # 「分享」弹窗里的链接不会出现外部域名。
       - FLOWFILE_SHARE_LINK_BASE=${FLOWFILE_SHARE_LINK_BASE:-}
+      # 是否在画布右上角显示「分享链接」。内网没有浏览器版设计器时设为 0。
+      - FLOWFILE_SHARE_LINKS=${FLOWFILE_SHARE_LINKS:-1}
+      # 新建用户不填邮箱时补的后缀域名（邮件本身不发，只填字段）。
+      - FLOWFILE_DEFAULT_EMAIL_DOMAIN=${FLOWFILE_DEFAULT_EMAIL_DOMAIN:-flowfile.app}
       - WORKER_HOST=flowfile-worker
       - FLOWFILE_STORAGE_DIR=/app/internal_storage
       - FLOWFILE_USER_DATA_DIR=/app/user_data

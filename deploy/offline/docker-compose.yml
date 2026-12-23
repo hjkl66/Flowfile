@@ -1,0 +1,113 @@
+# 内网（离线）部署用的 compose。
+#
+# 与仓库根的 docker-compose.yml 的区别，只有三点：
+#   1. 用 image: 而不是 build: —— 镜像已经 docker load 进来，绝不联网构建/拉取；
+#   2. 镜像名是 gis-etl-*，方便在 docker images 里一眼认出来；
+#   3. 所有环境变量都带默认值，小白不改 .env 也能起来。
+#
+# 服务名必须保持 flowfile-core / flowfile-worker：前端镜像里的 nginx.conf 把
+# /api/ 代理到 http://flowfile-core:63578/，改名会 502。
+
+name: ${COMPOSE_PROJECT_NAME:-gis-etl}
+
+services:
+  flowfile-core:
+    image: ${CORE_IMAGE:-gis-etl-core}:${IMAGE_TAG:-latest}
+    container_name: gis-etl-core
+    restart: unless-stopped
+    shm_size: '2gb'
+    ports:
+      - "${CORE_PORT:-63578}:63578"
+    environment:
+      - FLOWFILE_MODE=docker
+      - FLOWFILE_ADMIN_USER=${FLOWFILE_ADMIN_USER:-admin}
+      - FLOWFILE_ADMIN_PASSWORD=${FLOWFILE_ADMIN_PASSWORD:?在 .env 里设置管理员密码}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:?在 .env 里设置 JWT_SECRET_KEY}
+      - FLOWFILE_MASTER_KEY=${FLOWFILE_MASTER_KEY:?在 .env 里设置 FLOWFILE_MASTER_KEY}
+      - FLOWFILE_INTERNAL_TOKEN=${FLOWFILE_INTERNAL_TOKEN:?在 .env 里设置 FLOWFILE_INTERNAL_TOKEN}
+      # 内核容器用本地已导入的镜像，不去 registry 拉取。
+      - FLOWFILE_KERNEL_IMAGE=${KERNEL_IMAGE:-gis-etl-kernel}:${IMAGE_TAG:-latest}
+      - FLOWFILE_SCHEDULER_ENABLED=${FLOWFILE_SCHEDULER_ENABLED:-true}
+      - FLOWFILE_COMPUTE_PROTOCOL=${FLOWFILE_COMPUTE_PROTOCOL:-1}
+      - FLOWFILE_COMPUTE_BACKEND=${FLOWFILE_COMPUTE_BACKEND:-}
+      # 内网没有浏览器版设计器 → 默认隐藏右上角「分享链接」。
+      # 以后自建了 flowfile_wasm，设 FLOWFILE_SHARE_LINKS=1 并填 FLOWFILE_SHARE_LINK_BASE。
+      - FLOWFILE_SHARE_LINKS=${FLOWFILE_SHARE_LINKS:-0}
+      - FLOWFILE_SHARE_LINK_BASE=${FLOWFILE_SHARE_LINK_BASE:-}
+      - FLOWFILE_DEFAULT_EMAIL_DOMAIN=${FLOWFILE_DEFAULT_EMAIL_DOMAIN:-flowfile.app}
+      - FLOWFILE_ENABLE_PROJECTS=${FLOWFILE_ENABLE_PROJECTS:-true}
+      - FLOWFILE_DELTA_SHARING=${FLOWFILE_DELTA_SHARING:-1}
+      - FLOWFILE_TELEMETRY=0
+      - FLOWFILE_EXCHANGE_URI=${FLOWFILE_EXCHANGE_URI:-}
+      - WORKER_HOST=flowfile-worker
+      - FLOWFILE_STORAGE_DIR=/app/internal_storage
+      - FLOWFILE_USER_DATA_DIR=/app/user_data
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
+    volumes:
+      # 内核容器由 core 通过 Docker API 创建，必须给 socket。
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./flowfile_data:/app/user_data
+      - internal-storage:/app/internal_storage
+      - ./saved_flows:/app/flowfile_core/saved_flows
+    networks:
+      - gis-etl
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request;urllib.request.urlopen('http://127.0.0.1:63578/docs',timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 90s
+
+  flowfile-worker:
+    image: ${WORKER_IMAGE:-gis-etl-worker}:${IMAGE_TAG:-latest}
+    container_name: gis-etl-worker
+    restart: unless-stopped
+    shm_size: '2gb'
+    depends_on:
+      flowfile-core:
+        condition: service_started
+    environment:
+      - FLOWFILE_MODE=docker
+      - CORE_HOST=flowfile-core
+      - FLOWFILE_INTERNAL_TOKEN=${FLOWFILE_INTERNAL_TOKEN:?在 .env 里设置 FLOWFILE_INTERNAL_TOKEN}
+      - FLOWFILE_MASTER_KEY=${FLOWFILE_MASTER_KEY:?在 .env 里设置 FLOWFILE_MASTER_KEY}
+      - FLOWFILE_STORAGE_DIR=/app/internal_storage
+      - FLOWFILE_USER_DATA_DIR=/app/user_data
+      - FLOWFILE_WORKER_LOCAL_FILES=1
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./flowfile_data:/app/user_data
+      - internal-storage:/app/internal_storage
+    networks:
+      - gis-etl
+
+  flowfile-frontend:
+    image: ${FRONTEND_IMAGE:-gis-etl-frontend}:${IMAGE_TAG:-latest}
+    container_name: gis-etl-frontend
+    restart: unless-stopped
+    depends_on:
+      flowfile-core:
+        condition: service_started
+    ports:
+      - "${HTTP_PORT:-8081}:8090"
+    environment:
+      # 允许被嵌入到别的门户页面里；留空 = 只允许同源。
+      - FLOWFILE_FRAME_ANCESTORS=${FLOWFILE_FRAME_ANCESTORS:-}
+    networks:
+      - gis-etl
+
+networks:
+  gis-etl:
+    # 网络随项目名变化没关系，容器名固定即可。
+    driver: bridge
+
+volumes:
+  internal-storage:
+    # 卷名也钉死：解压目录改名、重新解压都不会换卷，数据不会「消失」。
+    name: gis-etl-internal-storage

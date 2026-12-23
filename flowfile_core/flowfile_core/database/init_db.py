@@ -7,7 +7,7 @@ from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
 from flowfile_core.auth.password import get_password_hash
-from flowfile_core.configs.settings import is_server_mode
+from flowfile_core.configs.settings import default_email_domain, is_server_mode
 from flowfile_core.database import models as db_models
 from flowfile_core.database.connection import SessionLocal
 from flowfile_core.database.migration import run_startup_migration
@@ -32,7 +32,7 @@ def create_default_local_user(db: Session):
 
         local_user = db_models.User(
             username="local_user",
-            email="local@flowfile.app",
+            email=f"local@{default_email_domain()}",
             full_name="Local User",
             hashed_password=hashed_password,
             must_change_password=False,
@@ -76,7 +76,7 @@ def create_docker_admin_user(db: Session):
     hashed_password = get_password_hash(admin_password)
     admin_user = db_models.User(
         username=admin_username,
-        email=f"{admin_username}@flowfile.app",
+        email=f"{admin_username}@{default_email_domain()}",
         full_name="Admin User",
         hashed_password=hashed_password,
         is_admin=True,

@@ -35,10 +35,10 @@ def _extension_folder(version: str) -> str:
 
 class SpatialJoinSettings(nd.NodeSettings):
     match: nd.Section = nd.Section(
-        title="Match",
-        description="Every row of the first input is matched against the second by where it sits on the map. Matched rows come out of the top output with the second input's columns attached; rows that matched nothing come out of the bottom output unchanged. The second input's shape column has to be typed in, because the picker can only read the first input.",
+        title="匹配规则",
+        description="第一输入的每一行，按它在图上的位置与第二输入匹配。匹配上的行从上面的输出出来，并带上第二输入的列；没匹配上的行原样从下面的输出出来。第二输入的几何列必须手填，因为下拉框只能读第一输入。",
         left_geometry=nd.ColumnSelector(
-            label="Shape column",
+            label="几何列",
             required=True,
             data_types=[
                 "Binary",
@@ -46,41 +46,41 @@ class SpatialJoinSettings(nd.NodeSettings):
             ],
         ),
         right_geometry=nd.TextInput(
-            label="Second shape column",
+            label="第二输入的几何列名",
             default="geometry",
         ),
         method=nd.SingleSelect(
-            label="Rule",
+            label="规则",
             options=[
-                ("inside", "Falls inside the second shape"),
-                ("contains", "Surrounds the second shape"),
-                ("overlaps", "Touches or overlaps the second shape"),
+                ("inside", "落在第二输入图形内"),
+                ("contains", "包含第二输入的图形"),
+                ("overlaps", "与第二输入相交或重叠"),
             ],
             default="inside",
         ),
         use_distance=nd.ToggleSwitch(
-            label="Match within a distance",
-            description="Ignores the rule above and matches anything within a set distance instead.",
+            label="按距离匹配",
+            description="忽略上面的规则，改为匹配「一定距离内」的图形。",
         ),
     )
 
     nearby: nd.Section = nd.Section(
-        title="Distance",
-        description="How far apart two shapes may be and still count as a match. Measured between their nearest edges on the ground, so any mix of points, lines and areas works.",
+        title="距离",
+        description="两个图形最多相距多远仍算匹配。按两者最近的边在地面上的真实距离计算，点、线、面任意组合都行。",
         visible_when=nd.VisibleWhen(
             field="match.use_distance",
         ),
         distance=nd.NumericInput(
-            label="Distance",
+            label="距离",
             default=1000.0,
             min_value=0.0,
         ),
         unit=nd.SingleSelect(
-            label="Unit",
+            label="单位",
             options=[
-                ("meters", "Metres"),
-                ("kilometers", "Kilometres"),
-                ("miles", "Miles"),
+                ("meters", "米"),
+                ("kilometers", "公里"),
+                ("miles", "英里"),
             ],
             default="meters",
         ),
@@ -91,8 +91,8 @@ class SpatialJoin(nd.CustomNodeBase):
     node_name: str = "Spatial Join"
     node_category: str = "Spatial"
     node_icon: str = "geo_spatial_join.png"
-    title: str = "Join two tables by where they are"
-    intro: str = "Tags each row with the area it falls inside - every customer with its district, every incident with its region. Matched and unmatched rows come out of separate outputs."
+    title: str = "空间连接"
+    intro: str = "把每一行标上它所在的面 —— 每个客户对应哪个区，每个事故对应哪个路段。匹配上和没匹配上的行从两个输出分别出来。"
     author: str = "edwardvaneechoud"
     version: str = "0.3.0"
     tags: list[str] = [
@@ -109,8 +109,8 @@ class SpatialJoin(nd.CustomNodeBase):
         "unmatched",
     ]
     input_labels: list[str] = [
-        "Rows to tag",
-        "Areas",
+        "要打标的行",
+        "区域",
     ]
     example_inputs: list[dict[str, list]] = [
         {
@@ -153,15 +153,14 @@ class SpatialJoin(nd.CustomNodeBase):
     def process(self, *inputs: pl.LazyFrame) -> dict[str, pl.LazyFrame]:
         if len(inputs) < 2:
             raise ValueError(
-                "Spatial Join needs both inputs connected: the rows to tag, and the areas to tag "
-                "them with."
+                "空间连接需要两个输入都接上：要打标的行，以及用来打标的区域。"
             )
         left_name, right_name = self._names()
         left_lf, right_lf = inputs[0], inputs[1]
         left_schema = dict(left_lf.collect_schema())
         right_schema = dict(right_lf.collect_schema())
-        self._check_shape_column(left_schema, left_name, "Shape column")
-        self._check_shape_column(right_schema, right_name, "Second shape column")
+        self._check_shape_column(left_schema, left_name, "几何列")
+        self._check_shape_column(right_schema, right_name, "第二输入的几何列")
         predicate, metres = self._predicate()
 
         # Suffix any right-hand column that would collide, the way an ordinary join does.
@@ -201,7 +200,7 @@ class SpatialJoin(nd.CustomNodeBase):
             try:
                 pairs = con.execute(sql).pl()
             except Exception as exc:
-                raise RuntimeError(f"Could not match the shapes: {exc}") from exc
+                raise RuntimeError(f"空间连接失败：{exc}") from exc
             return (
                 left.with_row_index(left_key)
                 .join(pairs, on=left_key, how="left", maintain_order="left")
@@ -243,11 +242,11 @@ class SpatialJoin(nd.CustomNodeBase):
         except Exception as exc:
             con.close()
             raise RuntimeError(
-                "Could not load DuckDB's map extension ('spatial'). DuckDB downloads it on first use, "
-                "which needs internet access. On a machine without it, get 'spatial.duckdb_extension.gz' "
-                f"for DuckDB {duckdb.__version__} / {_duckdb_platform()} elsewhere, unzip it into "
-                f"'{_extension_folder(duckdb.__version__)}', and run the node again. "
-                f"Underlying error: {exc}"
+                "无法加载 DuckDB 的地图扩展（spatial）。DuckDB 首次使用时会自动下载它，这需要联网。"
+                "如果本机不能上网，请先把对应平台的 'spatial.duckdb_extension.gz' 取过来"
+                f"（DuckDB {duckdb.__version__} / {_duckdb_platform()}），解压到 "
+                f"'{_extension_folder(duckdb.__version__)}' 目录，再运行本节点。"
+                f"底层报错：{exc}"
             ) from exc
         return con
 
@@ -271,13 +270,13 @@ class SpatialJoin(nd.CustomNodeBase):
     def _check_shape_column(self, schema: dict, name: str, label: str) -> None:
         """The upfront half of `_geometry`: the column exists and holds text or bytes."""
         if not name:
-            raise ValueError(f"'{label}' is not set. Pick the column holding the shapes.")
+            raise ValueError(f"「{label}」没有选，请先选一个几何列。")
         if name not in schema:
-            raise ValueError(f"'{label}' column '{name}' is not in the data. Columns: {', '.join(schema)}")
+            raise ValueError(f"「{label}」列 '{name}' 不在数据里。现有列：{', '.join(schema)}")
         if schema[name] not in (pl.Utf8, pl.Binary):
             raise ValueError(
-                f"'{label}' column '{name}' holds {schema[name]}, not shapes. Use a column made by "
-                "Create Points or Spatial Read."
+                f"「{label}」列 '{name}' 是 {schema[name]}，不是几何。"
+                "请用「经纬度→点」或「读空间数据」生成的列。"
             )
 
     def _to_wkt(self, df: pl.DataFrame, name: str, con) -> pl.DataFrame:
@@ -286,7 +285,7 @@ class SpatialJoin(nd.CustomNodeBase):
             con.register("_wkb", df.select(pl.col(name).alias("g")).with_row_index("_i"))
             text = con.execute("SELECT ST_AsText(ST_GeomFromWKB(g)) AS w FROM _wkb ORDER BY _i").pl()["w"]
         except Exception as exc:
-            raise RuntimeError(f"Could not read the shapes in '{name}': {exc}") from exc
+            raise RuntimeError(f"读取 '{name}' 里的几何失败：{exc}") from exc
         return df.with_columns(text.alias(name))
 
     def _geometry(self, df: pl.DataFrame, name: str, con) -> pl.DataFrame:
@@ -347,10 +346,10 @@ class SpatialJoin(nd.CustomNodeBase):
         if cfg.use_distance.value:
             nearby = self.settings_schema.nearby
             if nearby.distance.value is None:
-                raise ValueError("'Distance' is not set. Give the distance that still counts as a match.")
+                raise ValueError("「距离」没有填，请给出仍然算作匹配的距离。")
             unit = nearby.unit.value or "meters"
             if unit not in METRES_PER_UNIT:
-                raise ValueError(f"'Unit' is '{unit}', which is not one of: metres, kilometres, miles.")
+                raise ValueError(f"「单位」是 '{unit}'，只能是 米 / 公里 / 英里。")
             metres = float(nearby.distance.value) * METRES_PER_UNIT[unit]
             # ST_DWithin_Spheroid only accepts POINTs, so measure in the left row's own metre-based
             # system instead. That per-pair projection cannot use the spatial index, so a cheap box
@@ -363,7 +362,7 @@ class SpatialJoin(nd.CustomNodeBase):
             ), metres
         method = cfg.method.value or "inside"
         if method not in PREDICATES:
-            raise ValueError(f"'Rule' is '{method}', which is not one of: {', '.join(PREDICATES)}.")
+            raise ValueError(f"「规则」是 '{method}'，只能是：{', '.join(PREDICATES)}。")
         return PREDICATES[method], None
 
     def _names(self) -> tuple[str, str]:

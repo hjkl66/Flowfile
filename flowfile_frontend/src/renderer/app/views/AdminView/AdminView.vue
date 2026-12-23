@@ -59,20 +59,29 @@
                   <i :class="showNewPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
                 </button>
               </div>
-              <ul v-if="newUser.password" class="password-requirements">
-                <li :class="{ valid: passwordChecks.minLength }">
+              <ul v-if="newUser.password && hasPasswordRules" class="password-requirements">
+                <li
+                  v-if="passwordRequirements.min_length > 1"
+                  :class="{ valid: passwordChecks.minLength }"
+                >
                   <i
                     :class="passwordChecks.minLength ? 'fa-solid fa-check' : 'fa-solid fa-times'"
                   ></i>
-                  {{ t("admin.pwMinLength") }}
+                  {{ t("admin.pwMinLength", { min: passwordRequirements.min_length }) }}
                 </li>
-                <li :class="{ valid: passwordChecks.hasNumber }">
+                <li
+                  v-if="passwordRequirements.require_number"
+                  :class="{ valid: passwordChecks.hasNumber }"
+                >
                   <i
                     :class="passwordChecks.hasNumber ? 'fa-solid fa-check' : 'fa-solid fa-times'"
                   ></i>
                   {{ t("admin.pwNumber") }}
                 </li>
-                <li :class="{ valid: passwordChecks.hasSpecial }">
+                <li
+                  v-if="passwordRequirements.require_special"
+                  :class="{ valid: passwordChecks.hasSpecial }"
+                >
                   <i
                     :class="passwordChecks.hasSpecial ? 'fa-solid fa-check' : 'fa-solid fa-times'"
                   ></i>
@@ -88,7 +97,7 @@
                 v-model="newUser.email"
                 type="email"
                 class="form-input"
-                placeholder="user@example.com"
+                :placeholder="emailPlaceholder"
               />
             </div>
 
@@ -258,7 +267,7 @@
                 v-model="editFormData.email"
                 type="email"
                 class="form-input"
-                placeholder="user@example.com"
+                :placeholder="emailPlaceholder"
               />
             </div>
 
@@ -358,13 +367,18 @@
 import { ref, computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useAuthStore } from "../../stores/auth-store";
+import { useUiConfigStore } from "../../stores/ui-config-store";
 import userService, {
+  type PasswordRequirements,
   type User,
   type UserCreate,
   type UserUpdate,
 } from "../../services/user.service";
 
 const authStore = useAuthStore();
+const uiConfig = useUiConfigStore();
+/** Shown in the email box, so the value the backend fills in when it is left empty is visible. */
+const emailPlaceholder = computed(() => `user@${uiConfig.defaultEmailDomain}`);
 const currentUserId = computed(() => authStore.currentUser?.id);
 
 // State
@@ -384,19 +398,43 @@ const newUser = ref<UserCreate>({
 const showNewPassword = ref(false);
 const isSubmitting = ref(false);
 
-// Password validation
-const passwordChecks = computed(() => ({
-  minLength: newUser.value.password.length >= 8,
-  hasNumber: /\d/.test(newUser.value.password),
-  hasSpecial: /[!@#$%^&*()_+\-=[\]{}|;:,.<>?]/.test(newUser.value.password),
-}));
+// Password validation: the backend policy drives the rules (weak by default).
+const passwordRequirements = ref<PasswordRequirements>({
+  min_length: 1,
+  require_number: false,
+  require_special: false,
+});
 
-const isPasswordValid = computed(
-  () =>
+const loadPasswordRequirements = async () => {
+  try {
+    passwordRequirements.value = await userService.getPasswordRequirements();
+  } catch (error) {
+    console.error("Failed to load password requirements:", error);
+  }
+};
+
+const passwordChecks = computed(() => {
+  const password = newUser.value.password;
+  return {
+    minLength: password.length >= passwordRequirements.value.min_length,
+    hasNumber: /\d/.test(password),
+    hasSpecial: /[!@#$%^&*()_+\-=[\]{}|;:,.<>?]/.test(password),
+  };
+});
+
+const isPasswordValid = computed(() => {
+  const requirements = passwordRequirements.value;
+  return (
     passwordChecks.value.minLength &&
-    passwordChecks.value.hasNumber &&
-    passwordChecks.value.hasSpecial,
-);
+    (!requirements.require_number || passwordChecks.value.hasNumber) &&
+    (!requirements.require_special || passwordChecks.value.hasSpecial)
+  );
+});
+
+const hasPasswordRules = computed(() => {
+  const requirements = passwordRequirements.value;
+  return requirements.min_length > 1 || requirements.require_number || requirements.require_special;
+});
 
 // Edit modal
 const showEditModal = ref(false);
@@ -558,6 +596,7 @@ const handleForcePasswordChange = async (user: User) => {
 
 onMounted(() => {
   loadUsers();
+  loadPasswordRequirements();
 });
 </script>
 

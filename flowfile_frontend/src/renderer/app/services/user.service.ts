@@ -28,7 +28,22 @@ export interface UserUpdate {
   must_change_password?: boolean;
 }
 
+export interface PasswordRequirements {
+  min_length: number;
+  require_number: boolean;
+  require_special: boolean;
+  special_chars?: string;
+}
+
 class UserService {
+  /**
+   * Get the active password policy (backend reads it from FLOWFILE_PASSWORD_* env).
+   */
+  async getPasswordRequirements(): Promise<PasswordRequirements> {
+    const response = await axios.get<PasswordRequirements>("/auth/password-requirements");
+    return response.data;
+  }
+
   /**
    * Get all users (admin only)
    */

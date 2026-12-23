@@ -53,6 +53,7 @@ class TracksToLineSettings(nd.NodeSettings):
 class TracksToLine(nd.CustomNodeBase):
     node_name: str = "Tracks To Line"
     node_category: str = "Spatial"
+    node_icon: str = "tracks_to_line__icon.png"
     title: str = "轨迹→线"
     intro: str = (
         "把带时间的点按轨迹 ID 分组、按时间排序，连成一条 LINESTRING。"

@@ -28,40 +28,50 @@ def _extension_folder(version: str) -> str:
 
 class CreatePointsSettings(nd.NodeSettings):
     coordinates: nd.Section = nd.Section(
-        title="Coordinates",
-        description="Pick the two columns holding latitude and longitude. Every row becomes a point in a new shape column that Buffer, Distance, Measure, Spatial Join and Map Preview all read.",
+        title="经纬度",
+        description="选经、纬两列。每行变成一个新几何列里的点，后面的缓冲区、距离、量算、空间连接、地图渲染都读它。",
         latitude=nd.ColumnSelector(
-            label="Latitude",
+            label="纬度列",
             required=True,
             data_types=[
                 "Numeric",
             ],
         ),
         longitude=nd.ColumnSelector(
-            label="Longitude",
+            label="经度列",
             required=True,
             data_types=[
                 "Numeric",
             ],
         ),
+        coord_column=nd.ColumnSelector(
+            label="合并坐标列（可选）",
+            data_types=nd.Types.String,
+            description="坐标存在一列里时用它，如 31.68,120.73，就不用再选经、纬两列。",
+        ),
+        coord_order=nd.SingleSelect(
+            label="合并列里的顺序",
+            options=[("lat_lon", "纬度在前（31.68,120.73）"), ("lon_lat", "经度在前（120.73,31.68）")],
+            default="lat_lon",
+        ),
         output_column=nd.TextInput(
-            label="Shape column",
+            label="几何列名",
             default="geometry",
         ),
         other_crs=nd.ToggleSwitch(
-            label="Other coordinate system",
-            description="Leave off for ordinary latitude and longitude in degrees, which is what phones, spreadsheets and web maps produce. Turn on only if your numbers are a national grid, such as Dutch RD or British National Grid; they are then converted to degrees.",
+            label="使用其他坐标系",
+            description="普通经纬度（手机、Excel、网页地图产生的度数）保持关闭。只有当数值是国家或地方平面坐标（如 CGCS2000 高斯投影、荷兰 RD、英国 BNG）时才开启，开启后会换算成经纬度。",
         ),
     )
 
     system: nd.Section = nd.Section(
-        title="Coordinate system",
-        description="The system the numbers are already in, as an EPSG code. They are converted to plain latitude/longitude, so every later node measures in real distances. With a national grid the 'Longitude' picker holds the easting (X) and 'Latitude' the northing (Y). Needs the map extension, which downloads once.",
+        title="坐标系",
+        description="数据当前所在的坐标系，填 EPSG 代码。会被换算成普通经纬度，后面每个节点都会按真实距离计算。使用平面坐标时，「经度列」选 X（东坐标），「纬度列」选 Y（北坐标）。需要地图扩展，首次会下载一次。",
         visible_when=nd.VisibleWhen(
             field="coordinates.other_crs",
         ),
         crs=nd.TextInput(
-            label="Coordinate system",
+            label="坐标系（EPSG 代码）",
             default="EPSG:28992",
             placeholder="EPSG:28992",
         ),
@@ -72,8 +82,8 @@ class CreatePoints(nd.CustomNodeBase):
     node_name: str = "Create Points"
     node_category: str = "Spatial"
     node_icon: str = "geo_point_from_coordinates.png"
-    title: str = "Create points from coordinates"
-    intro: str = "Turns latitude and longitude columns into map points, so a plain spreadsheet can be buffered, measured, joined and drawn. Runs offline with no setup."
+    title: str = "生成点位"
+    intro: str = "把经纬度两列变成地图上的点，普通表格也能拿来缓冲区、量算、空间连接和绘图。本地运行，无需任何配置。"
     author: str = "edwardvaneechoud"
     version: str = "0.3.0"
     tags: list[str] = [
@@ -116,15 +126,21 @@ class CreatePoints(nd.CustomNodeBase):
     settings_schema: CreatePointsSettings = CreatePointsSettings()
 
     def process(self, *inputs: pl.LazyFrame) -> pl.LazyFrame:
-        latitude, longitude, output, source = self._resolve()
         lf = inputs[0]
         schema = dict(lf.collect_schema())
-        for label, column in (("Latitude", latitude), ("Longitude", longitude)):
+        latitude, longitude, output, source = self._resolve(schema)
+        if getattr(self, "_coord_pair", None):
+            # The ordinates are split out of the combined column, so they exist before the
+            # column check looks for them.
+            lf = lf.with_columns(*self._coord_pair)
+            schema[latitude] = pl.Float64
+            schema[longitude] = pl.Float64
+        for label, column in (("纬度列", latitude), ("经度列", longitude)):
             if column not in schema:
-                raise ValueError(f"'{label}' column '{column}' is not in the data. Columns: {', '.join(schema)}")
+                raise ValueError(f"「{label}」列 '{column}' 不在数据里。现有列：{', '.join(schema)}")
         if output in schema:
             raise ValueError(
-                f"The data already has a column named '{output}'. Pick another name for 'Shape column'."
+                f"数据里已经有 '{output}' 这一列了，请给「几何列名」换一个名字。\n"
             )
         lf = lf.with_columns(
             pl.col(latitude).cast(pl.Float64, strict=False),
@@ -148,28 +164,50 @@ class CreatePoints(nd.CustomNodeBase):
         return lf.with_columns(pl.when(usable).then(point).otherwise(None).alias(output))
 
     def predict_output_schema(self, *inputs: pl.LazyFrame) -> pl.LazyFrame | None:
-        latitude, longitude, output, _ = self._resolve()
-        return inputs[0].with_columns(
+        first = inputs[0] if inputs else None
+        latitude, longitude, output, _ = self._resolve(
+            dict(first.collect_schema()) if first is not None else {}
+        )
+        if getattr(self, "_coord_pair", None):
+            first = first.with_columns(*self._coord_pair)
+        return first.with_columns(
             pl.col(latitude).cast(pl.Float64, strict=False),
             pl.col(longitude).cast(pl.Float64, strict=False),
             pl.lit(None, dtype=pl.Utf8).alias(output),
         )
 
-    def _resolve(self) -> tuple[str, str, str, str]:
+    def _resolve(self, schema: dict | None = None) -> tuple[str, str, str, str]:
         """Latitude column, longitude column, output column, and the source coordinate system."""
+        self._schema = schema or {}
         cfg = self.settings_schema.coordinates
         latitude = (cfg.latitude.value or "").strip()
         longitude = (cfg.longitude.value or "").strip()
-        if not latitude:
-            raise ValueError("'Latitude' is not set. Pick the column holding latitude.")
-        if not longitude:
-            raise ValueError("'Longitude' is not set. Pick the column holding longitude.")
+        coord = (cfg.coord_column.value or "").strip()
+        order = cfg.coord_order.value or "lat_lon"
+        if coord:
+            # A combined "lat,lon" column: derive the two ordinates from it so the rest of the
+            # node (and the downstream coordinate conversion) sees ordinary columns.
+            parts = pl.col(coord).str.split(",")
+            first = parts.list.get(0).cast(pl.Float64, strict=False)
+            second = parts.list.get(1).cast(pl.Float64, strict=False)
+            latitude = "lat" if "lat" not in self._schema else "__coord_lat__"
+            longitude = "lon" if "lon" not in self._schema else "__coord_lon__"
+            self._coord_pair = (
+                (second if order == "lon_lat" else first).alias(latitude),
+                (first if order == "lon_lat" else second).alias(longitude),
+            )
+        else:
+            self._coord_pair = None
+            if not latitude:
+                raise ValueError("「纬度列」没有选，请选纬度所在的那一列。")
+            if not longitude:
+                raise ValueError("「经度列」没有选，请选经度所在的那一列。")
         output = (cfg.output_column.value or "geometry").strip() or "geometry"
         source = "EPSG:4326"
         if cfg.other_crs.value:
             source = (self.settings_schema.system.crs.value or "").strip()
             if not source:
-                raise ValueError("'Coordinate system' is not set. Give the system the numbers are in.")
+                raise ValueError("「坐标系（EPSG 代码）」没有填，请给出数据当前的坐标系。")
         return latitude, longitude, output, source
 
     def _as_wkt(self, x: pl.Expr, y: pl.Expr) -> pl.Expr:
@@ -196,9 +234,9 @@ class CreatePoints(nd.CustomNodeBase):
             bad = finite.filter(finite.abs() > 90)
             if len(bad):
                 raise ValueError(
-                    f"'{name}' contains {bad[0]:g}, which is not a valid latitude (it must be between "
-                    "-90 and 90). Either the Latitude and Longitude columns are swapped, or these are a "
-                    "national grid rather than degrees - turn on 'Other coordinate system'."
+                    f"「{name}」里出现了 {bad[0]:g}，不是合法纬度（必须在 -90 到 90 之间）。"
+                    "可能是经、纬两列选反了，也可能这些数值是平面坐标而不是度数——"
+                    "如果是后者，请打开「使用其他坐标系」。"
                 )
             return values
 
@@ -215,11 +253,11 @@ class CreatePoints(nd.CustomNodeBase):
         except Exception as exc:
             con.close()
             raise RuntimeError(
-                "Could not load DuckDB's map extension ('spatial'). DuckDB downloads it on first use, "
-                "which needs internet access. On a machine without it, get 'spatial.duckdb_extension.gz' "
-                f"for DuckDB {duckdb.__version__} / {_duckdb_platform()} elsewhere, unzip it into "
-                f"'{_extension_folder(duckdb.__version__)}', and run the node again. "
-                f"Underlying error: {exc}"
+                "无法加载 DuckDB 的地图扩展（spatial）。DuckDB 首次使用时会自动下载它，这需要联网。"
+                "如果本机不能上网，请先把对应平台的 'spatial.duckdb_extension.gz' 取过来"
+                f"（DuckDB {duckdb.__version__} / {_duckdb_platform()}），解压到 "
+                f"'{_extension_folder(duckdb.__version__)}' 目录，再运行本节点。"
+                f"底层报错：{exc}"
             ) from exc
         return con
 
@@ -250,14 +288,13 @@ class CreatePoints(nd.CustomNodeBase):
                 [source],
             ).pl()["wkt"]
         except Exception as exc:
-            raise ValueError(f"'Coordinate system' is '{source}', which could not be used: {exc}") from exc
+            raise ValueError(f"坐标系 '{source}' 无法使用：{exc}") from exc
 
         # An unrecognised-but-parseable name (e.g. 'Amersfoort' rather than 'EPSG:28992') does not
         # raise - it silently yields infinite coordinates. Catch that rather than emit invalid shapes.
         broken = converted.is_not_null() & converted.str.contains(r"(?i)inf|nan")
         if broken.any():
             raise ValueError(
-                f"'Coordinate system' is '{source}', which does not convert these numbers to "
-                "latitude/longitude. Use an EPSG code, such as EPSG:28992."
+                f"坐标系 '{source}' 无法把这些数值换算成经纬度。请改填 EPSG 代码，例如 EPSG:4490。"
             )
         return converted

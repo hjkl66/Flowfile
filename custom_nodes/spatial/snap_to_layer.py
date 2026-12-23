@@ -98,6 +98,7 @@ class SnapToLayerSettings(nd.NodeSettings):
 class SnapToLayer(nd.CustomNodeBase):
     node_name: str = "Snap To Layer"
     node_category: str = "Spatial"
+    node_icon: str = "snap_to_layer__icon.png"
     title: str = "吸附到图层"
     intro: str = (
         "把每个点拉到参考图层上最近的一个要素，给出吸附坐标、地面距离和沿线比例。"

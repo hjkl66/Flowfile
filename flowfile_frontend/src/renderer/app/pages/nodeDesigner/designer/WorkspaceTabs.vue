@@ -300,6 +300,7 @@ function handleInsertVariable(code: string) {
 .code-tab-layout {
   display: grid;
   grid-template-columns: 260px 1fr;
+  grid-template-rows: minmax(0, 1fr);
   gap: 1rem;
   height: 100%;
   min-height: 0;
@@ -316,11 +317,12 @@ function handleInsertVariable(code: string) {
   flex-direction: column;
   min-height: 0;
   gap: 0.5rem;
+  overflow-y: auto;
 }
 
 .code-editor-wrap {
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 auto;
+  min-height: 220px;
 }
 
 /* Test dock: sits below the editor; the editor keeps the remaining height, and

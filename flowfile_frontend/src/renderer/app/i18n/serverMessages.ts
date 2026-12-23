@@ -7,6 +7,7 @@ import i18n from "./index";
  * an identifier — as written.
  */
 const MESSAGE_MAP: Record<string, string> = {
+  "Password must not be empty": "密码不能为空",
   "Password must be at least 8 characters long": "密码至少需要 8 个字符",
   "Password must contain at least one number": "密码至少要包含一个数字",
   "Password must contain at least one special character (!@#$%^&*()_+-=[]{}|;:,.<>?)":
@@ -36,6 +37,11 @@ const FIELD_MESSAGE = /^([A-Za-z_][\w.[\]]*)\s*:\s*(.+)$/;
 
 // Messages that embed ids/paths, so they cannot live in the flat map above.
 const PATTERN_MESSAGES: { re: RegExp; render: (m: RegExpMatchArray) => string }[] = [
+  {
+    // Password min length comes from FLOWFILE_PASSWORD_MIN_LENGTH, so any N.
+    re: /^Password must be at least (\d+) characters long$/,
+    render: (m) => `密码至少需要 ${m[1]} 个字符`,
+  },
   {
     // A flow file is already registered in another catalog namespace.
     re: /^flow_path '(.+)' is already registered under namespace (\d+); refusing to reassign to (\d+)$/,

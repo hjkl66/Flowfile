@@ -83,7 +83,7 @@ class SpatialRead(nd.CustomNodeBase):
     node_category: str = "Spatial"
     node_icon: str = "geo_spatial_read.png"
     node_type: str = "input"
-    title: str = "Read shapes from a map file"
+    title: str = "读取空间数据"
     intro: str = (
         "把 Shapefile、GeoJSON、GeoParquet、FlatGeobuf、GeoPackage 或 KML 读成一张表，每个图形一行。"
         "用 GDAL 在本机直接读取，不需要联网；同时写出经度、纬度两列，供后面的经纬度节点使用。"
@@ -119,7 +119,7 @@ class SpatialRead(nd.CustomNodeBase):
                 max_features=row_limit or None,
             )
         except Exception as exc:
-            raise RuntimeError(f"Could not open '{path}' as a map file: {exc}") from exc
+            raise RuntimeError(f"无法把 '{path}' 当空间文件打开：{exc}") from exc
         return meta, table
 
     def _geometry_column(self, meta: dict, table) -> str | None:
@@ -230,9 +230,9 @@ class SpatialRead(nd.CustomNodeBase):
         cfg = self.settings_schema.source
         path = os.path.expanduser((cfg.path.value or "").strip()) or self._dry_run_sample()
         if not path:
-            raise ValueError("'File path' is not set. Give the path to the map file.")
+            raise ValueError("「文件路径」没有填，请给出空间文件的路径。")
         if not os.path.exists(path):
-            raise FileNotFoundError(f"No file found at '{path}'. Check 'File path' in the settings.")
+            raise FileNotFoundError(f"找不到文件 '{path}'，请检查设置里的「文件路径」。")
         geometry_column = (cfg.geometry_column.value or "geometry").strip() or "geometry"
         row_limit = int(cfg.row_limit.value or 0)
         layer, assume = "", ""
@@ -271,21 +271,19 @@ class SpatialRead(nd.CustomNodeBase):
         source_geometry = self._geometry_column(meta, table)
         if not source_geometry:
             raise ValueError(
-                f"'{path}' contains no shapes (no geometry column). Columns found: "
+                f"'{path}' 里没有几何数据（找不到几何列）。实际读到的列："
                 + ", ".join(table.column_names)
             )
         if geometry_column in table.column_names and geometry_column != source_geometry:
             raise ValueError(
-                f"The file already has a column named '{geometry_column}'; pick another name "
-                "for 'Shape column'."
+                f"文件里已经有 '{geometry_column}' 这一列了，请给「几何列」换一个名字。"
             )
 
         source_crs = meta.get("crs") or assume
         if not source_crs:
             raise ValueError(
-                f"'{path}' does not record which coordinate system it uses. Turn on 'More options' "
-                "and set 'Coordinates in the file are' to the system they are in - usually "
-                "EPSG:4326 for latitude/longitude."
+                f"'{path}' 没有记录自己用的坐标系。请打开「更多选项」，"
+                "把「文件中的坐标系」填成它实际的坐标系——经纬度通常是 EPSG:4326。"
             )
 
         wkts = self._to_wkt(table.column(source_geometry).to_pylist(), source_crs)
@@ -297,8 +295,8 @@ class SpatialRead(nd.CustomNodeBase):
             clash = [name for name in (lon_name, lat_name) if name in frame.columns]
             if clash:
                 raise ValueError(
-                    f"The file already has a column named '{clash[0]}'; pick another name for the "
-                    "longitude/latitude columns, or turn 'Write longitude and latitude' off."
+                    f"文件里已经有 '{clash[0]}' 这一列了。请给经度/纬度列换个名字，"
+                    "或关闭「写出经纬度列」。"
                 )
             lons, lats = self._lon_lat(wkts)
             frame = frame.with_columns(

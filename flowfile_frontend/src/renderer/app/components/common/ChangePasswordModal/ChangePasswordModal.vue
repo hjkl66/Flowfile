@@ -71,20 +71,29 @@
                 </button>
               </div>
               <span v-if="errors.newPassword" class="form-error">{{ errors.newPassword }}</span>
-              <ul class="password-requirements">
-                <li :class="{ valid: passwordChecks.minLength }">
+              <ul v-if="hasPasswordRules" class="password-requirements">
+                <li
+                  v-if="passwordRequirements.min_length > 1"
+                  :class="{ valid: passwordChecks.minLength }"
+                >
                   <i
                     :class="passwordChecks.minLength ? 'fa-solid fa-check' : 'fa-solid fa-times'"
                   ></i>
-                  {{ t("changePassword.ruleLength") }}
+                  {{ t("changePassword.ruleLength", { min: passwordRequirements.min_length }) }}
                 </li>
-                <li :class="{ valid: passwordChecks.hasNumber }">
+                <li
+                  v-if="passwordRequirements.require_number"
+                  :class="{ valid: passwordChecks.hasNumber }"
+                >
                   <i
                     :class="passwordChecks.hasNumber ? 'fa-solid fa-check' : 'fa-solid fa-times'"
                   ></i>
                   {{ t("changePassword.ruleNumber") }}
                 </li>
-                <li :class="{ valid: passwordChecks.hasSpecial }">
+                <li
+                  v-if="passwordRequirements.require_special"
+                  :class="{ valid: passwordChecks.hasSpecial }"
+                >
                   <i
                     :class="passwordChecks.hasSpecial ? 'fa-solid fa-check' : 'fa-solid fa-times'"
                   ></i>
@@ -149,6 +158,7 @@
 import { ref, computed, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import axios from "axios";
+import userService, { type PasswordRequirements } from "../../../services/user.service";
 
 const props = defineProps<{
   show: boolean;
@@ -179,18 +189,42 @@ const isSubmitting = ref(false);
 const { t } = useI18n();
 const serverError = ref("");
 
-const passwordChecks = computed(() => ({
-  minLength: formData.value.newPassword.length >= 8,
-  hasNumber: /\d/.test(formData.value.newPassword),
-  hasSpecial: /[!@#$%^&*()_+\-=[\]{}|;:,.<>?]/.test(formData.value.newPassword),
-}));
+const passwordRequirements = ref<PasswordRequirements>({
+  min_length: 1,
+  require_number: false,
+  require_special: false,
+});
 
-const isPasswordValid = computed(
-  () =>
+const loadPasswordRequirements = async () => {
+  try {
+    passwordRequirements.value = await userService.getPasswordRequirements();
+  } catch (error) {
+    console.error("Failed to load password requirements:", error);
+  }
+};
+
+const passwordChecks = computed(() => {
+  const password = formData.value.newPassword;
+  return {
+    minLength: password.length >= passwordRequirements.value.min_length,
+    hasNumber: /\d/.test(password),
+    hasSpecial: /[!@#$%^&*()_+\-=[\]{}|;:,.<>?]/.test(password),
+  };
+});
+
+const isPasswordValid = computed(() => {
+  const requirements = passwordRequirements.value;
+  return (
     passwordChecks.value.minLength &&
-    passwordChecks.value.hasNumber &&
-    passwordChecks.value.hasSpecial,
-);
+    (!requirements.require_number || passwordChecks.value.hasNumber) &&
+    (!requirements.require_special || passwordChecks.value.hasSpecial)
+  );
+});
+
+const hasPasswordRules = computed(() => {
+  const requirements = passwordRequirements.value;
+  return requirements.min_length > 1 || requirements.require_number || requirements.require_special;
+});
 
 const isFormValid = computed(() => {
   return (
@@ -205,6 +239,7 @@ watch(
   (newVal) => {
     if (newVal) {
       resetForm();
+      loadPasswordRequirements();
     }
   },
 );

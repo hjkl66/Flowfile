@@ -1,0 +1,577 @@
+flowfile_version: 0.27.2
+flowfile_id: 900303
+flowfile_name: 轨迹数据_各路段流量
+flowfile_settings:
+  description: 一小时 GPS 轨迹 → 纠偏 → 轨迹分段预览 → 路网还原驶过的百米段 → 5 分钟与总流量；每步都有地图预览
+  execution_mode: Performance
+  execution_location: local
+  auto_save: false
+  show_detailed_progress: true
+  validate_settings: true
+  max_parallel_workers: 4
+  source_registration_id: null
+  parameters: []
+nodes:
+- id: 1
+  type: read
+  is_start_node: true
+  description: ① 一小时轨迹原始数据（GPS）
+  node_reference: null
+  x_position: 0
+  y_position: 120
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: null
+  outputs:
+  - 2
+  output_handles:
+  - output-0
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    received_file:
+      id: 0
+      name: traj.csv
+      path: /app/user_data/demo/traj.csv
+      directory: null
+      analysis_file_available: false
+      status: null
+      fields: []
+      abs_file_path: /app/user_data/demo/traj.csv
+      scan_mode: single_file
+      include_file_paths: null
+      file_type: csv
+      table_settings:
+        file_type: csv
+        delimiter: ','
+        encoding: utf-8
+        has_headers: false
+- id: 2
+  type: create_points
+  is_start_node: false
+  description: 经纬度 → 点（坐标在一列里）
+  node_reference: null
+  x_position: 240
+  y_position: 120
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids:
+  - 1
+  outputs:
+  - 3
+  output_handles:
+  - output-0
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    settings:
+      coordinates:
+        latitude: ''
+        longitude: ''
+        coord_column: column_13
+        coord_order: lat_lon
+        output_column: geometry
+        other_crs: false
+      output_names:
+      - main
+    kernel_id: null
+    is_user_defined: true
+    settings_format_version: 1
+    node_source_hash: ''
+- id: 3
+  type: coordinate_system_conversion
+  is_start_node: false
+  description: GCJ-02 → WGS84（纠偏）
+  node_reference: null
+  x_position: 480
+  y_position: 120
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids:
+  - 2
+  outputs:
+  - 4
+  - 7
+  output_handles:
+  - output-0
+  - output-0
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    settings:
+      main:
+        lon_column: lon
+        lat_column: lat
+        source: gcj02
+        target: wgs84
+        geometry_column: geometry
+        sync_geometry: true
+      output_names:
+      - main
+    kernel_id: null
+    is_user_defined: true
+    settings_format_version: 1
+    node_source_hash: ''
+- id: 4
+  type: map_preview_deckgl
+  is_start_node: false
+  description: 🔍 预览① 原始散点（纠偏后）
+  node_reference: null
+  x_position: 720
+  y_position: 120
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids:
+  - 3
+  outputs:
+  - 5
+  output_handles:
+  - output-0
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    settings:
+      map:
+        geometry_column: geometry
+        label_columns: []
+        color_by_column: null
+        max_features: 50000
+      style:
+        basemap: none
+        theme: light
+        tile_url: ''
+        fill_color: '#3D9BF2'
+        stroke_color: '#1B4F9C'
+        point_radius: 1.5
+        line_width: 1.0
+        opacity: 0.6
+        pitch: 0
+      label:
+        rank_column: null
+      artifact:
+        artifact_name: 预览1_原始散点
+    output_names:
+    - main
+    kernel_id: traj-kernel
+    is_user_defined: true
+    settings_format_version: 1
+    node_source_hash: ''
+- id: 5
+  type: track_segments
+  is_start_node: false
+  description: ② 轨迹分段：相邻点连线 + 剔除跳点
+  node_reference: null
+  x_position: 960
+  y_position: 120
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids:
+  - 4
+  outputs:
+  - 6
+  output_handles:
+  - output-0
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    settings:
+      track:
+        track_id: column_0
+        time_column: column_1
+        time_kind: auto
+        lon_column: lon
+        lat_column: lat
+        coord_column: ''
+        coord_order: lat_lon
+      clean:
+        max_speed_kmh: 200
+        max_gap_s: 300
+        max_length_m: 10000
+        drop_still: true
+      out:
+        geometry_name: seg_geometry
+    output_names:
+    - main
+    kernel_id: null
+    is_user_defined: true
+    settings_format_version: 1
+    node_source_hash: ''
+- id: 6
+  type: map_preview_deckgl
+  is_start_node: false
+  description: 🔍 预览② 轨迹线（按时间连成路径）
+  node_reference: null
+  x_position: 1200
+  y_position: 120
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids:
+  - 5
+  outputs: []
+  output_handles: []
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    settings:
+      map:
+        geometry_column: seg_geometry
+        label_columns: []
+        color_by_column: speed_kmh
+        max_features: 120000
+      style:
+        basemap: none
+        theme: light
+        tile_url: ''
+        fill_color: '#3D9BF2'
+        stroke_color: '#1B4F9C'
+        point_radius: 1.5
+        line_width: 1.0
+        opacity: 0.6
+        pitch: 0
+      label:
+        rank_column: null
+      artifact:
+        artifact_name: 预览2_轨迹线
+    output_names:
+    - main
+    kernel_id: traj-kernel
+    is_user_defined: true
+    settings_format_version: 1
+    node_source_hash: ''
+- id: 7
+  type: map_match_path
+  is_start_node: false
+  description: ③ 路网还原：沿百米段补全驶过的路段
+  node_reference: null
+  x_position: 1440
+  y_position: 120
+  group_id: null
+  left_input_id: null
+  right_input_id: 8
+  input_ids:
+  - 3
+  outputs:
+  - 9
+  output_handles:
+  - output-0
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    settings:
+      points:
+        track_id: column_0
+        time_column: column_1
+        lon_column: lon
+        lat_column: lat
+        coord_column: ''
+        coord_order: lat_lon
+      roads:
+        geometry_column: geometry
+        keep_columns:
+        - seg_id
+        - name
+        - cx
+      match:
+        max_snap_m: 300
+        direct_m: 300
+        max_speed_kmh: 200
+        min_move_m: 30
+        max_gap_s: 300
+      out:
+        dedupe: true
+        interpolate: true
+        geometry_column: geometry
+    output_names:
+    - main
+    kernel_id: null
+    is_user_defined: true
+    settings_format_version: 1
+    node_source_hash: ''
+- id: 8
+  type: spatial_read
+  is_start_node: true
+  description: 参考图层：百米段（路网）
+  node_reference: null
+  x_position: 1440
+  y_position: 420
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids: null
+  outputs:
+  - 7
+  output_handles:
+  - output-0
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    settings:
+      source:
+        path: /app/user_data/demo/100ld_dir.geojson
+        file_format: auto
+        geometry_column: geometry
+        row_limit: 0.0
+        advanced: false
+      coordinates:
+        write: true
+        lon_column: longitude
+        lat_column: latitude
+      options:
+        layer: ''
+        assume_crs: ''
+    output_names:
+    - main
+    kernel_id: null
+    is_user_defined: true
+    settings_format_version: 1
+    node_source_hash: ''
+- id: 9
+  type: map_preview_deckgl
+  is_start_node: false
+  description: 🔍 预览③ 路网还原出的百米段
+  node_reference: null
+  x_position: 1680
+  y_position: 120
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids:
+  - 7
+  outputs:
+  - 10
+  - 14
+  output_handles:
+  - output-0
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    settings:
+      map:
+        geometry_column: geometry
+        label_columns:
+        - name
+        - cx
+        color_by_column: speed_kmh
+        max_features: 120000
+      style:
+        basemap: none
+        theme: light
+        tile_url: ''
+        fill_color: '#3D9BF2'
+        stroke_color: '#1B4F9C'
+        point_radius: 1.5
+        line_width: 1.0
+        opacity: 0.6
+        pitch: 0
+      label:
+        rank_column: null
+      artifact:
+        artifact_name: 预览3_沿路轨迹
+    output_names:
+    - main
+    kernel_id: traj-kernel
+    is_user_defined: true
+    settings_format_version: 1
+    node_source_hash: ''
+- id: 10
+  type: time_bucket
+  is_start_node: false
+  description: 5 分钟分箱
+  node_reference: null
+  x_position: 1920
+  y_position: 60
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids:
+  - 9
+  outputs:
+  - 11
+  output_handles:
+  - output-0
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    settings:
+      time:
+        column: t_start
+        format: ''
+      window:
+        interval: 5m
+        offset_minutes: 0
+      output:
+        column_name: bucket_start
+        add_end: false
+        end_column_name: bucket_end
+    output_names:
+    - main
+    kernel_id: null
+    is_user_defined: true
+    settings_format_version: 1
+    node_source_hash: ''
+- id: 11
+  type: group_by
+  is_start_node: false
+  description: ④ 段 × 5分钟：去重车次
+  node_reference: null
+  x_position: 2160
+  y_position: 60
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids:
+  - 10
+  outputs:
+  - 12
+  output_handles:
+  - output-0
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    groupby_input:
+      agg_cols:
+      - old_name: seg_id
+        agg: groupby
+        new_name: seg_id
+        output_type: null
+      - old_name: name
+        agg: groupby
+        new_name: name
+        output_type: null
+      - old_name: cx
+        agg: groupby
+        new_name: cx
+        output_type: null
+      - old_name: bucket_start
+        agg: groupby
+        new_name: bucket_start
+        output_type: null
+      - old_name: column_0
+        agg: n_unique
+        new_name: 流量_5分钟
+        output_type: Int64
+- id: 12
+  type: output
+  is_start_node: false
+  description: ⑤ 导出 5 分钟流量
+  node_reference: null
+  x_position: 2400
+  y_position: 60
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids:
+  - 11
+  outputs: []
+  output_handles: []
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    output_settings:
+      name: 各路段5分钟流量.csv
+      directory: /app/user_data/outputs/路网分析
+      file_type: csv
+      write_mode: overwrite
+      table_settings:
+        file_type: csv
+        delimiter: ','
+        encoding: utf-8
+- id: 14
+  type: group_by
+  is_start_node: false
+  description: ④ 段：一小时总流量
+  node_reference: null
+  x_position: 1920
+  y_position: 260
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids:
+  - 9
+  outputs:
+  - 15
+  output_handles:
+  - output-0
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    groupby_input:
+      agg_cols:
+      - old_name: seg_id
+        agg: groupby
+        new_name: seg_id
+        output_type: null
+      - old_name: name
+        agg: groupby
+        new_name: name
+        output_type: null
+      - old_name: cx
+        agg: groupby
+        new_name: cx
+        output_type: null
+      - old_name: column_0
+        agg: n_unique
+        new_name: 总流量
+        output_type: Int64
+- id: 15
+  type: output
+  is_start_node: false
+  description: ⑤ 导出总流量
+  node_reference: null
+  x_position: 2160
+  y_position: 260
+  group_id: null
+  left_input_id: null
+  right_input_id: null
+  input_ids:
+  - 14
+  outputs: []
+  output_handles: []
+  input_connections: null
+  setting_input:
+    cache_results: false
+    execution_location: auto
+    output_field_config: null
+    output_settings:
+      name: 各路段总流量.csv
+      directory: /app/user_data/outputs/路网分析
+      file_type: csv
+      write_mode: overwrite
+      table_settings:
+        file_type: csv
+        delimiter: ','
+        encoding: utf-8
+groups: []
+comments: []

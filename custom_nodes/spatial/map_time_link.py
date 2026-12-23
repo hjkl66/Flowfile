@@ -55,7 +55,7 @@ class MapTimeLinkSettings(nd.NodeSettings):
 class MapTimeLink(nd.CustomNodeBase):
     node_name: str = "Map Time Link"
     node_category: str = "Spatial"
-    node_icon: str = "map_preview__icon.png"
+    node_icon: str = "map_time_link__icon.png"
     title: str = "时空联动地图"
     intro: str = (
         "上半是地图、下半是 24 小时柱状图，两者联动：点一根柱子，地图就切到那一小时；"

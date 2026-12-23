@@ -9,6 +9,7 @@ import { useNodeStore } from "../../../stores/column-store";
 import { useEditorStore } from "../../../stores/editor-store";
 import { useItemStore } from "../../common/DraggableItem/stateStore";
 import { usePopout } from "../../../composables/usePopout";
+import { useUiConfigStore } from "../../../stores/ui-config-store";
 import AiAssistantTrigger from "../../../features/ai/AiAssistantTrigger.vue";
 import RunButton from "./run.vue";
 import PopOver from "../../../features/designer/editor/PopOver.vue";
@@ -17,6 +18,7 @@ import ShareLinkDialog from "../../sharing/ShareLinkDialog.vue";
 const nodeStore = useNodeStore();
 const editorStore = useEditorStore();
 const draggableItemStore = useItemStore();
+const uiConfig = useUiConfigStore();
 const { t } = useI18n();
 
 const runButton = ref<InstanceType<typeof RunButton> | null>(null);
@@ -107,7 +109,11 @@ defineExpose({
       </button>
     </pop-over>
 
-    <pop-over :content="t('designerHeader.shareLink')" placement="bottom">
+    <pop-over
+      v-if="uiConfig.shareLinks"
+      :content="t('designerHeader.shareLink')"
+      placement="bottom"
+    >
       <button
         class="header-btn header-btn--icon"
         type="button"
@@ -122,7 +128,7 @@ defineExpose({
       <run-button ref="runButton" :flow-id="nodeStore.flow_id" data-tutorial="run-btn" />
     </pop-over>
 
-    <share-link-dialog v-if="showShareLink" v-model="showShareLink" />
+    <share-link-dialog v-if="uiConfig.shareLinks && showShareLink" v-model="showShareLink" />
   </div>
 </template>
 

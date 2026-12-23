@@ -19,6 +19,7 @@ import setupService from "./app/services/setup.service";
 import "./app/services/axios.config";
 import { useThemeStore } from "./app/stores/theme-store";
 import { useAuthStore } from "./app/stores/auth-store";
+import { useUiConfigStore } from "./app/stores/ui-config-store";
 import { shouldBlockStrayDrop } from "./app/utils/fileDropStrategy";
 
 const app = createApp(App);
@@ -36,6 +37,10 @@ Object.assign(messageConfig, { placement: "bottom-right", showClose: true, group
 
 const themeStore = useThemeStore();
 themeStore.initialize();
+
+// Started early and awaited before the first paint, so the shell never shows an
+// entry point this install has switched off. It needs no session and never throws.
+const uiConfigReady = useUiConfigStore(stores).load();
 
 // A stray OS-file drop otherwise navigates the webview and destroys canvas state.
 const blockStrayFileDrop = (event: DragEvent) => {
@@ -55,9 +60,12 @@ setupService
     // Load the user's role before the first route renders its admin-only navigation.
     return useAuthStore(stores).initialize();
   })
-  .then((authenticated) => {
+  .then(async (authenticated) => {
     console.log("Auth initialized:", authenticated ? "Authenticated" : "Not authenticated");
     console.log("Desktop mode:", authService.isInDesktopMode());
+
+    // Resolved before the router mounts, so no entry point this install switched off flashes first.
+    await uiConfigReady;
 
     app.use(router);
     app.mount("#app");

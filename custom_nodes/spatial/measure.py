@@ -39,32 +39,31 @@ def _extension_folder(version: str) -> str:
 
 class MeasureSettings(nd.NodeSettings):
     measure: nd.Section = nd.Section(
-        title="Measure",
+        title="量算",
         description=(
-            "Adds a column for each thing you tick. Area is zero for points and lines; length is the "
-            "perimeter of an area, the length of a line, and zero for a point. Mixed collections are "
-            "left blank rather than guessed at."
+            "勾选几项就新增几列。点和线的面积为 0；线长为面周长或线的长度，点为 0。"
+            "一个集合里混了多种几何类型时留空，而不是猜一个值。"
         ),
         geometry_column=nd.ColumnSelector(
-            label="Shape column", data_types=[nd.Types.String, nd.Types.Binary], required=True
+            label="几何列", data_types=[nd.Types.String, nd.Types.Binary], required=True
         ),
         measurements=nd.MultiSelect(
-            label="Add",
+            label="要新增",
             options=[
-                ("area", "Area"),
-                ("length", "Length or perimeter"),
-                ("centre_point", "Centre, as a shape"),
-                ("centre_coords", "Centre, as latitude and longitude"),
-                ("points", "Number of corners"),
+                ("area", "面积"),
+                ("length", "长度 / 周长"),
+                ("centre_point", "中心点（几何）"),
+                ("centre_coords", "中心点（经纬度）"),
+                ("points", "折点数"),
             ],
             default=["area", "length"],
         ),
         units=nd.SingleSelect(
-            label="Units",
+            label="单位",
             options=[
-                ("kilometers", "Kilometres and square kilometres"),
-                ("meters", "Metres and square metres"),
-                ("miles", "Miles and square miles"),
+                ("kilometers", "公里 / 平方公里"),
+                ("meters", "米 / 平方米"),
+                ("miles", "英里 / 平方英里"),
             ],
             default="kilometers",
         ),
@@ -75,10 +74,10 @@ class Measure(nd.CustomNodeBase):
     node_name: str = "Measure"
     node_category: str = "Spatial"
     node_icon: str = "geo_geometry_measures.png"
-    title: str = "Measure the size of each shape"
+    title: str = "空间测量"
     intro: str = (
-        "Adds the area, length and centre point of every shape as ordinary columns, so you can sort, "
-        "filter and total them. Measured on the ground, accurate at any latitude."
+        "把每个图形的面积、长度、中心点作为普通列加出来，可以排序、筛选、求和。"
+        "按地面真实尺寸计算，任何纬度都准。"
     )
     author: str = "edwardvaneechoud"
     version: str = "0.2.0"
@@ -113,11 +112,11 @@ class Measure(nd.CustomNodeBase):
         except Exception as exc:
             con.close()
             raise RuntimeError(
-                "Could not load DuckDB's map extension ('spatial'). DuckDB downloads it on first use, "
-                "which needs internet access. On a machine without it, get 'spatial.duckdb_extension.gz' "
-                f"for DuckDB {duckdb.__version__} / {_duckdb_platform()} elsewhere, unzip it into "
-                f"'{_extension_folder(duckdb.__version__)}', and run the node again. "
-                f"Underlying error: {exc}"
+                "无法加载 DuckDB 的地图扩展（spatial）。DuckDB 首次使用时会自动下载它，这需要联网。"
+                "如果本机不能上网，请先把对应平台的 'spatial.duckdb_extension.gz' 取过来"
+                f"（DuckDB {duckdb.__version__} / {_duckdb_platform()}），解压到 "
+                f"'{_extension_folder(duckdb.__version__)}' 目录，再运行本节点。"
+                f"底层报错：{exc}"
             ) from exc
         return con
 
@@ -141,13 +140,13 @@ class Measure(nd.CustomNodeBase):
     def _check_shape_column(self, schema: dict, name: str, label: str) -> None:
         """The upfront half of `_geometry`: the column exists and holds text or bytes."""
         if not name:
-            raise ValueError(f"'{label}' is not set. Pick the column holding the shapes.")
+            raise ValueError(f"「{label}」没有选，请先选一个几何列。")
         if name not in schema:
-            raise ValueError(f"'{label}' column '{name}' is not in the data. Columns: {', '.join(schema)}")
+            raise ValueError(f"「{label}」列 '{name}' 不在数据里。现有列：{', '.join(schema)}")
         if schema[name] not in (pl.Utf8, pl.Binary):
             raise ValueError(
-                f"'{label}' column '{name}' holds {schema[name]}, not shapes. Use a column made by "
-                "Create Points or Spatial Read."
+                f"「{label}」列 '{name}' 是 {schema[name]}，不是几何。"
+                "请用「经纬度→点」或「读空间数据」生成的列。"
             )
 
     def _to_wkt(self, df: pl.DataFrame, name: str, con) -> pl.DataFrame:
@@ -156,7 +155,7 @@ class Measure(nd.CustomNodeBase):
             con.register("_wkb", df.select(pl.col(name).alias("g")).with_row_index("_i"))
             text = con.execute("SELECT ST_AsText(ST_GeomFromWKB(g)) AS w FROM _wkb ORDER BY _i").pl()["w"]
         except Exception as exc:
-            raise RuntimeError(f"Could not read the shapes in '{name}': {exc}") from exc
+            raise RuntimeError(f"读取 '{name}' 里的几何失败：{exc}") from exc
         return df.with_columns(text.alias(name))
 
     def _geometry(self, df: pl.DataFrame, name: str, con) -> pl.DataFrame:
@@ -180,13 +179,13 @@ class Measure(nd.CustomNodeBase):
         name = (cfg.geometry_column.value or "").strip()
         chosen = list(cfg.measurements.value or [])
         if not chosen:
-            raise ValueError("'Add' is empty. Tick at least one thing to measure.")
+            raise ValueError("「要新增」是空的，请至少勾选一项。")
         unknown = [item for item in chosen if item not in MEASUREMENTS]
         if unknown:
-            raise ValueError(f"'Add' contains unknown measurements: {', '.join(unknown)}.")
+            raise ValueError(f"「要新增」里有不认识的选项：{', '.join(unknown)}。")
         units = cfg.units.value or "kilometers"
         if units not in AREA_DIVISOR:
-            raise ValueError(f"'Units' is '{units}', which is not one of: kilometres, metres, miles.")
+            raise ValueError(f"「单位」是 '{units}'，只能是 公里 / 米 / 英里。")
         return name, chosen, units
 
     def _new_columns(self, chosen: list[str]) -> list[tuple[str, object]]:
@@ -203,12 +202,12 @@ class Measure(nd.CustomNodeBase):
         name, chosen, units = self._settings()
         lf = inputs[0]
         schema = dict(lf.collect_schema())
-        self._check_shape_column(schema, name, "Shape column")
+        self._check_shape_column(schema, name, "几何列")
         clashes = [column for column, _ in self._new_columns(chosen) if column in schema]
         if clashes:
             raise ValueError(
-                f"The data already has a column named {', '.join(repr(c) for c in clashes)}. "
-                "Rename it, or untick that measurement."
+                f"数据里已经有 {', '.join(repr(c) for c in clashes)} 这些列了。"
+                "请先重命名，或取消勾选对应的量算项。"
             )
         schema[name] = pl.Utf8
         for column, dtype in self._new_columns(chosen):
@@ -240,7 +239,7 @@ class Measure(nd.CustomNodeBase):
             try:
                 measured = con.execute(sql).pl()
             except Exception as exc:
-                raise RuntimeError(f"Could not measure the shapes: {exc}") from exc
+                raise RuntimeError(f"量算失败：{exc}") from exc
             return prepared.hstack(measured)
 
         return self._stream(lf, schema, work)

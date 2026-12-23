@@ -1,7 +1,15 @@
 /* styles/base/_variables.css - Design Token System */
 :root {
   /* ========== Typography Tokens ========== */
-  --font-family-base: "Roboto", "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  /* The CJK families are not optional: without one, a Windows browser falls back to its
+     default Chinese face (宋体/SimSun), whose thin strokes render fuzzy at 11-13px. */
+  --font-family-base:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Helvetica Neue", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+    "WenQuanYi Micro Hei", Arial, sans-serif;
+  /* Element Plus paints its own stack on buttons/inputs/menus; this file loads after its CSS,
+     so pointing the token at ours keeps those components on the same CJK face. */
+  --el-font-family: var(--font-family-base);
   --font-family-mono: "SF Mono", "Monaco", "Consolas", "Liberation Mono", "Courier New", monospace;
 
   /* Font sizes - refined for modern data tool aesthetics */

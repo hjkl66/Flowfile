@@ -873,18 +873,13 @@ const formatFileSize = (bytes: number): string => {
   return (bytes / (1024 * 1024 * 1024)).toFixed(1) + " GB";
 };
 
+const pad2 = (value: number): string => String(value).padStart(2, "0");
+
 const formatDate = (dateString: string | Date | null): string => {
   if (!dateString) return "";
   const date = new Date(dateString);
-  return `${date.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  })} ${date.toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  })}`;
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 };
 /** Object stores report no size for a prefix and no timestamp for many entries. */
 const formatEntryMeta = (file: FileInfo): string => {

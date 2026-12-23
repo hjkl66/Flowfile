@@ -15,7 +15,13 @@ from flowfile_core.auth.jwt import (
     invalidate_user_cache,
 )
 from flowfile_core.auth.models import ChangePassword, Token, User, UserCreate, UserUpdate
-from flowfile_core.auth.password import PASSWORD_REQUIREMENTS, get_password_hash, validate_password, verify_password
+from flowfile_core.auth.password import (
+    get_password_hash,
+    get_password_requirements,
+    validate_password,
+    verify_password,
+)
+from flowfile_core.configs.settings import default_email_domain
 from flowfile_core.database import models as db_models
 from flowfile_core.database.connection import get_db
 from flowfile_core.delta_sharing.queries import delete_shares
@@ -181,7 +187,7 @@ def create_user(
     hashed_password = get_password_hash(user_data.password)
     new_user = db_models.User(
         username=user_data.username,
-        email=user_data.email or f"{user_data.username}@flowfile.app",
+        email=user_data.email or f"{user_data.username}@{default_email_domain()}",
         full_name=user_data.full_name,
         hashed_password=hashed_password,
         is_admin=user_data.is_admin,
@@ -430,6 +436,6 @@ def change_own_password(
 
 
 @router.get("/password-requirements")
-async def get_password_requirements():
+async def read_password_requirements():
     """Get password requirements for client-side validation"""
-    return PASSWORD_REQUIREMENTS
+    return get_password_requirements()

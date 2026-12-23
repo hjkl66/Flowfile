@@ -33,49 +33,49 @@ def _extension_folder(version: str) -> str:
 
 class DistanceSettings(nd.NodeSettings):
     mode: nd.Section = nd.Section(
-        title="Measure between",
-        description="Each row holds both places, and the distance is added as a new column on that row.",
+        title="测量两点的距离",
+        description="每一行里都带两个位置，算出的距离作为新列加到这一行上。",
         use_shapes=nd.ToggleSwitch(
-            label="Use shape columns",
+            label="用几何列计算",
             default=False,
             description=(
-                "Off: pick four latitude/longitude columns, which is what a spreadsheet normally has. "
-                "On: pick two shape columns instead, and the distance is measured centre to centre."
+                "关闭：选经、绥四列，这是表格里常见的格式。"
+                "开启：选两个几何列，按两者的中心点计算。"
             ),
         ),
     )
 
     points: nd.Section = nd.Section(
-        title="Coordinates",
-        description="The two places on each row, as latitude and longitude in degrees.",
+        title="经纬度",
+        description="每行的两个位置，以度为单位的绥度和经度。",
         visible_when=nd.VisibleWhen(field="mode.use_shapes", equals=False),
-        from_latitude=nd.ColumnSelector(label="From latitude", data_types=nd.Types.Numeric),
-        from_longitude=nd.ColumnSelector(label="From longitude", data_types=nd.Types.Numeric),
-        to_latitude=nd.ColumnSelector(label="To latitude", data_types=nd.Types.Numeric),
-        to_longitude=nd.ColumnSelector(label="To longitude", data_types=nd.Types.Numeric),
+        from_latitude=nd.ColumnSelector(label="起点绥度", data_types=nd.Types.Numeric),
+        from_longitude=nd.ColumnSelector(label="起点经度", data_types=nd.Types.Numeric),
+        to_latitude=nd.ColumnSelector(label="终点绥度", data_types=nd.Types.Numeric),
+        to_longitude=nd.ColumnSelector(label="终点经度", data_types=nd.Types.Numeric),
     )
 
     shapes: nd.Section = nd.Section(
-        title="Shapes",
+        title="几何列",
         description=(
-            "The two shape columns to measure between. Areas and lines are measured from their centre "
-            "point. Needs the map extension, which downloads once."
+            "要量算的两个几何列。面与线按中心点计算。"
+            "需要地图扩展，首次会下载一次。"
         ),
         visible_when=nd.VisibleWhen(field="mode.use_shapes", equals=True),
         from_geometry=nd.ColumnSelector(
-            label="From shape", data_types=[nd.Types.String, nd.Types.Binary], required=True
+            label="起点几何列", data_types=[nd.Types.String, nd.Types.Binary], required=True
         ),
         to_geometry=nd.ColumnSelector(
-            label="To shape", data_types=[nd.Types.String, nd.Types.Binary], required=True
+            label="终点几何列", data_types=[nd.Types.String, nd.Types.Binary], required=True
         ),
     )
 
     output: nd.Section = nd.Section(
-        title="Result",
-        output_column=nd.TextInput(label="New column", default="distance"),
+        title="结果",
+        output_column=nd.TextInput(label="新列名", default="distance"),
         unit=nd.SingleSelect(
-            label="Unit",
-            options=[("kilometers", "Kilometres"), ("meters", "Metres"), ("miles", "Miles")],
+            label="单位",
+            options=[("kilometers", "公里"), ("meters", "米"), ("miles", "英里")],
             default="kilometers",
         ),
     )
@@ -85,10 +85,10 @@ class Distance(nd.CustomNodeBase):
     node_name: str = "Distance"
     node_category: str = "Spatial"
     node_icon: str = "geo_distance_between.png"
-    title: str = "Measure the distance between two places"
+    title: str = "距离计算"
     intro: str = (
-        "Adds the real ground distance between two places on each row, in kilometres, metres or miles. "
-        "Works straight off latitude and longitude columns, with no setup."
+        "为每行新增一列：两个位置之间的真实地面距离，可选公里/米/英里。"
+        "直接用经纬度列就能算，无需任何配置。"
     )
     author: str = "edwardvaneechoud"
     version: str = "0.3.0"
@@ -120,7 +120,7 @@ class Distance(nd.CustomNodeBase):
         column = (cfg.output_column.value or "distance").strip() or "distance"
         unit = cfg.unit.value or "kilometers"
         if unit not in UNIT_IN_METRES:
-            raise ValueError(f"'Unit' is '{unit}', which is not one of: kilometres, metres, miles.")
+            raise ValueError(f"「单位」是 '{unit}'，只能是 公里 / 米 / 英里。")
         return column, UNIT_IN_METRES[unit]
 
     def _distance(
@@ -158,8 +158,8 @@ class Distance(nd.CustomNodeBase):
             bad = finite.filter(finite.abs() > 90)
             if len(bad):
                 raise ValueError(
-                    f"'{label}' column '{name}' contains {bad[0]:g}, which is not a valid latitude (it "
-                    "must be between -90 and 90). Latitude and longitude may be swapped."
+                    f"「{label}」列 '{name}' 里出现了 {bad[0]:g}，不是合法纬度（必须在 -90 到 90 之间）。"
+                    "可能是经、纬两列选反了。"
                 )
             return values
 
@@ -176,11 +176,11 @@ class Distance(nd.CustomNodeBase):
         except Exception as exc:
             con.close()
             raise RuntimeError(
-                "Could not load DuckDB's map extension ('spatial'). DuckDB downloads it on first use, "
-                "which needs internet access. On a machine without it, get 'spatial.duckdb_extension.gz' "
-                f"for DuckDB {duckdb.__version__} / {_duckdb_platform()} elsewhere, unzip it into "
-                f"'{_extension_folder(duckdb.__version__)}', and run the node again. "
-                f"Underlying error: {exc}"
+                "无法加载 DuckDB 的地图扩展（spatial）。DuckDB 首次使用时会自动下载它，这需要联网。"
+                "如果本机不能上网，请先把对应平台的 'spatial.duckdb_extension.gz' 取过来"
+                f"（DuckDB {duckdb.__version__} / {_duckdb_platform()}），解压到 "
+                f"'{_extension_folder(duckdb.__version__)}' 目录，再运行本节点。"
+                f"底层报错：{exc}"
             ) from exc
         return con
 
@@ -204,13 +204,13 @@ class Distance(nd.CustomNodeBase):
     def _check_shape_column(self, schema: dict, name: str, label: str) -> None:
         """The upfront half of `_geometry`: the column exists and holds text or bytes."""
         if not name:
-            raise ValueError(f"'{label}' is not set. Pick the column holding the shapes.")
+            raise ValueError(f"「{label}」没有选，请先选一个几何列。")
         if name not in schema:
-            raise ValueError(f"'{label}' column '{name}' is not in the data. Columns: {', '.join(schema)}")
+            raise ValueError(f"「{label}」列 '{name}' 不在数据里。现有列：{', '.join(schema)}")
         if schema[name] not in (pl.Utf8, pl.Binary):
             raise ValueError(
-                f"'{label}' column '{name}' holds {schema[name]}, not shapes. Use a column made by "
-                "Create Points or Spatial Read."
+                f"「{label}」列 '{name}' 是 {schema[name]}，不是几何。"
+                "请用「经纬度→点」或「读空间数据」生成的列。"
             )
 
     def _to_wkt(self, df: pl.DataFrame, name: str, con) -> pl.DataFrame:
@@ -219,7 +219,7 @@ class Distance(nd.CustomNodeBase):
             con.register("_wkb", df.select(pl.col(name).alias("g")).with_row_index("_i"))
             text = con.execute("SELECT ST_AsText(ST_GeomFromWKB(g)) AS w FROM _wkb ORDER BY _i").pl()["w"]
         except Exception as exc:
-            raise RuntimeError(f"Could not read the shapes in '{name}': {exc}") from exc
+            raise RuntimeError(f"读取 '{name}' 里的几何失败：{exc}") from exc
         return df.with_columns(text.alias(name))
 
     def _geometry(self, df: pl.DataFrame, name: str, con) -> pl.DataFrame:
@@ -251,14 +251,14 @@ class Distance(nd.CustomNodeBase):
                 parts.append(f"ST_Y({centre}) AS lat{index}, ST_X({centre}) AS lon{index}")
             return con.execute(f"SELECT {', '.join(parts)} FROM _shapes ORDER BY _i").pl()
         except Exception as exc:
-            raise RuntimeError(f"Could not read the shape columns: {exc}") from exc
+            raise RuntimeError(f"读取几何列失败：{exc}") from exc
 
     def process(self, *inputs: pl.LazyFrame) -> pl.LazyFrame:
         column, metres = self._output()
         lf = inputs[0]
         schema = dict(lf.collect_schema())
         if column in schema:
-            raise ValueError(f"The data already has a column named '{column}'. Pick another 'New column'.")
+            raise ValueError(f"数据里已经有 '{column}' 这一列了，请换一个「新列名」。")
 
         if self.settings_schema.mode.use_shapes.value:
             cfg = self.settings_schema.shapes
@@ -290,9 +290,9 @@ class Distance(nd.CustomNodeBase):
         ]
         for label, name in zip(labels, names, strict=True):
             if not name:
-                raise ValueError(f"'{label}' is not set. Pick the column holding that coordinate.")
+                raise ValueError(f"「{label}」没有选，请选对应的坐标列。")
             if name not in schema:
-                raise ValueError(f"'{label}' column '{name}' is not in the data. Columns: {', '.join(schema)}")
+                raise ValueError(f"「{label}」列 '{name}' 不在数据里。现有列：{', '.join(schema)}")
 
         def coordinate(label: str, name: str) -> pl.Expr:
             value = pl.col(name).cast(pl.Float64, strict=False)

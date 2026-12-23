@@ -88,13 +88,17 @@ class MapAreaSettings(nd.NodeSettings):
     map: nd.Section = nd.Section(
         title="③ 地图外观（可选）",
         description=(
-            "底图需要联网。「高德」在国内网络下最稳（注意：高德坐标是 GCJ-02，底图会比数据偏移几百米，"
-            "但不影响点选与计算结果）；CARTO / OpenStreetMap 适合海外网络；选「无」则只用纯色背景，完全可离线。"
+            "联网底图需要联网；选「离线底图 · 标准配色 / CARTO 浅色」即用内网离线矢量底图（填下面「离线底图服务地址」）；"
+            "也可手填「自定义矢量样式」或「自定义栅格瓦片」，二者优先于上面的底图。"
+            "高德坐标是 GCJ-02，底图会比数据偏移几百米，但不影响点选与计算结果；"
+            "CARTO / OpenStreetMap 适合海外网络；选「无」则只用纯色背景，完全可离线。"
             "没接数据时地图打开在「默认经度 / 纬度」上。"
         ),
         basemap=nd.SingleSelect(
             label="底图",
             options=[
+                ("offline_standard", "离线底图 · 标准配色"),
+                ("offline_carto", "离线底图 · CARTO 浅色"),
                 ("gaode", "高德路网（国内推荐）"),
                 ("gaode_sat", "高德卫星（国内推荐）"),
                 ("carto_light", "CARTO 浅灰街道"),
@@ -104,9 +108,19 @@ class MapAreaSettings(nd.NodeSettings):
             ],
             default="gaode",
         ),
+        offline_map_url=nd.TextInput(
+            label="离线底图服务地址（选「离线底图」时使用）",
+            default="http://127.0.0.1:3033",
+            placeholder="例如 http://127.0.0.1:3033",
+        ),
         theme=nd.SingleSelect(label="主题", options=[("light", "浅色（白底）"), ("dark", "深色")], default="light"),
+        style_url=nd.TextInput(
+            label="自定义矢量样式（内网 style.json URL 或 JSON，优先于下面两项）",
+            default="",
+            placeholder="例如 http://server:3033/style/suzhou_offline",
+        ),
         tile_url=nd.TextInput(
-            label="自定义瓦片（内网 / 离线，留空用上面的底图）",
+            label="自定义栅格瓦片（XYZ 图片模板，如 http://host/{z}/{x}/{y}.png）",
             default="",
         ),
         fill_color=nd.TextInput(label="数据颜色", default="#3D9BF2"),
@@ -130,16 +144,20 @@ class MapAreaSettings(nd.NodeSettings):
     artifact: nd.Section = nd.Section(
         title="⑤ 地图名称（可选）",
         description="这里只保存可视化的地图，供本节点和「产物」页签打开查看、继续选取。框选结果不在产物里，它是本节点的输出表：在「数据」页签看，或接到下游节点。",
-        artifact_name=nd.TextInput(label="地图名称", default="map_area"),
+        artifact_name=nd.TextInput(
+            label="地图名称（留空自动按节点区分）",
+            default="",
+            placeholder="留空自动生成，如 map_area_22",
+        ),
     )
 
 
 class MapArea(nd.CustomNodeBase):
     node_name: str = "Map Area"
     node_category: str = "Spatial"
-    node_icon: str = "map_preview__icon.png"
+    node_icon: str = "map_area__icon.png"
     node_type: str = "process"
-    title: str = "Pick an area on the map"
+    title: str = "地图选范围"
     intro: str = (
         "在地图上点选行政区划、拖框或画多边形，得到一块（或一组）范围面。"
         "接到「空间连接」的第二个输入，就能查出范围内的记录。"
@@ -712,15 +730,28 @@ class MapArea(nd.CustomNodeBase):
             "err_ink": "#B91C1C",
         }
 
-    def _basemap_style(self, name, tile_url=""):
-        """An inline raster style for the chosen basemap.
+    def _basemap_style(self, name, tile_url="", style_url="", offline_url=""):
+        """An inline raster style (or style URL string) for the chosen basemap.
 
-        Inline on purpose: a remote style.json (CARTO's vector styles) is one more host that can
-        be blocked, and a style that fails to load stops MapLibre from ever becoming ready. A
-        raster style with unreachable tiles still gives a working canvas - grey behind your shapes.
+        Built-in entries stay inline on purpose: a remote style.json (CARTO's vector styles) is one
+        more host that can be blocked, and a style that fails to load stops MapLibre from ever
+        becoming ready. A vector style URL (offline preset or user-supplied) is returned as-is.
         """
         chosen = str(name or "none").lower()
         own = str(tile_url or "").strip()
+        own_style = str(style_url or "").strip()
+        if own_style:
+            if own_style.startswith("{"):
+                try:
+                    return json.loads(own_style)
+                except ValueError:
+                    return own_style
+            return own_style
+        if chosen in ("offline_standard", "offline_carto"):
+            base = str(offline_url or "").strip().rstrip("/")
+            if base:
+                style_name = "suzhou_offline_carto" if chosen == "offline_carto" else "suzhou_offline"
+                return f"{base}/style/{style_name}"
         if own:
             return self._raster_style([own], 20, "", chosen or "tiles")
         raster = {
@@ -1467,7 +1498,10 @@ class MapArea(nd.CustomNodeBase):
             features = [self._default_feature()]
         bounds = self._bounds(features)
         style = self._basemap_style(
-            map_cfg.basemap.value or "carto_light", getattr(map_cfg, "tile_url", None) and map_cfg.tile_url.value
+            map_cfg.basemap.value or "carto_light",
+            getattr(map_cfg, "tile_url", None) and map_cfg.tile_url.value,
+            getattr(map_cfg, "style_url", None) and map_cfg.style_url.value,
+            getattr(map_cfg, "offline_map_url", None) and map_cfg.offline_map_url.value,
         ) or self._blank_style(colors)
         badge = f"{len(features)} 个图形" if not default_extent else "未选区县：先显示苏州范围（矩形参考框），可换成行政区划文件"
         return self._page(features, bounds, style, colors, page_mode, badge), frame, default_extent
@@ -1484,7 +1518,15 @@ class MapArea(nd.CustomNodeBase):
     def process(self, *inputs: pl.LazyFrame) -> pl.LazyFrame:
         cfg = self.settings_schema.pick
         mode = self._mode()
-        artifact_name = (self.settings_schema.artifact.artifact_name.value or "map_area").strip() or "map_area"
+        configured_name = (self.settings_schema.artifact.artifact_name.value or "").strip()
+        if configured_name in ("", "map_area"):
+            try:
+                node_id = flowfile_ctx._get_context_value("node_id")  # noqa: F821
+            except Exception:
+                node_id = None
+            artifact_name = f"map_area_{node_id}" if node_id is not None else "map_area"
+        else:
+            artifact_name = configured_name
 
         document, frame, default_extent = self._build_document(inputs)
 

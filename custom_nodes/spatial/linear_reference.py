@@ -55,6 +55,7 @@ class LinearReferenceSettings(nd.NodeSettings):
 class LinearReference(nd.CustomNodeBase):
     node_name: str = "Linear Reference"
     node_category: str = "Spatial"
+    node_icon: str = "linear_reference__icon.png"
     title: str = "沿线里程"
     intro: str = (
         "把吸附比例换算成沿线里程（米）。纯表计算，不连库、不算几何："
