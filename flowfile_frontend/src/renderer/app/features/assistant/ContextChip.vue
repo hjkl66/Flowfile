@@ -1,7 +1,10 @@
 <script setup lang="ts">
 // One thing the assistant takes as context (a page item, a table, a file), removable above the box;
 // the same pill, without the remove button, under a reply.
-withDefaults(
+import { useI18n } from "vue-i18n";
+import { computed } from "vue";
+
+const props = withDefaults(
   defineProps<{
     label: string;
     icon?: string;
@@ -17,6 +20,16 @@ withDefaults(
   { icon: undefined, title: undefined, removable: true, mark: null, small: false, maybe: false },
 );
 const emit = defineEmits<{ (e: "remove"): void }>();
+
+const { t } = useI18n();
+const markLabel = computed(() => {
+  const key = {
+    New: "nodeDesigner.statusNew",
+    Editing: "nodeDesigner.statusEditing",
+    Unsaved: "nodeDesigner.statusUnsaved",
+  }[props.mark ?? ""];
+  return key ? t(key) : props.mark;
+});
 </script>
 
 <template>
@@ -26,12 +39,12 @@ const emit = defineEmits<{ (e: "remove"): void }>();
   >
     <i v-if="icon" :class="['fa-solid', icon, 'context-chip__icon']" aria-hidden="true"></i>
     <span class="context-chip__label" :title="title">{{ label }}</span>
-    <span v-if="mark" class="context-chip__mark">{{ mark }}</span>
+    <span v-if="mark" class="context-chip__mark">{{ markLabel }}</span>
     <button
       v-if="removable"
       type="button"
       class="context-chip__remove"
-      :aria-label="`Remove ${label}`"
+      :aria-label="t('nodeDesigner.removeChip', { label })"
       @click="emit('remove')"
     >
       <i class="fa-solid fa-xmark" aria-hidden="true"></i>

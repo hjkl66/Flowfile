@@ -1,11 +1,11 @@
 <template>
-  <div v-if="inputCount === 0" class="no-inputs">This node takes no inputs.</div>
+  <div v-if="inputCount === 0" class="no-inputs">{{ t("testPanel.noInputs") }}</div>
   <div v-else ref="root" class="input-tabs">
     <div
       v-if="inputCount > 1"
       class="input-tab-row"
       role="tablist"
-      aria-label="Test input"
+      :aria-label="t('testPanel.testInput')"
       @keydown="onTabKey"
     >
       <button
@@ -44,12 +44,14 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { nextTick, ref, useId } from "vue";
 import { useNodeDesignerStore } from "@/stores/node-designer-store";
 import SampleInputEditor from "./SampleInputEditor.vue";
 import { useDryRunTest } from "../../composables/useDryRunTest";
 import { portSummary } from "../../inputPorts";
 
+const { t } = useI18n();
 const store = useNodeDesignerStore();
 const { tables, ports, activeInput, selectInput, inputCount, setTable } = useDryRunTest();
 const root = ref<HTMLElement>();

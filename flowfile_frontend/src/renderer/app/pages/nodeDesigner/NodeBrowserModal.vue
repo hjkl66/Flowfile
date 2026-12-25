@@ -4,7 +4,7 @@
       <div class="modal-header">
         <h3 class="modal-title">
           <i class="fa-solid fa-folder-open"></i>
-          {{ viewingNodeCode ? viewingNodeName : "Browse Custom Nodes" }}
+          {{ viewingNodeCode ? viewingNodeName : t("nodeBrowser.browseTitle") }}
           <span v-if="!viewingNodeCode && countLabel" class="modal-title-count">
             {{ countLabel }}
           </span>
@@ -57,7 +57,7 @@
             v-else-if="visibleNodes.length === 0"
             icon="fa-solid fa-magnifying-glass"
             :title="t('nodeBrowser.noMatch')"
-            :description="`Nothing found for “${search.trim()}”.`"
+            :description="t('customNodes.noMatchBody', { term: search.trim() })"
           >
             <template #actions>
               <button class="btn btn-secondary btn-sm" @click="search = ''">
@@ -97,7 +97,7 @@
           {{ t("common.back") }}
         </button>
         <button class="btn btn-secondary" @click="emit('close')">
-          {{ viewingNodeCode ? "Close" : "Cancel" }}
+          {{ viewingNodeCode ? t("common.close") : t("common.cancel") }}
         </button>
       </div>
     </div>
@@ -180,7 +180,7 @@ const countLabel = computed(() => {
   const total = props.nodes.length;
   if (!total) return "";
   const shown = visibleNodes.value.length;
-  return shown === total ? `${total}` : `${shown} of ${total}`;
+  return shown === total ? `${total}` : t("customNodes.showingOf", { shown, total });
 });
 
 // The component never unmounts (v-if lives on the inner overlay), so a stale

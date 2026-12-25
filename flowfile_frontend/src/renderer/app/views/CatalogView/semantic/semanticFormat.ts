@@ -174,8 +174,7 @@ export function noteUncheckedRules(facts: SemanticFact[]) {
   const unchecked = facts.some(
     (f) => f.attribute === "checks" && f.rationale?.startsWith("Not checked"),
   );
-  if (unchecked)
-    ElMessage.warning("Saved, but the rule could not be checked now. It is judged when it runs.");
+  if (unchecked) ElMessage.warning(t("semantic.savedUnchecked"));
   return unchecked;
 }
 

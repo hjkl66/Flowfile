@@ -1,7 +1,7 @@
 <template>
-  <div class="pane-switch" role="tablist" aria-label="Editor" @keydown="onKey">
+  <div class="pane-switch" role="tablist" :aria-label="t('nodeDesigner.editor')" @keydown="onKey">
     <button
-      v-for="pane in PANES"
+      v-for="pane in panes"
       :id="`nd-tab-${pane.key}`"
       :key="pane.key"
       type="button"
@@ -18,13 +18,15 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick } from "vue";
+import { useI18n } from "vue-i18n";
+import { computed, nextTick } from "vue";
 
 type Pane = "form" | "code";
-const PANES: { key: Pane; label: string }[] = [
-  { key: "form", label: "Form" },
-  { key: "code", label: "Code" },
-];
+const { t } = useI18n();
+const panes = computed<{ key: Pane; label: string }[]>(() => [
+  { key: "form", label: t("nodeDesigner.form") },
+  { key: "code", label: t("nodeDesigner.code") },
+]);
 
 const props = defineProps<{ modelValue: Pane }>();
 const emit = defineEmits<{ (e: "update:modelValue", pane: Pane): void }>();

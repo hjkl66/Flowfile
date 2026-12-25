@@ -153,7 +153,7 @@ const loadTree = async (seq: number) => {
   } catch (err: unknown) {
     if (seq !== loadSeq) return;
     console.error("Failed to load namespace tree", err);
-    treeError.value = "Failed to load namespaces";
+    treeError.value = t("catalogRegister.loadFailed");
   } finally {
     if (seq === loadSeq) treeLoading.value = false;
   }

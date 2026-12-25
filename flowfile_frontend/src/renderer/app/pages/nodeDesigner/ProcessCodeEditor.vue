@@ -14,19 +14,23 @@
     </div>
     <p v-if="hint" class="code-hint">{{ hint }}</p>
     <p v-else class="code-hint">
-      Write your data transformation logic. Access settings via
-      <code>self.settings_schema.section_name.component_name.value</code>
+      {{
+        t("nodeDesigner.processMethodHint", {
+          accessor: "self.settings_schema.section_name.component_name.value",
+        })
+      }}
     </p>
     <div v-if="multiOutputKeys" class="multi-output-hint">
       <i class="fa-solid fa-diagram-project"></i>
       <div class="multi-output-hint-body">
         <span>
-          Return a <code>dict</code> with one LazyFrame per output — keys:
+          {{ t("nodeDesigner.returnDictPrefix") }}<code>dict</code
+          >{{ t("nodeDesigner.returnDictMiddle") }}
           <code v-for="(name, i) in multiOutputKeys" :key="i" class="key-chip">{{ name }}</code>
         </span>
         <button type="button" class="insert-return-btn" @click="insertReturnTemplate">
           <i class="fa-solid fa-plus"></i>
-          Insert return template
+          {{ t("nodeDesigner.insertReturnTemplate") }}
         </button>
       </div>
     </div>
@@ -39,7 +43,7 @@
       </div>
       <Codemirror
         :model-value="modelValue"
-        placeholder="# Write your process logic here..."
+        :placeholder="t('nodeDesigner.processLogicPlaceholder')"
         :style="fillHeight ? undefined : { height: height ?? '300px' }"
         :autofocus="false"
         :indent-with-tab="false"

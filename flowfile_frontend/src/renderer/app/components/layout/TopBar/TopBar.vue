@@ -40,7 +40,9 @@
           type="button"
           class="app-topbar__button app-topbar__assistant"
           :class="{ 'is-on': assistantEntry.isOn.value }"
-          :aria-label="assistantEntry.poppedOut.value ? 'Focus AI Assistant' : 'Assistant'"
+          :aria-label="
+            assistantEntry.poppedOut.value ? t('topbar.focusAssistant') : t('topbar.aiAssistant')
+          "
           :aria-pressed="assistantEntry.isOn.value"
           data-testid="topbar-assistant"
           @click="assistantEntry.activate()"
@@ -69,7 +71,7 @@
           <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
         </button>
       </el-tooltip>
-      <el-tooltip content="Feedback &amp; community" placement="bottom" :disabled="feedbackOpen">
+      <el-tooltip :content="t('topbar.feedback')" placement="bottom" :disabled="feedbackOpen">
         <span class="app-topbar__button-wrap">
           <el-popover
             ref="feedbackPopover"
@@ -85,14 +87,14 @@
               <button
                 type="button"
                 class="app-topbar__button"
-                aria-label="Feedback and community"
+                :aria-label="t('topbar.feedback')"
                 data-testid="topbar-feedback"
               >
                 <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>
               </button>
             </template>
             <div class="topbar-menu">
-              <p class="topbar-menu-heading">Feedback &amp; community</p>
+              <p class="topbar-menu-heading">{{ t("topbar.feedback") }}</p>
               <button
                 class="topbar-menu-item"
                 data-testid="topbar-report-issue"
@@ -123,7 +125,7 @@
           </el-popover>
         </span>
       </el-tooltip>
-      <el-tooltip content="Help &amp; more" placement="bottom" :disabled="moreOpen">
+      <el-tooltip :content="t('topbar.help')" placement="bottom" :disabled="moreOpen">
         <span class="app-topbar__button-wrap">
           <el-popover
             ref="morePopover"
@@ -139,7 +141,7 @@
               <button
                 type="button"
                 class="app-topbar__button"
-                aria-label="Help and more"
+                :aria-label="t('topbar.help')"
                 data-testid="topbar-help"
               >
                 <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
@@ -160,7 +162,7 @@
               </button>
               <button class="topbar-menu-item" @click="handleOpenPrivacy">
                 <i class="fa-solid fa-shield-halved"></i>
-                <span>Privacy &amp; data collection</span>
+                <span>{{ t("topbar.privacy") }}</span>
               </button>
               <div class="topbar-menu-divider" aria-hidden="true"></div>
               <button class="topbar-menu-item" @click="openReleaseNotes">
@@ -181,7 +183,9 @@
                 <i class="fa-solid fa-right-from-bracket"></i>
                 <span>{{ t("topbar.signOut") }}</span>
               </button>
-              <p v-if="version" class="topbar-menu-version">Flowfile v{{ version }}</p>
+              <p v-if="version" class="topbar-menu-version">
+                {{ t("topbar.version", { version }) }}
+              </p>
             </div>
           </el-popover>
         </span>

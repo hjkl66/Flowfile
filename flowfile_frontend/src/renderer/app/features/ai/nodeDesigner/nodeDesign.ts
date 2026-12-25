@@ -2,12 +2,15 @@
  * Build with AI in the Node Designer: the pure parts (question answers, applying a checked draft in place,
  * where a control sits, what a review row says). No Vue, no store, no requests.
  */
+import i18n from "../../../i18n";
 import type {
   NodeDesignFormChange,
   NodeDesignQuestion,
   NodeDesignTurnBody,
   NodeDesignTurnResponse,
 } from "../../../api/ai.api";
+
+const tr = (key: string, params: Record<string, unknown> = {}) => i18n.global.t(key, params);
 import type { DesignerState, SectionState } from "../../../pages/nodeDesigner/designerState";
 
 export type DraftStatus = "New" | "Editing" | "Unsaved";
@@ -53,8 +56,8 @@ export function handEdits(before: DesignerState, after: DesignerState): string[]
 /** A draft with no file and no control yet is a node still to describe; anything else is a change. */
 export function promptPlaceholder(sourceFile: string | null, controlCount: number): string {
   return !sourceFile && controlCount === 0
-    ? "What should this node do?"
-    : "What would you like to change?";
+    ? tr("nodeDesigner.promptPlaceholderNew")
+    : tr("nodeDesigner.promptPlaceholderChange");
 }
 
 /** What a person picked on one question: option ids, and the text of its field. */
@@ -103,13 +106,13 @@ export function answerProblems(
     const pick = picks[question.id] ?? { options: [], text: "" };
     if (question.type === "single" && pick.options.length !== 1) {
       problems[question.id] = question.destructive
-        ? "Choose one. This choice can remove data, so nothing is picked for you."
-        : "Choose one.";
+        ? tr("nodeDesigner.chooseOneDestructive")
+        : tr("nodeDesigner.chooseOne");
       continue;
     }
     const field = question.free_text;
     if (field && field.when_option !== null && freeTextShown(question, pick) && !pick.text.trim()) {
-      problems[question.id] = `Fill in “${field.label}”.`;
+      problems[question.id] = tr("nodeDesigner.fillIn", { label: field.label });
     }
   }
   return problems;

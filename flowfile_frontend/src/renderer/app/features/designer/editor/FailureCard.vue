@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, ref, unref, watch } from "vue";
 import type { Edge } from "@vue-flow/core";
 import { ElMessage } from "element-plus";
@@ -13,6 +14,7 @@ import { useRunInspection } from "./useRunInspection";
 import { useNodeTypeName } from "../../../composables/useNodeTypeName";
 
 const props = defineProps<{ row?: NodeResult; compact?: boolean; inline?: boolean }>();
+const { t } = useI18n();
 const inspection = useRunInspection();
 const { editor, flow, results, report, drawer, current, groups, selectFailure, exists, logsFor } =
   inspection;
@@ -115,8 +117,8 @@ function seeAll() {
 }
 async function copy() {
   if (!problem.value?.error) return;
-  if (await copyTextEverywhere(problem.value.error)) ElMessage.success("Error copied");
-  else ElMessage.error("Could not copy. Select the error text to copy it.");
+  if (await copyTextEverywhere(problem.value.error)) ElMessage.success(t("runDetail.errorCopied"));
+  else ElMessage.error(t("runDetail.copyErrorFailed"));
 }
 async function fixWithAi() {
   const node = problem.value;

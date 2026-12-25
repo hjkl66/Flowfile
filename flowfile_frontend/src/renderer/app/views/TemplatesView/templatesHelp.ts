@@ -7,14 +7,12 @@ export const templatesHelp: PageHelpContent = {
     {
       title: "help.templates.overview",
       icon: "fa-solid fa-info-circle",
-      description:
-        "Browse pre-built flow templates to get started quickly. Templates include sample data and are organized by difficulty level.",
+      description: "help.templates.overviewBody",
       features: [
         {
           icon: "fa-solid fa-graduation-cap",
           title: "help.templates.beginner",
-          description:
-            "Simple flows to learn the basics — reading files, filtering, and writing output",
+          description: "help.templates.beginnerBody",
         },
         {
           icon: "fa-solid fa-chart-line",
@@ -24,8 +22,7 @@ export const templatesHelp: PageHelpContent = {
         {
           icon: "fa-solid fa-rocket",
           title: "help.templates.advanced",
-          description:
-            "Complex pipelines with Python scripts, custom nodes, and external connections",
+          description: "help.templates.advancedBody",
         },
         {
           icon: "fa-solid fa-download",
@@ -46,8 +43,7 @@ export const templatesHelp: PageHelpContent = {
         {
           type: "success",
           title: "help.templates.modifyTitle",
-          description:
-            "Templates are starting points — customize them to fit your own data and needs.",
+          description: "help.templates.modifyBody",
         },
       ],
     },

@@ -2,7 +2,7 @@
   <div v-if="show" class="modal-overlay" @click="emit('close')">
     <div class="modal-container modal-large" @click.stop>
       <div class="modal-header">
-        <h3 class="modal-title">Generated Python Code</h3>
+        <h3 class="modal-title">{{ t("nodeDesigner.generatedCode") }}</h3>
         <button class="modal-close" @click="emit('close')">
           <i class="fa-solid fa-times"></i>
         </button>
@@ -15,15 +15,19 @@
       <div class="modal-actions">
         <button class="btn btn-secondary" @click="copyCode">
           <i class="fa-solid fa-copy"></i>
-          Copy Code
+          {{ t("nodeDesigner.copyCode") }}
         </button>
-        <button class="btn btn-primary" @click="emit('close')">Close</button>
+        <button class="btn btn-primary" @click="emit('close')">{{ t("common.close") }}</button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
+
 const props = defineProps<{
   show: boolean;
   code: string;
@@ -35,7 +39,7 @@ const emit = defineEmits<{
 
 function copyCode() {
   navigator.clipboard.writeText(props.code);
-  alert("Code copied to clipboard!");
+  alert(t("nodeDesigner.codeCopied"));
 }
 </script>
 

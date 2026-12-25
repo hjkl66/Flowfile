@@ -3,6 +3,7 @@
  * Up to three related questions before a node is built: radios for one choice, checkboxes for
  * several, an inline field for a dependent answer. A choice that can lose data starts unpicked.
  */
+import { useI18n } from "vue-i18n";
 import { computed, reactive, ref } from "vue";
 import type { NodeDesignQuestion } from "../../../api/ai.api";
 import {
@@ -15,6 +16,7 @@ import {
 
 const props = defineProps<{ questions: NodeDesignQuestion[]; disabled?: boolean }>();
 const emit = defineEmits<{ (e: "continue", picks: QuestionPicks): void }>();
+const { t } = useI18n();
 
 const picks = reactive<QuestionPicks>(initialPicks(props.questions));
 const tried = ref(false);
@@ -56,7 +58,9 @@ function useSuggested() {
     >
       <legend class="nd-question__text">
         {{ question.text }}
-        <span v-if="question.destructive" class="nd-question__note">Can remove data</span>
+        <span v-if="question.destructive" class="nd-question__note">
+          {{ t("nodeDesigner.canRemoveData") }}
+        </span>
       </legend>
       <label v-for="option in question.options" :key="option.id" class="nd-question__option">
         <input
@@ -69,7 +73,7 @@ function useSuggested() {
         />
         <span>{{ option.label }}</span>
         <span v-if="option.default && !question.destructive" class="nd-question__suggested">
-          suggested
+          {{ t("nodeDesigner.suggested") }}
         </span>
       </label>
       <label v-if="freeTextShown(question, picks[question.id])" class="nd-question__field">
@@ -98,7 +102,7 @@ function useSuggested() {
         :disabled="disabled"
         data-testid="nd-questions-continue"
       >
-        Continue
+        {{ t("nodeDesigner.aiContinue") }}
       </button>
       <button
         v-if="suggested"
@@ -108,7 +112,7 @@ function useSuggested() {
         data-testid="nd-questions-defaults"
         @click="useSuggested"
       >
-        Use suggested defaults
+        {{ t("nodeDesigner.useSuggestedDefaults") }}
       </button>
     </div>
   </form>

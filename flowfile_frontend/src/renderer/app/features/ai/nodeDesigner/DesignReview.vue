@@ -3,9 +3,10 @@
  * A checked proposal: what it changes on the form, the code's diff, warnings and capabilities, and
  * Apply / Discard while it waits. Nothing on the draft changes until Apply.
  */
+import { useI18n } from "vue-i18n";
 import { computed, ref } from "vue";
-import type { NodeDesignProposal } from "../../../api/ai.api";
-import { ROW_VERBS, rowTarget } from "./nodeDesign";
+import type { NodeDesignFormChange, NodeDesignProposal } from "../../../api/ai.api";
+import { rowTarget } from "./nodeDesign";
 
 const props = defineProps<{
   proposal: NodeDesignProposal;
@@ -25,7 +26,16 @@ const emit = defineEmits<{
   (e: "show-code"): void;
 }>();
 
+const { t } = useI18n();
 const codeOpen = ref(false);
+const rowVerb = (kind: NodeDesignFormChange["kind"]) =>
+  t(
+    {
+      added: "nodeDesigner.rowVerbAdds",
+      removed: "nodeDesigner.rowVerbRemoves",
+      changed: "nodeDesigner.rowVerbChanges",
+    }[kind],
+  );
 const changedLines = computed(
   () => props.proposal.review.code.filter((line) => line.kind === "+" || line.kind === "-").length,
 );
@@ -43,10 +53,11 @@ function showCode() {
       <li v-for="(warning, i) in proposal.warnings" :key="i">{{ warning }}</li>
     </ul>
     <div v-if="proposal.capabilities.length" class="nd-review__capabilities">
-      <p>This code uses:</p>
+      <p>{{ t("nodeDesigner.codeUses") }}</p>
       <ul>
         <li v-for="(cap, i) in proposal.capabilities" :key="i">
-          <strong>{{ cap.capability }}</strong> (line {{ cap.line }}): {{ cap.message }}
+          <strong>{{ cap.capability }}</strong>
+          {{ t("nodeDesigner.lineNumber", { line: cap.line }) }}: {{ cap.message }}
         </li>
       </ul>
     </div>
@@ -58,7 +69,7 @@ function showCode() {
         :data-kind="row.kind"
       >
         <div class="nd-review__row-head">
-          <span class="nd-review__verb">{{ ROW_VERBS[row.kind] }}</span>
+          <span class="nd-review__verb">{{ rowVerb(row.kind) }}</span>
           <span class="nd-review__label">{{ row.label }}</span>
           <button
             v-if="rowTarget(row) && !undone && !inert && (applied || row.kind === 'changed')"
@@ -66,7 +77,7 @@ function showCode() {
             class="btn btn-ghost btn-xs nd-review__show"
             @click="emit('show-form', rowTarget(row)!)"
           >
-            Show in form
+            {{ t("nodeDesigner.showInForm") }}
           </button>
         </div>
         <ul v-if="row.details.length" class="nd-review__details">
@@ -82,10 +93,14 @@ function showCode() {
         data-testid="nd-review-code-toggle"
         @click="codeOpen = !codeOpen"
       >
-        {{ codeOpen ? "Hide" : "Show" }} the code change ({{ changedLines }} lines)
+        {{
+          codeOpen
+            ? t("nodeDesigner.hideCodeChange", { lines: changedLines })
+            : t("nodeDesigner.showCodeChange", { lines: changedLines })
+        }}
       </button>
       <button v-if="!inert" type="button" class="btn btn-ghost btn-xs" @click="showCode">
-        Show code
+        {{ t("nodeDesigner.showCode") }}
       </button>
       <div v-if="codeOpen" class="nd-review__diff" data-testid="nd-review-diff">
         <div
@@ -102,7 +117,7 @@ function showCode() {
       </div>
     </div>
     <template v-if="waiting">
-      <p class="nd-review__note">Not applied yet. Run test and Save use the draft as it is now.</p>
+      <p class="nd-review__note">{{ t("nodeDesigner.notAppliedYet") }}</p>
       <div class="nd-review__actions">
         <button
           type="button"
@@ -110,7 +125,7 @@ function showCode() {
           data-testid="nd-apply"
           @click="emit('apply')"
         >
-          Apply changes
+          {{ t("nodeDesigner.applyChanges") }}
         </button>
         <button
           type="button"
@@ -118,19 +133,23 @@ function showCode() {
           data-testid="nd-discard"
           @click="emit('discard')"
         >
-          Discard
+          {{ t("nodeDesigner.discard") }}
         </button>
       </div>
     </template>
     <p v-else-if="applied" class="nd-review__status" data-testid="nd-applied">
-      Applied to the draft. Save when you are happy with it.
+      {{ t("nodeDesigner.appliedToDraft") }}
     </p>
     <p v-else-if="undone" class="nd-review__status" data-testid="nd-undone">
-      Undone. The draft is as it was before this change.
+      {{ t("nodeDesigner.undoneStatus") }}
     </p>
-    <p v-else-if="discarded" class="nd-review__status">Discarded.</p>
-    <p v-else-if="superseded" class="nd-review__status">Replaced by the proposal below.</p>
-    <p v-else-if="inert" class="nd-review__status">Made for a draft that is no longer open.</p>
+    <p v-else-if="discarded" class="nd-review__status">
+      {{ t("nodeDesigner.discardedStatus") }}
+    </p>
+    <p v-else-if="superseded" class="nd-review__status">
+      {{ t("nodeDesigner.supersededStatus") }}
+    </p>
+    <p v-else-if="inert" class="nd-review__status">{{ t("nodeDesigner.inertStatus") }}</p>
   </div>
 </template>
 

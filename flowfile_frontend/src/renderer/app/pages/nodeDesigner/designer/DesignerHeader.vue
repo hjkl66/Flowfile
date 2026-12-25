@@ -9,7 +9,7 @@
         v-if="!store.codeOnly"
         class="node-title"
         :title="title"
-        aria-label="Edit node name"
+        :aria-label="t('nodeDesigner.editNodeName')"
         @click="emit('settings')"
       >
         <span>{{ title }}</span>
@@ -25,7 +25,7 @@
         :aria-label="t('aiSettings.nodeJsonName')"
         aria-controls="node-designer-inspector"
         :aria-pressed="settingsActive"
-        :title="settingsActive ? 'Hide node settings' : 'Show node settings'"
+        :title="settingsActive ? t('nodeDesigner.hideNodeSettings') : t('nodeDesigner.showNodeSettings')"
         @click="emit('toggle-settings')"
       >
         <i class="fa-solid fa-sliders" aria-hidden="true" />
@@ -42,18 +42,14 @@
         type="button"
         class="ports-button"
         data-testid="designer-ports"
-        title="Edit inputs & outputs"
+        :title="t('nodeDesigner.editIo')"
         aria-controls="node-designer-inspector"
         @click="emit('ports')"
       >
-        {{ store.environment.kind === "kernel" ? "Kernel" : "Local" }} ·
-        {{ store.nodeMetadata.number_of_inputs }} input{{
-          store.nodeMetadata.number_of_inputs === 1 ? "" : "s"
-        }}
+        {{ store.environment.kind === "kernel" ? t("nodeDesigner.kernelEnv") : t("nodeDesigner.localEnv") }} ·
+        {{ t("nodeDesigner.inputCount", { count: store.nodeMetadata.number_of_inputs }) }}
         <i class="fa-solid fa-arrow-right" aria-hidden="true" />
-        {{ store.nodeMetadata.number_of_outputs }} output{{
-          store.nodeMetadata.number_of_outputs === 1 ? "" : "s"
-        }}
+        {{ t("nodeDesigner.outputCount", { count: store.nodeMetadata.number_of_outputs }) }}
       </button>
       <button
         type="button"
@@ -65,7 +61,9 @@
       >
         <i v-if="store.dryRun.running" class="fa-solid fa-spinner fa-spin" aria-hidden="true" />
         <i v-else class="fa-solid fa-play" aria-hidden="true" />
-        {{ store.dryRun.running ? "Running…" : "Run test" }}
+        {{
+          store.dryRun.running ? t("nodeDesigner.runningTestState") : t("nodeDesigner.runTest")
+        }}
       </button>
       <button
         v-if="aiShown"
@@ -73,17 +71,17 @@
         class="btn btn-secondary"
         :class="{ 'is-on': chatBuilds }"
         data-testid="designer-build-ai"
-        aria-label="Build with AI"
+        :aria-label="t('nodeDesigner.buildWithAi')"
         :disabled="store.codeOnly"
         :title="
           store.codeOnly
-            ? 'Build with AI edits nodes the visual designer can open'
-            : 'Open the assistant: describe the node or a change, and review it before it is applied'
+            ? t('nodeDesigner.buildWithAiCodeOnly')
+            : t('nodeDesigner.buildWithAiHint')
         "
         @click="buildWithAi"
       >
         <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
-        <span class="build-ai-label">Build with AI</span>
+        <span class="build-ai-label">{{ t("nodeDesigner.buildWithAi") }}</span>
       </button>
       <el-dropdown trigger="click" placement="bottom-end">
         <button
@@ -102,7 +100,7 @@
               <i class="fa-solid fa-folder-open" /> {{ t("nodeDesigner.browse") }}
             </el-dropdown-item>
             <el-dropdown-item data-testid="designer-view-code" @click="emit('view-code')">
-              <i class="fa-solid fa-code" /> View generated Python
+              <i class="fa-solid fa-code" /> {{ t("nodeDesigner.viewGeneratedPython") }}
             </el-dropdown-item>
             <el-dropdown-item
               data-testid="designer-publish"
@@ -146,16 +144,16 @@ defineProps<{ isDirty: boolean; saving: boolean; settingsActive?: boolean }>();
 const store = useNodeDesignerStore();
 const title = computed(() =>
   store.codeOnly
-    ? store.sourceFile || "Python file"
-    : store.nodeMetadata.node_name || "Untitled node",
+    ? store.sourceFile || t("nodeDesigner.pythonFile")
+    : store.nodeMetadata.node_name || t("nodeDesigner.untitled"),
 );
 
 const { run, canRun, isKernelEnv, selectedKernelId } = useDryRunTest();
 const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘↵" : "Ctrl+Enter";
 const runTitle = computed(() =>
   isKernelEnv.value && !selectedKernelId.value
-    ? "Select a kernel in the result panel to run the test"
-    : `Run the node on your test data (${shortcut})`,
+    ? t("nodeDesigner.selectKernelInResult")
+    : t("nodeDesigner.runNodeWithShortcut", { shortcut }),
 );
 
 // The node chip is the chat's, which may be in its own window.

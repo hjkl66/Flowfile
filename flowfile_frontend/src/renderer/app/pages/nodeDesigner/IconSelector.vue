@@ -21,7 +21,7 @@
         <div class="upload-section">
           <label class="btn btn-secondary upload-btn">
             <i class="fa-solid fa-upload"></i>
-            Upload Icon
+            {{ t("nodeDesigner.uploadIcon") }}
             <input
               type="file"
               accept=".png,.jpg,.jpeg,.svg,.gif,.webp"
@@ -32,7 +32,7 @@
         </div>
 
         <div v-if="customIcons.length > 0" class="icons-section">
-          <div class="section-title">Your Icons</div>
+          <div class="section-title">{{ t("nodeDesigner.yourIcons") }}</div>
           <div class="icons-grid">
             <div
               v-for="icon in customIcons"
@@ -49,7 +49,7 @@
               <span class="icon-filename">{{ icon.file_name }}</span>
               <button
                 class="delete-icon-btn"
-                title="Delete icon"
+                :title="t('nodeDesigner.deleteIcon')"
                 @click.stop="deleteIcon(icon.file_name)"
               >
                 <i class="fa-solid fa-times"></i>
@@ -59,15 +59,15 @@
         </div>
 
         <div class="icons-section">
-          <div class="section-title">Standard Icons</div>
+          <div class="section-title">{{ t("nodeDesigner.standardIcons") }}</div>
           <div class="icons-grid">
             <div
               class="icon-option"
               :class="{ selected: modelValue === DEFAULT_ICON_NAME }"
               @click="selectIcon(DEFAULT_ICON_NAME)"
             >
-              <img :src="defaultIconUrl" alt="Default" class="icon-img" />
-              <span class="icon-filename">Default</span>
+              <img :src="defaultIconUrl" :alt="t('nodeDesigner.defaultLabel')" class="icon-img" />
+              <span class="icon-filename">{{ t("nodeDesigner.defaultLabel") }}</span>
             </div>
             <div
               v-for="name in STANDARD_NODE_ICONS"
@@ -124,8 +124,8 @@ const defaultIconUrl = getDefaultIconUrl();
 const selectedIconUrl = useNodeIconUrl(() => props.modelValue);
 
 const selectedIconLabel = computed(() => {
-  if (!props.modelValue) return "Select icon...";
-  if (props.modelValue === DEFAULT_ICON_NAME) return "Default";
+  if (!props.modelValue) return t("nodeDesigner.selectIcon");
+  if (props.modelValue === DEFAULT_ICON_NAME) return t("nodeDesigner.defaultLabel");
   if (isBuiltinIcon(props.modelValue)) return standardIconLabel(props.modelValue);
   return props.modelValue;
 });
@@ -173,15 +173,16 @@ async function handleFileUpload(event: Event) {
 
     await loadIcons();
   } catch (error: any) {
-    const errorMsg = error.response?.data?.detail || error.message || "Failed to upload icon";
-    alert(`Error uploading icon: ${errorMsg}`);
+    const errorMsg =
+      error.response?.data?.detail || error.message || t("nodeDesigner.iconUploadFailedFallback");
+    alert(t("nodeDesigner.iconUploadFailed", { error: errorMsg }));
   }
 
   target.value = "";
 }
 
 async function deleteIcon(iconName: string) {
-  if (!confirm(`Are you sure you want to delete "${iconName}"?`)) return;
+  if (!confirm(t("nodeDesigner.deleteIconConfirm", { name: iconName }))) return;
 
   try {
     await axios.delete(`/user_defined_components/delete-icon/${iconName}`);
@@ -194,8 +195,9 @@ async function deleteIcon(iconName: string) {
 
     await loadIcons();
   } catch (error: any) {
-    const errorMsg = error.response?.data?.detail || error.message || "Failed to delete icon";
-    alert(`Error deleting icon: ${errorMsg}`);
+    const errorMsg =
+      error.response?.data?.detail || error.message || t("nodeDesigner.iconDeleteFailedFallback");
+    alert(t("nodeDesigner.iconDeleteFailed", { error: errorMsg }));
   }
 }
 

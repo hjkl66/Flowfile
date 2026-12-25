@@ -334,6 +334,7 @@
 <script setup lang="ts">
 // The Server tab of Settings, AI: an administrator of a server with several users sets its AI policy and reads
 // what AI read. Shown read-only when the server's extension sets the policy.
+import { useI18n } from "vue-i18n";
 import { computed, onMounted, ref } from "vue";
 import {
   ElButton,
@@ -354,6 +355,7 @@ import { LOCAL_PROVIDER_ID, LOCAL_PROVIDER_LABEL } from "./localModelApi";
 const emit = defineEmits<{
   (e: "navigate", tab: string): void;
 }>();
+const { t } = useI18n();
 
 const aiSettings = useAiSettingsStore();
 
@@ -457,7 +459,7 @@ const save = async (): Promise<void> => {
   try {
     const saved = await saveServerAiPolicy(rules.value);
     keep(saved.policy);
-    ElMessage.success("Policy saved");
+    ElMessage.success(t("aiSettings.policySaved"));
     // every picker and the data switch read what the policy now allows
     await aiSettings.loadProviders();
   } catch (error) {

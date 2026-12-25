@@ -18,7 +18,7 @@
                   v-if="table.columns.length > 1"
                   class="col-del-btn"
                   type="button"
-                  title="Delete column"
+                  :title="t('testPanel.deleteColumn')"
                   @click="deleteColumn(col.name)"
                 >
                   <i class="fa-solid fa-xmark"></i>
@@ -52,7 +52,7 @@
                 v-if="table.rows.length > 1"
                 class="row-del-btn"
                 type="button"
-                title="Delete row"
+                :title="t('testPanel.deleteRow')"
                 @click="deleteRow(rIdx)"
               >
                 <i class="fa-solid fa-xmark"></i>
@@ -66,6 +66,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import {
   SAMPLE_DTYPES,
   type SampleColumn,
@@ -75,6 +76,7 @@ import {
 
 const props = defineProps<{ table: SampleTable }>();
 const emit = defineEmits<{ (e: "update:table", value: SampleTable): void }>();
+const { t } = useI18n();
 
 function clone(): SampleTable {
   return {

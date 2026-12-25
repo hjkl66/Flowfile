@@ -129,7 +129,11 @@ async function openLinkedFile(openFile: string): Promise<boolean> {
     return true;
   } catch (e: unknown) {
     const err = e as { message?: string };
-    ElMessage.error(`Failed to open node: ${err.message || "error"}`);
+    ElMessage.error(
+      t("nodeDesigner.openFailed", {
+        detail: err.message || t("common.unknownError"),
+      }),
+    );
     return false;
   }
 }
@@ -192,16 +196,12 @@ function handleBeforeUnload(event: BeforeUnloadEvent) {
 async function confirmDiscardChanges(): Promise<boolean> {
   if (!store.isDirty) return true;
   try {
-    await ElMessageBox.confirm(
-      "You have unsaved changes. Leaving now keeps a local draft you can restore later. Continue?",
-      "Unsaved changes",
-      {
-        confirmButtonText: "Leave",
-        cancelButtonText: "Stay",
-        closeOnHashChange: false,
-        type: "warning",
-      },
-    );
+    await ElMessageBox.confirm(t("nodeDesigner.unsavedBody"), t("nodeDesigner.unsavedTitle"), {
+      confirmButtonText: t("nodeDesigner.leave"),
+      cancelButtonText: t("nodeDesigner.stay"),
+      closeOnHashChange: false,
+      type: "warning",
+    });
     return true;
   } catch {
     return false;
@@ -226,7 +226,9 @@ async function handleViewCode() {
   } catch (e: unknown) {
     const err = e as { response?: { data?: { detail?: string } }; message?: string };
     ElMessage.error(
-      `Failed to render code: ${err.response?.data?.detail || err.message || "error"}`,
+      t("nodeDesigner.renderFailed", {
+        detail: err.response?.data?.detail || err.message || t("common.unknownError"),
+      }),
     );
   }
 }
@@ -262,7 +264,11 @@ async function handleEdit(fileName: string) {
     browser.closeNodeBrowser();
   } catch (e: unknown) {
     const err = e as { message?: string };
-    ElMessage.error(`Failed to open node: ${err.message || "error"}`);
+    ElMessage.error(
+      t("nodeDesigner.openFailed", {
+        detail: err.message || t("common.unknownError"),
+      }),
+    );
   }
 }
 
@@ -274,7 +280,11 @@ async function handleDuplicate(fileName: string) {
     ElMessage.info(t("nodeDesigner.duplicated"));
   } catch (e: unknown) {
     const err = e as { message?: string };
-    ElMessage.error(`Failed to duplicate node: ${err.message || "error"}`);
+    ElMessage.error(
+      t("nodeDesigner.duplicateFailed", {
+        detail: err.message || t("common.unknownError"),
+      }),
+    );
   }
 }
 
@@ -286,7 +296,11 @@ async function handleDelete(fileName: string) {
     ElMessage.success(t("nodeDesigner.deleted"));
   } catch (e: unknown) {
     const err = e as { response?: { data?: { detail?: string } }; message?: string };
-    ElMessage.error(`Failed to delete: ${err.response?.data?.detail || err.message || "error"}`);
+    ElMessage.error(
+      t("nodeDesigner.deleteFailed", {
+        detail: err.response?.data?.detail || err.message || t("common.unknownError"),
+      }),
+    );
   }
 }
 </script>

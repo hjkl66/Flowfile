@@ -128,7 +128,7 @@ const removeOwnKey = async (provider: string): Promise<void> => {
     await deleteAiProvider(provider);
     await aiSettings.loadProviders();
   } catch {
-    ElMessage.error(`Could not remove the ${provider} key`);
+    ElMessage.error(t("aiToasts.removeKeyFailed", { provider }));
   } finally {
     removingKey.value = null;
   }

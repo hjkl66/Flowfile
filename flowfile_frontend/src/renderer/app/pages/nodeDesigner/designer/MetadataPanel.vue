@@ -3,7 +3,7 @@
     <div class="panel-content">
       <div class="form-stack">
         <div class="form-field">
-          <label for="node-name">Name *</label>
+          <label for="node-name">{{ t("nodeDesigner.nodeName") }}</label>
           <input
             id="node-name"
             v-model="nodeMetadata.node_name"
@@ -53,13 +53,13 @@
 
       <CollapsibleSection
         ref="portsSection"
-        title="Inputs & outputs"
+        :title="t('nodeDesigner.io')"
         icon="fa-solid fa-arrow-right-arrow-left"
         persist-key="nd-meta-io"
       >
         <div class="form-stack">
           <div class="form-field">
-            <label for="node-inputs">Number of inputs</label>
+            <label for="node-inputs">{{ t("nodeDesigner.numInputs") }}</label>
             <el-input-number
               id="node-inputs"
               :key="inputCountKey"
@@ -71,7 +71,7 @@
             />
           </div>
           <div v-if="showInputLabels" class="form-field">
-            <label>Input names</label>
+            <label>{{ t("nodeDesigner.inputNames") }}</label>
             <div class="output-names-list">
               <div
                 v-for="index in nodeMetadata.number_of_inputs"
@@ -83,18 +83,15 @@
                   :value="nodeMetadata.input_labels?.[index - 1] ?? ''"
                   type="text"
                   class="form-input"
-                  :placeholder="`input ${index - 1}`"
+                  :placeholder="t('nodeDesigner.inputPlaceholder', { index: index - 1 })"
                   @input="updateInputLabel(index - 1, ($event.target as HTMLInputElement).value)"
                 />
               </div>
             </div>
-            <p class="field-hint">
-              Shown when hovering the handle on the canvas. Ports stay positional —
-              <code>inputs[{{ 0 }}]</code> is always the top handle.
-            </p>
+            <p class="field-hint">{{ t("nodeDesigner.inputNamesHint") }}</p>
           </div>
           <div class="form-field">
-            <label for="node-outputs">Number of outputs</label>
+            <label for="node-outputs">{{ t("nodeDesigner.numOutputs") }}</label>
             <el-input-number
               id="node-outputs"
               v-model="nodeMetadata.number_of_outputs"
@@ -105,7 +102,7 @@
             />
           </div>
           <div v-if="showOutputNames" class="form-field">
-            <label>Output names</label>
+            <label>{{ t("nodeDesigner.outputNames") }}</label>
             <div class="output-names-list">
               <div
                 v-for="(name, index) in nodeMetadata.output_names"
@@ -134,9 +131,7 @@
                 {{ t("nodeDesigner.addOutput") }}
               </button>
             </div>
-            <p class="field-hint">
-              Your <code>process()</code> must return a dict keyed by these names.
-            </p>
+            <p class="field-hint">{{ t("nodeDesigner.outputNamesHint") }}</p>
           </div>
         </div>
       </CollapsibleSection>
@@ -164,7 +159,7 @@
               v-model="nodeMetadata.title"
               type="text"
               class="form-input"
-              :placeholder="nodeMetadata.node_name || 'My Custom Node'"
+              :placeholder="nodeMetadata.node_name || t('nodeDesigner.nodeNamePlaceholder')"
             />
           </div>
           <div class="form-field">
@@ -251,8 +246,7 @@
               </el-option-group>
             </el-select>
             <p class="field-hint">
-              Reuse an existing tag or type a new one — up to 8. Used when sharing the node via the
-              community registry.
+              {{ t("nodeDesigner.tagsHint") }}
             </p>
           </div>
         </div>
@@ -404,18 +398,22 @@ async function setInputCount(value: number | null | undefined) {
 
 function confirmRemoval(names: string[]): Promise<boolean> {
   const one = names.length === 1;
-  const listed = one ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-  return ElMessageBox.confirm(
-    `${listed} ${one ? "has" : "have"} test data. Removing ${one ? "the input" : "these inputs"} also removes ${one ? "its table" : "their tables"}.`,
-    one ? `Remove ${names[0]}?` : `Remove ${names.length} inputs?`,
-    {
-      confirmButtonText: one ? "Remove input" : "Remove inputs",
-      cancelButtonText: one ? "Keep input" : "Keep inputs",
-      type: "warning",
-      // The Enter that committed the count must not also press Remove.
-      autofocus: false,
-    },
-  ).then(
+  const listed = one
+    ? names[0]
+    : `${names.slice(0, -1).join(", ")}${t("nodeDesigner.listAnd")}${names[names.length - 1]}`;
+  const body = one
+    ? t("nodeDesigner.removeInputBodyOne", { name: names[0] })
+    : t("nodeDesigner.removeInputBodyMany", { names: listed });
+  const title = one
+    ? t("nodeDesigner.removeInputTitleOne", { name: names[0] })
+    : t("nodeDesigner.removeInputTitleMany", { count: names.length });
+  return ElMessageBox.confirm(body, title, {
+    confirmButtonText: one ? t("nodeDesigner.removeInput") : t("nodeDesigner.removeInputs"),
+    cancelButtonText: one ? t("nodeDesigner.keepInput") : t("nodeDesigner.keepInputs"),
+    type: "warning",
+    // The Enter that committed the count must not also press Remove.
+    autofocus: false,
+  }).then(
     () => true,
     () => false,
   );

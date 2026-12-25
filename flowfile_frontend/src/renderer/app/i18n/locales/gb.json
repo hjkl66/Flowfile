@@ -372,7 +372,15 @@
     "404-pages": "404 Pages",
     "faq": "Faq",
     "i18nManager": "Translations",
-    "ai": "AI"
+    "ai": "AI",
+    "connectionsOverview": "Overview",
+    "connectionsDatabase": "Database",
+    "connectionsCloud": "Cloud Storage",
+    "connectionsKafka": "Kafka",
+    "connectionsGoogleAnalytics": "Google Analytics",
+    "connectionsSecrets": "Secrets",
+    "connectionsAll": "All connections",
+    "settingsGroupConnections": "Connections"
   },
   "messages": {
     "all": "See all messages",
@@ -1373,7 +1381,11 @@
       "onDeviceTitle": "On-device AI is for simple tasks",
       "onDeviceBody": "It chats, explains and builds simple flows, but it cannot run the Agent (no tool calling) and gives rougher answers than a cloud model. Manage on its row spells out what to expect.",
       "envVarsTitle": "Env vars still work",
-      "envVarsBody": "A provider shown as env key picks its key up from the server's environment (for example ANTHROPIC_API_KEY) — no key needs to be saved here."
+      "envVarsBody": "A provider shown as env key picks its key up from the server's environment (for example ANTHROPIC_API_KEY) — no key needs to be saved here.",
+      "perTaskTitle": "A model per task",
+      "perTaskBody": "Any task can have its own model; without one it uses the main model.",
+      "buildModeTitle": "Build mode",
+      "buildModeBody": "Staged and Single-shot propose edits for review. Live applies changes immediately. Simple build generates a whole flow. Auto always uses review."
     },
     "catalog": {
       "title": "Data Catalog",
@@ -1397,7 +1409,11 @@
       "runHistorySection": "Run History Section",
       "runHistorySectionBody": "Every registered flow records its runs: status, duration, node-level progress and historical state snapshots",
       "virtualTables": "Virtual Tables",
-      "virtualTablesBody": "Stores no data on disk: the registered flow runs on demand when queried. The tree shows a bolt icon and a Virtual badge"
+      "virtualTablesBody": "Stores no data on disk: the registered flow runs on demand when queried. The tree shows a bolt icon and a Virtual badge",
+      "catalogsTitle": "Catalogs & Schemas",
+      "catalogsBody": "Use catalogs for broad groupings (by team or domain) and schemas for finer separation within them",
+      "sampleDataTitle": "Sample Data",
+      "sampleDataBody": "Load a retail starter set with ready-made flows, or the TPC-H benchmark at the scale you need"
     },
     "connections": {
       "title": "Connections",
@@ -1538,7 +1554,11 @@
       "tileMenuTitle": "Tile menu → Edit chart, Remove from dashboard",
       "tileMenuBody": "The three-dot menu in the tile header offers chart edit and tile removal in edit mode.",
       "autosave": "Autosave",
-      "autosaveBody": "Changes save automatically; the dot beside the name shows whether it is saved. A new dashboard is created on the first change, so one you never touched leaves no empty shell. Revert restores the dashboard to how it looked when opened."
+      "autosaveBody": "Changes save automatically; the dot beside the name shows whether it is saved. A new dashboard is created on the first change, so one you never touched leaves no empty shell. Revert restores the dashboard to how it looked when opened.",
+      "imageTile": "Image tile",
+      "imageTileBody": "A picture such as a logo, stored in the dashboard itself so it travels when the dashboard is shared or exported. Add one from the Insert list and choose a file, or drop a PNG, JPEG, WebP, GIF or SVG file onto the canvas. A large photo or screenshot is scaled down until it fits; an image may take 300 KB and a dashboard 2 MB of images, and a GIF or SVG is kept as it is. Its menu replaces the image, switches between fitting the whole image and filling the tile, and sets its alt text.",
+      "tileNotes": "Tile notes",
+      "tileNotesBody": "Add note… in a chart, KPI, table or filter tile's menu puts a Markdown note (a definition, a source or a caveat) behind an ⓘ beside its title. Readers hover the ⓘ to read it, or click or tap it to keep it open; Esc or a click elsewhere closes it. Links in a note or a text block open in your browser, never in place of the dashboard. Save an empty note to remove it."
     },
     "designer": {
       "addNodesBody": "Right-click the canvas, or drag from the node panel on the left, to add a transformation step",
@@ -1594,9 +1614,9 @@
     "unmount": "Unmount",
     "mountPlaceholder": "Absolute path to a folder of custom-node .py files",
     "mount": "Mount",
-    "mountNote": "Pick a folder with <strong>Browse…</strong>, or paste an absolute path to a folder of custom-node <code>.py</code> files.",
+    "mountNote": "Pick a folder with Browse…, or paste an absolute path to a folder of custom-node .py files.",
     "selectFolderTitle": "Select a custom-node folder",
-    "selectFolderHint": "Open the folder you want scanned, then choose <strong>Select This Directory</strong>.",
+    "selectFolderHint": "Open the folder you want scanned, then choose Select This Directory.",
     "showingOf": "{shown} of {total}",
     "loadFailed": "Failed to load custom nodes",
     "rescanWarn": "Rescanned: {loaded} loaded, {broken} with errors",
@@ -1606,7 +1626,8 @@
     "folderMounted": "Folder mounted",
     "mountFailed": "Failed to mount folder",
     "folderUnmounted": "Folder unmounted",
-    "unmountFailed": "Failed to unmount folder"
+    "unmountFailed": "Failed to unmount folder",
+    "buildWithAi": "Build with AI"
   },
   "community": {
     "title": "Community Nodes",
@@ -1658,7 +1679,8 @@
     "readyHint": "Kernel \"{name}\" has all required packages",
     "needsPackagesHint": "Kernel \"{name}\" is missing some of the required packages",
     "unverifiedHint": "This node's kernel packages could not be verified",
-    "noKernelHint": "No kernel has this node's required packages yet"
+    "noKernelHint": "No kernel has this node's required packages yet",
+    "mountedTitle": "Kept in a mounted folder, which the Node Designer does not open. It is in the Designer's palette."
   },
   "communityCapabilities": {
     "network": {
@@ -1761,13 +1783,13 @@
     "numInputs": "Number of Inputs",
     "inputNames": "Input Names",
     "inputPlaceholder": "input {index}",
-    "inputNamesHint": "Shown when hovering the handle on the canvas. Ports stay positional — <code>inputs[0]</code> is always the top handle.",
+    "inputNamesHint": "Shown when hovering the handle on the canvas. Ports stay positional — inputs[0] is always the top handle.",
     "numOutputs": "Number of Outputs",
     "outputNames": "Output Names",
     "outputNamePlaceholder": "output name",
     "removeOutput": "Remove output",
     "addOutput": "Add Output",
-    "outputNamesHint": "Your <code>process()</code> must return a dict keyed by these names.",
+    "outputNamesHint": "Your process() must return a dict keyed by these names.",
     "execution": "Execution",
     "descriptionSection": "Description",
     "titleLabel": "Title",
@@ -1799,7 +1821,199 @@
     "showHelp": "Show help",
     "help": "Help",
     "runTest": "Run test",
-    "runningTest": "Running..."
+    "runningTest": "Running...",
+    "generatedCode": "Generated Python Code",
+    "copyCode": "Copy Code",
+    "codeCopied": "Code copied to clipboard!",
+    "editNodeName": "Edit node name",
+    "hideNodeSettings": "Hide node settings",
+    "showNodeSettings": "Show node settings",
+    "editIo": "Edit inputs & outputs",
+    "kernelEnv": "Kernel",
+    "localEnv": "Local",
+    "inputCount": "{count} input(s)",
+    "outputCount": "{count} output(s)",
+    "buildWithAi": "Build with AI",
+    "buildWithAiCodeOnly": "Build with AI edits nodes the visual designer can open",
+    "buildWithAiHint": "Open the assistant: describe the node or a change, and review it before it is applied",
+    "viewGeneratedPython": "View generated Python",
+    "pythonFile": "Python file",
+    "form": "Form",
+    "code": "Code",
+    "preview": "Preview",
+    "formMode": "Form mode",
+    "editor": "Editor",
+    "restoreLayout": "Restore the layout",
+    "expandLayout": "Expand the {label}",
+    "restoreLayoutEsc": "Restore the layout (Esc)",
+    "outsideVisualSubset": "Written outside the visual subset — showing the full file.",
+    "recheck": "Re-check",
+    "lineNumber": "(line {line})",
+    "schemaPrediction": "Schema Prediction",
+    "schemaPredictionOptional": "Schema prediction (optional)",
+    "schemaDependsOnData": "Schema depends on data values",
+    "schemaPredictOffHint": "Off: Flowfile predicts this node's output columns by running process() on empty, schema-only inputs.",
+    "schemaPredictOnHint": "On: predict_output_schema receives real upstream data where available; an un-run kernel upstream shows a warning instead of running implicitly.",
+    "schemaRunWarningTitle": "Users must run this node to see its output columns",
+    "schemaRunWarningBody": "Without schema prediction, Flowfile won't guess this node's schema — downstream nodes show \"run this node to resolve columns\" until it has run. If the output columns can be derived without data, add schema prediction below so they resolve instantly.",
+    "schemaEmptyHint": "Declare the output schema so Flowfile can predict columns instantly, without running the node (or starting a kernel). Mirrors process on schema-only inputs — pure-polars nodes can just return self.process(*inputs).",
+    "addSchemaPrediction": "Add schema prediction",
+    "schemaPredictionHint": "Inputs mirror process: real upstream data once it has run, schema-only before. Return a frame with the output schema, or None to fall back to running the node.",
+    "removeSchemaPrediction": "Remove schema prediction",
+    "testAreaHeight": "Test area height",
+    "resizeHint": "Drag to resize, double-click to reset",
+    "selectKernelToRun": "Select a kernel below to run the test",
+    "selectKernelInResult": "Select a kernel in the result panel to run the test",
+    "runHint": "Run the node on your test data",
+    "runNodeWithShortcut": "Run the node on your test data ({shortcut})",
+    "runningTestState": "Running…",
+    "aboutSaveSetup": "About saving the test setup",
+    "testData": "Test data",
+    "testInputs": "Test inputs",
+    "output": "Output",
+    "outputsAria": "Outputs",
+    "showOutputResult": "Show the test result of {name}",
+    "previewSettingsTitle": "Preview this node's settings",
+    "closeNodeSettings": "Close node settings",
+    "closeEsc": "Close (Esc)",
+    "hideEsc": "Hide (Esc)",
+    "closeSettingsPreview": "Close settings preview",
+    "settingsPreview": "Settings preview",
+    "nodeFormNoteWithParams": "What people see when they open this node. Run test uses these values.",
+    "nodeFormNoteNoParams": "This node has no settings; it runs as it is.",
+    "closeProps": "Close {title}",
+    "selectedControl": "Control",
+    "selectedGroup": "Group",
+    "recheckSuccess": "This file now fits the visual editor — the form is back.",
+    "recheckStillOutside": "Still outside the visual subset. See the listed issues.",
+    "recheckFailed": "Re-check failed.",
+    "chooseAnotherName": "Choose another name",
+    "saveWithThisName": "Save with this name",
+    "nameRequired": "Give the node a name.",
+    "nameMustDiffer": "Choose a name that differs from this one.",
+    "hideCustomNodes": "Hide custom nodes",
+    "showCustomNodes": "Show custom nodes",
+    "searchCustomNodes": "Search custom nodes",
+    "savedNodesHint": "Saved nodes appear here.",
+    "noNodesMatch": "No nodes match “{term}”",
+    "failedToLoad": "Failed to load",
+    "browseAndManage": "Browse and manage",
+    "processLogicPlaceholder": "# Write your process logic here...",
+    "returnDictPrefix": "Return a ",
+    "returnDictMiddle": " with one LazyFrame per output — keys: ",
+    "insertReturnTemplate": "Insert return template",
+    "optionalFormNote": "Optional. Add controls only if people using this node should choose something.",
+    "duplicate": "Duplicate",
+    "editing": "Editing",
+    "noDescription": "No description",
+    "uploadIcon": "Upload Icon",
+    "yourIcons": "Your Icons",
+    "standardIcons": "Standard Icons",
+    "deleteIcon": "Delete icon",
+    "defaultLabel": "Default",
+    "selectIcon": "Select icon...",
+    "iconUploadFailed": "Error uploading icon: {error}",
+    "iconDeleteFailed": "Error deleting icon: {error}",
+    "iconUploadFailedFallback": "Failed to upload icon",
+    "iconDeleteFailedFallback": "Failed to delete icon",
+    "deleteIconConfirm": "Are you sure you want to delete \"{name}\"?",
+    "removeInputBodyOne": "{name} has test data. Removing the input also removes its table.",
+    "removeInputBodyMany": "{names} have test data. Removing these inputs also removes their tables.",
+    "removeInputTitleOne": "Remove {name}?",
+    "removeInputTitleMany": "Remove {count} inputs?",
+    "removeInput": "Remove input",
+    "removeInputs": "Remove inputs",
+    "keepInput": "Keep input",
+    "keepInputs": "Keep inputs",
+    "listAnd": " and ",
+    "wordRowOne": "row",
+    "wordRowMany": "rows",
+    "wordColumnOne": "column",
+    "wordColumnMany": "columns",
+    "wordOutputOne": "output",
+    "wordOutputMany": "outputs",
+    "inputNumberName": "Input",
+    "noRowsYet": "No rows yet",
+    "runRunning": "Running…",
+    "runFailed": "Failed",
+    "runNotRun": "Not run yet",
+    "runNoOutput": "No output",
+    "runFirstPrefix": "first",
+    "aiStale": "The draft changed since this was proposed. Rework it on the latest draft.",
+    "aiUndoRefused": "The draft was edited after this change, so Undo would replace those edits. The change is listed above; reverse it by hand or ask for it.",
+    "aiWindowFailed": "The app window could not do that.",
+    "aiApplyFailed": "Could not apply the change: {error}",
+    "aiUndoFailed": "Could not undo the change: {error}",
+    "aiLeaveDraftExisting": "This node has unsaved changes. They stay as a local draft you can restore when you open it again. Continue?",
+    "aiLeaveDraftNew": "This new node is not saved. The copy takes its place, and its unsaved work is lost. Continue?",
+    "aiContinue": "Continue",
+    "aiStay": "Stay",
+    "aiCopyPrompt": "Name the copy. It must differ from the original.",
+    "aiCopyTitle": "Use a copy",
+    "aiMakeCopy": "Make the copy",
+    "aiCopyNameRequired": "Give the copy a name.",
+    "aiCopyNameDiffer": "Choose a name that differs from the original.",
+    "aiMadeCopy": "Made a copy named “{name}”. The original is unchanged; Save writes the copy.",
+    "aiCopyFailed": "Could not make the copy: {error}",
+    "aiUndoButton": "Undo AI change",
+    "aiUndoTitleAvailable": "Put the draft back as it was before the last applied change",
+    "aiUndoTitleUnavailable": "You edited the draft after this change, so Undo would replace your edits",
+    "addControl": "Add a control",
+    "nodeIcon": "Node icon",
+    "result": "result",
+    "aiWorking": "Working on the node…",
+    "staleNotApplied": "The draft changed after this was proposed, so it was not applied.",
+    "reworkLatest": "Rework on latest draft",
+    "answered": "Answered.",
+    "matchDefaultLead": "These nodes may do this already:",
+    "matchKindBuiltin": "built in",
+    "matchKindCommunity": "community",
+    "matchKindCustom": "custom",
+    "matchInOut": "{inputs} in, {outputs} out",
+    "openExisting": "Open existing",
+    "useCopy": "Use a copy",
+    "inPalette": "In the Designer's palette.",
+    "inPaletteUnder": "In the Designer's palette under {place}.",
+    "inPaletteMounted": "In the Designer's palette. It is kept in a mounted folder, which the Node Designer does not open.",
+    "startNew": "Start new",
+    "openNodeStays": "The open node stays as it is.",
+    "startNewNode": "Start a new node",
+    "changeThisNode": "Change this node instead",
+    "startedNewNode": "Started a new node.",
+    "changingThisNode": "Changing this node instead.",
+    "draftAsWas": "The draft is as it was.",
+    "newDifferentNode": "This sounds like a different node.",
+    "canRemoveData": "Can remove data",
+    "suggested": "suggested",
+    "useSuggestedDefaults": "Use suggested defaults",
+    "codeUses": "This code uses:",
+    "showInForm": "Show in form",
+    "showCodeChange": "Show the code change ({lines} lines)",
+    "hideCodeChange": "Hide the code change ({lines} lines)",
+    "showCode": "Show code",
+    "notAppliedYet": "Not applied yet. Run test and Save use the draft as it is now.",
+    "applyChanges": "Apply changes",
+    "appliedToDraft": "Applied to the draft. Save when you are happy with it.",
+    "undoneStatus": "Undone. The draft was as it was before this change.",
+    "discardedStatus": "Discarded.",
+    "supersededStatus": "Replaced by the proposal below.",
+    "inertStatus": "Made for a draft that is no longer open.",
+    "rowVerbAdds": "Adds",
+    "rowVerbRemoves": "Removes",
+    "rowVerbChanges": "Changes",
+    "promptPlaceholderNew": "What should this node do?",
+    "promptPlaceholderChange": "What would you like to change?",
+    "chooseOneDestructive": "Choose one. This choice can remove data, so nothing is picked for you.",
+    "chooseOne": "Choose one.",
+    "fillIn": "Fill in “{label}”.",
+    "unsavedNodeText": "The Node Designer holds a node with unsaved work. Starting a new node discards that work.",
+    "unsavedNodeTitle": "Unsaved node",
+    "discardAndStartNew": "Discard and start new",
+    "openUnsavedNode": "Open the unsaved node",
+    "statusNew": "New",
+    "statusEditing": "Editing",
+    "statusUnsaved": "Unsaved",
+    "removeChip": "Remove {label}"
   },
   "envPicker": {
     "localTitle": "Local (Polars)",
@@ -1951,7 +2165,40 @@
     "sampleInput": "Sample input",
     "noResults": "No results yet",
     "noResultsHint": "Run the node against your sample data to see results.",
-    "running": "Running…"
+    "running": "Running…",
+    "testInput": "Test input",
+    "selectedKernelMissing": "Selected kernel is missing:",
+    "couldNotRun": "The test could not run:",
+    "stopping": "Stopping…",
+    "rebuilding": "Rebuilding…",
+    "starting": "Starting…",
+    "addMissingPackages": "Add missing packages",
+    "addPackagesBtn": "Add packages",
+    "traceback": "Traceback",
+    "success": "Success",
+    "error": "Error",
+    "errorKind": "{kind} error",
+    "ranInWorker": "Worker",
+    "ranInKernel": "Kernel",
+    "ranInCore": "In core",
+    "rowCount": "{count} row(s)",
+    "truncated": " (truncated)",
+    "logs": "Logs ({count})",
+    "deleteColumn": "Delete column",
+    "deleteRow": "Delete row",
+    "grid": "Grid",
+    "pasteCsv": "Paste CSV",
+    "column": "Column",
+    "row": "Row",
+    "addColumn": "Add column",
+    "addRow": "Add row",
+    "gridInfo": "{cols} cols · {rows} rows",
+    "applyToGrid": "Apply to grid",
+    "addPackagesTitle": "Add packages to {name}",
+    "addPackagesBody": "This kernel is missing {packages}. Rebuild the kernel to install them?",
+    "kernelReady": "{name} is ready.",
+    "rebuildFailed": "Failed to rebuild {name}",
+    "rebuildFailedDetail": "Rebuild failed — kernel \"{name}\" is stopped. {error} Retry or edit it on the Python Kernels page."
   },
   "publishModal": {
     "newNode": "New node — will publish v{version}",
@@ -2204,7 +2451,9 @@
     "keyOrClear": "Choose either a new key or clear — not both.",
     "deleteProviderFailed": "Failed to delete provider",
     "providerOk": "{name}: connection ok",
-    "providerTestFailed": "Failed to test {name}"
+    "providerTestFailed": "Failed to test {name}",
+    "removeKeyFailed": "Could not remove the {provider} key",
+    "testFailed": "test failed"
   },
   "designerToasts": {
     "kernelStoppedPreview": "Kernel stopped — preview no longer available. Re-run the node to regenerate it.",
@@ -2213,7 +2462,8 @@
     "invalidExtension": "Invalid file extension. Please use .yaml or .yml",
     "flowCreatedRegistered": "Flow created and registered in catalog",
     "catalogOverwritten": "Existing catalog flow overwritten",
-    "flowSavedRegistered": "Flow saved and registered in catalog"
+    "flowSavedRegistered": "Flow saved and registered in catalog",
+    "copySavedRegistered": "Copy saved and registered in catalog"
   },
   "canvas": {
     "bulkDescriptionsBody": "Generate AI descriptions for all {n} nodes? Existing descriptions will be replaced.",
@@ -2342,7 +2592,8 @@
     "taskNodeSettings": "Task Node Settings",
     "taskQuestions": "Task Questions",
     "taskSchedules": "Task Schedules",
-    "taskSuggestions": "Task Suggestions"
+    "taskSuggestions": "Task Suggestions",
+    "policySaved": "Policy saved"
   },
   "aiProviders": {
     "title": "Providers",
@@ -3013,7 +3264,8 @@
     "selectColumns": "Select Columns",
     "addColumn": "Add New Column",
     "groupAggregate": "Group & Aggregate",
-    "settingsInCode": "Using Settings in Code"
+    "settingsInCode": "Using Settings in Code",
+    "ioOutputNames": "I/O → Output Names"
   },
   "artifactDetail": {
     "back": "Back",
@@ -4587,7 +4839,8 @@
     "search": "Search nodes",
     "noCustom": "No custom nodes found",
     "noCustomHint": "Save a node to see it here.",
-    "noMatch": "No nodes match your search"
+    "noMatch": "No nodes match your search",
+    "browseTitle": "Browse Custom Nodes"
   },
   "vizLibrary": {
     "title": "Visualizations",
@@ -4608,7 +4861,7 @@
     "localFlows": "Local Flows",
     "unnamedFlows": "Unnamed Flows",
     "pythonEditor": "Python Editor",
-    "default": "Default"
+    "default": "default"
   },
   "dashLibrary": {
     "title": "Dashboards",
@@ -5196,7 +5449,9 @@
     "shareLinkAria": "Share Link Aria",
     "showResults": "Show Results",
     "toggleAi": "Toggle Ai",
-    "toggleResults": "Toggle Results"
+    "toggleResults": "Toggle Results",
+    "retryStatus": "Retry status",
+    "lastRun": "Last run"
   },
   "drawerCommon": {
     "action": "Action",
@@ -5246,10 +5501,10 @@
   "flowDetail": {
     "artifacts": "Artifacts",
     "cancelRun": "Cancel Run",
-    "clipboardFailed": "Clipboard Failed",
-    "copiedAs": "Copied As",
+    "clipboardFailed": "Couldn't copy to the clipboard.",
+    "copiedAs": "Copied the {label}",
     "copy": "Copy",
-    "copyAsFailed": "Copy As Failed",
+    "copyAsFailed": "This flow cannot be copied as that: {error}",
     "copyFlowHint": "Copy Flow Hint",
     "dataLineage": "Data Lineage",
     "deleteScheduleConfirm": "Delete Schedule Confirm",
@@ -5775,7 +6030,7 @@
     "copyFailed": "Copy Failed",
     "copyToClipboard": "Copy To Clipboard",
     "duration": "Duration",
-    "errorCopied": "Error Copied",
+    "errorCopied": "Error copied",
     "errorDetails": "Error Details",
     "executedOn": "Executed On",
     "flow": "Flow",
@@ -5791,7 +6046,8 @@
     "started": "Started",
     "status": "Status",
     "title": "Run #{id}",
-    "viewLog": "View log"
+    "viewLog": "View log",
+    "copyErrorFailed": "Could not copy. Select the error text to copy it."
   },
   "runHistory": {
     "allTriggers": "All Triggers",
@@ -5848,7 +6104,7 @@
     "overwriteNamed": "Overwrite Named",
     "pickExisting": "Pick Existing",
     "saveFailed": "Save Failed",
-    "saveToCatalog": "Save To Catalog",
+    "saveToCatalog": "Save to Catalog",
     "savedAsMiddle": "Saved As Middle",
     "savedAsPrefix": "Saved As Prefix",
     "selectedNamespace": "Selected Namespace",
@@ -6355,7 +6611,8 @@
     },
     "map_preview_deckgl": {
       "intro": "Draw a pannable, zoomable, tiltable interactive map with deck.gl (WebGL) — smoother when the points are dense. Needs a kernel; open it from this node's Artifacts tab after running.",
-      "title": "Map Preview DeckGL"
+      "title": "Map Preview DeckGL",
+      "description": "Render any geometry column as a zoomable map preview while passing the data through unchanged."
     },
     "measure": {
       "intro": "Add each shape's area, perimeter and centre as ordinary columns, ready to sort, filter and aggregate. Measured on the ground, accurate at any latitude.",
@@ -6480,6 +6737,46 @@
     "map_time_link": {
       "title": "Time-linked map",
       "intro": "Map on top, 24 hourly bars below, linked both ways: click a bar to see that hour on the map, click a segment to see its own day."
+    },
+    "densify_to_points": {
+      "title": "Densify line to points",
+      "intro": "Take a point every fixed distance along a line, one point per row. Sparse track lines must be densified before snapping can cover the whole route instead of a few segments."
+    },
+    "line_densify": {
+      "title": "Densify line to points",
+      "description": "Add points along a line at a fixed spacing (even sampling), turning a long line into regularly spaced points for along-the-line statistics."
+    },
+    "linear_reference": {
+      "title": "Linear reference",
+      "intro": "Compute real mileage from \"fraction along line × segment length + start mileage\". Pure table calculation, no database connection."
+    },
+    "map_area": {
+      "title": "Select area on map",
+      "intro": "Pick a GeoJSON in the form, then click \"Select area on map\" after running (or Data panel → Artifacts → View) to select an administrative area on the map. The selection is written back to the form without pasting. You can also drag a box, draw a polygon, or connect polygon data directly to this node."
+    },
+    "map_match_path": {
+      "title": "Track completion (road network)",
+      "description": "Connect widely spaced points along the real road network: missing hundred-metre segments between two points are filled in using network topology, recovering each driven segment including motorways and out-and-back trips."
+    },
+    "snap_to_layer": {
+      "title": "Snap to layer",
+      "intro": "Pull each point to the nearest feature on a reference layer, returning the snapped coordinates, ground distance, fraction along the feature and matched feature ID. The reference layer comes from the second input and can be any shp / geojson / table."
+    },
+    "speed_evolution": {
+      "title": "Speed evolution",
+      "intro": "Map on top, time histogram below, linked together: click a bar to move the map to that period, click a road segment to switch the bars to that segment's day. Faster is greener, slower is redder, no data is grey."
+    },
+    "time_bucket": {
+      "title": "Time bucket",
+      "intro": "Fold a time column to the start of a fixed window (1/5/15/30 minutes, 1/3/6 hours, 1 day), aligned to the hour grid. The first step for statistics such as 5-minute traffic."
+    },
+    "track_segments": {
+      "title": "Track segments",
+      "description": "Connect a vehicle's consecutive GPS points by time into line segments, dropping jumps with implausible speed/distance. After this step each line is one real trip and can be intersected with the road network or analysed for speed."
+    },
+    "tracks_to_line": {
+      "title": "Tracks → line",
+      "intro": "Group by track ID and order by time, connecting a sequence of track points into one line. Leave the track ID empty to treat the whole table as one track."
     }
   },
   "mapPicker": {
@@ -6657,7 +6954,8 @@
     "joinedInSchema": "{name} joins two tables of {from}, so it is kept in that schema's model.",
     "copyFailed": "Could not copy",
     "savedUnchecked": "Saved, but the rule could not be checked now. It is judged when it runs.",
-    "removed": "Removed {name}."
+    "removed": "Removed {name}.",
+    "sqlCopied": "SQL copied"
   },
   "hub": {
     "connected": "Connected to {org}.",
@@ -6732,7 +7030,9 @@
       "newer": "Flowfile {version} is available",
       "current": "You're up to date",
       "failed": "Couldn't check for updates"
-    }
+    },
+    "aiAssistant": "AI Assistant",
+    "focusAssistant": "Focus AI Assistant"
   },
   "app": {
     "brand": "Flowfile"
@@ -6764,5 +7064,30 @@
   "workspacePage": {
     "title": "Workspace",
     "description": "Browse flow files and open one straight in the designer."
+  },
+  "aiAssistant": {
+    "stepGone": "That step is no longer in the flow.",
+    "stepUnavailable": "The answer's step could not be shown."
+  },
+  "nodeDesignerRef": {
+    "ui": {
+      "title": "Component reference",
+      "quickRefTitle": "Quick reference",
+      "quickRefLeadPrefix": "Design the settings form with groups and components, then read their values in ",
+      "quickRefLeadSuffix": ":",
+      "secretsPrefix": "Secrets use ",
+      "secretsMiddle": " instead of ",
+      "secretsSuffix": ". Inputs are Polars LazyFrames; return the transformed frame.",
+      "components": "Components",
+      "expandHint": "{count} · click to expand",
+      "needsInput": "Needs input",
+      "noInput": "No input",
+      "returns": "Returns",
+      "configure": "Configure",
+      "howToUse": "How to use",
+      "whenToUse": "When to use",
+      "fullGuide": "Full guide: authoring a custom node",
+      "close": "Close"
+    }
   }
 }

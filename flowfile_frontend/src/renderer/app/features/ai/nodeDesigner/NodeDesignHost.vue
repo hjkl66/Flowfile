@@ -4,6 +4,7 @@
  * the Node Designer's draft through the assistant host, in whichever window the designer is. Undo sits
  * under the card applied last.
  */
+import { useI18n } from "vue-i18n";
 import { computed, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import type { NodeDesignMatch, NodeDesignQuestion } from "../../../api/ai.api";
@@ -16,34 +17,31 @@ import NodeDesignCard from "./NodeDesignCard.vue";
 import type { QuestionPicks } from "./nodeDesign";
 
 const props = defineProps<{ entry: AssistantEntry }>();
+const { t } = useI18n();
 
 const ai = useAiNodeDesignerStore();
 const host = assistantHost();
-
-const STALE = "The draft changed since this was proposed. Rework it on the latest draft.";
-const UNDO_REFUSED =
-  "The draft was edited after this change, so Undo would replace those edits. The change is listed above; reverse it by hand or ask for it.";
 
 const undoNote = ref<string | null>(null);
 const pendingId = computed(() => ai.pending?.entryId ?? null);
 const undoShown = computed(() => !props.entry.inert && ai.lastApplied?.entryId === props.entry.id);
 
 const failure = (err: unknown): string =>
-  (err as { message?: string }).message || "The app window could not do that.";
+  (err as { message?: string }).message || t("nodeDesigner.aiWindowFailed");
 
 async function apply() {
   try {
-    if (!(await ai.apply(props.entry.id))) ElMessage.warning(STALE);
+    if (!(await ai.apply(props.entry.id))) ElMessage.warning(t("nodeDesigner.aiStale"));
   } catch (err) {
-    ElMessage.error(`Could not apply the change: ${failure(err)}`);
+    ElMessage.error(t("nodeDesigner.aiApplyFailed", { error: failure(err) }));
   }
 }
 
 async function undo() {
   try {
-    undoNote.value = (await ai.undo()) ? null : UNDO_REFUSED;
+    undoNote.value = (await ai.undo()) ? null : t("nodeDesigner.aiUndoRefused");
   } catch (err) {
-    undoNote.value = `Could not undo the change: ${failure(err)}`;
+    undoNote.value = t("nodeDesigner.aiUndoFailed", { error: failure(err) });
   }
 }
 
@@ -66,12 +64,12 @@ async function confirmLeaveDraft(): Promise<boolean> {
   const draft = host.context.nodeDraft;
   if (!draft?.dirty) return true;
   const message = draft.sourceFile
-    ? "This node has unsaved changes. They stay as a local draft you can restore when you open it again. Continue?"
-    : "This new node is not saved. The copy takes its place, and its unsaved work is lost. Continue?";
+    ? t("nodeDesigner.aiLeaveDraftExisting")
+    : t("nodeDesigner.aiLeaveDraftNew");
   try {
-    await ElMessageBox.confirm(message, "Unsaved changes", {
-      confirmButtonText: "Continue",
-      cancelButtonText: "Stay",
+    await ElMessageBox.confirm(message, t("nodeDesigner.unsavedTitle"), {
+      confirmButtonText: t("nodeDesigner.aiContinue"),
+      cancelButtonText: t("nodeDesigner.aiStay"),
       type: "warning",
     });
     return true;
@@ -91,16 +89,16 @@ async function copyMatch(match: NodeDesignMatch) {
   let name: string;
   try {
     const answer = await ElMessageBox.prompt(
-      "Name the copy. It must differ from the original.",
-      "Use a copy",
+      t("nodeDesigner.aiCopyPrompt"),
+      t("nodeDesigner.aiCopyTitle"),
       {
         inputValue: `${match.name} copy`,
-        confirmButtonText: "Make the copy",
+        confirmButtonText: t("nodeDesigner.aiMakeCopy"),
         inputValidator: (value: string) => {
           const trimmed = (value ?? "").trim();
-          if (!trimmed) return "Give the copy a name.";
+          if (!trimmed) return t("nodeDesigner.aiCopyNameRequired");
           if (trimmed.toLowerCase() === match.name.trim().toLowerCase()) {
-            return "Choose a name that differs from the original.";
+            return t("nodeDesigner.aiCopyNameDiffer");
           }
           return true;
         },
@@ -112,13 +110,13 @@ async function copyMatch(match: NodeDesignMatch) {
   }
   try {
     await host.nodeDraft.copy(match.file_name, name);
-    ElMessage.info(`Made a copy named “${name}”. The original is unchanged; Save writes the copy.`);
+    ElMessage.info(t("nodeDesigner.aiMadeCopy", { name }));
     if (!request) return;
     // The copy is the node now, so nodes that exist are not offered again.
     ai.offerMatches = false;
     await ai.send(request, { shown: `Use a copy named “${name}”: ${request}` });
   } catch (err) {
-    ElMessage.error(`Could not make the copy: ${failure(err)}`);
+    ElMessage.error(t("nodeDesigner.aiCopyFailed", { error: failure(err) }));
   }
 }
 </script>
@@ -149,12 +147,12 @@ async function copyMatch(match: NodeDesignMatch) {
         :disabled="!ai.undoCurrent()"
         :title="
           ai.undoCurrent()
-            ? 'Put the draft back as it was before the last applied change'
-            : 'You edited the draft after this change, so Undo would replace your edits'
+            ? t('nodeDesigner.aiUndoTitleAvailable')
+            : t('nodeDesigner.aiUndoTitleUnavailable')
         "
         @click="undo"
       >
-        Undo AI change
+        {{ t("nodeDesigner.aiUndoButton") }}
       </button>
       <span v-if="undoNote" class="nd-host__undo-note" role="status">{{ undoNote }}</span>
     </div>

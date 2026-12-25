@@ -8,7 +8,7 @@
           type="button"
           @click="mode = 'grid'"
         >
-          <i class="fa-solid fa-table-cells"></i> Grid
+          <i class="fa-solid fa-table-cells"></i> {{ t("testPanel.grid") }}
         </button>
         <button
           class="editor-tab"
@@ -16,7 +16,7 @@
           type="button"
           @click="mode = 'csv'"
         >
-          <i class="fa-solid fa-paste"></i> Paste CSV
+          <i class="fa-solid fa-paste"></i> {{ t("testPanel.pasteCsv") }}
         </button>
       </div>
       <template v-if="mode === 'grid'">
@@ -26,7 +26,7 @@
           :disabled="props.table.columns.length >= MAX_SAMPLE_COLS"
           @click="onTableUpdate(withSampleColumn(props.table))"
         >
-          <i class="fa-solid fa-plus"></i> Column
+          <i class="fa-solid fa-plus"></i> {{ t("testPanel.column") }}
         </button>
         <button
           class="grid-btn"
@@ -34,10 +34,15 @@
           :disabled="props.table.rows.length >= MAX_SAMPLE_ROWS"
           @click="onTableUpdate(withSampleRow(props.table))"
         >
-          <i class="fa-solid fa-plus"></i> Row
+          <i class="fa-solid fa-plus"></i> {{ t("testPanel.row") }}
         </button>
         <span class="grid-info">
-          {{ props.table.columns.length }} cols · {{ props.table.rows.length }} rows
+          {{
+            t("testPanel.gridInfo", {
+              cols: props.table.columns.length,
+              rows: props.table.rows.length,
+            })
+          }}
         </span>
       </template>
     </div>
@@ -52,13 +57,14 @@
         placeholder="col_a,col_b&#10;1,hello&#10;2,world"
       ></textarea>
       <button class="btn btn-sm btn-primary csv-apply" type="button" @click="applyCsv">
-        <i class="fa-solid fa-check"></i> Apply to grid
+        <i class="fa-solid fa-check"></i> {{ t("testPanel.applyToGrid") }}
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { ref } from "vue";
 import SampleDataGrid from "./SampleDataGrid.vue";
 import {
@@ -79,6 +85,7 @@ interface PortTableUpdate {
 // The port and draft are fixed for this editor's life, so a late edit still reaches its own table.
 const props = defineProps<{ table: SampleTable; port: number; draftId: number }>();
 const emit = defineEmits<{ (e: "update:table", value: PortTableUpdate): void }>();
+const { t } = useI18n();
 
 const mode = ref<"grid" | "csv">("grid");
 const csvText = ref("");

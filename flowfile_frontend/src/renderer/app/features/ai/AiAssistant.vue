@@ -803,11 +803,11 @@ const showAnswerStep = (nodeId: number): void => {
   if (context.flowRunning || flowId === null) return;
   // an undo can take the step away again, and the fetch fails on a step that is gone
   if (!context.nodes.some((node) => node.id === nodeId)) {
-    ElMessage.info("That step is no longer in the flow.");
+    ElMessage.info(t("aiAssistant.stepGone"));
     return;
   }
   host.run({ type: "showAnswerStep", flowId, nodeId }).catch((err: unknown) => {
-    ElMessage.info(err instanceof Error ? err.message : "The answer's step could not be shown.");
+    ElMessage.info(err instanceof Error ? err.message : t("aiAssistant.stepUnavailable"));
   });
 };
 

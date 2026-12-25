@@ -6,7 +6,7 @@
        Flows') with a backend is_default boolean flag on CatalogNamespace —
        the current approach silently breaks if namespaces are renamed. -->
   <div class="namespace-picker">
-    <div v-if="loading" class="ns-loading">Loading namespaces...</div>
+    <div v-if="loading" class="ns-loading">{{ t("catalogRegister.loading") }}</div>
     <div v-else-if="error" class="ns-error">{{ error }}</div>
     <div v-else class="ns-tree">
       <namespace-tree-item
@@ -24,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, ref, onMounted, watch } from "vue";
 import NamespaceTreeItem from "./NamespaceTreeItem.vue";
 import { CatalogApi } from "../../../api";
@@ -44,6 +45,7 @@ import {
 import { useWritableNamespaces } from "../../../composables/useWritableNamespaces";
 import { isHubRow, isOffered, withoutHubRows } from "../../../views/CatalogView/hubRows";
 
+const { t } = useI18n();
 const { isWritableNamespace } = useWritableNamespaces();
 
 const props = defineProps<{
@@ -109,7 +111,7 @@ const loadTree = async () => {
     }
   } catch (err: any) {
     console.error("Failed to load namespace tree", err);
-    error.value = "Failed to load namespaces";
+    error.value = t("catalogRegister.loadFailed");
   } finally {
     loading.value = false;
   }

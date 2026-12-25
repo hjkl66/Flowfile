@@ -32,7 +32,8 @@
           <h4>{{ t("processHelp.multipleOutputs") }}</h4>
           <p>
             {{ t("processHelp.multipleOutputsBefore") }} <code>dict</code>
-            {{ t("processHelp.multipleOutputsMiddle") }} <b>I/O &rarr; Output Names</b
+            {{ t("processHelp.multipleOutputsMiddle") }}
+            <b>{{ t("processHelp.ioOutputNames") }}</b
             >{{ t("processHelp.multipleOutputsAfter") }}
           </p>
           <pre

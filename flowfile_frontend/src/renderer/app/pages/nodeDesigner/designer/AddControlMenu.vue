@@ -14,7 +14,7 @@
     </template>
     <div class="control-menu">
       <button
-        v-for="ctrl in AVAILABLE_CONTROLS"
+        v-for="ctrl in availableControls"
         :key="ctrl.type"
         class="control-menu-item"
         type="button"
@@ -29,19 +29,24 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ElPopover } from "element-plus";
 import type { ComponentType } from "../designerState";
 import { componentDocs } from "../componentDocs";
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 
-const AVAILABLE_CONTROLS = componentDocs.map((c) => ({
-  type: c.type,
-  label: c.label,
-  icon: c.icon,
-}));
+const availableControls = computed(() =>
+  componentDocs.map((c) => {
+    const key = `nodeDesignerRef.${c.type}.label`;
+    return {
+      type: c.type,
+      label: te(key) ? t(key) : c.label,
+      icon: c.icon,
+    };
+  }),
+);
 
 withDefaults(defineProps<{ label?: string }>(), { label: "" });
 

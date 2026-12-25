@@ -50,7 +50,7 @@
           <div class="field-group-title">{{ t("sectionInspector.layout") }}</div>
           <div class="field-row">
             <label>{{ t("sectionInspector.arrangement") }}</label>
-            <div class="layout-switch" role="group" aria-label="Section layout">
+            <div class="layout-switch" role="group" :aria-label="t('sectionInspector.arrangement')">
               <button
                 type="button"
                 class="layout-btn"

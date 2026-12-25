@@ -4,15 +4,17 @@
  * already, a checked proposal, words, a request for another node, or why nothing changed. An inert card
  * (another draft) has no actions.
  */
+import { useI18n } from "vue-i18n";
 import { computed } from "vue";
 import type { NodeDesignMatch } from "../../../api/ai.api";
 import type { AssistantEntry } from "../../../stores/ai-node-designer-store";
 import AiResultFrame from "../frame/AiResultFrame.vue";
 import DesignQuestions from "./DesignQuestions.vue";
 import DesignReview from "./DesignReview.vue";
-import { NEW_NODE_TEXT, type QuestionPicks } from "./nodeDesign";
+import type { QuestionPicks } from "./nodeDesign";
 
 const props = defineProps<{ entry: AssistantEntry; pendingId: number | null; busy: boolean }>();
+const { t } = useI18n();
 const emit = defineEmits<{
   (e: "apply"): void;
   (e: "discard"): void;
@@ -50,21 +52,21 @@ const fileActions = (match: NodeDesignMatch) =>
     :record-id="response?.record_id ?? null"
     :model="model"
     :sent="response?.sent ?? null"
-    waiting-text="Working on the node…"
+    :waiting-text="t('nodeDesigner.aiWorking')"
     testid="nd"
     compact
   >
     <div class="nd-card" :data-kind="kind" data-testid="nd-card">
       <template v-if="kind === 'proposal' && response?.proposal">
         <p v-if="entry.stale" class="nd-card__stale" data-testid="nd-stale">
-          The draft changed after this was proposed, so it was not applied.
+          {{ t("nodeDesigner.staleNotApplied") }}
           <button
             v-if="!entry.reworked && live"
             type="button"
             class="btn btn-ghost btn-xs"
             @click="emit('rework')"
           >
-            Rework on latest draft
+            {{ t("nodeDesigner.reworkLatest") }}
           </button>
         </p>
         <DesignReview
@@ -90,20 +92,28 @@ const fileActions = (match: NodeDesignMatch) =>
           :disabled="busy"
           @continue="emit('answer', $event)"
         />
-        <p v-else-if="entry.answered" class="nd-card__muted">Answered.</p>
+        <p v-else-if="entry.answered" class="nd-card__muted">
+          {{ t("nodeDesigner.answered") }}
+        </p>
       </template>
 
       <template v-else-if="kind === 'match'">
-        <p class="nd-card__text">{{ response?.message || "These nodes may do this already:" }}</p>
+        <p class="nd-card__text">
+          {{ response?.message || t("nodeDesigner.matchDefaultLead") }}
+        </p>
         <ul class="nd-card__matches" data-testid="nd-matches">
           <li v-for="match in response!.matches" :key="match.id" class="nd-card__match">
             <div class="nd-card__match-name">
               <strong>{{ match.name }}</strong>
               <span class="nd-card__muted">
                 {{
-                  match.kind === "builtin" ? "built in" : match.community ? "community" : "custom"
+                  match.kind === "builtin"
+                    ? t("nodeDesigner.matchKindBuiltin")
+                    : match.community
+                      ? t("nodeDesigner.matchKindCommunity")
+                      : t("nodeDesigner.matchKindCustom")
                 }}
-                · {{ match.inputs }} in, {{ match.outputs }} out
+                · {{ t("nodeDesigner.matchInOut", { inputs: match.inputs, outputs: match.outputs }) }}
               </span>
             </div>
             <p v-if="match.reason" class="nd-card__reason">{{ match.reason }}</p>
@@ -115,7 +125,7 @@ const fileActions = (match: NodeDesignMatch) =>
                   data-testid="nd-open-existing"
                   @click="emit('open-match', match)"
                 >
-                  Open existing
+                  {{ t("nodeDesigner.openExisting") }}
                 </button>
                 <button
                   type="button"
@@ -123,15 +133,18 @@ const fileActions = (match: NodeDesignMatch) =>
                   data-testid="nd-use-copy"
                   @click="emit('copy-match', match)"
                 >
-                  Use a copy
+                  {{ t("nodeDesigner.useCopy") }}
                 </button>
               </template>
               <span v-else-if="match.kind === 'builtin'" class="nd-card__muted">
-                In the Designer's palette{{ match.place ? ` under ${match.place}` : "" }}.
+                {{
+                  match.place
+                    ? t("nodeDesigner.inPaletteUnder", { place: match.place })
+                    : t("nodeDesigner.inPalette")
+                }}
               </span>
               <span v-else class="nd-card__muted">
-                In the Designer's palette. It is kept in a mounted folder, which the Node Designer
-                does not open.
+                {{ t("nodeDesigner.inPaletteMounted") }}
               </span>
             </div>
           </li>
@@ -144,13 +157,15 @@ const fileActions = (match: NodeDesignMatch) =>
           data-testid="nd-start-new"
           @click="emit('start-new')"
         >
-          Start new
+          {{ t("nodeDesigner.startNew") }}
         </button>
       </template>
 
       <template v-else-if="kind === 'new_node'">
-        <p class="nd-card__text">{{ response?.message?.trim() || NEW_NODE_TEXT }}</p>
-        <p class="nd-card__muted">The open node stays as it is.</p>
+        <p class="nd-card__text">
+          {{ response?.message?.trim() || t("nodeDesigner.newDifferentNode") }}
+        </p>
+        <p class="nd-card__muted">{{ t("nodeDesigner.openNodeStays") }}</p>
         <div v-if="!entry.choice && live" class="nd-card__match-actions">
           <button
             type="button"
@@ -159,7 +174,7 @@ const fileActions = (match: NodeDesignMatch) =>
             data-testid="nd-start-another"
             @click="emit('start-another')"
           >
-            Start a new node
+            {{ t("nodeDesigner.startNewNode") }}
           </button>
           <button
             type="button"
@@ -168,12 +183,14 @@ const fileActions = (match: NodeDesignMatch) =>
             data-testid="nd-change-this"
             @click="emit('change-this')"
           >
-            Change this node instead
+            {{ t("nodeDesigner.changeThisNode") }}
           </button>
         </div>
-        <p v-else-if="entry.choice === 'another'" class="nd-card__muted">Started a new node.</p>
+        <p v-else-if="entry.choice === 'another'" class="nd-card__muted">
+          {{ t("nodeDesigner.startedNewNode") }}
+        </p>
         <p v-else-if="entry.choice === 'this'" class="nd-card__muted">
-          Changing this node instead.
+          {{ t("nodeDesigner.changingThisNode") }}
         </p>
       </template>
 
@@ -186,14 +203,14 @@ const fileActions = (match: NodeDesignMatch) =>
             class="btn btn-ghost btn-xs"
             @click="emit('rework')"
           >
-            Rework on latest draft
+            {{ t("nodeDesigner.reworkLatest") }}
           </button>
         </p>
       </template>
 
       <template v-else-if="kind === 'error'">
         <p class="nd-card__error" data-testid="nd-error">{{ response?.message }}</p>
-        <p class="nd-card__muted">The draft is as it was.</p>
+        <p class="nd-card__muted">{{ t("nodeDesigner.draftAsWas") }}</p>
       </template>
 
       <p v-else-if="response?.message" class="nd-card__text">{{ response.message }}</p>

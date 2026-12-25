@@ -8,36 +8,34 @@ export const aiSettingsHelp: PageHelpContent = {
     {
       title: i18n.global.t("help.aiSettings.twoTabs"),
       icon: "fa-solid fa-info-circle",
-      description: "Settings for every AI feature in Flowfile.",
+      description: i18n.global.t("help.aiSettings.everythingHere"),
       features: [
         {
           icon: "fa-solid fa-plug",
           title: i18n.global.t("aiSettings.providersLink"),
-          description:
-            "API keys for Anthropic, OpenAI, Google, Groq, OpenRouter or Ollama, or On-device AI: a small model on this computer, no key needed.",
+          description: i18n.global.t("help.aiSettings.providersBody"),
         },
         {
           icon: "fa-solid fa-wand-magic-sparkles",
           title: i18n.global.t("help.aiSettings.assistant"),
-          description: "The main model, a model per task, and how the agent works.",
+          description: i18n.global.t("help.aiSettings.assistantBody"),
         },
       ],
     },
     {
       title: i18n.global.t("help.aiSettings.pickerTitle"),
       icon: "fa-solid fa-comments",
-      description: "The chat's model switcher changes the main model on the Assistant tab.",
+      description: i18n.global.t("help.aiSettings.pickerBody"),
       features: [
         {
           icon: "fa-solid fa-layer-group",
-          title: "A model per task",
-          description: "Any task can have its own model; without one it uses the main model.",
+          title: i18n.global.t("help.aiSettings.perTaskTitle"),
+          description: i18n.global.t("help.aiSettings.perTaskBody"),
         },
         {
           icon: "fa-solid fa-diagram-project",
-          title: "Build mode",
-          description:
-            "Staged and Single-shot propose edits for review. Live applies changes immediately. Simple build generates a whole flow. Auto always uses review.",
+          title: i18n.global.t("help.aiSettings.buildModeTitle"),
+          description: i18n.global.t("help.aiSettings.buildModeBody"),
         },
       ],
     },
@@ -48,19 +46,17 @@ export const aiSettingsHelp: PageHelpContent = {
         {
           type: "success",
           title: i18n.global.t("help.aiSettings.perDeviceTitle"),
-          description:
-            "Model and agent choices stay in this browser or app. API keys are kept on the server, per account.",
+          description: i18n.global.t("help.aiSettings.perDeviceBody"),
         },
         {
           type: "warning",
           title: i18n.global.t("help.aiSettings.onDeviceTitle"),
-          description:
-            "Use Ask for questions and explanations. Build generates a whole flow on this device.",
+          description: i18n.global.t("help.aiSettings.onDeviceBody"),
         },
         {
           type: "success",
           title: i18n.global.t("help.aiSettings.envVarsTitle"),
-          description: 'A provider marked "key from the environment" needs no key saved here.',
+          description: i18n.global.t("help.aiSettings.envVarsBody"),
         },
       ],
     },

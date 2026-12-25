@@ -49,8 +49,11 @@ const lastRun = computed(
     }).short,
 );
 const toggleLabel = computed(() => {
-  if (dockOpen.value) return "Hide run results and logs";
-  return "Show run results and logs" + (lastRun.value ? `. Last run: ${lastRun.value}` : "");
+  if (dockOpen.value) return t("designerHeader.hideResults");
+  return (
+    t("designerHeader.showResults") +
+    (lastRun.value ? `. ${t("designerHeader.lastRun")}: ${lastRun.value}` : "")
+  );
 });
 
 const emit = defineEmits(["open-settings"]);
@@ -100,12 +103,14 @@ defineExpose({
   <div class="right-cluster">
     <ai-assistant-trigger />
 
-    <pop-over content="Toggle Code Generator" placement="bottom">
+    <pop-over :content="t('designerHeader.codeToggle')" placement="bottom">
       <button
         class="header-btn"
         data-tutorial="generate-code-btn"
         :class="{ 'is-on': nodeStore.showCodeGenerator }"
-        :aria-label="nodeStore.showCodeGenerator ? 'Hide Code Generator' : 'Show Code Generator'"
+        :aria-label="
+          nodeStore.showCodeGenerator ? t('designerHeader.codeHide') : t('designerHeader.codeShow')
+        "
         :aria-pressed="nodeStore.showCodeGenerator"
         type="button"
         @click="toggleCodeGenerator"
@@ -117,10 +122,7 @@ defineExpose({
 
     <span class="header-sep" aria-hidden="true" />
 
-    <pop-over
-      :content="dockOpen ? 'Hide run results and logs' : 'Show run results and logs'"
-      placement="bottom"
-    >
+    <pop-over :content="t('designerHeader.toggleResults')" placement="bottom">
       <button
         class="header-btn run-status-btn"
         data-tutorial="run-status-btn"
@@ -134,23 +136,27 @@ defineExpose({
       </button>
     </pop-over>
 
-    <pop-over content="Flow settings (⌘,)" placement="bottom">
+    <pop-over :content="t('designerHeader.flowSettings')" placement="bottom">
       <button
         class="header-btn header-btn--icon"
         data-tutorial="settings-btn"
         type="button"
-        aria-label="Flow settings"
+        :aria-label="t('designerHeader.flowSettings')"
         @click="openSettings"
       >
         <span class="material-icons" aria-hidden="true">tune</span>
       </button>
     </pop-over>
 
-    <pop-over v-if="uiConfig.shareLinks" content="Share as a browser link" placement="bottom">
+    <pop-over
+      v-if="uiConfig.shareLinks"
+      :content="t('designerHeader.shareLink')"
+      placement="bottom"
+    >
       <button
         class="header-btn header-btn--icon"
         type="button"
-        aria-label="Share flow as a browser link"
+        :aria-label="t('designerHeader.shareLinkAria')"
         @click="showShareLink = true"
       >
         <span class="material-icons" aria-hidden="true">link</span>
@@ -163,9 +169,9 @@ defineExpose({
       class="header-btn"
       @click="retryStatus"
     >
-      Retry status
+      {{ t("designerHeader.retryStatus") }}
     </button>
-    <pop-over content="Run flow (⌘E)" placement="bottom">
+    <pop-over :content="t('designerHeader.runFlow')" placement="bottom">
       <run-button ref="runButton" :flow-id="nodeStore.flow_id" data-tutorial="run-btn" />
     </pop-over>
 

@@ -1242,7 +1242,7 @@ const toggleNodeCache = async (nodeId: number) => {
     if (contextMenuTarget.value.id === String(nodeId)) {
       targetCacheResults.value = !next;
     }
-    ElMessage.error("Could not update the node's cache setting.");
+    ElMessage.error(t("toasts.cacheToggleFailed"));
   }
 };
 

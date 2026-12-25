@@ -42,7 +42,8 @@
             class="kernel-match-hint kernel-match-hint--warn"
           >
             <span :title="selectedMatch.missing.join(', ')">
-              Selected kernel is missing: {{ selectedMatch.missing.join(", ") }}
+              {{ t("testPanel.selectedKernelMissing") }}
+              {{ selectedMatch.missing.join(", ") }}
             </span>
             <button
               class="kernel-action-btn"
@@ -82,13 +83,13 @@
     <div class="results">
       <div v-if="store.dryRun.error" class="request-error" role="alert">
         <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-        <span>The test could not run: {{ store.dryRun.error }}</span>
+        <span>{{ t("testPanel.couldNotRun") }} {{ store.dryRun.error }}</span>
       </div>
       <EmptyState
         v-else-if="!store.dryRun.result && !store.dryRun.running"
         icon="fa-solid fa-flask"
         :title="t('testPanel.noResults')"
-        description="Run the test to send your sample data through the node."
+        :description="t('testPanel.noResultsHint')"
       />
       <EmptyState
         v-else-if="store.dryRun.running"
@@ -161,13 +162,13 @@ const createSeed = computed(
 const upgradeLabel = computed(() => {
   switch (upgradePhase.value) {
     case "stopping":
-      return "Stopping…";
+      return t("testPanel.stopping");
     case "rebuilding":
-      return "Rebuilding…";
+      return t("testPanel.rebuilding");
     case "starting":
-      return "Starting…";
+      return t("testPanel.starting");
     default:
-      return "Add missing packages";
+      return t("testPanel.addMissingPackages");
   }
 });
 
@@ -185,11 +186,13 @@ async function onAddMissingPackages() {
   if (!match || !kernel) return;
   try {
     await ElMessageBox.confirm(
-      `This adds ${match.missing.join(", ")} to the kernel. The kernel will be stopped, ` +
-        "its image rebuilt with the new packages (~30 s), and started again. " +
-        "Any in-memory kernel state is lost.",
-      `Add packages to "${kernel.name}"?`,
-      { confirmButtonText: "Add packages", cancelButtonText: "Cancel", type: "warning" },
+      t("testPanel.addPackagesBody", { packages: match.missing.join(", ") }),
+      t("testPanel.addPackagesTitle", { name: kernel.name }),
+      {
+        confirmButtonText: t("testPanel.addPackagesBtn"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+      },
     );
   } catch {
     return;
@@ -198,11 +201,13 @@ async function onAddMissingPackages() {
     const updated = await addPackagesToKernel(kernel, match.missing, (phase) => {
       upgradePhase.value = phase;
     });
-    ElMessage.success(`Kernel "${updated.name}" now has all required packages.`);
+    ElMessage.success(t("testPanel.kernelReady", { name: updated.name }));
   } catch (error) {
     ElMessage.error(
-      `Rebuild failed — kernel "${kernel.name}" is stopped. ` +
-        `${(error as Error).message ?? ""} Retry or edit it on the Python Kernels page.`,
+      t("testPanel.rebuildFailedDetail", {
+        name: kernel.name,
+        error: (error as Error).message ?? "",
+      }),
     );
   } finally {
     upgradePhase.value = null;

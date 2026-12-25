@@ -729,7 +729,7 @@ const handleCatalogCopy = async () => {
       selectedNamespaceId.value as number,
     );
     rememberSchema(selectedNamespaceId.value);
-    ElMessage.success("Copy saved and registered in catalog");
+    ElMessage.success(t("designerToasts.copySavedRegistered"));
     isVisible.value = false;
     emit("save-complete", newFlowId || props.flowId);
   } catch (error: any) {

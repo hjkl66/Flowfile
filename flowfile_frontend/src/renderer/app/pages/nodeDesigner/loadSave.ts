@@ -126,9 +126,15 @@ export async function saveNode(): Promise<boolean> {
       response.code,
     );
     if (response.load_error) {
-      ElMessage.warning(`Saved, but the node failed to load: ${response.load_error}`);
+      ElMessage.warning(
+        i18n.global.t("nodeDesigner.saveLoadFailed", { error: response.load_error }),
+      );
     } else {
-      ElMessage.success(`Node "${store.designerState.node_name || response.file_name}" saved.`);
+      ElMessage.success(
+        i18n.global.t("nodeDesigner.saved", {
+          name: store.designerState.node_name || response.file_name,
+        }),
+      );
     }
     return true;
   } catch (err) {
@@ -140,7 +146,9 @@ export async function saveNode(): Promise<boolean> {
     }
     const e = err as { response?: { data?: { detail?: string } }; message?: string };
     ElMessage.error(
-      `Error saving node: ${e.response?.data?.detail || e.message || "unknown error"}`,
+      i18n.global.t("nodeDesigner.saveFailed", {
+        detail: e.response?.data?.detail || e.message || i18n.global.t("common.unknownError"),
+      }),
     );
     return false;
   }
@@ -179,17 +187,21 @@ async function handleNameTaken(err: NodeNameTakenError): Promise<boolean> {
   const current = store.designerState.node_name;
   let next: string;
   try {
-    const answer = await ElMessageBox.prompt(err.message, "Choose another name", {
-      inputValue: `${current.trim()} 2`,
-      confirmButtonText: "Save with this name",
-      cancelButtonText: i18n.global.t("dashboardToasts.cancel"),
-      inputValidator: (value: string) => {
-        const trimmed = (value ?? "").trim();
-        if (!trimmed) return "Give the node a name.";
-        if (trimmed === current.trim()) return "Choose a name that differs from this one.";
-        return true;
+    const answer = await ElMessageBox.prompt(
+      err.message,
+      i18n.global.t("nodeDesigner.chooseAnotherName"),
+      {
+        inputValue: `${current.trim()} 2`,
+        confirmButtonText: i18n.global.t("nodeDesigner.saveWithThisName"),
+        cancelButtonText: i18n.global.t("common.cancel"),
+        inputValidator: (value: string) => {
+          const trimmed = (value ?? "").trim();
+          if (!trimmed) return i18n.global.t("nodeDesigner.nameRequired");
+          if (trimmed === current.trim()) return i18n.global.t("nodeDesigner.nameMustDiffer");
+          return true;
+        },
       },
-    });
+    );
     next = String(answer.value).trim();
   } catch {
     return false;
@@ -202,7 +214,7 @@ async function handleConflict(body: SaveCustomNodeBody): Promise<boolean> {
   const store = useNodeDesignerStore();
   try {
     await ElMessageBox.confirm(
-      "This node file changed on disk (another window or a manual edit). Reload the file and lose your changes, or overwrite it?",
+      i18n.global.t("nodeDesigner.conflictBody"),
       i18n.global.t("nodeDesigner.conflictTitle"),
       {
         confirmButtonText: i18n.global.t("nodeDesigner.overwrite"),
@@ -220,12 +232,12 @@ async function handleConflict(body: SaveCustomNodeBody): Promise<boolean> {
       response.parse_result,
       response.code,
     );
-    ElMessage.success("Overwrote the file on disk.");
+    ElMessage.success(i18n.global.t("nodeDesigner.overwrote"));
     return true;
   } catch (action) {
     if (action === "cancel" && store.sourceFile) {
       await loadNodeForEdit(store.sourceFile);
-      ElMessage.info("Reloaded the file from disk.");
+      ElMessage.info(i18n.global.t("nodeDesigner.reloaded"));
     }
     return false;
   }

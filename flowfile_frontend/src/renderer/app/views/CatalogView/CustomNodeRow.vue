@@ -3,7 +3,7 @@
     class="node-row"
     :class="{ 'node-row--mounted': mounted }"
     :data-testid="`catalog-node-${node.file_name}`"
-    :title="mounted ? MOUNTED_TITLE : undefined"
+    :title="mounted ? mountedTitle : undefined"
     @click="!mounted && emit('open')"
   >
     <img :src="iconUrl" alt="" class="node-row__icon" />
@@ -85,8 +85,7 @@ const iconUrl = useNodeIconUrl(() => props.node.node_icon);
 
 // The Node Designer opens only nodes of the default folder, so a mounted one has no Open.
 const mounted = computed(() => props.node.source !== "default");
-const MOUNTED_TITLE =
-  "Kept in a mounted folder, which the Node Designer does not open. It is in the Designer's palette.";
+const mountedTitle = computed(() => t("customNodeRow.mountedTitle"));
 
 // "unknown" needs its own branch in all three: falling through to the default
 // would relabel "we couldn't check" as "no matching kernel".

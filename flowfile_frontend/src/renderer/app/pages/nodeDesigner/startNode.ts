@@ -1,6 +1,7 @@
 // Opens the Node Designer on a new node, for the chat (through the assistant host) and the Custom Nodes page.
 import { ElMessageBox } from "element-plus";
 import { isNavigationFailure, NavigationFailureType } from "vue-router";
+import i18n from "../../i18n";
 import type { NewNodeOutcome } from "../../features/assistant/host/types";
 import router from "../../router";
 import { useEditorStore } from "../../stores/editor-store";
@@ -29,12 +30,16 @@ export async function openNewNode(): Promise<NewNodeOutcome> {
   designer.initialize();
   if (designer.isDirty || designer.restoreAvailable) {
     try {
-      await ElMessageBox.confirm(UNSAVED_NODE_TEXT, "Unsaved node", {
-        confirmButtonText: "Discard and start new",
-        cancelButtonText: "Open the unsaved node",
-        distinguishCancelAndClose: true,
-        type: "warning",
-      });
+      await ElMessageBox.confirm(
+        i18n.global.t("nodeDesigner.unsavedNodeText"),
+        i18n.global.t("nodeDesigner.unsavedNodeTitle"),
+        {
+          confirmButtonText: i18n.global.t("nodeDesigner.discardAndStartNew"),
+          cancelButtonText: i18n.global.t("nodeDesigner.openUnsavedNode"),
+          distinguishCancelAndClose: true,
+          type: "warning",
+        },
+      );
     } catch (action) {
       if (action !== "cancel") return "none";
       return (await reached("nodeDesigner")) ? "kept" : "none";

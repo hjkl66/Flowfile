@@ -487,11 +487,19 @@ async function copyAs(format: FlowCodeFormat) {
     if (!result.file_exists) {
       ElMessage.warning(t("flowDetail.flowFileMissing"));
     } else if (result.content == null) {
-      ElMessage.error(`This flow cannot be copied as that: ${result.error ?? "unknown error"}`);
+      ElMessage.error(
+        t("flowDetail.copyAsFailed", {
+          error: result.error ?? t("common.unknownError"),
+        }),
+      );
     } else if (await copyTextEverywhere(result.content)) {
-      ElMessage.success(`Copied the ${COPY_OPTIONS.find((o) => o.format === format)?.label}`);
+      ElMessage.success(
+        t("flowDetail.copiedAs", {
+          label: COPY_OPTIONS.find((o) => o.format === format)?.label,
+        }),
+      );
     } else {
-      ElMessage.error("Couldn't copy to the clipboard.");
+      ElMessage.error(t("flowDetail.clipboardFailed"));
     }
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.detail ?? e?.message ?? t("flowDetail.fetchFailed"));

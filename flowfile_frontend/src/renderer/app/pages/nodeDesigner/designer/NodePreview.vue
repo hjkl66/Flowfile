@@ -6,7 +6,7 @@
         ref="sourceList"
         class="sources"
         :class="{ 'fade-top': fade.top, 'fade-bottom': fade.bottom }"
-        aria-label="Test inputs"
+        :aria-label="t('nodeDesigner.testInputs')"
         @scroll.passive="schedule"
       >
         <li v-for="port in ports" :key="port.index">
@@ -23,8 +23,10 @@
             <NodeIcon icon="manual_input.svg" :size="20" />
             <span class="node-text">
               <span class="node-name">
-                <span v-if="port.label" class="visually-hidden">Input {{ port.index }}:</span>
-                {{ ports.length === 1 && !port.label ? "Test data" : port.name }}
+                <span v-if="port.label" class="visually-hidden">
+                  {{ t("nodeDesigner.inputNumberName") }} {{ port.index }}:
+                </span>
+                {{ ports.length === 1 && !port.label ? t("nodeDesigner.testData") : port.name }}
               </span>
               <small :class="{ empty: !port.hasData }">{{ portSummary(port) }}</small>
             </span>
@@ -36,18 +38,18 @@
         type="button"
         class="node current"
         :class="{ active: nodeActive }"
-        title="Preview this node's settings"
+        :title="t('nodeDesigner.previewSettingsTitle')"
         data-testid="preview-node"
         :aria-expanded="nodeActive"
         @click="emit('open-node')"
       >
         <NodeIcon :icon="store.nodeMetadata.node_icon" :size="28" />
         <span class="node-text">
-          <span class="node-name">{{ store.nodeMetadata.node_name || "Untitled node" }}</span>
-          <small>{{ store.nodeMetadata.node_category || "Custom" }}</small>
+          <span class="node-name">{{ store.nodeMetadata.node_name || t("nodeDesigner.untitled") }}</span>
+          <small>{{ store.nodeMetadata.node_category || t("nodeDesigner.categoryNames.Custom") }}</small>
         </span>
       </button>
-      <ul v-if="outputs > 0" ref="outputList" class="outputs" aria-label="Outputs">
+      <ul v-if="outputs > 0" ref="outputList" class="outputs" :aria-label="t('nodeDesigner.outputsAria')">
         <li v-for="(out, index) in outputNodes" :key="index">
           <button
             type="button"
@@ -55,7 +57,7 @@
             :class="`tone-${out.tone}`"
             :data-testid="`preview-output-${index}`"
             :data-output="index"
-            :title="`Show the test result of ${out.name}`"
+            :title="t('nodeDesigner.showOutputResult', { name: out.name })"
             @click="emit('open-result', index)"
           >
             <i class="fa-solid fa-table-list output-icon" aria-hidden="true" />
@@ -99,6 +101,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useNodeDesignerStore } from "@/stores/node-designer-store";
 import { useDryRunTest } from "../composables/useDryRunTest";
@@ -108,6 +111,7 @@ import NodeIcon from "./NodeIcon.vue";
 
 /** The node's settings preview is open on it. */
 defineProps<{ nodeActive?: boolean }>();
+const { t } = useI18n();
 const emit = defineEmits<{
   (e: "open-input" | "open-result", index: number): void;
   (e: "open-node"): void;

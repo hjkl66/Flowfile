@@ -80,9 +80,8 @@ export const dashboardHelp: PageHelpContent = {
         },
         {
           icon: "fa-solid fa-image",
-          title: "Image tile",
-          description:
-            "A picture such as a logo, stored in the dashboard itself so it travels when the dashboard is shared or exported. Add one from the Insert list and choose a file, or drop a PNG, JPEG, WebP, GIF or SVG file onto the canvas. A large photo or screenshot is scaled down until it fits; an image may take 300 KB and a dashboard 2 MB of images, and a GIF or SVG is kept as it is. Its menu replaces the image, switches between fitting the whole image and filling the tile, and sets its alt text.",
+          title: "help.dashboards.imageTile",
+          description: "help.dashboards.imageTileBody",
         },
         {
           icon: "fa-solid fa-minus",
@@ -96,9 +95,8 @@ export const dashboardHelp: PageHelpContent = {
         },
         {
           icon: "fa-solid fa-circle-info",
-          title: "Tile notes",
-          description:
-            "Add note… in a chart, KPI, table or filter tile's menu puts a Markdown note (a definition, a source or a caveat) behind an ⓘ beside its title. Readers hover the ⓘ to read it, or click or tap it to keep it open; Esc or a click elsewhere closes it. Links in a note or a text block open in your browser, never in place of the dashboard. Save an empty note to remove it.",
+          title: "help.dashboards.tileNotes",
+          description: "help.dashboards.tileNotesBody",
         },
         {
           icon: "fa-solid fa-eye",

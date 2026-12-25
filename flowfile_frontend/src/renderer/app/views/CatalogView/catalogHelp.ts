@@ -7,14 +7,12 @@ export const catalogHelp: PageHelpContent = {
     {
       title: "help.catalog.overview",
       icon: "fa-solid fa-info-circle",
-      description:
-        "The Data Catalog is your central hub for tables, flows, runs and schedules. Organize assets into catalogs and schemas and explore data with the built-in SQL editor.",
+      description: "help.catalog.overviewBody",
       features: [
         {
           icon: "fa-solid fa-folder-tree",
-          title: "Catalogs & Schemas",
-          description:
-            "Use catalogs for broad groupings (by team or domain) and schemas for finer separation within them",
+          title: "help.catalog.catalogsTitle",
+          description: "help.catalog.catalogsBody",
         },
         {
           icon: "fa-solid fa-table",
@@ -48,9 +46,8 @@ export const catalogHelp: PageHelpContent = {
         },
         {
           icon: "fa-solid fa-flask",
-          title: "Sample Data",
-          description:
-            "Load a retail starter set with ready-made flows, or the TPC-H benchmark at the scale you need",
+          title: "help.catalog.sampleDataTitle",
+          description: "help.catalog.sampleDataBody",
           link: { name: "catalog", query: { tab: "catalog", samples: "1" } },
         },
       ],
@@ -62,20 +59,17 @@ export const catalogHelp: PageHelpContent = {
         {
           type: "success",
           title: "help.catalog.namespacesTitle",
-          description:
-            "Group related tables and flows into namespaces for a cleaner catalog structure.",
+          description: "help.catalog.namespacesBody",
         },
         {
           type: "success",
           title: "help.catalog.runHistoryTitle",
-          description:
-            "The run history panel shows execution logs and errors for each registered flow.",
+          description: "help.catalog.runHistoryBody",
         },
         {
           type: "warning",
           title: "help.catalog.saveFirstTitle",
-          description:
-            "Save your flow in the Designer first, then register it here for scheduling.",
+          description: "help.catalog.saveFirstBody",
         },
       ],
     },

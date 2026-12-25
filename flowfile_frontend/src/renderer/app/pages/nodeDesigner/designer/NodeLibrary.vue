@@ -10,13 +10,13 @@
     >
       <header class="library-head">
         <h2 id="nd-library-title">
-          Custom nodes <span v-if="nodes.length" class="count">{{ nodes.length }}</span>
+          {{ t("customNodes.title") }} <span v-if="nodes.length" class="count">{{ nodes.length }}</span>
         </h2>
         <button
           type="button"
           class="btn btn-sm btn-icon btn-ghost"
-          title="New node"
-          aria-label="New node"
+          :title="t('customNodes.newNode')"
+          :aria-label="t('customNodes.newNode')"
           data-testid="library-new"
           @click="emit('new')"
         >
@@ -25,8 +25,8 @@
         <button
           type="button"
           class="btn btn-sm btn-icon btn-ghost"
-          title="Hide custom nodes"
-          aria-label="Hide custom nodes"
+          :title="t('nodeDesigner.hideCustomNodes')"
+          :aria-label="t('nodeDesigner.hideCustomNodes')"
           aria-controls="nd-library"
           :aria-expanded="true"
           data-testid="library-hide"
@@ -40,19 +40,21 @@
           ref="searchInput"
           v-model="search"
           size="small"
-          placeholder="Search nodes"
+          :placeholder="t('customNodes.searchPlaceholder')"
           clearable
-          aria-label="Search custom nodes"
+          :aria-label="t('nodeDesigner.searchCustomNodes')"
         >
           <template #prefix><i class="fa-solid fa-magnifying-glass" /></template>
         </el-input>
       </div>
       <div class="library-list">
         <p v-if="loading && !nodes.length" class="library-note">
-          <i class="fa-solid fa-spinner fa-spin" /> Loading…
+          <i class="fa-solid fa-spinner fa-spin" /> {{ t("common.loading") }}
         </p>
-        <p v-else-if="!nodes.length" class="library-note">Saved nodes appear here.</p>
-        <p v-else-if="!groups.length" class="library-note">No nodes match “{{ search.trim() }}”.</p>
+        <p v-else-if="!nodes.length" class="library-note">{{ t("nodeDesigner.savedNodesHint") }}</p>
+        <p v-else-if="!groups.length" class="library-note">
+          {{ t("nodeDesigner.noNodesMatch", { term: search.trim() }) }}
+        </p>
         <section v-for="group in groups" :key="group.key" class="library-group">
           <h3 class="group-head">
             <span>{{ group.label }}</span>
@@ -74,9 +76,9 @@
                 <i
                   v-if="node.error"
                   class="fa-solid fa-triangle-exclamation row-broken"
-                  title="Failed to load"
+                  :title="t('nodeDesigner.failedToLoad')"
                 />
-                <span v-else-if="node.environment === 'kernel'" class="row-tag">Kernel</span>
+                <span v-else-if="node.environment === 'kernel'" class="row-tag">{{ t("community.kernelBadge") }}</span>
               </button>
             </li>
           </ul>
@@ -84,7 +86,7 @@
       </div>
       <footer class="library-foot">
         <button type="button" class="btn btn-sm btn-ghost" @click="emit('browse')">
-          <i class="fa-solid fa-folder-open" /> Browse and manage
+          <i class="fa-solid fa-folder-open" /> {{ t("nodeDesigner.browseAndManage") }}
         </button>
       </footer>
     </aside>
@@ -93,25 +95,28 @@
       ref="rail"
       type="button"
       class="library-rail"
-      title="Show custom nodes"
-      aria-label="Show custom nodes"
+      :title="t('nodeDesigner.showCustomNodes')"
+      :aria-label="t('nodeDesigner.showCustomNodes')"
       :aria-controls="shown ? 'nd-library' : undefined"
       :aria-expanded="shown"
       data-testid="library-show"
       @click="show"
     >
       <i class="fa-solid fa-angles-right" aria-hidden="true" />
-      <span class="rail-label" aria-hidden="true">Custom nodes</span>
+      <span class="rail-label" aria-hidden="true">{{ t("customNodes.title") }}</span>
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, nextTick, ref, watch } from "vue";
 import { ElInput } from "element-plus";
 import NodeIcon from "./NodeIcon.vue";
 import { filterNodes, groupByCategory } from "../customNodeFilter";
 import type { CustomNodeInfo } from "../types";
+
+const { t } = useI18n();
 
 const props = defineProps<{
   nodes: CustomNodeInfo[];

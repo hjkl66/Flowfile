@@ -72,7 +72,7 @@
             />
           </div>
           <div class="field-row">
-            <label>Placeholder</label>
+            <label>{{ t("controlInspector.placeholder") }}</label>
             <input
               :value="comp.placeholder ?? ''"
               type="text"
@@ -95,7 +95,7 @@
             />
           </div>
           <div class="field-row">
-            <label>Placeholder</label>
+            <label>{{ t("controlInspector.placeholder") }}</label>
             <input
               :value="comp.placeholder ?? ''"
               type="text"

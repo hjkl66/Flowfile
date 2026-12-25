@@ -573,8 +573,8 @@ function cellText(cell: unknown, column: string): string {
 }
 
 async function copySql() {
-  if (await copyTextEverywhere(result.value?.sql ?? "")) ElMessage.success("SQL copied");
-  else ElMessage.error("Could not copy");
+  if (await copyTextEverywhere(result.value?.sql ?? "")) ElMessage.success(t("semantic.sqlCopied"));
+  else ElMessage.error(t("semantic.copyFailed"));
 }
 
 async function keepAsFlow() {

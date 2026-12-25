@@ -1,5 +1,9 @@
 // Input ports in handle order, named the same in the preview, Test selector and Code dock.
+import i18n from "../../i18n";
 import type { SampleTable } from "./sampleData";
+
+const tr = (key: string, params: Record<string, unknown> = {}) => i18n.global.t(key, params);
+const inputWord = () => tr("nodeDesigner.inputNumberName");
 
 export interface InputPort {
   /** Zero-based handle index; `inputs[index]` in process(). */
@@ -41,8 +45,8 @@ export function inputPorts(
     return {
       index,
       label,
-      name: !label ? `Input ${index}` : repeated ? `${label} (${index})` : label,
-      fullName: label ? `Input ${index}: ${label}` : `Input ${index}`,
+      name: !label ? `${inputWord()} ${index}` : repeated ? `${label} (${index})` : label,
+      fullName: label ? `${inputWord()} ${index}: ${label}` : `${inputWord()} ${index}`,
       rows: table?.rows.length ?? 0,
       columns: table?.columns.length ?? 0,
       hasData: hasSampleData(table),
@@ -52,9 +56,13 @@ export function inputPorts(
 
 /** "No rows yet", or the table's size: "2 rows · 2 columns". */
 export function portSummary(port: InputPort): string {
-  if (!port.hasData) return "No rows yet";
-  const rows = `${port.rows} ${port.rows === 1 ? "row" : "rows"}`;
-  const columns = `${port.columns} ${port.columns === 1 ? "column" : "columns"}`;
+  if (!port.hasData) return tr("nodeDesigner.noRowsYet");
+  const rows = `${port.rows} ${tr(
+    port.rows === 1 ? "nodeDesigner.wordRowOne" : "nodeDesigner.wordRowMany",
+  )}`;
+  const columns = `${port.columns} ${tr(
+    port.columns === 1 ? "nodeDesigner.wordColumnOne" : "nodeDesigner.wordColumnMany",
+  )}`;
   return `${rows} · ${columns}`;
 }
 

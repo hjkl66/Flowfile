@@ -25,7 +25,7 @@
           :class="node.level === 0 ? 'fa-solid fa-box-archive' : 'fa-solid fa-layer-group'"
           class="ns-icon"
         ></i>
-        <span class="ns-name">{{ node.name }}</span>
+        <span class="ns-name">{{ namespaceLabel(node.name) }}</span>
         <span v-if="place?.label" class="ns-tag" data-testid="ns-place-label">{{
           place.label
         }}</span>
@@ -50,6 +50,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { namespaceLabel } from "../../../utils/namespaceLabels";
 import type { NamespaceTree, SavePlace } from "../../../types";
 import type { AccessInfo } from "../../../types/sharing.types";
 import { useWritableNamespaces } from "../../../composables/useWritableNamespaces";

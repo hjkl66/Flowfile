@@ -7,14 +7,14 @@
       </div>
       <p class="error-message">{{ result.error }}</p>
       <details v-if="result.traceback" class="error-traceback">
-        <summary>Traceback</summary>
+        <summary>{{ t("testPanel.traceback") }}</summary>
         <pre>{{ result.traceback }}</pre>
       </details>
     </div>
 
     <template v-else>
       <div class="run-meta">
-        <span class="status-badge status-badge--success">Success</span>
+        <span class="status-badge status-badge--success">{{ t("testPanel.success") }}</span>
         <span class="status-badge status-badge--info">{{ executedInLabel }}</span>
         <span class="run-duration"
           ><i class="fa-solid fa-clock"></i> {{ Math.round(result.duration_ms) }} ms</span
@@ -25,7 +25,9 @@
         <div class="output-head">
           <span class="output-name">{{ output.name }}</span>
           <span class="output-rows">
-            {{ output.row_count }} row(s){{ output.truncated ? " (truncated)" : "" }}
+            {{ t("testPanel.rowCount", { count: output.row_count }) }}{{
+              output.truncated ? t("testPanel.truncated") : ""
+            }}
           </span>
         </div>
 
@@ -60,28 +62,33 @@
     </template>
 
     <details v-if="result.logs.length" class="logs-block">
-      <summary>Logs ({{ result.logs.length }})</summary>
+      <summary>{{ t("testPanel.logs", { count: result.logs.length }) }}</summary>
       <pre class="logs-pre">{{ result.logs.join("\n") }}</pre>
     </details>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed } from "vue";
 import type { DryRunResponse, DryRunOutput } from "../../../../api/nodeDesigner";
 
 const props = defineProps<{ result: DryRunResponse }>();
+const { t } = useI18n();
 
 const errorKindLabel = computed(() => {
   const kind = props.result.error_kind;
-  if (!kind) return "Error";
-  return kind.charAt(0).toUpperCase() + kind.slice(1) + " error";
+  if (!kind) return t("testPanel.error");
+  return t("testPanel.errorKind", { kind: kind.charAt(0).toUpperCase() + kind.slice(1) });
 });
 
 const executedInLabel = computed(
   () =>
-    ({ worker: "Worker", kernel: "Kernel", in_core: "In core" })[props.result.executed_in] ??
-    "In core",
+    ({
+      worker: t("testPanel.ranInWorker"),
+      kernel: t("testPanel.ranInKernel"),
+      in_core: t("testPanel.ranInCore"),
+    })[props.result.executed_in] ?? t("testPanel.ranInCore"),
 );
 
 // Rows may arrive as arrays (positional) or objects (keyed); normalize to objects.

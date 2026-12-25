@@ -11,43 +11,57 @@
           v-show="showForm"
           class="pane form-pane"
           data-testid="pane-form"
-          aria-label="Form"
+          :aria-label="t('nodeDesigner.form')"
         >
           <header class="pane-head">
-            <h2 v-if="split">Form</h2>
+            <h2 v-if="split">{{ t("nodeDesigner.form") }}</h2>
             <PaneSwitch v-else v-model="store.activeTab" />
             <span class="pane-actions">
-              <el-radio-group v-model="store.formMode" size="small" aria-label="Form mode">
-                <el-radio-button value="edit">Edit</el-radio-button>
-                <el-radio-button value="preview">Preview</el-radio-button>
+              <el-radio-group
+                v-model="store.formMode"
+                size="small"
+                :aria-label="t('nodeDesigner.formMode')"
+              >
+                <el-radio-button value="edit">{{ t("common.edit") }}</el-radio-button>
+                <el-radio-button value="preview">{{ t("nodeDesigner.preview") }}</el-radio-button>
               </el-radio-group>
-              <ExpandButton v-if="split" part="form" label="form" />
+              <ExpandButton v-if="split" part="form" :label="t('nodeDesigner.form')" />
             </span>
           </header>
           <FormCanvas />
         </section>
 
-        <section v-show="showCode" class="pane code-pane" data-testid="pane-code" aria-label="Code">
+        <section
+          v-show="showCode"
+          class="pane code-pane"
+          data-testid="pane-code"
+          :aria-label="t('nodeDesigner.code')"
+        >
           <header class="pane-head">
-            <h2 v-if="split || store.codeOnly">Code</h2>
+            <h2 v-if="split || store.codeOnly">{{ t("nodeDesigner.code") }}</h2>
             <PaneSwitch v-else v-model="store.activeTab" />
             <span class="pane-actions">
               <button
                 type="button"
                 class="btn btn-sm btn-secondary"
-                title="Show help"
+                :title="t('nodeDesigner.showHelp')"
                 @click="showHelp = true"
               >
-                <i class="fa-solid fa-circle-question" aria-hidden="true" /> Help
+                <i class="fa-solid fa-circle-question" aria-hidden="true" />
+                {{ t("nodeDesigner.help") }}
               </button>
-              <ExpandButton v-if="split && !store.codeOnly" part="code" label="code" />
+              <ExpandButton
+                v-if="split && !store.codeOnly"
+                part="code"
+                :label="t('nodeDesigner.code')"
+              />
             </span>
           </header>
           <div class="code-body">
             <div v-if="store.codeOnly" class="code-only-banner">
               <div class="code-only-head">
                 <i class="fa-solid fa-triangle-exclamation"></i>
-                <span>Written outside the visual subset — showing the full file.</span>
+                <span>{{ t("nodeDesigner.outsideVisualSubset") }}</span>
                 <button
                   class="btn btn-sm btn-secondary recheck-btn"
                   type="button"
@@ -55,12 +69,15 @@
                   @click="recheck"
                 >
                   <i v-if="rechecking" class="fa-solid fa-spinner fa-spin"></i>
-                  Re-check
+                  {{ t("nodeDesigner.recheck") }}
                 </button>
               </div>
               <ul v-if="store.parseIssues.length" class="issue-list">
                 <li v-for="(issue, i) in store.parseIssues" :key="i" :class="issue.severity">
-                  {{ issue.message }}<span v-if="issue.line"> (line {{ issue.line }})</span>
+                  {{ issue.message
+                  }}<span v-if="issue.line">
+                    {{ t("nodeDesigner.lineNumber", { line: issue.line }) }}</span
+                  >
                 </li>
               </ul>
             </div>
@@ -77,7 +94,7 @@
             </div>
             <CollapsibleSection
               v-if="!store.codeOnly"
-              title="Schema prediction (optional)"
+              :title="t('nodeDesigner.schemaPredictionOptional')"
               icon="fa-solid fa-table-columns"
               persist-key="nd-code-predict-schema"
               :default-open="store.predictSchemaEnabled || store.predictionRequiresRun"
@@ -85,7 +102,7 @@
             >
               <label class="predict-requires-data">
                 <input v-model="store.requiresDataForPrediction" type="checkbox" />
-                <span>Schema depends on data values</span>
+                <span>{{ t("nodeDesigner.schemaDependsOnData") }}</span>
               </label>
               <p v-if="requiresDataHint" class="predict-schema-hint predict-requires-data-hint">
                 {{ requiresDataHint }}
@@ -94,30 +111,22 @@
                 <i class="fa-solid fa-triangle-exclamation"></i>
                 <div>
                   <p class="mode-banner-title">
-                    Users must run this node to see its output columns
+                    {{ t("nodeDesigner.schemaRunWarningTitle") }}
                   </p>
                   <p class="mode-banner-body">
-                    Without schema prediction, Flowfile won't guess this node's schema — downstream
-                    nodes show "run this node to resolve columns" until it has run. If the output
-                    columns can be derived without data, add schema prediction below so they resolve
-                    instantly.
+                    {{ t("nodeDesigner.schemaRunWarningBody") }}
                   </p>
                 </div>
               </div>
               <div v-if="!store.predictSchemaEnabled" class="predict-schema-empty">
-                <p class="predict-schema-hint">
-                  Declare the output schema so Flowfile can predict columns instantly, without
-                  running the node (or starting a kernel). Mirrors <code>process</code> on
-                  schema-only inputs — pure-polars nodes can just
-                  <code>return self.process(*inputs)</code>.
-                </p>
+                <p class="predict-schema-hint">{{ t("nodeDesigner.schemaEmptyHint") }}</p>
                 <button
                   class="btn btn-sm btn-secondary"
                   type="button"
                   @click="store.predictSchemaEnabled = true"
                 >
                   <i class="fa-solid fa-plus"></i>
-                  Add schema prediction
+                  {{ t("nodeDesigner.addSchemaPrediction") }}
                 </button>
               </div>
               <div v-else class="predict-schema-editor">
@@ -125,8 +134,8 @@
                   v-model="predictSchemaBody"
                   :extensions="extensions"
                   :signature="store.predictSchemaSignature"
-                  title="Schema Prediction"
-                  hint="Inputs mirror process: real upstream data once it has run, schema-only before. Return a frame with the output schema, or None to fall back to running the node."
+                  :title="t('nodeDesigner.schemaPrediction')"
+                  :hint="t('nodeDesigner.schemaPredictionHint')"
                   hide-help
                   height="100%"
                   @insert="handleInsertPredictVariable"
@@ -136,7 +145,7 @@
                   type="button"
                   @click="store.predictSchemaEnabled = false"
                 >
-                  Remove schema prediction
+                  {{ t("nodeDesigner.removeSchemaPrediction") }}
                 </button>
               </div>
             </CollapsibleSection>
@@ -150,17 +159,17 @@
         :class="{ open: resultShown, filling: store.expanded === 'result', resizing: dockResizing }"
         :style="dockStyle"
         data-testid="result-dock"
-        aria-label="Test"
+        :aria-label="t('common.test')"
       >
         <div
           v-if="store.expanded !== 'result'"
           class="dock-resizer"
           role="separator"
           aria-orientation="horizontal"
-          aria-label="Test area height"
+          :aria-label="t('nodeDesigner.testAreaHeight')"
           :aria-valuenow="resultShown && dockHeight !== null ? dockHeight : undefined"
           tabindex="0"
-          title="Drag to resize, double-click to reset"
+          :title="t('nodeDesigner.resizeHint')"
           data-testid="result-resizer"
           @pointerdown="startDockResize"
           @dblclick="resetDockHeight"
@@ -184,7 +193,7 @@
                 :class="resultShown ? 'fa-chevron-down' : 'fa-chevron-up'"
                 aria-hidden="true"
               />
-              Test
+              {{ t("common.test") }}
             </button>
           </h2>
           <span class="dock-status" :class="`tone-${summary.tone}`" data-testid="result-status">
@@ -197,33 +206,37 @@
             :disabled="!canRun"
             :title="
               isKernelEnv && !selectedKernelId
-                ? 'Select a kernel below to run the test'
-                : 'Run the node on your test data'
+                ? t('nodeDesigner.selectKernelToRun')
+                : t('nodeDesigner.runHint')
             "
             @click="run"
           >
             <i v-if="store.dryRun.running" class="fa-solid fa-spinner fa-spin" aria-hidden="true" />
             <i v-else class="fa-solid fa-play" aria-hidden="true" />
-            {{ store.dryRun.running ? "Running…" : "Run test" }}
+            {{
+              store.dryRun.running ? t("nodeDesigner.runningTestState") : t("nodeDesigner.runTest")
+            }}
           </button>
           <span class="pane-actions">
             <label class="save-toggle">
               <input v-model="saveWithNode" type="checkbox" />
-              Save test setup with node
+              {{ t("testPanel.saveSetup") }}
             </label>
             <el-tooltip placement="top" :show-after="150" :trigger="['hover', 'focus']">
               <template #content>
                 <div style="max-width: 15rem; line-height: 1.5">
-                  Keeps the test data and the form's preview values
-                  <strong>inside the node</strong>, so they're ready the next time you open it — and
-                  travel with the node when you share or export it.
+                  {{ t("testPanel.saveSetupHint") }}
                 </div>
               </template>
-              <span class="help-icon" tabindex="0" aria-label="About saving the test setup">
+              <span
+                class="help-icon"
+                tabindex="0"
+                :aria-label="t('nodeDesigner.aboutSaveSetup')"
+              >
                 <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
               </span>
             </el-tooltip>
-            <ExpandButton part="result" label="result" />
+            <ExpandButton part="result" :label="t('nodeDesigner.result')" />
           </span>
         </header>
         <div class="flow-canvas">
@@ -243,8 +256,8 @@
             >
               <h3 id="nd-input-data-title" class="data-head" data-testid="input-data-title">
                 <NodeIcon icon="manual_input.svg" :size="18" />
-                <span class="data-name">{{ activeInputName ?? "Test data" }}</span>
-                <span v-if="activeInputName" class="data-kind">Test data</span>
+                <span class="data-name">{{ activeInputName ?? t("nodeDesigner.testData") }}</span>
+                <span v-if="activeInputName" class="data-kind">{{ t("nodeDesigner.testData") }}</span>
               </h3>
               <InputTables ref="dataTables" />
             </section>
@@ -256,7 +269,7 @@
             >
               <h3 id="nd-output-data-title" class="data-head">
                 <i class="fa-solid fa-table-list" aria-hidden="true" />
-                <span class="data-name">Output</span>
+                <span class="data-name">{{ t("nodeDesigner.output") }}</span>
                 <span class="data-kind">{{ summary.text }}</span>
               </h3>
               <TestPanel />
@@ -271,14 +284,14 @@
       type="button"
       class="panel-rail"
       data-testid="settings-rail"
-      title="Show node settings"
-      aria-label="Show node settings"
+      :title="t('nodeDesigner.showNodeSettings')"
+      :aria-label="t('nodeDesigner.showNodeSettings')"
       aria-controls="node-designer-inspector"
       :aria-expanded="false"
       @click="openSettings('node-name')"
     >
       <i class="fa-solid fa-angles-left" aria-hidden="true" />
-      <span class="rail-label" aria-hidden="true">Node settings</span>
+      <span class="rail-label" aria-hidden="true">{{ t("nodeDesigner.nodeSettings") }}</span>
     </button>
     <div v-if="sheet" class="sheet-backdrop" @click="closeInspector" />
     <aside
@@ -290,12 +303,12 @@
       aria-labelledby="node-designer-inspector-title"
     >
       <header class="inspector-head">
-        <h2 id="node-designer-inspector-title">Node settings</h2>
+        <h2 id="node-designer-inspector-title">{{ t("nodeDesigner.nodeSettings") }}</h2>
         <button
           type="button"
           class="btn btn-icon close-inspector"
-          aria-label="Close node settings"
-          :title="sheet ? 'Close (Esc)' : 'Hide (Esc)'"
+          :aria-label="t('nodeDesigner.closeNodeSettings')"
+          :title="sheet ? t('nodeDesigner.closeEsc') : t('nodeDesigner.hideEsc')"
           @click="closeInspector"
         >
           <i class="fa-solid" :class="sheet ? 'fa-xmark' : 'fa-angles-right'" />
@@ -324,8 +337,8 @@
         <button
           type="button"
           class="btn btn-icon close-inspector"
-          :aria-label="`Close ${propsTitle.toLowerCase()}`"
-          title="Close (Esc)"
+          :aria-label="t('nodeDesigner.closeProps', { title: propsTitle })"
+          :title="t('nodeDesigner.closeEsc')"
           @click="closeProps"
         >
           <i class="fa-solid fa-xmark" />
@@ -352,7 +365,7 @@
     >
       <span class="node-form-arrow" :style="{ left: `${nodePlace.arrow}px` }" aria-hidden="true" />
       <header class="inspector-head">
-        <h2 id="nd-node-form-title">Settings preview</h2>
+        <h2 id="nd-node-form-title">{{ t("nodeDesigner.settingsPreview") }}</h2>
         <button
           type="button"
           class="btn btn-sm btn-secondary"
@@ -360,13 +373,13 @@
           @click="openSettings('node-name')"
         >
           <i class="fa-solid fa-sliders" aria-hidden="true" />
-          Node settings
+          {{ t("nodeDesigner.nodeSettings") }}
         </button>
         <button
           type="button"
           class="btn btn-icon close-inspector"
-          aria-label="Close settings preview"
-          title="Close (Esc)"
+          :aria-label="t('nodeDesigner.closeSettingsPreview')"
+          :title="t('nodeDesigner.closeEsc')"
           @click="nodeFormOpen = false"
         >
           <i class="fa-solid fa-xmark" />
@@ -376,8 +389,8 @@
         <p class="node-form-note">
           {{
             hasParameters
-              ? "What people see when they open this node. Run test uses these values."
-              : "This node has no settings; it runs as it is."
+              ? t("nodeDesigner.nodeFormNoteWithParams")
+              : t("nodeDesigner.nodeFormNoteNoParams")
           }}
         </p>
         <CustomNodeForm
@@ -396,6 +409,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { Prec, type Extension } from "@codemirror/state";
@@ -423,6 +437,7 @@ import { recheckCode } from "../loadSave";
 import CollapsibleSection from "../../../components/common/CollapsibleSection/CollapsibleSection.vue";
 
 const props = defineProps<{ extensions: Extension[] }>();
+const { t } = useI18n();
 
 const store = useNodeDesignerStore();
 const {
@@ -592,7 +607,9 @@ const propsShown = computed(
     store.selectedSectionIndex !== null &&
     !sheet.value,
 );
-const propsTitle = computed(() => (store.selectedComponent ? "Control" : "Group"));
+const propsTitle = computed(() =>
+  store.selectedComponent ? t("nodeDesigner.selectedControl") : t("nodeDesigner.selectedGroup"),
+);
 
 // The node on the canvas opens its form the way a node in a flow does.
 const nodeFormOpen = ref(false);
@@ -878,10 +895,10 @@ const predictSchemaBody = computed({
 
 const requiresDataHint = computed(() => {
   if (!store.requiresDataForPrediction) {
-    return "Off: Flowfile predicts this node's output columns by running process() on empty, schema-only inputs.";
+    return t("nodeDesigner.schemaPredictOffHint");
   }
   if (store.predictSchemaEnabled) {
-    return "On: predict_output_schema receives real upstream data where available; an un-run kernel upstream shows a warning instead of running implicitly.";
+    return t("nodeDesigner.schemaPredictOnHint");
   }
   return "";
 });
@@ -908,13 +925,13 @@ async function recheck() {
   try {
     const flipped = await recheckCode();
     if (flipped) {
-      ElMessage.success("This file now fits the visual editor — the form is back.");
+      ElMessage.success(t("nodeDesigner.recheckSuccess"));
       store.activeTab = "form";
     } else {
-      ElMessage.info("Still outside the visual subset. See the listed issues.");
+      ElMessage.info(t("nodeDesigner.recheckStillOutside"));
     }
   } catch {
-    ElMessage.error("Re-check failed.");
+    ElMessage.error(t("nodeDesigner.recheckFailed"));
   } finally {
     rechecking.value = false;
   }

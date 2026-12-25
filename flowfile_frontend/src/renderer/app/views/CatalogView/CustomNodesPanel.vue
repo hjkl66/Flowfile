@@ -16,7 +16,7 @@
             data-testid="custom-nodes-build-ai"
             @click="buildWithAi"
           >
-            <i class="fa-solid fa-wand-magic-sparkles" /> Build with AI
+            <i class="fa-solid fa-wand-magic-sparkles" /> {{ t("customNodes.buildWithAi") }}
           </el-button>
           <el-button size="small" @click="openManageFolders">
             <i class="fa-solid fa-folder-tree" /> {{ t("customNodes.manageFolders") }}
@@ -27,8 +27,7 @@
         </div>
       </div>
       <p class="panel-hint">
-        Custom nodes discovered in the default directory and any mounted folders. Broken files stay
-        listed with their error so nothing silently disappears.
+        {{ t("customNodes.hint") }}
       </p>
 
       <el-input
@@ -48,7 +47,7 @@
       v-if="!loading && nodes.length === 0"
       icon="fa-solid fa-cube"
       :title="t('customNodes.emptyTitle')"
-      description="Build one in the Node Designer, or mount a folder that already contains custom-node .py files."
+      :description="t('customNodes.emptyBody')"
     >
       <template #actions>
         <el-button size="small" type="primary" @click="newNode">
@@ -64,7 +63,7 @@
       v-else-if="!loading && visibleNodes.length === 0"
       icon="fa-solid fa-magnifying-glass"
       :title="t('nodeBrowser.noMatch')"
-      :description="`Nothing found for “${search.trim()}”.`"
+      :description="t('customNodes.noMatchBody', { term: search.trim() })"
     >
       <template #actions>
         <el-button size="small" @click="search = ''">{{ t("common.clearSearch") }}</el-button>
@@ -96,7 +95,7 @@
       align-center
     >
       <p class="dialog-hint">
-        Mounted folders are scanned alongside the default directory. Unmounting never deletes files.
+        {{ t("customNodes.foldersHint") }}
       </p>
 
       <el-alert
@@ -159,10 +158,7 @@
           <i class="fa-solid fa-plus" /> {{ t("customNodes.mount") }}
         </el-button>
       </div>
-      <p class="dialog-note">
-        Pick a folder with <strong>{{ t("common.browse") }}</strong
-        >, or paste an absolute path to a folder of custom-node <code>.py</code> files.
-      </p>
+      <p class="dialog-note">{{ t("customNodes.mountNote") }}</p>
 
       <template #footer>
         <el-button @click="foldersOpen = false">{{ t("flowTab.close") }}</el-button>
@@ -177,9 +173,7 @@
       :close-on-click-modal="false"
       append-to-body
     >
-      <p class="dialog-hint">
-        Open the folder you want scanned, then choose <strong>Select This Directory</strong>.
-      </p>
+      <p class="dialog-hint">{{ t("customNodes.selectFolderHint") }}</p>
       <FileBrowser
         v-if="browseOpen"
         mode="open"
@@ -246,7 +240,7 @@ const countLabel = computed(() => {
   const total = nodes.value.length;
   if (!total) return "";
   const shown = visibleNodes.value.length;
-  return shown === total ? `${total}` : `${shown} of ${total}`;
+  return shown === total ? `${total}` : t("customNodes.showingOf", { shown, total });
 });
 
 const foldersOpen = ref(false);
@@ -308,9 +302,14 @@ async function rescan() {
     const result = await rescanCustomNodes();
     await loadNodes();
     if (result.broken.length > 0) {
-      ElMessage.warning(`Rescanned: ${result.loaded} loaded, ${result.broken.length} with errors`);
+      ElMessage.warning(
+        t("customNodes.rescanWarn", {
+          loaded: result.loaded,
+          broken: result.broken.length,
+        }),
+      );
     } else {
-      ElMessage.success(`Rescanned: ${result.loaded} custom node(s)`);
+      ElMessage.success(t("customNodes.rescanOk", { loaded: result.loaded }));
     }
   } catch {
     ElMessage.error(t("customNodes.rescanFailed"));

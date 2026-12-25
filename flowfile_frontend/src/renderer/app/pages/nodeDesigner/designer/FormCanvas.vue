@@ -2,10 +2,10 @@
   <div class="form-canvas">
     <div class="form-canvas-inner">
       <div v-if="editing && !store.sections.length" class="empty-form">
-        <p class="optional-note" data-testid="form-optional">{{ OPTIONAL_NOTE }}</p>
+        <p class="optional-note" data-testid="form-optional">{{ t("nodeDesigner.optionalFormNote") }}</p>
         <div class="section-footer">
           <AddControlMenu
-            label="Add a control"
+            :label="t('nodeDesigner.addControl')"
             @add="store.addComponent(store.ensureSection(), $event)"
           />
           <button class="btn btn-secondary" data-testid="add-group" @click="store.addSection()">
@@ -123,9 +123,12 @@
 
           <template #section-footer="{ sectionKey }">
             <div class="section-footer">
-              <AddControlMenu label="Add a control" @add="addControl(sectionKey, $event)" />
+              <AddControlMenu
+                :label="t('nodeDesigner.addControl')"
+                @add="addControl(sectionKey, $event)"
+              />
               <span v-if="firstControl" class="optional-note" data-testid="form-optional">
-                {{ OPTIONAL_NOTE }}
+                {{ t("nodeDesigner.optionalFormNote") }}
               </span>
               <button
                 v-if="store.sections.length > 1"
@@ -178,9 +181,6 @@ const { t } = useI18n();
 
 const store = useNodeDesignerStore();
 
-// A node runs fine with no form at all, so an empty one must not read as unfinished.
-const OPTIONAL_NOTE =
-  "Optional. Add controls only if people using this node should choose something.";
 const editing = computed(() => store.formMode === "edit");
 const firstControl = computed(
   () => store.sections.length === 1 && !store.sections[0].components.length,

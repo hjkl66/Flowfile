@@ -462,16 +462,18 @@ const handleTest = async (provider: AiProvider) => {
   try {
     const result = await testAiProvider(provider.provider);
     if (result.ok) {
-      ElMessage.success(`${provider.provider}: connection ok`);
+      ElMessage.success(t("aiToasts.providerOk", { name: provider.provider }));
     } else {
-      ElMessage.error(`${provider.provider}: ${result.error ?? "test failed"}`);
+      ElMessage.error(
+        result.error || t("aiToasts.providerTestFailed", { name: provider.provider }),
+      );
     }
     await reload();
   } catch (error) {
     if (error instanceof AiDisabledError) {
       await reload();
     } else {
-      ElMessage.error(`Failed to test ${provider.provider}`);
+      ElMessage.error(t("aiToasts.providerTestFailed", { name: provider.provider }));
     }
   } finally {
     busyProvider.value = null;
