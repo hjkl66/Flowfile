@@ -601,7 +601,7 @@
           <tbody>
             <tr v-for="col in table.schema_columns" :key="col.name">
               <td class="col-name">{{ col.name }}</td>
-              <td class="col-type">{{ col.dtype }}</td>
+              <td class="col-type">{{ describeDataType(col.dtype) }}</td>
             </tr>
           </tbody>
         </table>
@@ -665,7 +665,7 @@
               <th v-for="col in skeletonColumns" :key="col.key">
                 <div class="col-header">
                   <span class="col-header-name">{{ col.name }}</span>
-                  <span class="col-header-type">{{ col.dtype }}</span>
+                  <span class="col-header-type">{{ describeDataType(col.dtype) }}</span>
                 </div>
               </th>
             </tr>
@@ -707,7 +707,7 @@
               <th v-for="(col, idx) in preview.columns" :key="idx">
                 <div class="col-header">
                   <span class="col-header-name">{{ col }}</span>
-                  <span class="col-header-type">{{ preview.dtypes[idx] }}</span>
+                  <span class="col-header-type">{{ describeDataType(preview.dtypes[idx]) }}</span>
                 </div>
               </th>
             </tr>
@@ -770,6 +770,7 @@ import SemanticColumnGrid from "./semantic/SemanticColumnGrid.vue";
 import { notePending, noteUncheckedRules } from "./semantic/semanticFormat";
 import { useTableSemantics } from "../../composables/useTableSemantics";
 import { recallHistoryRows, rememberHistoryRows } from "./tableHistoryRows";
+import { describeDataType } from "../../utils/geometry";
 
 const showReadByModal = ref(false);
 const showShareDialog = ref(false);

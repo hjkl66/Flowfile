@@ -71,7 +71,7 @@
         <el-option
           v-for="col in keyCandidates"
           :key="col.name"
-          :label="`${col.name} (${col.dtype})`"
+          :label="`${col.name} (${describeDataType(col.dtype)})`"
           :value="col.name"
         />
       </el-select>
@@ -166,6 +166,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { onBeforeRouteLeave } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
@@ -196,7 +197,7 @@ import {
   type EditRow,
   type EditSession,
 } from "./tableEditing";
-import { useI18n } from "vue-i18n";
+import { describeDataType } from "../../utils/geometry";
 
 const { t } = useI18n();
 

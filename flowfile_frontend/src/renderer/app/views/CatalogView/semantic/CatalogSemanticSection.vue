@@ -28,8 +28,8 @@
     </ul>
 
     <div class="toolbar joins-header">
-      <h3 class="group-title">{{ t("semantic.joinsTitle") }}</h3>
-      <div class="line">
+      <h3 class="group-title">{{ t('semantic.joinsTitle') }}</h3>
+      <div v-if="mayWrite(model)" class="line">
         <button
           type="button"
           class="btn btn-ghost btn-sm"
@@ -82,7 +82,7 @@
             :disabled="deciding || removing"
             @click="decide(join.group, 'accept')"
           >
-            Accept
+            {{ t('aiDiff.accept') }}
           </button>
           <button
             type="button"
@@ -91,7 +91,7 @@
             :disabled="deciding || removing"
             @click="decide(join.group, 'reject')"
           >
-            Reject
+            {{ t('aiDiff.reject') }}
           </button>
         </template>
       </template>
@@ -117,7 +117,7 @@ import { errorText } from "../../../types/semantic.types";
 import { namespaceLabel } from "../../../utils/namespaceLabels";
 import SemanticJoinDialog from "./SemanticJoinDialog.vue";
 import SemanticJoinList from "./SemanticJoinList.vue";
-import { chipState } from "./semanticFormat";
+import { chipState, mayWrite } from "./semanticFormat";
 
 const { t } = useI18n();
 const props = defineProps<{ catalog: NamespaceTree }>();

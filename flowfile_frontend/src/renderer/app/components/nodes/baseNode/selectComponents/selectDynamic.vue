@@ -168,6 +168,11 @@
                   <div class="cell-with-marker">
                     <el-select v-model="column.data_type" size="small">
                       <el-option
+                        v-if="column.data_type && !dataTypes.includes(column.data_type)"
+                        :label="displayDataType(column.data_type)"
+                        :value="column.data_type"
+                      />
+                      <el-option
                         v-for="dataType in dataTypes"
                         :key="dataType"
                         :label="dataType"
@@ -242,10 +247,10 @@
     >
       <div class="type-card-title">{{ typeCard.column.old_name }}</div>
       <dl class="type-card-detail">
-        <dt>{{ t("columnPicker.from") }}</dt>
-        <dd>{{ originalTypeOf(typeCard.column) ?? t("columnPicker.unknownSourceType") }}</dd>
-        <dt>{{ t("columnPicker.to") }}</dt>
-        <dd>{{ typeCard.column.data_type }}</dd>
+        <dt>{{ t('columnPicker.from') }}</dt>
+        <dd>{{ describeDataType(originalTypeOf(typeCard.column)) || "unknown source type" }}</dd>
+        <dt>{{ t('columnPicker.to') }}</dt>
+        <dd>{{ describeDataType(typeCard.column.data_type) }}</dd>
       </dl>
       <div v-if="originalTypeOf(typeCard.column) === undefined" class="type-card-hint">
         {{ t("columnPicker.sourceTypeUnknownHint") }}
@@ -268,7 +273,12 @@ import { useI18n } from "vue-i18n";
 import { SelectInput, SemanticType } from "../../../../types/node.types";
 import { useNodeStore } from "../../../../stores/column-store";
 import { NO_AUTOFILL } from "../../../../utils/noAutofill";
-import { GEOMETRY_ICON, geometryTitle } from "../../../../utils/geometry";
+import {
+  describeDataType,
+  displayDataType,
+  GEOMETRY_ICON,
+  geometryTitle,
+} from "../../../../utils/geometry";
 import UnavailableField from "./UnavailableFields.vue";
 import {
   EMPTY_SELECTION,
@@ -389,8 +399,8 @@ const isTypeChanged = (column: SelectInput) => {
 const markerLabel = (column: SelectInput) => {
   const source = originalTypeOf(column);
   return source === undefined
-    ? t("columnPicker.typeChangedNoSource", { type: column.data_type })
-    : t("columnPicker.typeChanged", { from: source, to: column.data_type });
+    ? `Data type changed from the source type to ${describeDataType(column.data_type)}`
+    : `Data type changed from ${describeDataType(source)} to ${describeDataType(column.data_type)}. Click to revert.`;
 };
 
 /**

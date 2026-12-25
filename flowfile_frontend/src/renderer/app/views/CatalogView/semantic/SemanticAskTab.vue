@@ -74,8 +74,14 @@
         </template>
       </template>
       <template v-else>
-        <AiNotSetUp v-if="canOfferLocal || notSetUp" @installed="notSetUp = false" />
-        <p class="note">Questions need AI. The controls below work without it.</p>
+        <AiNotSetUp
+          v-if="!aiSettings.notAllowed && (canOfferLocal || notSetUp)"
+          @installed="notSetUp = false"
+        />
+        <p class="note" data-testid="ask-needs-ai">
+          {{ aiSettings.notAllowed ? NOT_ALLOWED_TEXT : "Questions need AI." }} The controls below
+          work without it.
+        </p>
       </template>
     </section>
 
@@ -211,7 +217,6 @@
             <template v-if="result.metric.approved_by">
               · approved by {{ result.metric.approved_by }}</template
             >
-            <template v-if="result.metric.version"> · version {{ result.metric.version }}</template>
           </span>
         </div>
 
@@ -328,7 +333,8 @@ import {
 import { formatCellValue } from "../../../utils/cellFormat";
 import { copyTextEverywhere } from "../../../utils/clipboardUtils";
 import { reachableTables, tableColumns } from "./metricReach";
-import { shortName, tableOutsideSchema } from "./semanticFormat";
+import { NOT_ALLOWED_TEXT } from "../../../features/ai/frame/aiError";
+import { exampleQuestions, periodText, shortName, tableOutsideSchema } from "./semanticFormat";
 
 const { t } = useI18n();
 
@@ -352,7 +358,7 @@ const OPS: { op: MetricFilterOp; label: string }[] = [
 
 const EMPTY_FILTER = { field: "", op: "=" as MetricFilterOp, value: "", value2: "" };
 
-const { usable, canOfferLocal, pick } = useSemanticAi();
+const { aiSettings, usable, canOfferLocal, pick } = useSemanticAi();
 const question = ref("");
 const asking = ref(false);
 const answer = ref<SemanticAskOut | null>(null);
@@ -404,14 +410,7 @@ const keepBlocked = computed(() => {
 const metrics = computed(() => props.model.tables.flatMap((t) => t.metrics));
 const acceptedMetrics = computed(() => metrics.value.filter((m) => m.status === "accepted"));
 const pendingMetrics = computed(() => metrics.value.filter((m) => m.status !== "accepted"));
-const examples = computed(() => {
-  const [first, second] = acceptedMetrics.value;
-  const words = (name: string) => name.replace(/_/g, " ");
-  const list = first ? [`What is the ${words(first.name)}?`] : [];
-  if (first?.dimensions.length) list.push(`${words(first.name)} by ${words(first.dimensions[0])}`);
-  if (second) list.push(`What is the ${words(second.name)}?`);
-  return list;
-});
+const examples = computed(() => exampleQuestions(acceptedMetrics.value));
 const metric = computed(() => metrics.value.find((m) => m.name === metricName.value) ?? null);
 const isPending = computed(() => !!metric.value && metric.value.status !== "accepted");
 
@@ -507,6 +506,9 @@ async function submitQuestion() {
   if (!text || asking.value) return;
   asking.value = true;
   answer.value = null;
+  // the last question's table is not this one's answer
+  result.value = null;
+  failure.value = "";
   try {
     const out = await store.askQuestion(text, pick(SEMANTIC_ASK_SURFACE));
     answer.value = out;
@@ -569,7 +571,8 @@ function cellText(cell: unknown, column: string): string {
   if (m?.format && column === result.value?.metric.name && typeof cell === "number") {
     return formatNumber(cell, m.format);
   }
-  return typeof cell === "number" ? cell.toLocaleString() : formatCellValue(cell);
+  if (typeof cell === "number") return cell.toLocaleString();
+  return formatCellValue(typeof cell === "string" ? periodText(cell) : cell);
 }
 
 async function copySql() {

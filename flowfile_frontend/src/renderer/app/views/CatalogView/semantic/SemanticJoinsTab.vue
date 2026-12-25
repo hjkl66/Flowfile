@@ -2,7 +2,8 @@
   <div class="stack">
     <SemanticSuggestMore
       :kinds="['join']"
-      :label="t('semanticJoins.suggestLabel')"
+      :label="t('semantic.suggestJoins')"
+      :writable="mayWrite(model)"
       @review="emit('open-tab', 'review')"
     >
       <template #hint>
@@ -12,7 +13,7 @@
         </p>
       </template>
       <button class="btn btn-primary btn-sm" @click="showDialog = true">
-        <i class="fa-solid fa-plus"></i> Add join
+        <i class="fa-solid fa-plus"></i> {{ t('semantic.addJoin') }}
       </button>
     </SemanticSuggestMore>
 
@@ -46,7 +47,7 @@
     <SemanticJoinList v-else :joins="model.joins" :namespace-id="model.namespace_id">
       <template #check-actions="{ join }">
         <button
-          v-if="canFix(join)"
+          v-if="canFix(join) && mayWrite(model)"
           type="button"
           class="btn btn-secondary btn-sm"
           data-testid="semantic-join-fix"
@@ -81,7 +82,7 @@ import { useSemanticModelStore } from "../../../stores/semantic-model-store";
 import SemanticJoinDialog from "./SemanticJoinDialog.vue";
 import SemanticJoinList from "./SemanticJoinList.vue";
 import SemanticSuggestMore from "./SemanticSuggestMore.vue";
-import { notePending, shortName } from "./semanticFormat";
+import { mayWrite, notePending, shortName } from "./semanticFormat";
 
 const props = defineProps<{ model: SemanticModel }>();
 const { t } = useI18n();

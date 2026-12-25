@@ -223,7 +223,7 @@
             <div v-else-if="outsideColumns.length > 0" class="schema-list">
               <div v-for="col in outsideColumns" :key="col.name" class="schema-col">
                 <span class="col-name">{{ col.name }}</span>
-                <span class="col-type">{{ col.dtype }}</span>
+                <span class="col-type">{{ describeDataType(col.dtype) }}</span>
               </div>
             </div>
           </div>
@@ -248,7 +248,7 @@
                       t("catalogReader.changes")
                     }}</span>
                   </span>
-                  <span class="col-type">{{ col.dtype }}</span>
+                  <span class="col-type">{{ describeDataType(col.dtype) }}</span>
                 </div>
               </div>
             </div>
@@ -295,6 +295,8 @@
 </template>
 
 <script lang="ts" setup>
+import { translateServerMessage } from "@/i18n/serverMessages";
+import { useI18n } from "vue-i18n";
 import { ref, computed, onMounted, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { sql } from "@codemirror/lang-sql";
@@ -344,8 +346,7 @@ import {
   type CdcReaderSettings,
   type NodeCatalogReader,
 } from "../../../../../types/node.types";
-import { useI18n } from "vue-i18n";
-import { translateServerMessage } from "@/i18n/serverMessages";
+import { describeDataType } from "../../../../../utils/geometry";
 
 const nodeStore = useNodeStore();
 const { t } = useI18n();

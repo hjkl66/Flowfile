@@ -26,7 +26,7 @@
               :value="col.name"
             >
               <span>{{ col.name }}</span>
-              <span class="column-type">{{ col.data_type }}</span>
+              <span class="column-type">{{ describeDataType(col.data_type) }}</span>
             </el-option>
           </el-select>
           <div class="hint">{{ t("explodeHierarchy.parentHint") }}</div>
@@ -51,7 +51,7 @@
               :value="col.name"
             >
               <span>{{ col.name }}</span>
-              <span class="column-type">{{ col.data_type }}</span>
+              <span class="column-type">{{ describeDataType(col.data_type) }}</span>
             </el-option>
           </el-select>
           <div class="hint">{{ t("explodeHierarchy.childHint") }}</div>
@@ -81,7 +81,7 @@
               :value="col.name"
             >
               <span>{{ col.name }}</span>
-              <span class="column-type">{{ col.data_type }}</span>
+              <span class="column-type">{{ describeDataType(col.data_type) }}</span>
             </el-option>
           </el-select>
           <div class="hint">{{ t("explodeHierarchy.quantityHint") }}</div>
@@ -185,6 +185,7 @@ import {
   hierarchyOutputOption,
   normalizeExplodeHierarchyInput,
 } from "./explodeHierarchy";
+import { describeDataType } from "../../../../../utils/geometry";
 
 const { t } = useI18n();
 const nodeStore = useNodeStore();

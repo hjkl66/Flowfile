@@ -41,7 +41,7 @@ RUN pip install --no-cache-dir --retries 10 --timeout 120 \
         --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
         pyogrio shapely pyproj && \
     rm -rf $POETRY_CACHE_DIR /root/.cache /root/.cargo/registry /root/.cargo/git && \
-    python -c "import polars, pydantic, pyarrow, fastapi, deltalake, pyogrio, shapely, pyproj; print('deps ok:', polars.__version__)"
+    python -c "import polars, pydantic, pyarrow, fastapi, deltalake, pyogrio, shapely, pyproj, geopolars; print('deps ok:', polars.__version__)"
 
 # Dameng DM8: dmPython (native driver) + dmSQLAlchemy (its SQLAlchemy 2.x dialect).
 # Kept in its own layer so the requirements layer above stays cached.
@@ -49,6 +49,12 @@ RUN pip install --no-cache-dir --retries 10 --timeout 120 \
         --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
         dmpython==2.6.1 dmsqlalchemy==2.0.17 && \
     python -c "import dmPython, dmSQLAlchemy; print('dameng drivers ok')"
+
+# 清理调试符号与测试文件，缩小镜像（与上游一致的收尾步骤）。
+RUN find /usr/local/lib/python3.12/site-packages -name "*.so" -exec strip --strip-debug {} \; 2>/dev/null || true; \
+    find /usr/local/lib/python3.12/site-packages -type d -name "tests" -exec rm -rf {} + 2>/dev/null || true; \
+    find /usr/local/lib/python3.12/site-packages -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true; \
+    rm -rf /root/.cache
 
 # Runtime stage
 FROM python:3.12.15-slim

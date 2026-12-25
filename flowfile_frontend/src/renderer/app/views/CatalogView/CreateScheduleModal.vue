@@ -23,7 +23,10 @@
     </template>
 
     <el-form label-position="top" class="schedule-form" @submit.prevent="handleCreate">
-      <el-form-item v-if="!isEdit" :label="t('scheduleModal.flow')">
+      <p v-if="whereItRuns" class="where-it-runs" data-testid="schedules-note">
+        <i class="fa-solid fa-circle-info"></i> {{ whereItRuns }}
+      </p>
+      <el-form-item v-if="!isEdit" :label="t('scheduleTable.flow')">
         <el-select
           v-model="form.registration_id"
           :placeholder="t('scheduleModal.selectFlow')"
@@ -100,7 +103,7 @@
             </div>
           </el-form-item>
 
-          <el-form-item v-else-if="cron.frequency === 'hourly'" label="Every" class="value-control">
+          <el-form-item v-else-if="cron.frequency === 'hourly'" :label="t('scheduleModal.every')" class="value-control">
             <div class="inline-row">
               <el-input-number
                 v-model="cron.everyN"
@@ -355,7 +358,10 @@
         <el-form-item :label="t('scheduleDrawer.runsOn')">
           <ScheduleBackendSelect v-model="form.backend" />
           <div class="hint-text">
-            {{ t("scheduleDrawer.runsOnHint") }}
+            Where each run computes.
+            <template v-if="!whereItRuns">
+              The default worker must be reachable from this server.
+            </template>
           </div>
         </el-form-item>
 
@@ -433,6 +439,8 @@ import AiResultFrame from "../../features/ai/frame/AiResultFrame.vue";
 import type { Sent } from "../../features/ai/frame/sentLine";
 import { aiErrorText, aiNotSetUp } from "../../features/ai/frame/aiError";
 import { CatalogApi } from "../../api/catalog.api";
+import { useCatalogStore } from "../../stores/catalog-store";
+import { isHubRow, offersOwnCatalog } from "./hubRows";
 import ScheduleBackendSelect from "./components/ScheduleBackendSelect.vue";
 
 const props = defineProps<{
@@ -606,6 +614,18 @@ const availableFlows = computed(() => props.flows.filter((f) => f.file_exists));
 const selectedFlow = computed(
   () => props.flows.find((f) => f.id === form.value.registration_id) ?? null,
 );
+
+const catalogStore = useCatalogStore();
+
+/** Where the server says a schedule made here runs; not for a remote catalog's flow, whose own scheduler runs it, nor
+ * for a schedule that waits for a table: core starts that one itself when a table is written here. */
+const whereItRuns = computed(() => {
+  const madeHere = selectedFlow.value
+    ? !isHubRow(selectedFlow.value)
+    : offersOwnCatalog(catalogStore.tree);
+  const atSetTimes = form.value.schedule_type === "cron";
+  return !isEdit.value && madeHere && atSetTimes ? catalogStore.schedulesNote : null;
+});
 
 const readTableIds = computed(() => {
   return new Set(selectedFlow.value?.tables_read?.map((t) => t.id) ?? []);
@@ -841,6 +861,12 @@ function handleCreate() {
 .cron-preview.invalid {
   background: var(--el-color-error-light-9);
   color: var(--el-color-error);
+}
+
+.where-it-runs {
+  margin: 0 0 var(--spacing-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
 }
 
 .details-divider {

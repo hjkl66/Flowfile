@@ -86,7 +86,7 @@
               :value="col.name"
             >
               <span>{{ col.name }}</span>
-              <span class="column-type">{{ col.data_type }}</span>
+              <span class="column-type">{{ describeDataType(col.data_type) }}</span>
             </el-option>
           </el-select>
         </div>
@@ -150,6 +150,7 @@ import type {
   ReadableDataTypeGroup,
 } from "../../../../../types/node.types";
 import { createDynamicRenameNode } from "./dynamicRename";
+import { describeDataType } from "../../../../../utils/geometry";
 
 interface PreviewRow {
   oldName: string;

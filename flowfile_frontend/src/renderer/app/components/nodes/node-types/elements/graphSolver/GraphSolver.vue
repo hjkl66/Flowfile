@@ -18,7 +18,7 @@
             @dragover.prevent
             @drop="onDrop(index)"
           >
-            {{ col_schema.name }} ({{ col_schema.data_type }})
+            {{ col_schema.name }} ({{ describeDataType(col_schema.data_type) }})
           </li>
         </ul>
       </div>
@@ -73,6 +73,7 @@ import { useNodeSettings } from "../../../../../composables/useNodeSettings";
 import ContextMenu from "./ContextMenu.vue";
 import SettingsSection from "./SettingsSection.vue";
 import GenericNodeSettings from "../../../baseNode/genericNodeSettings.vue";
+import { describeDataType } from "../../../../../utils/geometry";
 
 const nodeStore = useNodeStore();
 const { t } = useI18n();
